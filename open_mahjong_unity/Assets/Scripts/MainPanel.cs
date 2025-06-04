@@ -12,7 +12,7 @@ public class MainPanel : MonoBehaviour
         chineseButton.onClick.AddListener(ChineseRoom);
     }
     private void ChineseRoom(){
-        WindowsMannager.Instance.GetWindowsSwitchResponse.Invoke("roomList");
+        WindowsMannager.Instance.SwitchWindow("roomList");
         roomListPanel.RefreshRoomList(); // 刷新房间列表
     }
 

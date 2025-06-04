@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Events;
+using TMPro; // Added TMPro namespace
 
 // RoomItem 的作用是通过SetRoomInfo方法设置房间信息，并保存自己的房间号
 // 监听JoinClick的事件，如果发生事件返回RoomPanel包含自己房间id的joinRoom调用
@@ -8,13 +9,14 @@ using UnityEngine.Events;
 public class RoomItem : MonoBehaviour
 {
 
-    [SerializeField] private Text roomName; // 房间名
-    [SerializeField] private Text hostName; // 房主名
-    [SerializeField] private Text playerNum; // 玩家人数
-    [SerializeField] private Text roomNum; // 房间号
-    [SerializeField] private Text gameTime; // 游戏时间
+    [SerializeField] private TMP_Text roomName; // 房间名
+    [SerializeField] private TMP_Text hostName; // 房主名
+    [SerializeField] private TMP_Text playerCount; // 玩家人数
+    [SerializeField] private TMP_Text roomID; // 房间号
+    [SerializeField] private TMP_Text gameRound; // 游戏圈数
     [SerializeField] private Button joinButton; // 加入按钮
-    [SerializeField] private Text hasPassword; // 是否有密码
+    [SerializeField] private TMP_Text hasPassword; // 是否有密码
+    [SerializeField] private TMP_Text playRule; // 规则
 
     private void Start()
     {
@@ -30,11 +32,11 @@ public class RoomItem : MonoBehaviour
     {
         this.roomId = roomId; // 保存房间号,在JoinClick中返回上一级
         this.needPassword = hasPassword;
-        this.roomNum.text = $"房间号: {roomId}";
+        this.roomID.text = $"房间号: {roomId}";
         this.roomName.text = $"房间名: {roomName}";
         this.hostName.text = $"房主: {hostName}";
-        this.playerNum.text = $"{playerCount}/4";
-        this.gameTime.text = $"圈数：{gameTime}";
+        this.playerCount.text = $"{playerCount}/4";
+        this.gameRound.text = $"圈数：{gameTime}";
         this.hasPassword.text = $"密码：{hasPassword}";
         // 如果房间已满，禁用加入按钮
         joinButton.interactable = playerCount < 4;

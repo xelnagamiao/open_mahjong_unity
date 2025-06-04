@@ -1008,7 +1008,7 @@ public class GameSceneMannager : MonoBehaviour
             }
         }
         // 6.切换摄像头至GameSceneCamera
-        WindowsMannager.Instance.GetWindowsSwitchResponse.Invoke("game");
+        WindowsMannager.Instance.SwitchWindow("game");
         // $.初始化游戏结束
     }
 

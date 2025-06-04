@@ -2,17 +2,16 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-
-
+using TMPro;
 
 public class RoomPanel : MonoBehaviour
 {
-    [SerializeField] private Text roomIdText; // 房间号
-    [SerializeField] private Text roomnameText; // 房间名
-    [SerializeField] private Text player_1; // 玩家1
-    [SerializeField] private Text player_2; // 玩家2
-    [SerializeField] private Text player_3; // 玩家3
-    [SerializeField] private Text player_4; // 玩家4
+    [SerializeField] private TMP_Text roomIdText; // 房间号
+    [SerializeField] private TMP_Text roomnameText; // 房间名
+    [SerializeField] private TMP_Text player_1; // 玩家1
+    [SerializeField] private TMP_Text player_2; // 玩家2
+    [SerializeField] private TMP_Text player_3; // 玩家3
+    [SerializeField] private TMP_Text player_4; // 玩家4
     [SerializeField] private Button backButton; // 返回按钮
     [SerializeField] private Button startButton; // 开始按钮
 
@@ -59,7 +58,7 @@ public class RoomPanel : MonoBehaviour
     }
     private void BackButtonClicked()
     {
-        WindowsMannager.Instance.GetWindowsSwitchResponse.Invoke("roomList");
+        WindowsMannager.Instance.SwitchWindow("roomList");
         NetworkManager.Instance.LeaveRoom(roomid);
 
     }

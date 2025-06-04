@@ -13,7 +13,7 @@ class PlayerTiles:
                          self.combination_list[:], 
                          self.complete_step)
 
-class ChineseTilesCombinationCheck:
+class Chinese_Tingpai_Check:
     yaojiu = {11, 19, 21, 29, 31, 39, 41, 42, 43, 44, 45, 46, 47}
     zipai = {41, 42, 43, 44, 45, 46, 47}
     
@@ -192,8 +192,6 @@ class ChineseTilesCombinationCheck:
                 waiting_tiles = set(waiting_tiles)
                 self.waiting_tiles = waiting_tiles | self.waiting_tiles
         
-
-
     def normal_check_block(self,player_tiles: PlayerTiles):
         block_count = len(player_tiles.combination_list)
         tile_id_pointer = player_tiles.hand_tiles[0]
@@ -250,41 +248,17 @@ class ChineseTilesCombinationCheck:
                     temp_list.combination_list.append(f"s{tile_id+1}")
                     all_list.append(temp_list)
                     same_tile_id = tile_id
-    
-                
+    # 外部调用时传参手牌、组合 返回听牌集合
+    def tingpai_check(self,hand_tile_list,combination_list):
+        test_tiles = PlayerTiles(hand_tile_list,combination_list,len(combination_list)*3)
+        self.check_waiting_tiles(test_tiles)
+        # 排除 10 20 30 40这四种集合成员
+        self.waiting_tiles = [i for i in self.waiting_tiles if i not in {10,20,30,40}]
+        return self.waiting_tiles
+
 # 测试
 if __name__ == "__main__":
     """
-    # 测试国士无双
-    test_tiles = PlayerTiles([11,19,21,29,31,39,41,42,43,44,45,46,47], [])
-    test_combination = ChineseTilesCombinationCheck()
-    test_combination.check_waiting_tiles(test_tiles)
-    print(test_combination.waiting_tiles_dict)
-    
-    # 测试七对子
-    test_tiles = PlayerTiles([11,11,22,22,33,33,44,44,55,55,66,66,77], [])
-    test_combination = ChineseTilesCombinationCheck()
-    test_combination.check_waiting_tiles(test_tiles)
-    print(test_combination.waiting_tiles_dict)
-
-    # 测试全不靠
-    test_tiles = PlayerTiles([11,17,22,25,28,33,36,39,41,42,43,44,45], [])
-    test_combination = ChineseTilesCombinationCheck()
-    test_combination.check_waiting_tiles(test_tiles)
-    print(test_combination.waiting_tiles_dict)
-
-    # 测试手动指定
-    test_tiles = PlayerTiles([29, 29, 29, 29, 29, 32, 32, 32, 12, 12, 12, 12, 12], [])
-    test_combination = ChineseTilesCombinationCheck()
-    test_combination.check_waiting_tiles(test_tiles)
-    print(test_combination.waiting_tiles_dict)
-    """
-    # 测试全不靠
-    test_tiles = PlayerTiles([11,25,28,33,36,39,41,42,43,44,45,46,47], [],0)
-    test_combination = ChineseTilesCombinationCheck()
-    print(test_tiles.hand_tiles)
-    test_combination.check_waiting_tiles(test_tiles)
-    print(test_combination.waiting_tiles)
     # 生成测试牌组可能
     # 标准牌堆
     sth_tiles_set = {
@@ -360,34 +334,16 @@ if __name__ == "__main__":
         if all(tiles_list.count(tile_id) <= 4 for tile_id in tiles_list):
             break
 
-    test_combination = ChineseTilesCombinationCheck()
+    Chinese_test_combination = Chinese_Tingpai_Check()
     # 随机删除一张
     tiles_list.pop(random.randint(0, len(tiles_list) - 1))
     tiles_list.sort()
 
-    # 手动指定
-    print("手动指定牌组")
-    tiles_list = [12,15,18,36,39,21,24,27,47,47]
-    tiles_list.sort()
-    time_start = time()
-    print("测试牌组",tiles_list)
-    test_tiles = PlayerTiles(tiles_list,["s25"],3)
-    test_combination.check_waiting_tiles(test_tiles)
-    time_end = time()
-    # 时间使用0.001-0.005 按每次手牌都是一向听,并且最高时长0.005情况下每秒可以处理200次计算
-    # 按100次计算进行估测 平均出牌时间3秒 相当于可以承担300桌玩家同时进行(1200人)那就先不改了
-    print(time_end - time_start)
-    print("测试结果",test_combination.waiting_tiles)
-    print("end")
-
-
-    
-    """
     time_start = time()
     # 生成100次
     test_list = []
     test_list_copy = []
-    test_combination = ChineseTilesCombinationCheck()
+    test_combination = Chinese_Tingpai_Check()
     for _ in range(100):  # 使用_避免与内层循环的i冲突
         tiles_list = []
         tiles_list.extend(random.choice(list(quetou_dict.values())))
@@ -407,6 +363,24 @@ if __name__ == "__main__":
     print(test_list)
     print(test_list_copy)
     """
+
+    # 手动指定牌组测试
+    Chinese_test_combination = Chinese_Tingpai_Check()
+    print("手动指定牌组")
+    time_start = time()
+    tiles_list = [11,11,12,12,13,15,15,17,17,18,18,19,19]
+    tile_combination_list = []
+    return_set = Chinese_test_combination.tingpai_check(tiles_list,tile_combination_list)
+    print("返回结果",return_set)
+
+    time_end = time()
+    # 时间使用0.001-0.005 按每次手牌都是一向听,并且最高时长0.005情况下每秒可以处理200次计算
+    # 按100次计算进行估测 平均出牌时间3秒 相当于可以承担300桌玩家同时进行(1200人)那就先不改了
+    print("本次测试用时",time_end - time_start)
+
+
+    
+
     
 
 

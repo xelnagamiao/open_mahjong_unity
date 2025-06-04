@@ -10,8 +10,8 @@ public class WindowsMannager : MonoBehaviour
     private Camera MainCamera;
     [SerializeField] private GameObject mainCanvas;
     [Header("mainCanvas管理三个窗口")]
-    [SerializeField] private GameObject loginPanel;
-    [SerializeField] private GameObject mainPanel;
+    [SerializeField] private GameObject loginRoot;
+    [SerializeField] private GameObject mainRoot;
     [SerializeField] private GameObject roomRoot;
     [Header("roomRoot管理四个子窗口,passwordInput开关通过CreateRoom管理")]
     [SerializeField] private GameObject roomListPanel;
@@ -22,10 +22,6 @@ public class WindowsMannager : MonoBehaviour
     [SerializeField] private GameObject gameCanvas;
 
     public static WindowsMannager Instance { get; private set; } // 单例模式 外部只读 内部可写
-    // 定义SwitchWindowsEvent 是一个特殊的unityevent事件类 可以携带一个string参数
-    public class SwitchWindowsEvent : UnityEvent<string>{}  
-    // 实例化一个SwitchWindowsEvent 建立一个事件响应实例 GetWindowsSwitchResponse 用于接收事件 外部通过invoke调用
-    public SwitchWindowsEvent GetWindowsSwitchResponse = new SwitchWindowsEvent(); 
     
     private void Awake()
     {
@@ -42,19 +38,18 @@ public class WindowsMannager : MonoBehaviour
 
     private void Start()
     {
-        GetWindowsSwitchResponse.AddListener(OnSwitchWindow); // 监听GetWindowsSwitchResponse事件
-        WindowsMannager.Instance.GetWindowsSwitchResponse.Invoke("login"); // 游戏初始化登录
+        WindowsInit();
     }
 
-    private void OnSwitchWindow(string targetWindow)
+    // 切换窗口
+    public void SwitchWindow(string targetWindow)
     {
         Debug.Log($"切换到{targetWindow}窗口");
         switch (targetWindow)
         {
             // main 主界面 下属的窗口
             case "main": // 关闭登录界面 打开主界面
-                mainPanel.SetActive(true);
-                loginPanel.SetActive(false);
+                mainRoot.SetActive(true);
                 roomRoot.SetActive(false);
                 break;
             // 三个roomroot下属的窗口
@@ -77,19 +72,27 @@ public class WindowsMannager : MonoBehaviour
                 createRoomPanel.SetActive(true); // 创建房间界面
                 roomPanel.SetActive(false);
                 break;
-            // login 相当于初始化方法
-            case "login":
-                gameCanvas.SetActive(false);
-                mainPanel.SetActive(false);
-                roomRoot.SetActive(false);
-                loginPanel.SetActive(true);
-                break;
             // game 游戏界面 下属的窗口
             case "game":
                 gameCanvas.SetActive(true);
-                mainPanel.SetActive(false);
+                mainRoot.SetActive(false);
                 roomRoot.SetActive(false);
                 break;
         }
     }
+
+    // 初始化窗口
+    private void WindowsInit(){
+        loginRoot.SetActive(true);
+        mainRoot.SetActive(false);
+        roomRoot.SetActive(false);
+    }
+
+    // 登录完成
+    public void LoginSuccess(){
+        mainRoot.SetActive(true);
+        Destroy(loginRoot);
+    }
+
 }
+

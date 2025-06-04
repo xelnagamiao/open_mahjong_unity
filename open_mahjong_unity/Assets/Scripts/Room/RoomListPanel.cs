@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 public class RoomListPanel : MonoBehaviour
 {
@@ -16,7 +17,7 @@ public class RoomListPanel : MonoBehaviour
 
     [Header("Password Input")]
     [SerializeField] private GameObject passwordInputPanel; // 密码输入面板
-    [SerializeField] private InputField passwordInput; // 密码输入框
+    [SerializeField] private TMP_InputField passwordInput; // 密码输入框
     [SerializeField] private Button passwordInputAdmit; // 密码输入按钮
     [SerializeField] private Button passwordInputCancel; // 密码输入取消按钮
 
@@ -39,7 +40,7 @@ public class RoomListPanel : MonoBehaviour
     // 1.点击创建房间按钮 打开房间面板
     private void OpenCreatePanel()
     {
-        WindowsMannager.Instance.GetWindowsSwitchResponse.Invoke("createRoom");
+        WindowsMannager.Instance.SwitchWindow("createRoom");
     }
 
     // 3.刷新房间列表 调用NetworkManager的GetRoomList方法
@@ -56,7 +57,7 @@ public class RoomListPanel : MonoBehaviour
     // 返回主面板
     private void BackButtonClicked()
     {
-        WindowsMannager.Instance.GetWindowsSwitchResponse.Invoke("main");
+        WindowsMannager.Instance.SwitchWindow("main");
     }
     // 4.获取房间列表响应
     private void GetRoomListResponse(bool success, string message, RoomData[] room_List)

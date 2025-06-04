@@ -18,7 +18,7 @@ class PlayerTiles:
         new_instance.fan_list = self.fan_list[:]
         return new_instance
 
-class HePaiCheck:
+class Chinese_Hepai_Check:
     # hand_check 手牌检查所用的集合
     duanyao_set = {12,13,14,15,16,17,18,22,23,24,25,26,27,28,32,33,34,35,36,37,38} # 断幺
     zipai_set = {41,42,43,44,45,46,47} # 字牌
@@ -259,13 +259,24 @@ class HePaiCheck:
         for player_tiles_item in player_tiles_list:
             self.normal_check(player_tiles_item,check_done_list)
 
+
+        
+        fancount_time_start = time()
+        # 计算番种
         allow_list = []
         if check_done_list:
             for i in check_done_list:
                 allow_list.append(self.fan_count(i,get_tile,way_to_hepai))
 
-
-        print("胡牌番种：",player_tiles.fan_list.append)
+        fancount_time_end = time()
+        print(f"番种计算耗时：{fancount_time_end - fancount_time_start}秒")
+        
+        # 对比返回元组的第一个元素，只返回第一个元素最大的元组
+        allow_list = sorted(allow_list,key=lambda x:x[0],reverse=True)
+        print(f"允许的番种：{allow_list}")
+        return allow_list[0]
+    # 允许的番种：[(115, ['四暗刻', '一色四节高', '缺一门', '无字', '幺九刻*1']), (115, ['四暗刻', '一色四节高', '缺一门', '无字', '幺九刻*1']), (29, ['一色三同顺', '门前清', '缺一门', '无字', '幺九刻*1']), (29, ['一色三同顺', '门前清', '缺一门', '无字', '幺九刻*1']), (28, ['一色三同顺', '门前清
+    #', '缺一门', '无字'])] 这里有重复判断 以后进行优化
 
     def GS_check(self,player_tiles:PlayerTiles,player_tiles_list):
         temp_player_tiles = player_tiles.__deepcopy__(None)
@@ -1133,6 +1144,7 @@ class HePaiCheck:
         player_tiles.fan_count_list = temp_fan_count_list
         print("和牌文本",player_tiles.fan_count_list)
         print("和牌得分",fan_count)
+        return fan_count,player_tiles.fan_count_list # 返回和牌得分 展示文本 int/list[str]
 
     def fan_count(self, player_tiles: PlayerTiles,get_tile,way_to_hepai):
 
@@ -1207,7 +1219,8 @@ class HePaiCheck:
             
         print("现在存在的组合",player_tiles.combination_list)
         # 通过番种列表清理阻挡番种 输出文本和得分
-        self.fan_count_output(player_tiles,combination_str,zimo_or_not)
+        result = self.fan_count_output(player_tiles,combination_str,zimo_or_not)
+        return result # 元组(int,list[str])
 
 # 测试
 if __name__ == "__main__":
@@ -1624,7 +1637,7 @@ if __name__ == "__main__":
     # 41东,42南,43西,44北,
     # 45中,46白,47发 
 
-    test_save = [["g46","G43","s12"],[33,34,35,36,36],36,["点和"]]
+    test_save = [[],[11,11,11,12,12,12,13,13,13,14,14,14,36,36],36,["点和"]]
     
 
     way_to_hepai = test_save[3]
@@ -1633,8 +1646,9 @@ if __name__ == "__main__":
     combination_list = test_save[0]
 
     # 开始测试
-    test_check = HePaiCheck()
+    test_check = Chinese_Hepai_Check()
     time_start = time()
-    test_check.hepai_check(tiles_list,combination_list,way_to_hepai,hepai_tiles)
+    result = test_check.hepai_check(tiles_list,combination_list,way_to_hepai,hepai_tiles)
+    print("最终结果(返回最大的牌型):",result)
     time_end = time()
     print("测试用时：",time_end - time_start,"秒")
