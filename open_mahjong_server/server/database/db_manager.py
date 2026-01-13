@@ -348,13 +348,16 @@ class DatabaseManager:
             cursor.execute("ALTER TABLE users ALTER COLUMN user_id SET DEFAULT nextval('registered_user_id_seq');")
 
             logger.info('用户ID序列初始化完成')
+            print('用户ID序列初始化完成')
 
             conn.commit() # 提交
             logger.info('数据表初始化成功')
+            print('数据表初始化成功')
             self._get_pool()
 
         except Exception as e:
             logger.error(f'数据表初始化失败: {e}', exc_info=True)
+            print(f'数据表初始化失败: {e}')
             if conn:
                 conn.rollback()
         finally:
