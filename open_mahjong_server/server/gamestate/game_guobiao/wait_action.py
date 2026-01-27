@@ -4,8 +4,8 @@ import time
 import logging
 from .action_check import check_action_after_cut, check_action_jiagang, refresh_waiting_tiles
 from .boardcast import broadcast_do_action
-from .logic_handler import get_index_relative_position
-from .game_record_manager import player_action_record_cut, player_action_record_angang, player_action_record_jiagang, player_action_record_chipenggang, player_action_record_nextxunmu
+from ..public.logic_common import get_index_relative_position
+from ..public.game_record_manager import player_action_record_cut, player_action_record_angang, player_action_record_jiagang, player_action_record_chipenggang, player_action_record_nextxunmu
 
 logger = logging.getLogger(__name__)
 
@@ -33,16 +33,22 @@ async def wait_action(self):
     player_index = None # 保存操作玩家索引 (如果玩家有操作则左侧三个变量有值 否则为None)
     action_data = None # 保存操作数据
     action_type = None # 保存操作类型
+
     while self.waiting_players_list and any(self.player_list[i].remaining_time + self.step_time > used_time for i in self.waiting_players_list):
+
+        for i in self.player_list:
+            print(f"玩家{i.user_id}剩余时间: {i.remaining_time}")
+            print(used_time)
+        
         # 给每个可行动者创建一个消息队列任务，同时创建一个计时器任务
         task_list = []  # 任务列表
         task_to_player = {}  # 任务与玩家的映射
         
-        for player_index in self.waiting_players_list:
+        for waiting_player_index in self.waiting_players_list:
             # 为可以行动的玩家添加行动任务
-            action_task = asyncio.create_task(self.action_events[player_index].wait())
+            action_task = asyncio.create_task(self.action_events[waiting_player_index].wait())
             task_list.append(action_task)
-            task_to_player[action_task] = player_index  # 建立映射 行动任务 → 玩家索引
+            task_to_player[action_task] = waiting_player_index  # 建立映射 行动任务 → 玩家索引
         # 添加计时器任务
         timer_task = asyncio.create_task(asyncio.sleep(1)) # 等待1s
         task_list.append(timer_task)
@@ -111,7 +117,6 @@ async def wait_action(self):
                 if do_interrupt:
                     self.waiting_players_list = [] # 清空等待列表，强制结束循环
 
-
     # 等待行为结束,开始处理操作,pass,超时逻辑
     # 如果操作是最高优先级的直接结束循环
     # 如果操作并非最高优先级的,在最高优先级取消或者超时后结束循环
@@ -121,7 +126,11 @@ async def wait_action(self):
         for i in self.waiting_players_list:
             self.player_list[i].remaining_time = 0
 
-    logger.info(f"player_index={player_index} action_type={action_type} action_data={action_data} game_status={self.game_status} player_hand_tiles={self.player_list[self.current_player_index].hand_tiles}")
+    if action_data:
+        logger.info(f"player_index={player_index} action_type={action_type} action_data={action_data} game_status={self.game_status} player_hand_tiles={self.player_list[player_index].hand_tiles}")
+    else:
+        logger.info(f"操作超时")
+        
     # 情形处理
     match self.game_status:
         # 补花轮特殊case 只有在游戏开始时启用
@@ -279,18 +288,37 @@ async def wait_action(self):
             if action_data:
                 refresh_waiting_tiles(self,player_index) # 更新听牌
                 if action_type == "chi_left": # [tile_id-2,tile_id-1,tile_id]
+                    # 保护：校验吃牌所需手牌是否存在，避免 remove 抛异常导致主循环中断
+                    if (tile_id - 1) not in self.player_list[player_index].hand_tiles or (tile_id - 2) not in self.player_list[player_index].hand_tiles:
+                        logger.error(
+                            f"非法chi_left：玩家{player_index}手牌不足，tile_id={tile_id}, hand_tiles={self.player_list[player_index].hand_tiles}, action_data={action_data}"
+                        )
+                        self.game_status = "deal_card"
+                        return
                     self.player_list[player_index].hand_tiles.remove(tile_id-1)
                     self.player_list[player_index].hand_tiles.remove(tile_id-2)
                     self.player_list[player_index].combination_tiles.append(f"s{tile_id-1}")
                     combination_target = f"s{tile_id-1}"
                     combination_mask = [1,tile_id,0,tile_id-1,0,tile_id-2]
                 elif action_type == "chi_mid": # [tile_id-1,tile_id,tile_id+1]
+                    if (tile_id - 1) not in self.player_list[player_index].hand_tiles or (tile_id + 1) not in self.player_list[player_index].hand_tiles:
+                        logger.error(
+                            f"非法chi_mid：玩家{player_index}手牌不足，tile_id={tile_id}, hand_tiles={self.player_list[player_index].hand_tiles}, action_data={action_data}"
+                        )
+                        self.game_status = "deal_card"
+                        return
                     self.player_list[player_index].hand_tiles.remove(tile_id-1)
                     self.player_list[player_index].hand_tiles.remove(tile_id+1)
                     self.player_list[player_index].combination_tiles.append(f"s{tile_id}")
                     combination_target = f"s{tile_id}"
                     combination_mask = [1,tile_id,0,tile_id-1,0,tile_id+1]
                 elif action_type == "chi_right": # [tile_id,tile_id+1,tile_id+2]
+                    if (tile_id + 1) not in self.player_list[player_index].hand_tiles or (tile_id + 2) not in self.player_list[player_index].hand_tiles:
+                        logger.error(
+                            f"非法chi_right：玩家{player_index}手牌不足，tile_id={tile_id}, hand_tiles={self.player_list[player_index].hand_tiles}, action_data={action_data}"
+                        )
+                        self.game_status = "deal_card"
+                        return
                     self.player_list[player_index].hand_tiles.remove(tile_id+1)
                     self.player_list[player_index].hand_tiles.remove(tile_id+2)
                     self.player_list[player_index].combination_tiles.append(f"s{tile_id+1}")
@@ -298,10 +326,19 @@ async def wait_action(self):
                     combination_mask = [1,tile_id,0,tile_id+1,0,tile_id+2]
                 
                 elif action_type == "peng": # [tile_id',tile_id',tile_id]
+                    print("peng")
+                    # 保护：必须至少有两张 tile_id
+                    if self.player_list[player_index].hand_tiles.count(tile_id) < 2:
+                        logger.error(
+                            f"非法peng：玩家{player_index}手牌不足，tile_id={tile_id}, count={self.player_list[player_index].hand_tiles.count(tile_id)}, hand_tiles={self.player_list[player_index].hand_tiles}, action_data={action_data}"
+                        )
+                        self.game_status = "deal_card"
+                        return
                     self.player_list[player_index].hand_tiles.remove(tile_id)
                     self.player_list[player_index].hand_tiles.remove(tile_id)
                     self.player_list[player_index].combination_tiles.append(f"k{tile_id}")
-                    relative_position = get_index_relative_position(self,player_index,self.current_player_index) # 获取相对位置 (操作者,出牌者)
+                    # 获取相对位置 (操作者, 出牌者)
+                    relative_position = get_index_relative_position(player_index, self.current_player_index)
                     combination_target = f"k{tile_id}"
                     if relative_position == "left":
                         combination_mask = [1,tile_id,0,tile_id,0,tile_id]
@@ -311,11 +348,19 @@ async def wait_action(self):
                         combination_mask = [0,tile_id,1,tile_id,0,tile_id]
 
                 elif action_type == "gang": # [tile_id',tile_id,tile_id',tile_id]
+                    # 保护：明杠需要至少三张 tile_id
+                    if self.player_list[player_index].hand_tiles.count(tile_id) < 3:
+                        logger.error(
+                            f"非法gang：玩家{player_index}手牌不足，tile_id={tile_id}, count={self.player_list[player_index].hand_tiles.count(tile_id)}, hand_tiles={self.player_list[player_index].hand_tiles}, action_data={action_data}"
+                        )
+                        self.game_status = "deal_card"
+                        return
                     self.player_list[player_index].hand_tiles.remove(tile_id)
                     self.player_list[player_index].hand_tiles.remove(tile_id)
                     self.player_list[player_index].hand_tiles.remove(tile_id)
                     self.player_list[player_index].combination_tiles.append(f"g{tile_id}")
-                    relative_position = get_index_relative_position(self,player_index,self.current_player_index)
+                    # 获取相对位置 (操作者, 出牌者)
+                    relative_position = get_index_relative_position(player_index, self.current_player_index)
                     combination_target = f"g{tile_id}"
                     if relative_position == "left":
                         combination_mask = [1,tile_id,0,tile_id,0,tile_id,0,tile_id]
@@ -348,9 +393,14 @@ async def wait_action(self):
                         self.game_status = "onlycut_after_action" # 转移行为
                     return
                 
-            # 如果不吃碰杠或者超时则进行历时行为 继续下一个玩家摸牌
-            self.game_status = "deal_card" # 历时行为
-            return
+                if action_type == "pass":
+                    self.game_status = "deal_card" # 历时行为
+                    return
+
+            else:
+                # 如果超时则进行历时行为 继续下一个玩家摸牌
+                self.game_status = "deal_card" # 历时行为
+                return
         
         # 在转移行为以后只能进行切牌操作
         case "onlycut_after_action":
