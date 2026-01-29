@@ -155,7 +155,7 @@ class GuobiaoGameState:
         }
 
         # 如果您在管理自己规则内的分支，请不要将Debug = True 的配置上传到公共代码仓库 这一项单元配置不会得到review和测试
-        self.Debug = True
+        self.Debug = False
 
 
     async def player_disconnect(self, user_id: int):
