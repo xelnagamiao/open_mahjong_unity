@@ -59,7 +59,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -184,6 +184,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7059dc7dc73b6e4f982d96ec35e9b87, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  nodeText: {fileID: 3554398849847271859}
+  nodeButton: {fileID: 5584056132816501312}
 --- !u!1 &9119303219870638475
 GameObject:
   m_ObjectHideFlags: 0
