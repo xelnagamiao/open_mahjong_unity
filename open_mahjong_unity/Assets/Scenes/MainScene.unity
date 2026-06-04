@@ -14321,6 +14321,7 @@ GameObject:
   - component: {fileID: 176170751}
   - component: {fileID: 176170752}
   - component: {fileID: 176170753}
+  - component: {fileID: 176170754}
   m_Layer: 12
   m_Name: AutoAction
   m_TagString: Untagged
@@ -14351,9 +14352,9 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -1894.48, y: -694.3313}
-  m_SizeDelta: {x: 51.893, y: 329.156}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -1868.5334, y: -531.73376}
+  m_SizeDelta: {x: 51.893, y: 0}
+  m_Pivot: {x: 1, y: 1}
 --- !u!114 &176170752
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14371,6 +14372,7 @@ MonoBehaviour:
   autoCutCardText: {fileID: 1604388387}
   autoPassText: {fileID: 1225841757}
   autoBuhuaText: {fileID: 847738070}
+  otherActionPanel: {fileID: 941482012}
   expandButtonText: {fileID: 49434310}
   mingPaiPanel: {fileID: 192737768}
   autoPassChiText: {fileID: 270256349}
@@ -14404,6 +14406,20 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &176170754
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 176170750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3245ec927659c4140ac4f8d17403cc18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.ContentSizeFitter
+  m_HorizontalFit: 0
+  m_VerticalFit: 1
 --- !u!1 &178434585
 GameObject:
   m_ObjectHideFlags: 0
@@ -24140,7 +24156,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 1332678261}
   m_Direction: 2
   m_Value: 1
-  m_Size: 0.24213937
+  m_Size: 0.24222647
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -33226,7 +33242,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: V0.4.60.11    2026.6.2
+  m_text: V0.4.61.0    2026.6.4
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: bae11b662bda1504e8546327cf07ae25, type: 2}
   m_sharedMaterial: {fileID: -228896018595606784, guid: bae11b662bda1504e8546327cf07ae25, type: 2}
@@ -50580,7 +50596,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -0.0008544922}
+  m_AnchoredPosition: {x: 0, y: -0.0007324219}
   m_SizeDelta: {x: 0.00012207, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &582432582
@@ -65200,6 +65216,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1140649724}
   - {fileID: 429637845}
   - {fileID: 782628376}
   - {fileID: 1904274050}
@@ -68030,12 +68047,12 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1029577389}
-  - {fileID: 205161835}
-  - {fileID: 1631493885}
-  - {fileID: 1275399178}
-  - {fileID: 1806593863}
   - {fileID: 1279912134}
+  - {fileID: 1029577389}
+  - {fileID: 1631493885}
+  - {fileID: 205161835}
+  - {fileID: 1806593863}
+  - {fileID: 1275399178}
   m_Father: {fileID: 1786732622}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -69430,10 +69447,14 @@ MonoBehaviour:
   currentRound: 0
   maxRound: 0
   tips: 0
+  showMoqieHint: 0
   isOpenCuoHe: 0
+  pendingCuoheContinueAfterReady: 0
+  pendingCuoheWinnerIndex: -1
   isSetRandomSeed: 0
   allowActionList: []
   lastCutCardID: 0
+  lastDiscardPlayerPosition: 
   CurrentPlayer: 
   selfHandTiles: 
   lastDealTileType: 
@@ -95329,6 +95350,81 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1140066309}
   m_CullTransparentMesh: 1
+--- !u!1 &1140649723
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1140649724}
+  - component: {fileID: 1140649727}
+  - component: {fileID: 1140649726}
+  m_Layer: 12
+  m_Name: HandCardDragController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1140649724
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1140649723}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 780561322}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0.2899, y: 490.39}
+  m_SizeDelta: {x: 1919.8, y: 745.66}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1140649726
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1140649723}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1140649727
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1140649723}
+  m_CullTransparentMesh: 1
 --- !u!1 &1141374731
 GameObject:
   m_ObjectHideFlags: 0
@@ -100565,7 +100661,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1657418614}
   m_HandleRect: {fileID: 1657418613}
   m_Direction: 2
-  m_Value: 1
+  m_Value: 0
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -107454,7 +107550,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1916523776}
   m_HandleRect: {fileID: 1916523775}
   m_Direction: 2
-  m_Value: 0
+  m_Value: 1
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -125294,6 +125390,7 @@ GameObject:
   - component: {fileID: 1491079512}
   - component: {fileID: 1491079511}
   - component: {fileID: 1491079514}
+  - component: {fileID: 1491079515}
   m_Layer: 5
   m_Name: '#GameCanvas'
   m_TagString: Untagged
@@ -125405,6 +125502,7 @@ MonoBehaviour:
   playerTopPanel: {fileID: 799335581}
   playerRightPanel: {fileID: 198974747}
   handCardsContainer: {fileID: 429637845}
+  handCardDragController: {fileID: 1491079515}
   remianTimeText: {fileID: 116460589}
   ActionButtonContainer: {fileID: 1904274050}
   ActionBlockContenter: {fileID: 1934348814}
@@ -125419,6 +125517,24 @@ MonoBehaviour:
   SelfActionDisplayPos: {fileID: 1079275449}
   ActionDisplayText: {fileID: 6554885095782003684, guid: 536af7dfc573a884c91d203382a0249b, type: 3}
   ActionBlockContainerState: None
+--- !u!114 &1491079515
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1491079509}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b96127744cb2d64eb8c77ff4cc4b390, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandCardDragController
+  discardDropZone: {fileID: 1140649724}
+  dragLiftY: 24
+  clickMoveThreshold: 6
+  dragActivationDelay: 0.12
+  gapShiftAnimDuration: 0.15
+  snapAnimDuration: 0.2
 --- !u!1 &1491705060
 GameObject:
   m_ObjectHideFlags: 0
@@ -155671,7 +155787,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.9254902}
+  m_Color: {r: 0, g: 0, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -166757,7 +166873,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1078809008}
   m_HandleRect: {fileID: 1078809006}
   m_Direction: 2
-  m_Value: 1
+  m_Value: 0
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -170923,7 +171039,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.43582976, g: 0.43529412, b: 0.74509805, a: 0.12941177}
+  m_Color: {r: 0.17426129, g: 0.22749804, b: 0.41509432, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
