@@ -201195,7 +201195,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: V0.4.78.0    2026.10.4
+  m_text: V0.4.78.1    2026.10.4
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: bae11b662bda1504e8546327cf07ae25, type: 2}
   m_sharedMaterial: {fileID: -7501245431862323401, guid: bae11b662bda1504e8546327cf07ae25, type: 2}
@@ -327778,11 +327778,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>Elo \u7B97\u6CD5</b>\n\u521D\u59CB R = 1500\uFF1B\u56DB\u79CD\u89C4\u5219\u72EC\u7ACB\u8BA1\u5206\u3002\n\n\u5BF9\u6BCF\u4F4D\u5BF9\u624B\uFF0C\u9884\u671F
-    E =\n1 / (1 + 10^((\u5BF9\u624B R - \u81EA\u5DF1 R) / 2000))\n\n\u5B9E\u9645
-    S\uFF1A\u540D\u6B21\u9AD8\u4E8E\u5BF9\u624B\u4E3A 1\uFF0C\u5E76\u5217\u4E3A 0.5\uFF0C\u4F4E\u4E8E\u4E3A
-    0\u3002\nR \u53D8\u5316 = (32 / 3) \xD7 \u4E09\u4F4D\u5BF9\u624B\u7684 (S - E)
-    \u4E4B\u548C\n\u53EA\u6309\u6700\u7EC8\u540D\u6B21\u8BA1\u7B97\uFF0C\u4E0D\u8BA1\u5BF9\u5C40\u70B9\u5DEE\u3002\n\n\u4FDD\u7559\u4E24\u4F4D\u5C0F\u6570\uFF0C\u820D\u5165\u4F59\u5DEE\u7531\u672B\u4F4D\u73A9\u5BB6\u5438\u6536\uFF0C\u56DB\u4EBA\u5408\u8BA1\u4E3A
+  m_text: "<b>Elo \u7B97\u6CD5</b>\n\u521D\u59CB R = 1500\uFF1B\u5404\u89C4\u5219\u72EC\u7ACB\u8BA1\u5206\uFF0CK
+    = 32\u3002\n\n\u5BF9\u6BCF\u4F4D\u5BF9\u624B\uFF0C\u9884\u671F E =\n1 / (1 +
+    10^((\u5BF9\u624B R - \u81EA\u5DF1 R) / 2000))\n\u6307\u6570\u8303\u56F4\u9650\u5236\u5728
+    -16 \u81F3 16\u3002\n\n\u5B9E\u9645 S\uFF1A\u540D\u6B21\u9AD8\u4E8E\u5BF9\u624B\u4E3A
+    1\uFF0C\u5E76\u5217\u4E3A 0.5\uFF0C\u4F4E\u4E8E\u4E3A 0\u3002\nR \u53D8\u5316
+    = (32 / 3) \xD7 \u4E09\u4F4D\u5BF9\u624B\u7684 (S - E) \u4E4B\u548C\n\u65B0 R
+    = \u539F R + R \u53D8\u5316\uFF1B\u53EA\u8BA1\u6700\u7EC8\u540D\u6B21\uFF0C\u4E0D\u8BA1\u70B9\u5DEE\u3002\n\n\u56DB\u4EBA
+    R \u76F8\u540C\u65F6\uFF0C\u4E00\u81F3\u56DB\u540D\u5206\u522B\u53D8\u5316\n+16\u3001+5.33\u3001-5.33\u3001-16\uFF1B\u5E76\u5217\u6309\u5E73\u5C40\u8BA1\u7B97\u3002\n\n\u4FDD\u7559\u4E24\u4F4D\u5C0F\u6570\uFF0C\u820D\u5165\u4F59\u5DEE\u7531\u672B\u4F4D\u73A9\u5BB6\u5438\u6536\uFF0C\u56DB\u4EBA\u5408\u8BA1\u4E3A
     0\u3002\u4EC5\u5339\u914D\u5BF9\u5C40\u8BA1\u5206\uFF0C\u81EA\u5B9A\u4E49\u5BF9\u5C40\u4E0D\u8BA1\u5206\u3002"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: bae11b662bda1504e8546327cf07ae25, type: 2}
@@ -364664,7 +364667,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
   m_AnchoredPosition: {x: 0, y: -12}
-  m_SizeDelta: {x: 790, y: 540}
+  m_SizeDelta: {x: 790, y: 640}
   m_Pivot: {x: 1, y: 1}
 --- !u!223 &693161588
 Canvas:
@@ -500822,7 +500825,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 1294, y: -52}
+  m_AnchoredPosition: {x: 1294, y: -74}
   m_SizeDelta: {x: 230, y: 36}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &958879099
@@ -585349,7 +585352,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 960817361}
   m_Direction: 2
   m_Value: 0
-  m_Size: 1
+  m_Size: 0.8125
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -648989,7 +648992,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: -549, y: 273}
+  m_AnchoredPosition: {x: -549, y: 348}
   m_SizeDelta: {x: 240.828, y: 228.121}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1228478008
@@ -674337,7 +674340,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "0 / 20 PT \xB7 R 1500"
+  m_text: 0 / 20 PT
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: bae11b662bda1504e8546327cf07ae25, type: 2}
   m_sharedMaterial: {fileID: -7501245431862323401, guid: bae11b662bda1504e8546327cf07ae25, type: 2}
@@ -826852,7 +826855,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: 30}
+  m_AnchoredPosition: {x: 0, y: 12}
   m_SizeDelta: {x: 1524, y: -60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1562687670
@@ -858993,6 +858996,7 @@ MonoBehaviour:
   cancelingLabel: {fileID: 1315926507}
   foundLabel: {fileID: 869068544}
   queueGroup: {fileID: 1057644099}
+  eloHelp: {fileID: 1744442289}
   queueOpacity: {fileID: 1057644104}
   transitionDuration: 0.24
 --- !u!1 &1622333672
@@ -914266,9 +914270,7 @@ MonoBehaviour:
     Elo \u4E3A\u4E3B\u7684\u5339\u914D\u7CFB\u7EDF\u8FDB\u884C\u5BF9\u5C40\u3002\u5F85\u4EBA\u6570\u63D0\u5347\u540E\uFF0C\u6309\u7167
     Elo \u6392\u540D\u8BBE\u8BA1\u7EA7\u6BB5\u5236\u6BB5\u4F4D\uFF0C\u5E76\u901A\u8FC7
     Elo \u5BF9\u73A9\u5BB6\u7684\u6BB5\u4F4D\u8FDB\u884C\u8D4B\u5206\u3002\n\n3.
-    \u5BF9\u4E8E\u5A31\u4E50\u3001\u5F00\u53D1\u4E2D\u6216\u4E0D\u9700\u6DFB\u52A0\u6BB5\u4F4D\u673A\u5236\u7684\u89C4\u5219\uFF0C\u4E0D\u5F00\u8BBE\u6BB5\u4F4D\u5339\u914D\u573A\u3002\n\n\u5F53\u524D\u5F00\u653E\uFF1A\u56FD\u6807\u3001\u7ACB\u76F4\u91C7\u7528\u7EA7\u6BB5\u5236\uFF1B\u9752\u96C0\u3001\u5DDD\u9EBB\u8840\u6218\u91C7\u7528
-    Elo \u5339\u914D\u3002\u56DB\u79CD\u89C4\u5219\u7684 R \u503C\u72EC\u7ACB\u8BA1\u7B97\uFF0C\u521D\u59CB
-    R \u4E3A 1500\u3002\u5236\u5EA6\u8C03\u6574\u7531\u5E73\u53F0\u516C\u5E03\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u6E05\u7A7A\u5DF2\u6709\u8BC4\u5206\u3002"
+    \u5BF9\u4E8E\u5A31\u4E50\u3001\u5F00\u53D1\u4E2D\u6216\u4E0D\u9700\u6DFB\u52A0\u6BB5\u4F4D\u673A\u5236\u7684\u89C4\u5219\uFF0C\u4E0D\u5F00\u8BBE\u6BB5\u4F4D\u5339\u914D\u573A\u3002"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: bae11b662bda1504e8546327cf07ae25, type: 2}
   m_sharedMaterial: {fileID: -7501245431862323401, guid: bae11b662bda1504e8546327cf07ae25, type: 2}
@@ -921481,7 +921483,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1744442290
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1169887,7 +1169889,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 1
+  m_TextWrappingMode: 3
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
