@@ -91,12 +91,31 @@ public static class ChangshaDeclarationValidation {
         canvas.ShowActionDisplay("left", "peng", "changsha");
         yield return new WaitForSecondsRealtime(3f);
         Check(fourJoy != null && fourJoy.activeInHierarchy, "fast next meld does not remove four-joy notification");
-        Check(fourJoy.transform.parent == canvas.transform, "four joy has a separate visible desk popup");
+        Check(fourJoy.transform.parent == ((ITableHudHost)canvas).RuleHintOverlayRoot, "four joy has a separate visible desk popup");
         yield return new WaitForSecondsRealtime(1.6f);
         Check(views["four_joy"].GetComponent<TMP_Text>().text.Contains("右侧玩家"), "simultaneous four joys play one at a time");
         canvas.HideExchangeSixState();
         yield return null;
         Check(views.Count == 0 && queues.Count == 0 && fourJoy == null, "exit clears visible and pending notifications");
+
+        GameSession.Current.SubRule = "changsha/classic_double_bird";
+        var classic = (ChangshaGameState)RuleRegistry.SetCurrent("changsha", GameSession.Current.SubRule);
+        typeof(ChangshaGameState).GetMethod("PresentSettlement", Flags).Invoke(classic, new object[] {
+            new SettlementEnvelope {HuClass = "initial_hu", WinnerIndex = 1,
+                FanLabels = new[] {"缺一色", "六六顺", "起手胡", "骰子:1,2"},
+                WinnerHand = new[] {11,11,11,12,13,14,15,16,21,22,23,29,29,29}}
+        });
+        canvas.ShowActionDisplay("left", "peng", "changsha");
+        yield return null; yield return null;
+        var initialHu = views["four_joy"];
+        Check(initialHu.GetComponent<TMP_Text>().text.Contains("缺一色、六六顺"), "classic result names its actual patterns");
+        Check(initialHu.GetComponentsInChildren<StaticCard>().Length == 14, "classic reveal displays the full hand");
+        Check(initialHu.GetComponentInChildren<UnityEngine.UI.GridLayoutGroup>().constraintCount == 7,
+            "the full hand fits on two rows");
+        canvas.HideExchangeSixState();
+        GameSession.Current.SubRule = ChangshaGameState.ExchangeSixSubRule;
+        state = (ChangshaGameState)RuleRegistry.SetCurrent("changsha", GameSession.Current.SubRule);
+
         // 合并菜单沿用正式操作栏，确认四种选择及完整的组合文字。
         for (var parent = canvas.ActionButtonHost; parent != null; parent = parent.parent) parent.gameObject.SetActive(true);
         snapshot = new ChangshaExchangeSixState {phase = "declarations", public_state = new ChangshaExchangeSixPublic(), private_state = new ChangshaExchangeSixPrivate()};
