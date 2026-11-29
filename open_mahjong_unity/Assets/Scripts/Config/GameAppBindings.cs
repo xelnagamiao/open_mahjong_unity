@@ -43,6 +43,7 @@ internal static class GameAppBindings {
         public bool IsHandCutConfirmEnabled => Cfg != null && Cfg.IsHandCutConfirmEnabled;
         public int HandSortSuitOrderMode => Cfg != null ? Cfg.HandSortSuitOrderMode : 0;
         public bool ForcePassEnabled => Cfg != null && Cfg.ForcePassEnabled;
+        public bool GuobiaoHintsDisabled => Cfg != null && Cfg.GuobiaoHintsDisabled;
         public bool OpeningAutoBuhuaEnabled => Cfg == null || Cfg.OpeningAutoBuhuaEnabled;
         public bool ActionButtonColorEnabled => Cfg != null && Cfg.ActionButtonColorEnabled;
         public bool MeldSpacingEnabled => Cfg != null && Cfg.MeldSpacingEnabled;

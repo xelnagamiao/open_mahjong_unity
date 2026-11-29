@@ -58,4 +58,93 @@ internal static partial class RegionalLocalCalculator {
         }
         return best;
     }
+
+    private static readonly int[] MalaysiaBonus = Enumerable.Range(51, 8).Concat(Enumerable.Range(61, 4)).Concat(Enumerable.Range(71, 4)).ToArray();
+
+    private static (int fan, int points, bool max) MalaysiaScore(List<int> hand, List<string> melds, JObject c, bool selfDraw) {
+        int seat = Int(c, "seat");
+        if (seat < 0 || seat > 2) seat = 0;
+        var bonuses = Array(c, "bonuses");
+        bool multipleMax = Bool(c, "multiple_max");
+        var h = Prepare("malaysia", hand, melds, c);
+        if (h == null) return (0, 0, false);
+
+        int bonusFan = bonuses.Count(t => t >= 71 && t <= 74)
+            + bonuses.Count(t => t >= 61 && t <= 64)
+            + bonuses.Count(t => t == 81)
+            + (Enumerable.Range(51, 4).All(bonuses.Contains) ? 1 : 0)
+            + (Enumerable.Range(55, 4).All(bonuses.Contains) ? 1 : 0)
+            + (Enumerable.Range(61, 4).All(bonuses.Contains) ? 1 : 0)
+            + (Enumerable.Range(71, 4).All(bonuses.Contains) ? 1 : 0)
+            + bonuses.Count(t => t == 51 + seat || t == 55 + seat)
+            + bonuses.Count(t => t == 54 || t == 58);
+
+        int totalFlies = hand.Count(t => t == 81) + bonuses.Count(t => t == 81);
+        if (c["meld_records"] is JArray recs) {
+            foreach (var rec in recs) totalFlies += rec["physical"]?.ToObject<int[]>()?.Count(t => t == 81) ?? 0;
+        }
+        bool hasNoBonuses = bonuses.Length == 0;
+        bool hasAllBonuses = MalaysiaBonus.All(bonuses.Contains);
+
+        (int fan, int points, bool max) best = (0, 0, false);
+        foreach (var shape in LocalJokerHand.Shapes(h)) {
+            var allCodes = shape.Closed.Where(m => m[0] != 'q').Concat(melds).ToArray();
+            var pungs = allCodes.Where(m => "kKgG".Contains(m[0])).Select(m => int.Parse(m.Substring(1))).ToArray();
+            int pair = shape.Kind == "seven_pairs" ? 0 : int.Parse(shape.Closed.First(m => m[0] == 'q').Substring(1));
+            var logical = shape.Tiles.Concat(melds.SelectMany(LocalJokerHand.MeldTiles)).ToArray();
+
+            int fan = bonusFan;
+            foreach (int t in pungs) {
+                if (t < 41 || t > 47) continue;
+                fan += (t == 41 || t == 44 || t >= 45 ? 1 : 0) + (t == 41 + seat ? 1 : 0);
+            }
+            bool dots = logical.Any(t => t < 40);
+            bool honors = logical.Any(t => t >= 41);
+            if (dots) fan += honors ? 1 : 3;
+            int dragonPungs = pungs.Count(t => t >= 45);
+            int windPungs = pungs.Count(t => t >= 41 && t <= 44);
+            if (dragonPungs == 2 && pair >= 45) fan += 3;
+            if (shape.Kind == "seven_pairs") fan += 1;
+            else if (allCodes.Length == 4) {
+                if (allCodes.All(m => char.ToLowerInvariant(m[0]) == 's') && pair < 40) fan += 1;
+                if (allCodes.All(m => char.ToLowerInvariant(m[0]) != 's')) fan += 2;
+            }
+
+            int maxCount = 0;
+            if (hasNoBonuses) maxCount++;
+            if (windPungs == 4) maxCount++;
+            else if (windPungs == 3 && pair >= 41 && pair <= 44) maxCount++;
+            if (dragonPungs == 3) maxCount++;
+            if (melds.Count(m => m[0] == 'g' || m[0] == 'G') == 4) maxCount++;
+            if (selfDraw && shape.Kind != "seven_pairs"
+                && shape.Closed.Count(m => m[0] == 'K') + melds.Count(m => m[0] == 'G') == 4) maxCount++;
+            if (totalFlies == 4) maxCount++;
+            if (!dots) maxCount++;
+            if (hasAllBonuses) maxCount++;
+            if (selfDraw && melds.Count == 0 && !honors && shape.Tiles.Count(t => t == 21) >= 3 && shape.Tiles.Count(t => t == 29) >= 3
+                && Enumerable.Range(22, 7).All(shape.Tiles.Contains)) maxCount++;
+            if (fan >= 10) maxCount++;
+
+            if (fan < 5 && maxCount == 0) continue;
+            int pts = 100 + (maxCount > 0 ? 200 * (multipleMax ? maxCount : 1) : fan * 20);
+            if (pts > best.points || (pts == best.points && fan > best.fan)) {
+                best = (fan, pts, maxCount > 0);
+            }
+        }
+        return best;
+    }
+
+    internal static JObject MalaysiaDescribe(List<int> hand, List<string> melds, JObject c) {
+        var ron = MalaysiaScore(hand, melds, c, false);
+        var self = MalaysiaScore(hand, melds, c, true);
+        if (ron.points > 0) {
+            string label = ron.max ? $"满番{ron.points}分" : $"{ron.fan}番{ron.points}分";
+            return new JObject { ["kind"] = "dianhe", ["points"] = ron.points, ["fan"] = ron.fan, ["label"] = label };
+        }
+        if (self.points > 0) {
+            string label = self.max ? $"仅自摸\n满番{self.points}分" : $"仅自摸\n{self.fan}番{self.points}分";
+            return new JObject { ["kind"] = "zimo", ["points"] = self.points, ["fan"] = self.fan, ["label"] = label };
+        }
+        return new JObject { ["kind"] = "wuyi", ["points"] = 0, ["fan"] = 0, ["label"] = "未起和" };
+    }
 }

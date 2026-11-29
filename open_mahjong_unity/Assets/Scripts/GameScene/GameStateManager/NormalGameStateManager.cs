@@ -100,7 +100,7 @@ public partial class NormalGameStateManager : MonoBehaviour{
     public int selfIndex { get => Session.SelfIndex; set => Session.SelfIndex = value; }
     public int roomStepTime { get => Session.RoomStepTime; set => Session.RoomStepTime = value; }
     public int roomRoundTime { get => Session.RoomRoundTime; set => Session.RoomRoundTime = value; }
-    public bool tips { get => Session.Tips; set => Session.Tips = value; }
+    public bool tips => Session.Tips;
     public bool showMoqieHint { get => Session.ShowMoqieHint; set => Session.ShowMoqieHint = value; }
     public bool isSetRandomSeed { get => Session.IsSetRandomSeed; set => Session.IsSetRandomSeed = value; }
     /// <summary>对局是否处于进行中（InitializeGame 后置 true，结算/结束时置 false）。</summary>

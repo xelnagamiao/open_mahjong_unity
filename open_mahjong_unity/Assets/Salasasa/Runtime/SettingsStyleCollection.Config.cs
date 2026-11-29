@@ -24,6 +24,7 @@ namespace Salasasa.Home
                 case "HandCutConfirmRow": return config.HandCutConfirmMode;
                 case "OpeningAutoBuhuaRow": return config.OpeningAutoBuhuaEnabled ? 1 : 0;
                 case "ForcePassRow": return config.ForcePassEnabled ? 1 : 0;
+                case "DisableGuobiaoHintsRow": return config.GuobiaoHintsDisabled ? 1 : 0;
                 case "StreamerModeRow": return config.StreamerModeEnabled ? 1 : 0;
                 case "RealtimeSpectateModeRow": return config.RealtimeSpectateMode;
                 case "HandSortSuitRow": return config.HandSortSuitOrderMode;
@@ -61,6 +62,7 @@ namespace Salasasa.Home
                 case "HandCutConfirmRow": config.SetHandCutConfirmMode(value); break;
                 case "OpeningAutoBuhuaRow": config.SetOpeningAutoBuhuaEnabled(value == 1); break;
                 case "ForcePassRow": config.SetForcePassEnabled(value == 1); break;
+                case "DisableGuobiaoHintsRow": config.SetGuobiaoHintsDisabled(value == 1); break;
                 case "StreamerModeRow": config.SetStreamerModeEnabled(value == 1); break;
                 case "RealtimeSpectateModeRow": config.SetRealtimeSpectateMode(value); break;
                 case "HandSortSuitRow": config.SetHandSortSuitOrderMode(value); break;

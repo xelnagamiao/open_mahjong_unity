@@ -18,8 +18,9 @@ public static class ChangshaExternal {
 
     public static HashSet<int> TingpaiCheck(
         List<int> handTileList,
-        List<string> combinationList) {
-        return SharedTingpai.TingpaiCheck(handTileList, combinationList);
+        List<string> combinationList,
+        bool requireQualify = true) {
+        return SharedTingpai.TingpaiCheck(handTileList, combinationList, requireQualify);
     }
 
     public static int BaseFromFans(

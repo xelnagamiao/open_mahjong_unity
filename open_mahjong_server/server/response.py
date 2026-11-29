@@ -50,6 +50,7 @@ class PlayerInfo(BaseModel):
     tag_list: Optional[List[str]] = None  # 标签列表
     initial_hu_types: Optional[List[str]] = None  # 长沙麻将起手胡类型
     discard_riichi_flags: Optional[List[bool]] = None  # 立直规则：与 discard_tiles 同序的横置标记，重连/牌谱重建时还原横置弃牌
+    discard_moqie_flags: Optional[List[bool]] = None  # 与 discard_tiles 同序的摸切标记，重连时还原河牌摸切灰显
     riichi_accepted: Optional[bool] = None  # 宣言牌响应结束且已付供托，重连时据此还原立直棒
     # 四川麻将（血战到底）专用
     dingque_suit: Optional[int] = None  # 定缺花色：1=万 2=饼 3=条，0/None=未定缺
@@ -109,6 +110,7 @@ class GameInfo(BaseModel):
     tips: bool
     count_tips: bool = False
     pointer_tips: bool = True
+    dora_tips: bool = True
     current_player_index: int
     action_tick: int
     max_round: int
@@ -748,6 +750,7 @@ class Player_recent_records_response(BaseModel):
 class Response(BaseModel):
     party: Optional[dict] = None
     party_invite: Optional[dict] = None
+    party_invites: Optional[List[dict]] = None
     settlement_sync: Optional[dict] = None
     settlement_restore: Optional[List[dict]] = None
     washizu_layouts: Optional[Dict[int, dict]] = None

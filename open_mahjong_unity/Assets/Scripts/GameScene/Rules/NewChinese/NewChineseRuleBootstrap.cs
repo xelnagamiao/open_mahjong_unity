@@ -89,9 +89,11 @@ internal static class NewChineseRuleBootstrap {
         var hand = NewChineseHand.Read(before,q.Melds);
         bool ready = IsReady(info,i), bao = ready && info.bao == tile;
         bool blocked = i >= 0 && i < (info?.blocked?.Length ?? 0) ? info.blocked[i] : info?.win_blocked == true;
-        if (info == null || blocked || !hand.Legal.Contains(tile) && !(bao && hand.Legal.Count>0))
+        if (info == null) return WaitTileHint.None("未满足");
+        if (blocked) return WaitTileHint.None("陪打");
+        if (!hand.Legal.Contains(tile) && !(bao && hand.Legal.Count>0))
             return WaitTileHint.None("未满足");
-        if (!ready) return WaitTileHint.None("未起和");
+        if (!ready) return WaitTileHint.None("需报听");
         int level = info.levels != null && i >= 0 && i < info.levels.Length ? info.levels[i] : info.pass_level;
         int[] passed = info.passed != null && i >= 0 && i < info.passed.Length ? info.passed[i] : info.passed_ron;
         int chain = info.chains != null && i >= 0 && i < info.chains.Length ? info.chains[i] : 0;

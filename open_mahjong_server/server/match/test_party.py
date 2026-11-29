@@ -120,6 +120,33 @@ class PartyTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result.success)
         self.assertFalse(self.pm.invites)
 
+    async def test_reconnect_restores_only_live_incoming_party_invitations(self):
+        async def invite(sender, recipient):
+            response = await self.request(sender, 'invite', target_user_id=recipient)
+            self.assertTrue(response.success, response.message)
+            return response.party_invite
+
+        live = await invite(1, 2)
+        expired = await invite(3, 2)
+        revoked = await invite(4, 2)
+        await self.request(4, 'revoke', invite_id=revoked['invite_id'])
+        await invite(5, 6)
+        await invite(7, 2)
+        await self.request(7, 'leave')
+        self.pm.invites[expired['invite_id']]['expires_at'] = time.time() - 1
+
+        self.s.user_id_to_connection.pop(2)
+        self.mm.player_disconnect(2)
+        self.s.user_id_to_connection[2] = self.s.players['2']
+        await self.pm.reconnected(2)
+        snapshot = (await self.request(2, 'get')).model_dump(exclude_none=True)
+        self.assertEqual(snapshot['party_invites'], [live])
+        self.assertEqual((await self.request(1, 'get')).party_invites, [])
+        accepted = await self.request(2, 'respond', invite_id=live['invite_id'], accept=True)
+        self.assertTrue(accepted.success, accepted.message)
+        self.assertEqual(self.pm.get(2).members, [1, 2])
+        self.assertEqual((await self.request(2, 'get')).party_invites, [])
+
     async def test_solo_queue_and_room_conflicts(self):
         await self.pair(1, 2)
         solo = await self.mm.join_queue('1', 'sichuan_elo_xuezhan')

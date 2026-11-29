@@ -42,6 +42,7 @@ internal static class SichuanLobby {
             { CreateRoomKeys.CountTips, false },
             { CreateRoomKeys.SubRule, 0 },
             { CreateRoomKeys.PointerTips, true },
+            { CreateRoomKeys.ShowMoqieHint, false },
             { CreateRoomKeys.Password, false },
             { CreateRoomKeys.RandomSeed, false },
             { CreateRoomKeys.TouristLimit, false },

@@ -25,7 +25,9 @@ class Protocol:
         from ..public.local_hint_context import hint_context
         p = self.player_list[i]
         return hint_context("malaysia", p.hand_tiles, p.combination_tiles,
-                            cuts=A.cuts(p), meld_records=[m.as_dict() for m in p.melds])
+                            cuts=A.cuts(p), meld_records=[m.as_dict() for m in p.melds],
+                            bonuses=list(p.huapai_list), seat=i,
+                            multiple_max=bool(self.detailed_config.get("multiple_max", False)))
 
     def adapt(self, payload, viewer):
         payload["player_index"] = viewer

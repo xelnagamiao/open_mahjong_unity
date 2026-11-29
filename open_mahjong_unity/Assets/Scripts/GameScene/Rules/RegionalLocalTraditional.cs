@@ -52,7 +52,8 @@ internal static partial class RegionalLocalCalculator {
     }
     private static JObject WuhanDescribe(List<int> hand,List<string> melds,int win,JObject c) {
         JObject Row(string kind,string label,int points)=>new JObject{["kind"]=kind,["label"]=label,["points"]=points};
-        if(Bool(c,"blocked")||melds.All(m=>m[0]=='G'))return Row("none","未满足",0);
+        if(Bool(c,"blocked"))return Row("peida","陪打",0);
+        if(melds.All(m=>m[0]=='G'))return Row("none","未满足",0);
         var special=WuhanSpecial(Int(c,"indicator"));bool sea=Bool(c,"sea");
         var best=WuhanShapes(hand,melds,c).Where(s=>(s.Names>0||s.Seed)&&(s.Names>0||sea||hand.Count(t=>t==special.joker)<2)).OrderByDescending(s=>s.Gold).ThenByDescending(s=>(s.Names+(sea?1:0)>0?s.Names+(sea?1:0)+2:0)+(s.Hard?1:0)).FirstOrDefault();
         if(best==null)return Row("none","未满足",0);int names=best.Names+(sea?1:0);var ron=new List<int>();
@@ -87,6 +88,6 @@ internal static partial class RegionalLocalCalculator {
         int? water=(int?)c["passed_win_value"];
         if(cut.HasValue){var declined=new List<int>(hand);declined.Remove(win);declined.Add(cut.Value);var old=NanjingEvaluate(declined,melds,cut.Value,c);if(old?.Qualified==true)water=Math.Max(water??0,old.Pattern);}
         var q=NanjingEvaluate(hand,melds,win,c);
-        return new JObject{["kind"]=q==null||Bool(c,"peida")?"unmet":!q.Qualified?"not_ready":water.HasValue&&q.Pattern<=water?"self_only":"ron",["points"]=q?.Qualified==true?q.Points:0,["pattern_points"]=q?.Pattern??0,["flower_count"]=Array(c,"flowers").Length};
+        return new JObject{["kind"]=Bool(c,"peida")?"peida":q==null?"unmet":!q.Qualified?"not_ready":water.HasValue&&q.Pattern<=water?"self_only":"ron",["points"]=q?.Qualified==true?q.Points:0,["pattern_points"]=q?.Pattern??0,["flower_count"]=Array(c,"flowers").Length};
     }
 }

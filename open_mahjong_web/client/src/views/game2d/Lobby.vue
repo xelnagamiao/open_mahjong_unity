@@ -52,17 +52,18 @@
       <section v-show="activeSection === 'battle'" class="battle-mode">
       <section class="lobby-summary">
         <div class="lobby-summary__copy">
-          <h1>国标游戏大厅</h1>
+          <h1>Salasasa 对战大厅</h1>
         </div>
         <div class="rank-summary">
-          <span>当前段位</span>
-          <strong>{{ session.rank?.guobiao_rank ?? '—' }}</strong>
-          <small>{{ session.rank ? `${formatRankPt(session.rank)} PT` : '— / — PT' }}</small>
+          <span>{{ activePool?.title }} · {{ isEloPool ? 'Elo' : '当前段位' }}</span>
+          <strong>{{ session.rank ? (isEloPool ? selectedRating?.elo ?? '—' : selectedRank) : '—' }}</strong>
+          <small v-if="session.rank && !isEloPool">{{ activeRule === 'guobiao' ? formatRankPt(session.rank) : formatPt(selectedRating?.rank_score ?? 0) }} PT</small>
         </div>
       </section>
       <section class="custom-room-section">
         <CustomRoomPanel
           ref="roomPanelRef"
+          :initial-mode-key="activeRule"
           :online="session.status === 'online'"
           :my-user-id="session.player?.user_id"
           :joined-queue="roomOccupyQueue"
@@ -78,10 +79,11 @@
             ? (session.matchFoundRemaining > 0
               ? `匹配成功，${session.matchFoundRemaining} 秒后进入游戏`
               : '匹配成功，正在准备牌桌')
-            : '正在匹配' }}</span>
+            : session.committed ? '对局进行中' : '正在匹配' }}</span>
           <strong>{{ joinedQueueLabel }}</strong>
         </div>
-        <el-button v-if="!matchFound" @click="leaveQueue">取消匹配</el-button>
+        <el-button v-if="!matchFound && !session.committed" @click="leaveQueue">取消匹配</el-button>
+        <el-button v-if="!matchFound && session.committed && salasasaClient.hasReconnectOffer" @click="promptReconnectOffer">返回牌桌</el-button>
       </div>
 
       <div class="lobby-grid">
@@ -89,7 +91,7 @@
           <div class="section-title">
             <div class="match-title-row">
               <h2>匹配场</h2>
-              <el-button
+              <el-button v-if="activeRule === 'guobiao'"
                 class="match-help-button"
                 text
                 circle
@@ -103,6 +105,27 @@
               <span>等待：<b>{{ totalWaiting }}</b></span>
               <span>对局：<b>{{ totalPlaying }}</b></span>
             </div>
+          </div>
+          <nav class="rule-picker" aria-label="匹配规则">
+            <button v-for="pool in availablePools" :key="pool.key" type="button" :data-rule="pool.key"
+              :aria-pressed="activeRule === pool.key" @click="activeRule = pool.key">{{ pool.title }}</button>
+          </nav>
+          <div v-for="invite in currentInvites" :key="invite.invite_id" class="party-row">
+            <span><span data-no-translate>{{ invite.from_username }}</span> 邀请你参加川双</span>
+            <el-button @click="respondInvite(invite, true)">接受</el-button>
+            <el-button @click="respondInvite(invite, false)">拒绝</el-button>
+          </div>
+          <div v-if="activeRule === 'sichuan_doubles' || session.party?.party_id" class="party-row">
+            <span>川双队伍 {{ session.party?.members?.length || 1 }}/2</span>
+            <span v-for="member in session.party?.members" :key="member.user_id" data-no-translate>{{ member.username }}</span>
+            <template v-if="activeRule === 'sichuan_doubles' && !inTeam">
+              <select v-model="friendId" aria-label="选择在线好友" @focus="refreshFriends">
+                <option :value="null">选择在线好友</option>
+                <option v-for="friend in onlineFriends" :key="friend.user_id" :value="friend.user_id" data-no-translate>{{ friend.username }}</option>
+              </select>
+              <el-button :disabled="!friendId || matchBusy || inCustomRoom" @click="sendParty('invite', {target_user_id: friendId})">邀请好友</el-button>
+            </template>
+            <el-button v-if="session.party?.party_id" :disabled="matchBusy" @click="sendParty('leave')">离开队伍</el-button>
           </div>
           <div class="tier-grid">
             <article
@@ -132,7 +155,8 @@
                     type="primary"
                     size="small"
                     :class="{ 'match-button--unqualified': !canEnterTier(tier.key) }"
-                    :disabled="matchBusy || inCustomRoom || session.status !== 'online'"
+                    :data-queue="queue.queueKey"
+                    :disabled="matchBusy || inCustomRoom || session.status !== 'online' || (activeRule === 'sichuan_doubles' ? !inTeam : inTeam)"
                     @click="joinQueue(queue.queueKey, tier.key)"
                   >匹配</el-button>
                 </div>
@@ -278,18 +302,12 @@ import { usePlayerAuthStore } from '@/stores/playerAuth'
 import { getPlayerToken } from '@/api/playerClient'
 import { leaderboardUrl, publicApiGet, queueStatusUrl } from '@/game2d/salasasa/api'
 import { salasasaClient } from '@/game2d/salasasa/client'
+import { rankedPools, tierNames } from '@/game2d/salasasa/rankedQueues'
 import { getRankEntry, getPromotionProgress } from '@/constants/rankTable'
 import { locale, tr } from '@/i18n'
 import CustomRoomPanel from './CustomRoomPanel.vue'
 import LobbyRecordPanel from './LobbyRecordPanel.vue'
 import LanguageSelect from '@/components/LanguageSelect.vue'
-
-const TIERS = [
-  { key: 'beginner', title: '初级场' },
-  { key: 'intermediate', title: '中级场' },
-  { key: 'advanced', title: '高级场' },
-  { key: 'mcrpl', title: 'MCRPL' },
-]
 
 const FORMATS = [
   { key: 'dongfeng', title: '东风局', rounds: '4 小局' },
@@ -378,7 +396,8 @@ const queueStatus = ref({})
 const joinedQueue = computed(() => session.joinedQueue)
 const matchFound = computed(() => session.matchFound)
 const matchBusy = computed(() => Boolean(joinedQueue.value || matchFound.value || session.joinPending))
-const roomOccupyQueue = computed(() => joinedQueue.value || (matchBusy.value ? 'matching' : null))
+const inTeam = computed(() => session.party?.members?.length > 1)
+const roomOccupyQueue = computed(() => joinedQueue.value || (matchBusy.value || inTeam.value ? 'matching' : null))
 const inCustomRoom = ref(false)
 const leaders = ref([])
 const leadersBusy = ref(true)
@@ -412,22 +431,41 @@ function promptReconnectOffer() {
   })
 }
 
-const tierGroups = computed(() => TIERS.map((tier) => ({
-  ...tier,
-  queues: FORMATS.map((format) => {
-    const queueKey = `${tier.key}_${format.key}`
-    return { ...format, queueKey, status: queueStatus.value[queueKey] }
-  }),
-})))
+const availablePools = computed(() => rankedPools(queueStatus.value))
+const activeRule = ref('guobiao')
+const activePool = computed(() => availablePools.value.find(p => p.key === activeRule.value))
+const isEloPool = computed(() => activePool.value?.queues.some(queue => queue.tier === 'elo'))
+const selectedRating = computed(() => session.rank?.ratings?.[activeRule.value])
+const selectedRank = computed(() => activeRule.value === 'guobiao' ? session.rank?.guobiao_rank : selectedRating.value?.rank_name || '10级')
+const tierGroups = computed(() => Object.entries(tierNames).map(([key, title]) => ({
+  key, title, queues: (activePool.value?.queues || []).filter(q => q.tier === key),
+})).filter(tier => tier.queues.length))
+const onlineFriends = ref([])
+const friendId = ref(null)
+const now = ref(Date.now())
+const currentInvites = computed(() => session.invites.filter(item => item.expires_at * 1000 > now.value))
+function refreshFriends() {
+  if (session.status === 'online') salasasaClient.send({ type: 'friend/list_friends' })
+}
+watch([activeRule, () => session.status], () => {
+  if (activeRule.value === 'sichuan_doubles') refreshFriends()
+})
+function sendParty(op, fields = {}) {
+  if (!salasasaClient.send({ type: `party/${op}`, ...fields })) ElMessage.error('游戏连接尚未就绪')
+}
+function respondInvite(invite, accept) {
+  sendParty('respond', { invite_id: invite.invite_id, accept })
+  if (accept) activeRule.value = 'sichuan_doubles'
+}
 
 const totalWaiting = computed(() => Object.values(queueStatus.value)
   .reduce((total, status) => total + Number(status?.waiting ?? 0), 0))
 const totalPlaying = computed(() => Object.values(queueStatus.value)
   .reduce((total, status) => total + Number(status?.playing ?? 0), 0))
 const joinedQueueLabel = computed(() => {
-  for (const tier of tierGroups.value) {
-    const queue = tier.queues.find((item) => item.queueKey === joinedQueue.value)
-    if (queue) return `${tier.title} · ${queue.title}`
+  for (const pool of availablePools.value) {
+    const queue = pool.queues.find((item) => item.queueKey === joinedQueue.value)
+    if (queue) return queue.label
   }
   return joinedQueue.value || '排位场'
 })
@@ -446,7 +484,8 @@ function formatRankPt(row) {
 }
 
 function canEnterTier(tierKey) {
-  const rankIndex = getRankEntry(session.rank?.guobiao_rank)?.index ?? 0
+  if (tierKey === 'elo') return true
+  const rankIndex = getRankEntry(selectedRank.value)?.index ?? 0
   if (tierKey === 'mcrpl') return rankIndex >= 16 || Boolean(session.rank?.is_mcrpl_qualified)
   if (tierKey === 'intermediate' && rankIndex >= 16) return false
   if (tierKey === 'beginner') return true
@@ -471,6 +510,7 @@ async function refreshLeaderboard() {
 }
 
 function handleResponse(response) {
+  if (response.type === 'friend/list_friends') onlineFriends.value = (response.friend_list || []).filter(f => f.state === 'online')
   roomPanelRef.value?.handleResponse?.(response)
   if (response.type === 'message' && response.message === 'login_kickout') {
     void ElMessageBox.alert(
@@ -499,6 +539,7 @@ function handleResponse(response) {
 }
 
 async function refreshQueueStatus() {
+  now.value = Date.now()
   if (session.status === 'online') {
     salasasaClient.send({ type: 'match/get_queue_status' })
     return
@@ -544,7 +585,8 @@ function joinQueue(queueKey, tierKey) {
     return
   }
   session.beginJoin()
-  if (!salasasaClient.send({ type: 'match/join_queue', queue_type: queueKey })) {
+  const request = activeRule.value === 'sichuan_doubles' ? { type: 'party/queue' } : { type: 'match/join_queue', queue_type: queueKey }
+  if (!salasasaClient.send(request)) {
     session.clearMatch()
     ElMessage.error('游戏连接尚未就绪')
   }

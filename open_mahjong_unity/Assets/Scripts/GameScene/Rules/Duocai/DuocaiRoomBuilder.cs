@@ -11,7 +11,7 @@ internal static class DuocaiRoomBuilder {
             Password = input.PasswordEnabled ? input.Password : "",
             RandomSeed = input.RandomSeedEnabled ? input.RandomSeed : "",
             RoundTimer = input.RoundTimer, StepTimer = input.StepTimer,
-            Tips = input.Tips, CountTips = input.CountTips, PointerTips = input.PointerTips,
+            Tips = input.Tips, CountTips = input.CountTips, PointerTips = input.PointerTips, DoraTips = input.DoraTips,
             TouristLimit = input.TouristLimit, AllowSpectator = input.AllowSpectator,
             ClaimProtection = false, TacticalCall = false, EventId = input.EventId,
         };

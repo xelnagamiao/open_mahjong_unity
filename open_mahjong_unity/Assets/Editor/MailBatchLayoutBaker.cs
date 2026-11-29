@@ -170,7 +170,7 @@ public static class MailBatchLayoutBaker
         template.anchoredPosition = new Vector2(0, -6);
         var item = dropdown.itemText.GetComponentInParent<UnityEngine.UI.Toggle>(true).transform as RectTransform;
         float itemHeight = Mathf.Max(40, item.rect.height);
-        template.sizeDelta = new Vector2(0, 3 * itemHeight + 8);
+        template.sizeDelta = new Vector2(0, Mathf.Max(1, ConfigManager.LanguageOptionLabels.Length) * itemHeight + 8);
         var scroll = template.GetComponent<UnityEngine.UI.ScrollRect>();
         if (scroll)
         {

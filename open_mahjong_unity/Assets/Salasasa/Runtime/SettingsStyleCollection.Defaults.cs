@@ -23,6 +23,7 @@ namespace Salasasa.Home
                     config.SetHandCutConfirmMode(ConfigManager.DefaultHandCutConfirmMode);
                     config.SetOpeningAutoBuhuaEnabled(true);
                     config.SetForcePassEnabled(false);
+                    config.SetGuobiaoHintsDisabled(false);
                     config.SetStreamerModeEnabled(false);
                     config.SetRealtimeSpectateMode(0);
                     break;

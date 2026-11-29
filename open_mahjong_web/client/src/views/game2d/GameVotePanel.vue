@@ -1,7 +1,7 @@
 <template>
-  <section v-if="info && info.phase !== 'idle'" class="vote-panel" aria-live="polite">
+  <section v-if="info && info.phase !== 'idle'" class="vote-panel" aria-label="对局投票" aria-live="polite">
     <header class="vote-panel__header">
-      <strong>{{ title }}</strong>
+      <span>{{ title }}</span>
       <span v-if="countdown > 0">({{ Math.ceil(countdown) }})</span>
     </header>
 
@@ -18,11 +18,11 @@
     </div>
 
     <footer v-if="canVote" class="vote-panel__actions">
-      <button type="button" class="is-agree" @click="$emit('respond', 'agree')">同意</button>
-      <button type="button" class="is-refuse" @click="$emit('respond', 'refuse')">拒绝</button>
+      <button type="button" class="is-agree" :disabled="pending" @click="$emit('respond', 'agree')">同意</button>
+      <button type="button" class="is-refuse" :disabled="pending" @click="$emit('respond', 'refuse')">拒绝</button>
     </footer>
-    <footer v-else-if="info.phase === 'paused'" class="vote-panel__actions">
-      <button type="button" class="is-resume" @click="$emit('resume')">解除暂停</button>
+    <footer v-else-if="interactive && info.phase === 'paused'" class="vote-panel__actions">
+      <button type="button" class="is-resume" :disabled="pending" @click="$emit('resume')">解除暂停</button>
     </footer>
   </section>
 </template>
@@ -33,7 +33,9 @@ import { computed } from 'vue'
 const props = defineProps({
   info: { type: Object, default: null },
   players: { type: Array, default: () => [] },
-  selfSeat: { type: Number, default: 0 },
+  selfSeat: { type: Number, default: -1 },
+  interactive: Boolean,
+  pending: Boolean,
   countdown: { type: Number, default: 0 },
 })
 
@@ -65,7 +67,7 @@ const title = computed(() => {
 const humanVotes = computed(() => Object.entries(props.info?.votes ?? {})
   .filter(([, vote]) => vote !== 'bot')
   .map(([seat, vote]) => {
-    const player = props.players.find((item) => Number(item.player_index) === Number(seat))
+    const player = props.players.find((item) => Number(item.player_index ?? item.index) === Number(seat))
     return {
       seat,
       vote,
@@ -74,10 +76,10 @@ const humanVotes = computed(() => Object.entries(props.info?.votes ?? {})
   })
   .sort((left, right) => Number(left.seat) - Number(right.seat)))
 
-const selfVote = computed(() => props.info?.votes?.[String(props.selfSeat)] ?? 'none')
+const selfVote = computed(() => props.info?.votes?.[String(props.selfSeat)])
 const canVote = computed(() => (
   ['voting', 'resume_voting'].includes(props.info?.phase)
-  && !['agree', 'refuse'].includes(selfVote.value)
+  && props.interactive && selfVote.value === 'none'
 ))
 
 function voteLabel(vote) {
@@ -155,6 +157,8 @@ function voteLabel(vote) {
   font: inherit;
   cursor: pointer;
 }
+
+.vote-panel__actions button:disabled { opacity: 0.6; cursor: default; }
 
 .vote-panel__actions .is-agree,
 .vote-panel__actions .is-resume { background: #368b46; }

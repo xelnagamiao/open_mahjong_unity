@@ -17,7 +17,7 @@ public sealed class RoomCreationInput {
     public int GameRound, RoundTimer, StepTimer, CuoheType, HepaiWayIndex;
     public string HepaiLimitText, StartingScoreText;
     public bool PasswordEnabled, RandomSeedEnabled, HepaiLimitEnabled, HepaiLimitVisible, DuplicateEnabled;
-    public bool Tips, CountTips, PointerTips, TouristLimit, AllowSpectator, ClaimProtection, TacticalCall;
+    public bool Tips, CountTips, PointerTips, DoraTips, ShowMoqieHint, TouristLimit, AllowSpectator, ClaimProtection, TacticalCall;
     public bool CuoHe, RedDora, AllowKuikae, OpenXiru, OpenTobi, UseFlowers, TianDiRenHe, JokerMultiWait, BloodBattle;
     public bool ShanghaiLajiheDadiao;
     public bool GuangdongMinimumScore, ShanghaiQing3Hun2Peng2, ShanghaiTianQiao, ShanghaiSelfDrawExtraBase, YixingSevenPairs;

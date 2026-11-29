@@ -229,6 +229,7 @@ public sealed class NanchangGameState : TurnBasedGameState {
     }
     internal static WaitTileHint DescribeRow(NanchangWait hint) {
         if(hint==null || hint.status=="unmet") return WaitTileHint.None("未满足");
+        if(hint.status=="peida") return WaitTileHint.None("陪打");
         if(hint.status=="below_minimum") return WaitTileHint.None("未起和");
         if(hint.status=="self_draw_only") return WaitTileHint.TsumoOnly("仅自摸");
         if(hint.status!="allowed" || hint.points<=0) return WaitTileHint.None("未满足");

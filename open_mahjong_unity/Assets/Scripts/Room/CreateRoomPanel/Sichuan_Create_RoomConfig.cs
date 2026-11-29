@@ -5,6 +5,7 @@ using UnityEngine;
 /// </summary>
 public class Sichuan_Create_RoomConfig {
     public bool PointerTips { get; set; } = true;
+    public bool ShowMoqieHint { get; set; }
     public bool ClaimProtection { get; set; } = true;
     public string RoomName { get; set; }
     public int GameRound { get; set; }

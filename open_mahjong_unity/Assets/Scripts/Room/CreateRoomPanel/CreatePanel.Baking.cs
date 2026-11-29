@@ -119,11 +119,19 @@ public partial class CreatePanel {
         if (label != null) label.text = "番数提示";
         countTipsToggle = EnsureClonedToggle(tipsToggle, countTipsToggle, "CountTips", "枚数提示", false);
         pointerTipsToggle = EnsureClonedToggle(tipsToggle, pointerTipsToggle, "PointerTips", "指针提示", true);
+        doraTipsToggle = EnsureClonedToggle(tipsToggle, doraTipsToggle, "DoraTips", "宝牌提示", true);
+        showMoqieHintToggle = EnsureClonedToggle(tipsToggle, showMoqieHintToggle, "ShowMoqieHint", "手摸切提示", false);
         pointerTipsToggle.group = null;
         pointerTipsToggle.onValueChanged = new Toggle.ToggleEvent();
         countTipsToggle.group = null;
         countTipsToggle.onValueChanged = new Toggle.ToggleEvent();
+        doraTipsToggle.group = null;
+        doraTipsToggle.onValueChanged = new Toggle.ToggleEvent();
+        showMoqieHintToggle.group = null;
+        showMoqieHintToggle.onValueChanged = new Toggle.ToggleEvent();
         countTipsToggle.transform.SetSiblingIndex(tipsToggle.transform.GetSiblingIndex() + 1);
+        doraTipsToggle.transform.SetSiblingIndex(pointerTipsToggle.transform.GetSiblingIndex() + 1);
+        showMoqieHintToggle.transform.SetSiblingIndex(doraTipsToggle.transform.GetSiblingIndex() + 1);
     }
 
     private void EnsureRiichiOptionToggles() {

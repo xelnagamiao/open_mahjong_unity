@@ -36,7 +36,7 @@ public sealed class SingaporeHintsCache {
         if (!hand.Remove(query.HepaiTile)
             || !TryRows(hand, query.Melds, out var waits, out var details)
             || !(waits ?? Array.Empty<int>()).Contains(query.HepaiTile)) return null;
-        if (blocked) return WaitTileHint.None("0台");
+        if (blocked) return WaitTileHint.None("陪打");
         if (details == null || !details.TryGetValue(query.HepaiTile,out var score) || score == null) return null;
         string label = $"{System.Math.Max(0,score.points)}台";
         return score.points <= 0 || score.kind == "wuyi" ? WaitTileHint.None(label)

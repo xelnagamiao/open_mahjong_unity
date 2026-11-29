@@ -41,16 +41,29 @@ public sealed class GameSession {
     public bool BlackFlowerProgressive = true;
     /// <summary>当前规则的详细配置（服务端 detailed_config 原样拷贝）。</summary>
     public Dictionary<string, object> DetailedConfig = new Dictionary<string, object>();
-    public bool Tips;
-    public bool FanTips;
-    public bool CountTips;
+    private bool roomFanTips, roomCountTips;
+    private bool SuppressRoomHints => RoomRule == GuobiaoGameState.RuleId && GameSettings.Current.GuobiaoHintsDisabled;
+    public bool Tips => (roomFanTips || roomCountTips) && !SuppressRoomHints;
+    public bool FanTips {
+        get => roomFanTips && !SuppressRoomHints;
+        set => roomFanTips = value;
+    }
+    public bool CountTips {
+        get => roomCountTips && !SuppressRoomHints;
+        set => roomCountTips = value;
+    }
     private bool pointerTips = true;
     public bool PointerTips {
-        get => pointerTips;
+        get => pointerTips && !SuppressRoomHints;
         set {
             pointerTips = value;
-            if (!value && Card3DHoverManager.Instance) Card3DHoverManager.Instance.OnCardExit();
+            if (!PointerTips && Card3DHoverManager.Instance) Card3DHoverManager.Instance.OnCardExit();
         }
+    }
+    private bool doraTips = true;
+    public bool DoraTips {
+        get => doraTips && !SuppressRoomHints;
+        set => doraTips = value;
     }
     /// <summary>手摸切灰显（对局河牌摸切灰、手切正常）。</summary>
     public bool ShowMoqieHint;
@@ -105,7 +118,7 @@ public sealed class GameSession {
         FanTips = gameInfo.tips;
         CountTips = gameInfo.count_tips;
         PointerTips = gameInfo.pointer_tips;
-        Tips = FanTips || CountTips;
+        DoraTips = gameInfo.dora_tips;
         ShowMoqieHint = gameInfo.show_moqie_hint;
         IsSetRandomSeed = gameInfo.isPlayerSetRandomSeed;
         IsDuplicate = gameInfo.is_duplicate;

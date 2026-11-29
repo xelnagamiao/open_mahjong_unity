@@ -41,6 +41,11 @@ public partial class GameRecordManager {
     }
 
     public bool IsVisibleRecordDora(int tile) {
+        if (RecordRuleManifest?.RuleId == DuocaiGameState.RuleId) {
+            bool isDuocaiRiichi = recordDuocaiInfo?.variant == "riichi"
+                || (string.IsNullOrEmpty(recordDuocaiInfo?.variant) && ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "") == "duocai/riichi");
+            return isDuocaiRiichi && RiichiDoraHints.MatchesDuocai(tile, recordDuocaiInfo?.indicators);
+        }
         if (!IsRiichiRuleRecord() || gameRecord?.gameTitle == null) return false;
         bool red = !gameRecord.gameTitle.TryGetValue("red_dora", out object value)
             || !bool.TryParse(value?.ToString(), out bool enabled) || enabled;

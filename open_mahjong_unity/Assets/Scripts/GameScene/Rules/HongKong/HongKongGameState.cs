@@ -133,18 +133,47 @@ public sealed class HongKongGameState : TurnBasedGameState {
         var rows=LocalHintSnapshots.Rows(request,query.Hand,query.OnReady);
         return rows==null?new HashSet<int>():new HashSet<int>(rows.Properties().Select(p=>int.Parse(p.Name)));
     }
+    private static bool ConfigBool(IDictionary<string,object> config,string key,bool fallback) =>
+        config!=null && config.TryGetValue(key,out var value) && bool.TryParse(value?.ToString(),out bool parsed) ? parsed : fallback;
+
+    private static Newtonsoft.Json.Linq.JObject BuildLocalContext(WaitHintQuery query) {
+        string subRule=query.SubRule ?? query.Record?.SubRule ?? Qingzhang;
+        var config=query.Record?.DetailedConfig ?? query.DetailedConfig;
+        bool lian=HongKong_Create_RoomConfig.IsLianhuise(subRule,config);
+        bool flowersEnabled=subRule==New16 || subRule==QingzhangRemix
+            || ((subRule==Qingzhang || lian) && ConfigBool(config,"flowers",lian));
+        var flowers=query.Record?.SelfHuapaiList ?? query.SelfFlowers ?? new List<int>();
+        int seat=query.Record?.SelfPlayerIndex ?? query.SelfIndex;
+        int round=Math.Max(1,query.Record?.CurrentRound ?? query.CurrentRound);
+        var info=query.Record!=null ? GameRecordManager.Instance?.RecordHongKongInfo : Active?.Info;
+        string ready=query.Record?.ReadyQualification ?? (Active?.IsSelfLocked==true ? "ready" : "");
+        bool called=(query.Melds??new List<string>()).Any(m=>!string.IsNullOrEmpty(m)&&(m[0]=='s'||m[0]=='k'));
+        return new Newtonsoft.Json.Linq.JObject {
+            ["profile"]=subRule,
+            ["flowers_enabled"]=flowersEnabled,
+            ["new13_version"]=lian ? "lianhuise" : "gametower",
+            ["self_draw_only"]=ConfigBool(config,"self_draw_only",false),
+            ["flowers"]=new Newtonsoft.Json.Linq.JArray(flowers),
+            ["seat"]=Math.Max(0,seat),
+            ["round_wind"]=41+((round-1)/4)%4,
+            ["dealer_streak"]=info?.dealer_streak ?? 0,
+            ["ready"]=ready,
+            ["called_chow_or_pung"]=called,
+        };
+    }
+
     public static WaitTileHint Describe(WaitHintQuery query) {
+        if (query?.HandWithWin==null) return WaitTileHint.None("未起糊");
         var hand=new List<int>(query.HandWithWin);
         hand.Remove(query.HepaiTile);
-        string key=string.Join(",",hand.OrderBy(t=>t));
         var request=query.Record==null?LocalRequest:null;
         var local=request==null?null:LocalHintSnapshots.Rows(request,hand)?.Properties().Select(p=>p.Value.ToObject<HongKongWait>()).ToArray();
-        HongKongWait[] waits=local;
-        if (local!=null || query.Record==null && Active?.waitHints.TryGetValue(key,out waits)==true) {
-            var hint=waits.FirstOrDefault(h=>h.tile==query.HepaiTile);
+        if (local!=null) {
+            var hint=local.FirstOrDefault(h=>h.tile==query.HepaiTile);
             if (hint!=null) return DescribeWait(hint,query.SubRule);
         }
-        return WaitTileHint.None("牌形听牌");
+        var row=new HongKongLocal(query.Melds??new List<string>(),BuildLocalContext(query)).Describe(query.HandWithWin,query.HepaiTile);
+        return DescribeWait(row.ToObject<HongKongWait>(),query.SubRule);
     }
 
     internal static WaitTileHint DescribeWait(HongKongWait hint,string subRule) {

@@ -109,8 +109,10 @@ public class RoomConfigContainer : MonoBehaviour {
             if (field == "tips") {
                 result.Add(new KeyValuePair<string, string>("枚数提示", FormatTips(roomInfo.count_tips)));
                 result.Add(new KeyValuePair<string, string>("指针提示", FormatTips(roomInfo.pointer_tips)));
-                if (roomInfo.room_rule != "free")
-                    result.Add(new KeyValuePair<string, string>("手摸切提示", roomInfo.show_moqie_hint ? "开" : "关"));
+                if (roomInfo.room_rule == "riichi" || roomInfo.sub_rule == "duocai/riichi")
+                    result.Add(new KeyValuePair<string, string>("宝牌提示", FormatTips(roomInfo.dora_tips)));
+                if (SichuanLobby.IsDoubles(roomInfo.sub_rule))
+                    result.Add(new KeyValuePair<string, string>("手摸切提示", FormatTips(roomInfo.show_moqie_hint)));
                 if (RoomPanel.SupportsClaimProtection(roomInfo.room_rule))
                     result.Add(new KeyValuePair<string, string>("鸣牌保护", roomInfo.claim_protection ? "开" : "关"));
                 AddDetailedConfig(roomInfo, result);

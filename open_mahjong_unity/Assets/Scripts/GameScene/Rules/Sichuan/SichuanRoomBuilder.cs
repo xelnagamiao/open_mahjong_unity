@@ -41,6 +41,7 @@ internal static class SichuanRoomBuilder {
             Tips = input.Tips,
             CountTips = input.CountTips,
             PointerTips = input.PointerTips,
+            ShowMoqieHint = SichuanLobby.IsDoubles(subRule) && input.ShowMoqieHint,
             TouristLimit = input.TouristLimit,
             AllowSpectator = (!duplicate || training) && input.AllowSpectator,
             TacticalCall = input.TacticalCall,

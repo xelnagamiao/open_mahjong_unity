@@ -38,7 +38,7 @@ public partial class GameRecordManager {
         return recordShangraoHints.TryGetValue(seat, out var cache) ? cache : null;
     }
     public HashSet<int> ShangraoWaiting(TingpaiQuery q) => ShangraoCache(q.RecordPlayerIndex)?.Waiting(q) ?? new HashSet<int>();
-    public WaitTileHint DescribeShangraoWaiting(WaitHintQuery q) => ShangraoCache(q.Record?.SelfPlayerIndex)?.Describe(q) ?? WaitTileHint.None("未满足");
+    public WaitTileHint DescribeShangraoWaiting(WaitHintQuery q) => ShangraoCache(q.Record?.SelfPlayerIndex)?.Describe(q);
     private List<int> ShangraoRecordVisibleTiles() => ShangraoTableIndicators.CountedIndicators(recordShangraoInfo).ToList();
     private bool ConsumeShangraoWall(string action) {
         if (currentTilesList.Count <= 1) return true;

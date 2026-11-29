@@ -445,6 +445,7 @@ async def create_sichuan_room(
     hepai_limit: int = 0, duplicate_key: str = "", duplicate_round_count=None,
     duplicate_sync_mode: bool = False, wall_source=None,
     real_time: bool = False, tactical_grace_seconds: int = 5, reuse_training_room: bool = False,
+    show_moqie_hint: bool = False,
 ) -> Response:
     from ..game_calculation.sichuan.duplicate_rules import is_duplicate_sub_rule
     try:
@@ -471,7 +472,9 @@ async def create_sichuan_room(
                 tactical_call=tactical_call, claim_protection=claim_protection,
                 allow_spectator=allow_spectator, duplicate_key=duplicate_key,
                 duplicate_sync_mode=duplicate_sync_mode, wall_source=wall_source,
-                reuse_training_room=reuse_training_room, **duplicate_timing,
+                reuse_training_room=reuse_training_room,
+                show_moqie_hint=bool(show_moqie_hint) if sub_rule == "sichuan/doubles_duplicate" else False,
+                **duplicate_timing,
             )
             if duplicate_round_count is not None:
                 config["duplicate_round_count"] = duplicate_round_count
@@ -501,6 +504,7 @@ async def create_sichuan_room(
                 random_seed=random_seed, sub_rule=sub_rule, tactical_call=tactical_call,
                 blood_battle=False if sub_rule in ("sichuan/xueliu", "sichuan/xueliu_exchange", "sichuan/xueliu_doubles") else (sub_rule == "sichuan/xuezhan_exchange" or blood_battle),
                 hepai_limit=hepai_limit, claim_protection=claim_protection,
+                show_moqie_hint=bool(show_moqie_hint) if sub_rule == "sichuan/doubles" else False,
             )
         except ValueError as e:
             return Response(type="tips", success=False, message=f"房间配置无效: {e}")
@@ -564,7 +568,7 @@ async def create_riichi_room(
     allow_spectator: bool = True, event_id: Optional[str] = None,
     count_tips: bool = False, starting_score: Optional[int] = None,
     pointer_tips: bool = True, detailed_config: Optional[dict] = None,
-    claim_protection: bool = False,
+    claim_protection: bool = False, dora_tips: bool = True,
 ) -> Response:
     try:
         player, profile, event_id, err = _prepare_host(manager, player_id, event_id=event_id)
@@ -577,6 +581,7 @@ async def create_riichi_room(
                 game_round=gameround, round_timer=roundTimerValue,
                 step_timer=stepTimerValue, random_seed=random_seed,
                 open_cuohe=open_cuohe, hepai_limit=hepai_limit, red_dora=red_dora,
+                dora_tips=dora_tips,
                 starting_score=starting_score if starting_score is not None else (
                     35000 if sub_rule == "riichi/sanma" else 50000 if sub_rule == "riichi/langyong" else 25000
                 ),

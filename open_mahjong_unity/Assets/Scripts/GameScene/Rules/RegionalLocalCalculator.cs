@@ -130,7 +130,7 @@ internal static partial class RegionalLocalCalculator {
                 var row=GuangdongBaseHints.Evaluate(hand,melds,win,(bool?)c["require_minimum_score"]??true,discarded,
                     Bool(c,"doubles"), (bool?)c["chicken_available"] ?? true, Bool(c,"blocked"));var result=JObject.FromObject(row);
                 result["kind"]=row.ron?"dianhe":row.self_draw?"zimo":"wuyi";
-                result["label"]=row.ron?$"点和{row.ron_fan}番{row.ron_score}分"+(row.self_draw?$"\n自摸{row.self_draw_fan}番{row.self_draw_score}分":""):row.self_draw?(Bool(c,"doubles")?"仅自摸":"自摸")+$"{row.self_draw_fan}番{row.self_draw_score}分":row.restricted?"未满足":"未起和";
+                result["label"]=row.ron?$"点和{row.ron_fan}番{row.ron_score}分"+(row.self_draw?$"\n自摸{row.self_draw_fan}番{row.self_draw_score}分":""):row.self_draw?(Bool(c,"doubles")?"仅自摸":"自摸")+$"{row.self_draw_fan}番{row.self_draw_score}分":row.blocked?"陪打":row.restricted?"禁鸡胡":"未起和";
                 return result;
             }
             case "hangzhou":case "hongzhong": {
@@ -138,17 +138,20 @@ internal static partial class RegionalLocalCalculator {
                 return new JObject{["kind"]=fan<0||Bool(c,"blocked")?"wuyi":"zimo",["fan"]=Math.Max(0,fan),["base_score"]=fan<0?0:1<<fan,["label"]=fan<0||Bool(c,"blocked")?"未满足":$"自摸{fan}番{1<<fan}分"};
             }
             case "fuzhou": {
+                bool blocked=Bool(c,"blocked");
                 bool limited=Array(c,"locked_waits").Length>0&&!Array(c,"locked_waits").Contains(win);
                 bool self=Bool(c,"discarded_gold")||cut==Int(c,"jin")||Bool(c,"golden_middle")||Bool(c,"youjin_active")||win==Int(c,"jin")||Bool(c,"last_four");
-                int points=limited||Bool(c,"blocked")?0:FuzhouScore(hand,melds,c);
-                return new JObject{["kind"]=points==0?"unmet":self?"self_only":"ron",["points"]=points,["label"]=points==0?"未满足":points+"分"};
+                int points=limited||blocked?0:FuzhouScore(hand,melds,c);
+                string kind=blocked?"peida":limited?"locked":points==0?"unmet":self?"self_only":"ron";
+                string label=blocked?"陪打":limited?"非听口":points==0?"未满足":points+"分";
+                return new JObject{["kind"]=kind,["points"]=points,["label"]=label};
             }
             case "wenzhou": {
                 int ron=WenzhouScore(hand,melds,c,false),self=WenzhouScore(hand,melds,c,true),threshold=Int(c,"passed_multiplier");
                 if(cut.HasValue){var declined=new List<int>(hand);declined.Remove(win);declined.Add(cut.Value);threshold=Math.Max(threshold,WenzhouScore(declined,melds,c,false));}
                 return new JObject{["tile"]=win,["ron"]=ron>threshold,["self_draw"]=self>0,["ron_multiplier"]=ron,["self_draw_multiplier"]=self,["kind"]=ron>threshold?"dianhe":self>0?"zimo":"wuyi",["label"]=ron>threshold?$"点和{ron}倍\n自摸{self}倍":self>0?$"自摸{self}倍":"未满足"};
             }
-            case "malaysia":return new JObject{["kind"]="wuyi",["label"]="结构听牌 · 须满5番或满番"};
+            case "malaysia":return MalaysiaDescribe(hand,melds,c);
             default:throw new ArgumentException("Unsupported local hint rule: "+rule);
         }
     }

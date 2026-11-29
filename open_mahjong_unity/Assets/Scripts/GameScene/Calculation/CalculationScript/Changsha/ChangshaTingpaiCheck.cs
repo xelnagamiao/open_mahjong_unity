@@ -40,7 +40,7 @@ namespace Changsha {
         private static readonly int[] JiangTiles = { 12, 15, 18, 22, 25, 28, 32, 35, 38 };
         private static readonly ChangshaHepaiCheck SharedHepai = new ChangshaHepaiCheck();
 
-        public HashSet<int> TingpaiCheck(List<int> handTileList, List<string> combinationList) {
+        public HashSet<int> TingpaiCheck(List<int> handTileList, List<string> combinationList, bool requireQualify = true) {
             var waits = new HashSet<int>();
             var hand = handTileList ?? new List<int>();
             var melds = combinationList ?? new List<string>();
@@ -85,6 +85,10 @@ namespace Changsha {
 
             foreach (int tile in candidates) {
                 if (tile < 11 || tile > 39 || physicalCounts[tile] >= 4) continue;
+                if (!requireQualify) {
+                    waits.Add(tile);
+                    continue;
+                }
                 candHand[candHand.Count - 1] = tile;
                 var result = SharedHepai.HepaiCheck(candHand, melds, emptyWay, tile, false);
                 if (result.Item1 > 0 && result.Item2.Count > 0) {

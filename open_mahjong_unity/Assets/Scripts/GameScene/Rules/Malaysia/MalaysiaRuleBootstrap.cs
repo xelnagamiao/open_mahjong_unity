@@ -25,8 +25,8 @@ internal static class MalaysiaRuleBootstrap {
             },
             HandJokerTiles=_=>new[]{81}, RecordHandJokerTiles=_=>new[]{81},
             OpeningHandHasDrawSlot=info=>info.malaysia_info?.self_has_draw_slot == true,
-            Tingpai=q=>MalaysiaGameState.Active?.Hints.Waiting(q) ?? new HashSet<int>(),
-            DescribeWaitingTile=q=>MalaysiaGameState.Active?.Hints.Describe(q),
+            Tingpai=q=>q.RecordPlayerIndex.HasValue ? new MalaysiaHintsCache().Waiting(q) : MalaysiaGameState.Active?.Hints.Waiting(q) ?? new HashSet<int>(),
+            DescribeWaitingTile=q=>q.Record!=null ? new MalaysiaHintsCache().Describe(q) : MalaysiaGameState.Active?.Hints.Describe(q),
             FanNameText=(rule,label)=>MalaysiaFanText.Name(label), FanValueText=(rule,label)=>MalaysiaFanText.Value(label),
             SettlementTotal=q=>new SettlementTotalDisplay {
                 FanText=$"基本和分 {q.HuScore}分",

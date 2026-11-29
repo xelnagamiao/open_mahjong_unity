@@ -359,6 +359,7 @@ class MatchManager:
                 "tips": room_config["tips"],
                 "count_tips": room_config["count_tips"],
                 "pointer_tips": room_config["pointer_tips"],
+                "dora_tips": room_config.get("dora_tips", True),
                 "host_user_id": user_ids[0],
                 "host_name": player_settings[user_ids[0]]["username"],
                 "is_game_running": True,

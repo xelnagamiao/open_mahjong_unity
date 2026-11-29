@@ -721,24 +721,29 @@ async def handle_get_spectator_list(game_server, Connect_id: str, message: dict,
 
 # ========== 房间对局投票暂停/结束 ==========
 
-async def _resolve_vote_context(game_server, Connect_id, message):
-    """解析投票消息所需的 game_state / user_id；仅允许自定义房间对局。"""
+async def _resolve_player_context(game_server, Connect_id, message):
+    """Resolve the table and the authenticated sender for a table request."""
     gamestate_id = message.get("gamestate_id")
     if not gamestate_id:
         return None, None, "缺少 gamestate_id"
     game_state = game_server.gamestate_manager.get_game_state_by_gamestate_id(gamestate_id)
     if not game_state:
         return None, None, "游戏状态不存在"
-    if getattr(game_state, "room_type", None) != "custom":
-        return None, None, "仅自定义房间对局支持投票"
     player_conn = game_server.players.get(Connect_id)
     if not player_conn or not player_conn.user_id:
         return None, None, "未登录"
     return game_state, player_conn.user_id, None
 
 
+async def _resolve_vote_context(game_server, Connect_id, message):
+    state, uid, error = await _resolve_player_context(game_server, Connect_id, message)
+    if not error and state.room_type != "custom":
+        return None, None, "仅自定义房间对局支持投票"
+    return state, uid, error
+
+
 async def handle_unlimited_end(game_server, Connect_id, message, websocket):
-    game_state, user_id, error = await _resolve_vote_context(game_server, Connect_id, message)
+    game_state, user_id, error = await _resolve_player_context(game_server, Connect_id, message)
     if error:
         await _send_vote_tip(websocket, "gamestate/unlimited_end", False, error)
         return

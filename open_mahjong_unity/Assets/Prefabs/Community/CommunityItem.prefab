@@ -156,7 +156,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
-  previewFontChoice: -1
+  preserveAuthoredChineseFace: 0
 --- !u!1 &1489011496734711187
 GameObject:
   m_ObjectHideFlags: 0
@@ -225,8 +225,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u7533\u8BF7\u5165\u7FA4"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 19567a3535823f743a8a4d01195f483a, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 25498e56b0e2ef942aec378c7e1d1057, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 38e7879a9fd23684a87c70352d2c9280, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 4e2124ebad777694ab434828f52633f0, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -313,7 +313,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
-  previewFontChoice: -1
+  preserveAuthoredChineseFace: 0
 --- !u!1 &2191778906172199547
 GameObject:
   m_ObjectHideFlags: 0
@@ -437,6 +437,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Mask
   m_ShowMaskGraphic: 1
+--- !u!114 &1937113920723955635
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2191778906172199547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e4258dd7f384d5a9bce75264b1b75ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rowName: Channel / Contact
+  anchor: {fileID: 3159006797126420150}
+  referenceSize: 0
+  verticalOffset: 0
 --- !u!1 &2241388387267614500
 GameObject:
   m_ObjectHideFlags: 0
@@ -594,7 +610,22 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
-  previewFontChoice: -1
+  preserveAuthoredChineseFace: 0
+--- !u!114 &4730745560091666403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2241388387267614500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da2e0dd92db102a44945aa5bc0df853d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mode: 2
+  row: {fileID: 0}
+  designSize: 0
 --- !u!1 &3179728761063973147
 GameObject:
   m_ObjectHideFlags: 0
@@ -888,8 +919,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "salasasa\u5E73\u53F0\u4EA4\u6D41\u7FA4"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: a8ac897ed019dfb47aa879cf68d58a8b, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 09295fb54c04f344ebd99e34280cfcfc, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 743da841a30eabe4c8a925aeb032ae59, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: aa33217b2251742418934b7a1a9e6a95, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -976,7 +1007,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
-  previewFontChoice: -1
+  preserveAuthoredChineseFace: 0
 --- !u!1 &5205568946611102514
 GameObject:
   m_ObjectHideFlags: 0
@@ -1248,7 +1279,22 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
-  previewFontChoice: -1
+  preserveAuthoredChineseFace: 0
+--- !u!114 &1473359681166362330
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5323232118790077728}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da2e0dd92db102a44945aa5bc0df853d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mode: 3
+  row: {fileID: 1937113920723955635}
+  designSize: 0
 --- !u!1 &5513844354873518892
 GameObject:
   m_ObjectHideFlags: 0
@@ -1543,7 +1589,22 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
-  previewFontChoice: -1
+  preserveAuthoredChineseFace: 0
+--- !u!114 &9118825632025004335
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5605793631939963474}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da2e0dd92db102a44945aa5bc0df853d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mode: 3
+  row: {fileID: 1937113920723955635}
+  designSize: 0
 --- !u!1 &6081178078130961657
 GameObject:
   m_ObjectHideFlags: 0
@@ -1687,64 +1748,3 @@ MonoBehaviour:
       m_Calls: []
   symbol: 0
   stroke: 2.5
---- !u!114 &1937113920723955635
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2191778906172199547}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6e4258dd7f384d5a9bce75264b1b75ea, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  rowName: "Channel / Contact"
-  anchor: {fileID: 3159006797126420150}
-  referenceSize: 0
-  verticalOffset: 0
---- !u!114 &1473359681166362330
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5323232118790077728}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: da2e0dd92db102a44945aa5bc0df853d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 3
-  row: {fileID: 1937113920723955635}
-  designSize: 0
---- !u!114 &9118825632025004335
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5605793631939963474}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: da2e0dd92db102a44945aa5bc0df853d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 3
-  row: {fileID: 1937113920723955635}
-  designSize: 0
---- !u!114 &4730745560091666403
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2241388387267614500}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: da2e0dd92db102a44945aa5bc0df853d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 2
-  row: {fileID: 0}
-  designSize: 0

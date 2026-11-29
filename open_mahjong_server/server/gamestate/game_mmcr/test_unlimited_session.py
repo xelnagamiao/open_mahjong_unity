@@ -117,9 +117,10 @@ def test_invalid_or_late_requests_do_not_change_game(who, value, enabled, status
     assert not ok and message and not state.unlimited_session.withdrawn
 
 
-def test_router_uses_authenticated_player_and_blocks_legacy_immediate_end():
+@pytest.mark.parametrize("ranked", [False, True])
+def test_router_uses_authenticated_player_and_blocks_legacy_immediate_end(ranked):
     async def run():
-        state = make_state()
+        state = make_state(ranked=ranked)
         socket = NS(send_json=AsyncMock())
         await handle_unlimited_end(state.game_server, "100", dict(gamestate_id=state.gamestate_id, user_id=101, withdrawn=True), socket)
         assert set(state.unlimited_session.withdrawn) == {100}

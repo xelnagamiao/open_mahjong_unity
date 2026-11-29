@@ -1,7 +1,10 @@
 import tempfile
 import unittest
 from pathlib import Path
-from font_pipeline import strings, codepoints, write_changed, cjk, scoped_text
+from font_pipeline import (
+    strings, codepoints, write_changed, cjk, scoped_text,
+    settlement_total_strings, settlement_total_fonts,
+)
 
 
 class FontInventoryTests(unittest.TestCase):
@@ -29,6 +32,27 @@ class FontInventoryTests(unittest.TestCase):
         text = '--- !u!114 &10\nMonoBehaviour:\n  m_fontAsset: {fileID: 11400000, guid: '+guid+', type: 2}\n  m_text: "\\uf007"\n'
         self.assertEqual(scoped_text(text), {guid: ["\uf007"]})
         self.assertEqual(codepoints("\uf007"), {0xf007})
+
+    def test_settlement_total_dynamic_strings_and_fonts(self):
+        code = (
+            'public SettlementTotalDisplay TotalDisplay(int seat) => new SettlementTotalDisplay {\n'
+            '    FanText = $"和牌 {WinChanges[seat]:+#;-#;0}分",\n'
+            '    FuText = $"精分 {JingChanges[seat]:+#;-#;0}分  杠分 {KongChanges[seat]:+#;-#;0}分",\n'
+            '    ScoreText = $"本副合计 {Changes[seat]:+#;-#;0}分",\n'
+            '};\n'
+            'display.LimitText = named ? "役满" : "累计役满";\n'
+        )
+        extracted = settlement_total_strings(code)
+        chars = set().union(*(codepoints(s) for s in extracted))
+        for ch in "和牌精分杠本副合计役满累计":
+            self.assertIn(ord(ch), chars)
+        guid = "b" * 32
+        scene = (
+            '--- !u!1 &100\nGameObject:\n  m_Name: TotalScore\n'
+            '--- !u!114 &101\nMonoBehaviour:\n  m_GameObject: {fileID: 100}\n'
+            f'  m_fontAsset: {{fileID: 11400000, guid: {guid}, type: 2}}\n'
+        )
+        self.assertEqual(settlement_total_fonts(scene), [guid])
 
     def test_identical_output_is_not_rewritten(self):
         with tempfile.TemporaryDirectory() as folder:

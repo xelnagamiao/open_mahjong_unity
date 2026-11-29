@@ -15,7 +15,18 @@ public sealed class LanguageSelector : MonoBehaviour
         KeepLoginLanguageAccessible();
         dropdown.ClearOptions();
         dropdown.AddOptions(new List<string>(ConfigManager.LanguageOptionLabels));
+        ResizeLoginTemplate();
         dropdown.onValueChanged.AddListener(Select);
+    }
+    void ResizeLoginTemplate()
+    {
+        if (!GetComponentInParent<LoginPanel>() || !dropdown.template || !dropdown.itemText) return;
+        var toggle = dropdown.itemText.GetComponentInParent<UnityEngine.UI.Toggle>(true);
+        if (!toggle || !(toggle.transform is RectTransform item)) return;
+        float itemHeight = Mathf.Max(40f, item.rect.height);
+        var template = dropdown.template;
+        template.sizeDelta = new Vector2(template.sizeDelta.x,
+            Mathf.Max(1, ConfigManager.LanguageOptionLabels.Length) * itemHeight + 8f);
     }
     void KeepLoginLanguageAccessible()
     {

@@ -90,7 +90,8 @@ async def create_pair(manager, event_id, sub_rule, config, password, created_by)
             # Both children must survive until the pair closes them together.
             rooms[table]["persist_empty"] = True
             rooms[table].update(count_tips=bool(config.get("count_tips", False)),
-                                pointer_tips=bool(config.get("pointer_tips", True)))
+                                pointer_tips=bool(config.get("pointer_tips", True)),
+                                show_moqie_hint=bool(config.get("show_moqie_hint", False)) if sub_rule == "sichuan/doubles_duplicate" else False)
         snapshot = new_match(match_id, sub_rule, {table: room["room_id"] for table, room in rooms.items()},
                              [board_from_tiles(tiles, n, layout=layout) for n, tiles in enumerate(source["round_tiles"], 1)] if source else
                              [make_board(seed, n, layout=layout) for n in range(1, count + 1)], seed, sync_mode=sync_mode)

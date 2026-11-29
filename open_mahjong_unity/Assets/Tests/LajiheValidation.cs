@@ -45,7 +45,7 @@ public static class LajiheValidation {
         Check("垃圾和点和危险资格",manifest.RecordDangerQualification(query));
         query.Record=new RecordTipsContext {SelfTags=new List<string>{"lajihe_passed_win"}};
         hint=manifest.DescribeWaitingTile(query);
-        Check("牌谱过和提示零分且保留禁和颜色",hint.Kind==WaitTileHint.KindNone && hint.Label=="0番0分");
+        Check("牌谱过和提示过水且保留禁和颜色",hint.Kind==WaitTileHint.KindNone && hint.Label=="过水");
         query.Record.SelfTags.Clear();
         Check("牌谱摸牌解除过和",manifest.DescribeWaitingTile(query).Kind==WaitTileHint.KindRon);
         query.SelfFlowers.Clear();

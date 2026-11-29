@@ -20,6 +20,7 @@ internal static class RiichiLobby {
             { CreateRoomKeys.Tips, false },
             { CreateRoomKeys.CountTips, true },
             { CreateRoomKeys.PointerTips, true },
+            { CreateRoomKeys.DoraTips, true },
             { CreateRoomKeys.Password, false },
             { CreateRoomKeys.RandomSeed, false },
             { CreateRoomKeys.TouristLimit, false },

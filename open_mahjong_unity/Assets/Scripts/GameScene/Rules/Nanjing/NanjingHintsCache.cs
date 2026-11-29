@@ -26,8 +26,9 @@ public sealed class NanjingHintsCache {
         var hand=new List<int>(query.HandWithWin);
         if(!hand.Remove(query.HepaiTile) || !Rows(hand,query.Melds,out var waits,out var details)
             || !(waits??Array.Empty<int>()).Contains(query.HepaiTile)) return null;
-        if(blocked) return WaitTileHint.None("未满足");
+        if(blocked) return WaitTileHint.None("陪打");
         if(details==null || !details.TryGetValue(query.HepaiTile,out var row) || row==null) return null;
+        if(row.kind=="peida") return WaitTileHint.None("陪打");
         if(row.kind=="unmet") return WaitTileHint.None("未满足");
         if(row.kind=="not_ready") return WaitTileHint.None("未起和");
         if(row.kind=="self_only") return WaitTileHint.TsumoOnly("仅自摸");

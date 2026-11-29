@@ -16,11 +16,38 @@ public static class RiichiDoraHints {
         return false;
     }
 
+    public static bool MatchesDuocai(int physicalTile, IEnumerable<int> indicators) {
+        if (indicators == null) return false;
+        if (DuocaiTiles.Joker(physicalTile)) {
+            foreach (int indicator in indicators) if (DuocaiTiles.Joker(indicator)) return true;
+            return false;
+        }
+        int tile = DuocaiTiles.Face(physicalTile);
+        if (tile < 11 || tile > 47 || tile % 10 == 0) return false;
+        foreach (int indicator in indicators) {
+            if (DuocaiTiles.Joker(indicator)) continue;
+            int indFace = DuocaiTiles.Face(indicator);
+            if (indFace < 11 || indFace > 47 || indFace % 10 == 0) continue;
+            if (DuocaiTiles.Dora(indicator) == tile) return true;
+        }
+        return false;
+    }
+
     public static bool IsDora(int tile) {
-        if (!ConfigManager.Instance || !ConfigManager.Instance.DoraHintsEnabled) return false;
         var record = GameRecordManager.Instance;
-        if (record && record.isActiveAndEnabled) return record.IsVisibleRecordDora(tile);
-        if (RuleRegistry.Current?.RuleId != RiichiGameState.RuleId) return false;
+        if (record && record.isActiveAndEnabled) {
+            if (!ConfigManager.Instance || !ConfigManager.Instance.DoraHintsEnabled) return false;
+            return record.IsVisibleRecordDora(tile);
+        }
+        if (!GameSession.Current.DoraTips) return false;
+        string ruleId = RuleRegistry.Current?.RuleId;
+        if (ruleId == DuocaiGameState.RuleId) {
+            var info = DuocaiGameState.Active?.Info ?? DuocaiTableIndicators.DisplayedInfo;
+            bool isDuocaiRiichi = info?.variant == "riichi"
+                || (string.IsNullOrEmpty(info?.variant) && RuleRegistry.CurrentSubRule == "duocai/riichi");
+            return isDuocaiRiichi && MatchesDuocai(tile, info?.indicators);
+        }
+        if (ruleId != RiichiGameState.RuleId) return false;
         var state = RiichiGameState.Active;
         if (state == null) return false;
         bool sanma = RuleRegistry.CurrentSubRule == "riichi/sanma";

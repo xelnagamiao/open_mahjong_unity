@@ -95,6 +95,7 @@ class SichuanPlayer:
         self.hand_tiles = tiles
         self.huapai_list = []
         self.discard_tiles = []
+        self.discard_moqie_flags = []
         self.discard_origin_tiles = []
         self.combination_tiles = []
         self.combination_mask = []
@@ -604,6 +605,7 @@ class SichuanGameState(RealTimeClaimMixin):
             p.hand_tiles = []
             p.huapai_list = []
             p.discard_tiles = []
+            p.discard_moqie_flags = []
             p.discard_origin_tiles = []
             p.combination_tiles = []
             p.combination_mask = []

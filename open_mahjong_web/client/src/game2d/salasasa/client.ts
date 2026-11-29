@@ -1,4 +1,5 @@
 import { parseReplayJSON } from '../../utils/browserRecordMigration.js'
+import { tableRule, isTableStart } from './rankedQueues.js'
 import type {
   ConnectionStatus,
   SalasasaLoginInfo,
@@ -28,7 +29,7 @@ class SalasasaClient {
   private lastVoteUpdateValue: SalasasaResponse | null = null
   private reconnectOfferValue = false
   /**
-   * Ordered guobiao messages since the latest game_start, kept only until the
+   * Ordered table messages since the latest game_start, kept only until the
    * Game page drains them. Survives Lobby→Game navigation where Lobby
    * unsubscribes before Game subscribes (first hand ask is otherwise lost when
    * nobody needs opening flowers).
@@ -78,6 +79,7 @@ class SalasasaClient {
   }
 
   private setStatus(status: ConnectionStatus): void {
+    if (status !== 'online') this.lastVoteUpdateValue = null
     this.statusValue = status
     this.emitState()
   }
@@ -141,6 +143,7 @@ class SalasasaClient {
       }
 
       socket.onmessage = (event) => {
+        if (this.socket !== socket) return
         let message: SalasasaResponse
         try {
           const parse = typeof event.data === 'string' && event.data.includes('"record_detail"')
@@ -150,10 +153,10 @@ class SalasasaClient {
         catch { return }
         message.received_monotonic_ms = performance.now()
         const loginKickedOut = message.type === 'message' && message.message === 'login_kickout'
-        if (message.type.startsWith('gamestate/guobiao/')
+        if (tableRule(message.type)
           || ['gamestate/closed', 'gamestate/timeout_auto_moqie', 'gamestate/vote_end', 'gamestate/vote_update',
             'switch_seat', 'refresh_player_tag_list'].includes(message.type)) {
-          const activeId = this.lastGameStartValue?.game_info?.gamestate_id
+          const activeId = this.lastGameStartValue?.gamestate_id ?? this.lastGameStartValue?.game_info?.gamestate_id
           const originId = message.gamestate_id ?? message.game_info?.gamestate_id
           // Filter before changing buffers or notifying the page. A stale end
           // or reconnect snapshot must not replace a different active table.
@@ -196,37 +199,51 @@ class SalasasaClient {
         if (message.type === 'pong') {
           this.heartbeatLastPongAt = Date.now()
         }
-        if (message.type === 'gamestate/guobiao/game_start' && message.game_info) {
+        if (isTableStart(message)) {
           this.reconnectOfferValue = false
+          if (!this.lastGameStartValue) this.lastVoteUpdateValue = null
           this.lastGameStartValue = message
-          this.lastVoteUpdateValue = null
           this.guobiaoBuffer = [message]
           this.guobiaoBufferActive = true
         } else if (
           this.guobiaoBufferActive
           && typeof message.type === 'string'
-          && message.type.startsWith('gamestate/guobiao/')
-          && message.type !== 'gamestate/guobiao/game_end'
+          && tableRule(message.type)
         ) {
           this.guobiaoBuffer.push(message)
         }
-        if (message.type === 'gamestate/closed') {
+        if (message.type === 'gamestate/closed' || message.type === 'gamestate/vote_end') {
           this.reconnectOfferValue = false
           this.lastGameStartValue = null
           this.lastVoteUpdateValue = null
           this.guobiaoBuffer = []
           this.guobiaoBufferActive = false
         }
-        if (message.type === 'gamestate/guobiao/game_end') {
+        if (tableRule(message.type) && message.type.endsWith('/game_end')) {
+          const own = Object.values(message.game_end_info?.player_final_data ?? {}).find(p => p.user_id === this.loginValue?.user_id)
+          if (this.rankValue && own?.rating_rule) {
+            const previous = this.rankValue.ratings?.[own.rating_rule]
+            const rating = {
+              ...previous, rank_name: own.rank_after ?? previous?.rank_name,
+              rank_score: own.score_after ?? previous?.rank_score, elo: own.elo_after ?? previous?.elo,
+              games: own.rating_games ?? previous?.games,
+            }
+            this.rankValue = { ...this.rankValue, ratings: { ...this.rankValue.ratings, [own.rating_rule]: rating } }
+            if (own.rating_rule === 'guobiao') {
+              this.rankValue.guobiao_rank = own.rank_after ?? this.rankValue.guobiao_rank
+              this.rankValue.guobiao_score = own.score_after ?? this.rankValue.guobiao_score
+            }
+            this.emitState()
+          }
           this.reconnectOfferValue = false
           this.lastGameStartValue = null
+          this.lastVoteUpdateValue = null
           this.guobiaoBuffer = []
           this.guobiaoBufferActive = false
         }
         if (message.type === 'gamestate/vote_update') {
           this.lastVoteUpdateValue = message.vote_info?.phase === 'idle' ? null : message
-        } else if (message.type === 'gamestate/vote_end') {
-          this.lastVoteUpdateValue = null
+
         }
         for (const listener of this.listeners) listener(message)
         if (loginKickedOut) {

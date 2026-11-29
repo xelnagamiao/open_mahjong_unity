@@ -82,6 +82,17 @@ public partial class GuobiaoGameState {
         RefreshGuobiaoHintDisplay();
     }
 
+    public void OnHintPreferenceChanged() {
+        if (!Session.IsGameActive) return;
+        if (!Session.PointerTips) Card3DHoverManager.Instance?.OnCardExit();
+        if (Session.Tips) {
+            RefreshGuobiaoHintDisplay();
+        } else if (TipsContainer.Instance != null) {
+            TipsBlock.Instance?.HideTipsBlock();
+            TipsContainer.Instance.EndCutPreviewTips();
+        }
+    }
+
     private void RefreshGuobiaoHintDisplay() {
         if (!Session.Tips || TipsBlock.Instance == null
             || TipsContainer.Instance == null || Manager == null) return;

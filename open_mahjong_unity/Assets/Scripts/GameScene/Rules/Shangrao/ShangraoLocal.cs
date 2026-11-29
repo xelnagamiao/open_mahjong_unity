@@ -186,8 +186,10 @@ internal sealed class ShangraoLocal {
     internal JObject Describe(List<int> hand, int win, int? cut = null) {
         var score = Score(hand, win, cut);
         bool blocked = (bool?)context["blocked"] ?? false;
+        bool firstBao = win == bao && hand.Count(t => t == bao) == 1;
         int points = score == null ? 0 : (int)score["points"];
+        string reject = blocked ? "陪打" : firstBao ? "禁首宝" : "未满足";
         return new JObject { ["tile"] = win, ["points"] = blocked ? 0 : points,
-            ["kind"] = blocked || points == 0 ? "wuyi" : "zimo", ["label"] = blocked || points == 0 ? "未满足" : $"仅自摸\n{points}分" };
+            ["kind"] = blocked || points == 0 ? "wuyi" : "zimo", ["label"] = blocked || points == 0 ? reject : $"仅自摸\n{points}分" };
     }
 }

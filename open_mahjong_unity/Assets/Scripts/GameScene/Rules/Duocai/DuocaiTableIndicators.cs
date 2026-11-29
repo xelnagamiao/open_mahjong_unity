@@ -7,6 +7,8 @@ public static class DuocaiTableIndicators {
     public static DuocaiInfo DisplayedInfo {get;private set;}
     public static PlayerInfo[] Players {get;private set;}
     private static int handVersion;
+    private static bool lastSheenRiichi;
+    private static int[] lastSheenIndicators = Array.Empty<int>();
     private static readonly HashSet<int> pendingWallDraws=new HashSet<int>();
     private static readonly Dictionary<string,Queue<int>> wallDraws=new Dictionary<string,Queue<int>>();
     internal static void ResetPendingWallDraws(){handVersion++;pendingWallDraws.Clear();wallDraws.Clear();}
@@ -57,8 +59,15 @@ public static class DuocaiTableIndicators {
             handVersion++;pendingWallDraws.Clear();wallDraws.Clear();
         }
         DisplayedInfo=info;if(players!=null||info==null)Players=players;
-        string subRule = info?.variant == "riichi" || (string.IsNullOrEmpty(info?.variant) && RuleRegistry.CurrentSubRule == "duocai/riichi")
-            ? "duocai/riichi" : DuocaiGameState.SubRule;
+        bool isRiichi = info != null && (info.variant == "riichi"
+            || (string.IsNullOrEmpty(info.variant) && RuleRegistry.CurrentSubRule == "duocai/riichi"));
+        string subRule = isRiichi ? "duocai/riichi" : DuocaiGameState.SubRule;
+        int[] indicators = isRiichi && info.indicators != null ? info.indicators : Array.Empty<int>();
+        if (lastSheenRiichi != isRiichi || !lastSheenIndicators.SequenceEqual(indicators)) {
+            lastSheenRiichi = isRiichi;
+            lastSheenIndicators = (int[])indicators.Clone();
+            DoraTileSheen.RefreshAll();
+        }
         RoundPanel.Instance?.RefreshIndicators(subRule, FieldState(info, subRule));
         var manager=Game3DManager.Instance;if(manager==null)return;
         var host=manager.GetComponent<DuocaiTableOverlay>()??manager.gameObject.AddComponent<DuocaiTableOverlay>();

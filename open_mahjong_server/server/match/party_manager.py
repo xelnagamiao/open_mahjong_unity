@@ -155,7 +155,15 @@ class PartyManager:
         op = msg['type'].split('/')[-1]
         p = self.get(uid)
         if op == 'get':
-            return
+            now = time.time()
+            invitations = []
+            for invite in self.invites.values():
+                if invite['to_user_id'] != uid or invite['kind'] != 'party' or invite['expires_at'] <= now:
+                    continue
+                party = self.parties.get(invite['party_id'])
+                if party and party.leader_user_id == invite['from_user_id'] and len(party.members) < party.capacity:
+                    invitations.append(invite)
+            return dict(party_invites=invitations)
         if op == 'invite':
             return await self.invite(uid, msg)
         if op in ('respond', 'revoke'):

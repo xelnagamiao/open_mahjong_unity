@@ -296,6 +296,7 @@ async def wait_action(self):
                         cut_tile_index = None
                     await _handle_cut_shunhe(self, player, was_tenpai)
                     self.player_list[player_index].discard_tiles.append(tile_id)
+                    self.player_list[player_index].discard_moqie_flags.append(bool(is_moqie))
                     player_action_record_cut(self, cut_tile=tile_id, is_moqie=is_moqie)
                     if self.current_player_index == self.dealer_index:
                         self.xunmu += 1
@@ -439,6 +440,7 @@ async def wait_action(self):
                 clear_draw_slot(player)
                 await _handle_cut_shunhe(self, player, was_tenpai)
                 player.discard_tiles.append(tile_id)
+                player.discard_moqie_flags.append(bool(is_moqie))
                 player_action_record_cut(self, cut_tile=tile_id, is_moqie=is_moqie)
                 if self.current_player_index == self.dealer_index:
                     self.xunmu += 1
@@ -523,12 +525,16 @@ async def wait_action(self):
                     # 受保护观众后续帧走 outbound_pipe FIFO，此处不再全局 sleep
                     self.pending_win = {"type": "ron", "discarder": self.current_player_index, "hepai_tile": tile_id}
                     self.player_list[self.current_player_index].discard_tiles.pop(-1)
+                    if self.player_list[self.current_player_index].discard_moqie_flags:
+                        self.player_list[self.current_player_index].discard_moqie_flags.pop(-1)
                     self.game_status = "settle_win"
                     return
 
                 if action_type in ("peng", "gang"):
                     discarder = self.current_player_index
                     self.player_list[discarder].discard_tiles.pop(-1)
+                    if self.player_list[discarder].discard_moqie_flags:
+                        self.player_list[discarder].discard_moqie_flags.pop(-1)
                     self.player_list[discarder].discard_origin_tiles.append(tile_id)
                     self.player_list[player_index].combination_mask.append(combination_mask)
                     clear_draw_slot(self.player_list[player_index])
@@ -602,6 +608,7 @@ async def wait_action(self):
                     cut_tile_index = None
                 await _handle_cut_shunhe(self, player, was_tenpai)
                 self.player_list[self.current_player_index].discard_tiles.append(tile_id)
+                self.player_list[self.current_player_index].discard_moqie_flags.append(bool(is_moqie))
                 player_action_record_cut(self, cut_tile=tile_id, is_moqie=is_moqie)
                 self.last_action_was_gang = False
                 refresh_waiting_tiles(self, self.current_player_index)
@@ -625,6 +632,7 @@ async def wait_action(self):
                 clear_draw_slot(player)
                 await _handle_cut_shunhe(self, player, was_tenpai)
                 player.discard_tiles.append(tile_id)
+                player.discard_moqie_flags.append(False)
                 player_action_record_cut(self, cut_tile=tile_id, is_moqie=False)
                 self.last_action_was_gang = False
                 refresh_waiting_tiles(self, self.current_player_index)

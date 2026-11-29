@@ -61,6 +61,8 @@ public partial class CreatePanel {
         Help(tipsToggle, "番数提示：显示听牌的具体番数");
         Help(countTipsToggle, "枚数提示：显示听牌的剩余枚数。");
         Help(pointerTipsToggle, "指针提示：鼠标指向卡牌时，在牌河中使用蓝色叠加高亮所有与指向卡牌相同的卡牌");
+        Help(doraTipsToggle, "宝牌提示：以流动光泽标出公开宝牌和赤宝牌。");
+        Help(showMoqieHintToggle, "手摸切提示：开启后，河牌中的摸切牌将以灰暗样式显示。");
         Help(CuoHeheToggle, "错和：允许申报不满足和牌条件的和牌，和牌后按错和计分处理。");
         Help(CuoheTypeDropdown, cuoheHelp);
         Help(CuoheTypePanel.transform, cuoheHelp);

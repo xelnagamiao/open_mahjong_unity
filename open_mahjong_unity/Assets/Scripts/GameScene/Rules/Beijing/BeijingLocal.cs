@@ -141,7 +141,8 @@ internal sealed class BeijingLocal {
         bool canRon=ron!=null&&!Flag("blocked"),canSelf=self!=null&&!Flag("blocked");
         long rp=canRon?(long)ron["points"]*(Option("ron_all_pay")?3:1):0,sp=canSelf?(long)self["points"]*3:0;
         string kind=canRon?canSelf?"dianhe":"ron_only":canSelf?"zimo":"wuyi";
-        string label=canRon?(canSelf?$"{rp}点":$"仅点和\n{rp}点"):canSelf?$"仅自摸\n{sp}点":"未满足";
+        string reject=Flag("blocked")?"陪打":(bool?)c["discarded_hun"]==true?"已弃混":"未满足";
+        string label=canRon?(canSelf?$"{rp}点":$"仅点和\n{rp}点"):canSelf?$"仅自摸\n{sp}点":reject;
         return new JObject{["tile"]=win,["kind"]=kind,["label"]=label,["points"]=canRon?rp:sp,["ron_points"]=rp,["self_points"]=sp,["can_ron"]=canRon,["can_self"]=canSelf,
             ["fan"]=canRon?(int)ron["fan"]:canSelf?(int)self["fan"]:0};
     }

@@ -33,9 +33,10 @@ public sealed class WuhanHintsCache {
         var hand = new List<int>(query.HandWithWin);
         if (!hand.Remove(query.HepaiTile) || !TryRows(hand, query.Melds, out var waits, out var details)
             || !(waits ?? Array.Empty<int>()).Contains(query.HepaiTile)) return null;
-        if (blocked || hints.win_blocked) return WaitTileHint.None("未满足");
+        if (blocked || hints.win_blocked) return WaitTileHint.None("陪打");
         if (details == null || !details.TryGetValue(query.HepaiTile, out var row) || row == null) return null;
         switch (row.kind) {
+            case "peida": return WaitTileHint.None("陪打");
             case "none": return WaitTileHint.None("未满足");
             case "below_minimum": return WaitTileHint.None("未起和");
             case "tsumo_only": return WaitTileHint.TsumoOnly("仅自摸");

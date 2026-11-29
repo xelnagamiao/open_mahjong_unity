@@ -531,6 +531,7 @@ async def handle_create_Sichuan_room(game_server, Connect_id: str, message: dict
         reuse_training_room=message.get("reuse_training_room", False),
         real_time=message.get("real_time", False),
         tactical_grace_seconds=message.get("tactical_grace_seconds", 5),
+        show_moqie_hint=message.get("show_moqie_hint", False),
     )
     await websocket.send_json(response.model_dump(exclude_none=True))
 
@@ -598,6 +599,7 @@ async def handle_create_Riichi_room(game_server, Connect_id: str, message: dict,
         message.get("event_id"),
         count_tips=message.get("count_tips", False),
         pointer_tips=message.get("pointer_tips", True),
+        dora_tips=message.get("dora_tips", True),
         starting_score=message.get("starting_score"),
         detailed_config=message.get("detailed_config"),
         claim_protection=message.get("claim_protection", False),

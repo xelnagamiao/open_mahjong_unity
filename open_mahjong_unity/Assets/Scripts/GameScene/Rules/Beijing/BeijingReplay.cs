@@ -57,7 +57,7 @@ public partial class GameRecordManager {
         return recordBeijingHints.TryGetValue(seat,out var cache)?cache:null;
     }
     public HashSet<int> BeijingWaiting(TingpaiQuery q)=>BeijingCache(q.RecordPlayerIndex)?.Waiting(q)??new HashSet<int>();
-    public WaitTileHint DescribeBeijingWaiting(WaitHintQuery q){var cache=BeijingCache(q.Record?.SelfPlayerIndex);return cache==null?WaitTileHint.None("未满足"):cache.Describe(q);}
+    public WaitTileHint DescribeBeijingWaiting(WaitHintQuery q){var cache=BeijingCache(q.Record?.SelfPlayerIndex);return cache==null?null:cache.Describe(q);}
     private bool ApplyBeijingTick(IReadOnlyList<string> tick) {
         if(!IsBeijingRecord()||tick==null||tick.Count<3)return false;
         if(tick[0].StartsWith("hu_")) {
