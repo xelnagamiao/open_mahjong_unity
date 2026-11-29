@@ -26,10 +26,15 @@ public partial class GameCanvas {
             QueueChangshaDeclaration(opener, "闷杠");
     }
 
-    public void QueueChangshaDeclaration(string seat, string caption, int[] tiles = null) {
+    public void QueueChangshaDeclaration(string seat, string caption, int[] tiles = null, string username = null) {
         if (GetActionDisplayPos(seat) == null) return;
         // 起手胡亮牌使用全桌共用的队列，多家声明时依次展示。
         string key = tiles != null && tiles.Length > 0 ? "four_joy" : seat;
+        if (key == "four_joy") {
+            // 入队时保存用户名，后续排队展示不受换局或牌谱座位映射刷新影响。
+            username = username ?? TableMirror.Current.Info(seat)?.username;
+            caption = (string.IsNullOrEmpty(username) ? "玩家" : username) + "：" + caption;
+        }
         if (!changshaDeclarations.TryGetValue(key, out var queue)) {
             queue = new Queue<(string, int[], string)>();
             changshaDeclarations[key] = queue;
@@ -63,16 +68,16 @@ public partial class GameCanvas {
                 popup.anchorMin = popup.anchorMax = new Vector2(.5f, .5f);
                 popup.pivot = new Vector2(.5f, .5f);
                 popup.anchoredPosition = new Vector2(-100, 200);
-                popup.sizeDelta = new Vector2(440, 64);
+                popup.sizeDelta = new Vector2(760, 64);
                 text.fontSize = 42;
                 text.enableAutoSizing = true;
                 text.fontSizeMin = 18;
                 text.fontSizeMax = 42;
                 text.enableWordWrapping = false;
+                text.richText = false;
                 text.alignment = TextAlignmentOptions.Center;
-                text.text = (declaration.owner == "self" ? "你" : declaration.owner == "left" ? "左侧玩家"
-                    : declaration.owner == "top" ? "对家" : "右侧玩家") + "：" + declaration.caption;
                 var row = new GameObject("InitialHuCards", typeof(RectTransform), typeof(GridLayoutGroup));
+                text.textWrappingMode = TextWrappingModes.NoWrap;
                 row.transform.SetParent(view.transform, false);
                 var rect = (RectTransform)row.transform;
                 rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0);
