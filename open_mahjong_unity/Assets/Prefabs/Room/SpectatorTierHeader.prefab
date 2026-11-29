@@ -284,6 +284,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedPlatformLabel
   key: "\u73A9\u5BB61"
+  context: 
   followSourceChanges: 1
   fitTranslation: 1
   trimOuterWhitespace: 0
@@ -309,6 +310,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
+  preserveAuthoredChineseFace: 0
 --- !u!1 &3139024276507394119 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8598179584847752691, guid: be671fa77efaada4eaad7ffaa578f718, type: 3}
@@ -327,6 +329,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedPlatformLabel
   key: "\u73A9\u5BB61"
+  context: 
   followSourceChanges: 1
   fitTranslation: 1
   trimOuterWhitespace: 0
@@ -352,6 +355,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
+  preserveAuthoredChineseFace: 0
 --- !u!1 &4614158362991329381 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2074500960154004945, guid: be671fa77efaada4eaad7ffaa578f718, type: 3}
@@ -370,6 +374,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedPlatformLabel
   key: "\u73A9\u5BB61"
+  context: 
   followSourceChanges: 1
   fitTranslation: 1
   trimOuterWhitespace: 0
@@ -395,6 +400,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
+  preserveAuthoredChineseFace: 0
 --- !u!1 &4822420970232183319 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2174813548101097379, guid: be671fa77efaada4eaad7ffaa578f718, type: 3}
@@ -418,6 +424,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
+  preserveAuthoredChineseFace: 0
 --- !u!1 &5000641400345393547 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1848459296134812735, guid: be671fa77efaada4eaad7ffaa578f718, type: 3}
@@ -436,6 +443,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedPlatformLabel
   key: "\u56FD\u6807\u9EBB\u5C06(\u6807\u51C6)"
+  context: 
   followSourceChanges: 1
   fitTranslation: 1
   trimOuterWhitespace: 0
@@ -461,6 +469,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
+  preserveAuthoredChineseFace: 0
 --- !u!1 &6210119830555217788 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 787026167177339592, guid: be671fa77efaada4eaad7ffaa578f718, type: 3}
@@ -479,6 +488,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedPlatformLabel
   key: "\u89C2\u6218"
+  context: 
   followSourceChanges: 1
   fitTranslation: 1
   trimOuterWhitespace: 0
@@ -504,6 +514,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
+  preserveAuthoredChineseFace: 0
 --- !u!1 &6379595415977232346 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 309115662726867566, guid: be671fa77efaada4eaad7ffaa578f718, type: 3}
@@ -522,6 +533,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedPlatformLabel
   key: "\u2014/\u2014"
+  context: 
   followSourceChanges: 1
   fitTranslation: 1
   trimOuterWhitespace: 0
@@ -547,6 +559,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
+  preserveAuthoredChineseFace: 0
 --- !u!1 &8905662300575577180 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2834338227512777192, guid: be671fa77efaada4eaad7ffaa578f718, type: 3}
@@ -565,6 +578,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedPlatformLabel
   key: "\u6E38\u620F ID  GB-100826"
+  context: 
   followSourceChanges: 1
   fitTranslation: 1
   trimOuterWhitespace: 0
@@ -590,3 +604,4 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
+  preserveAuthoredChineseFace: 0

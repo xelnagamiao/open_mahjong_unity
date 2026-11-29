@@ -30,9 +30,9 @@ public sealed class DuocaiHintsCache {
         return new HashSet<int>(result?["waiting_tiles"]?.ToObject<int[]>()??Array.Empty<int>());
     }
     public WaitTileHint Describe(WaitHintQuery q,bool blocked=false) {
-        if(q?.HandWithWin==null)return WaitTileHint.None("未满足");
-        var before=new List<int>(q.HandWithWin);if(!before.Remove(q.HepaiTile)||!Resolve(before,q.Melds,out var cut))return WaitTileHint.None("未满足");
-        if(blocked||hints.win_blocked)return WaitTileHint.None("未满足");
+        if(q?.HandWithWin==null)return null;
+        var before=new List<int>(q.HandWithWin);if(!before.Remove(q.HepaiTile)||!Resolve(before,q.Melds,out var cut))return null;
+        if(blocked||hints.win_blocked)return WaitTileHint.None("陪打");
         cut=q.PendingCutTileId??(cut==CurrentDrawTile?null:cut);
         bool pending=q.Record==null&&RiichiCutSelectionController.Instance?.IsActive==true;
         var rows=new List<(int tile,WaitTileHint hint)>();

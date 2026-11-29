@@ -606,6 +606,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedPlatformLabel
   key: "\u56FD\u6807\u9EBB\u5C06\u5168\u5E84\u6218\uFF08\u5929\u68AF\uFF09"
+  context: 
   followSourceChanges: 1
   fitTranslation: 1
   trimOuterWhitespace: 0
@@ -632,6 +633,21 @@ MonoBehaviour:
   styleCaptured: 1
   preserveAuthoredTypeface: 1
   preserveAuthoredChineseFace: 1
+--- !u!114 &869134114869387091
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6066962144128386209}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da2e0dd92db102a44945aa5bc0df853d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mode: 2
+  row: {fileID: 0}
+  designSize: 0
 --- !u!1 &7172125269495003327
 GameObject:
   m_ObjectHideFlags: 0
@@ -903,18 +919,3 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &869134114869387091
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6066962144128386209}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: da2e0dd92db102a44945aa5bc0df853d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 2
-  row: {fileID: 0}
-  designSize: 0

@@ -27,7 +27,7 @@ public static class SichuanTipsValidation {
             });
         }
         void Unsatisfied(string name, WaitTileHint hint) {
-            Check(name, hint.Kind == WaitTileHint.KindNone && hint.Label == "未满足");
+            Check(name, hint.Kind == WaitTileHint.KindNone && hint.Label == "需缺门");
         }
         void BelowMinimum(string name, WaitTileHint hint) {
             Check(name, hint.Kind == WaitTileHint.KindNone && hint.Label == "未起和");

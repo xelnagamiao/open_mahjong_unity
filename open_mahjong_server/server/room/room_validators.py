@@ -177,6 +177,7 @@ class RiichiRoomValidator(BaseModel):
     random_seed: Union[int, str] = 0
     open_cuohe: bool = False
     show_moqie_hint: bool = False
+    dora_tips: bool = True
     hepai_limit: int = 1  # 只计算实际役番，不含宝牌；起和线另由 detailed_config.minimum_win_score 控制。
     red_dora: bool = Field(default=True, validate_default=True)
     allow_kuikae: bool = False  # 允许食替（吃什么打什么）；默认关即标准日麻禁切
@@ -269,6 +270,11 @@ class SichuanRoomValidator(BaseModel):
         if sub_rule in ('sichuan/xueliu_doubles', 'sichuan/xueliu_doubles_duplicate'):
             return False
         return True if sub_rule in ('sichuan/doubles', 'sichuan/doubles_duplicate', 'sichuan/xuezhan_exchange') else v
+
+    @field_validator('show_moqie_hint')
+    @classmethod
+    def doubles_show_moqie_hint(cls, v, info: ValidationInfo):
+        return bool(v) if info.data.get('sub_rule') in ('sichuan/doubles', 'sichuan/doubles_duplicate') else False
 
     @field_validator('room_name')
     @classmethod

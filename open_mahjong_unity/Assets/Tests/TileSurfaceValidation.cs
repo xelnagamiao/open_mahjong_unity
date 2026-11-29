@@ -26,6 +26,9 @@ public static class TileSurfaceValidation {
         Check(RiichiDoraHints.Matches(205,new[]{24},false,false), "red physical tile still matches ordinary dora");
         Check(RiichiDoraHints.Matches(2025,new[]{2024},false,false), "transparent physical values normalize");
         Check(!RiichiDoraHints.Matches(1,new[]{1},false,true) && !RiichiDoraHints.Matches(51,new[]{51},false,true), "backs and flowers never glow");
+        Check(RiichiDoraHints.MatchesDuocai(13,new[]{12}) && RiichiDoraHints.MatchesDuocai(1013,new[]{12}) && RiichiDoraHints.MatchesDuocai(2013,new[]{1012}), "duocai riichi dora matches colored physical tiles");
+        Check(RiichiDoraHints.MatchesDuocai(47,new[]{45}) && RiichiDoraHints.MatchesDuocai(46,new[]{47}) && RiichiDoraHints.MatchesDuocai(45,new[]{46}), "duocai riichi dragon dora cycle");
+        Check(RiichiDoraHints.MatchesDuocai(5000,new[]{5012}) && !RiichiDoraHints.MatchesDuocai(5000,new[]{12}), "duocai riichi joker glows only when indicator is joker");
 
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/GameScene/3DCardNew2026.8.5.prefab");
         var mesh = prefab.GetComponentInChildren<MeshFilter>().sharedMesh;

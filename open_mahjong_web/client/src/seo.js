@@ -141,8 +141,8 @@ export const SEO_PAGES = [
   },
   {
     path: '/2d',
-    title: 'Salasasa 2D 国标麻将：网页在线对战 - Salasasa',
-    description: '在浏览器中免费进行国标麻将 MCR 对局，支持自动算番、段位匹配与牌谱复盘，界面提供简繁中文、英语、日语和法语。',
+    title: 'Salasasa 2D 麻将大厅 · 网页在线对战',
+    description: '在浏览器中匹配国标、立直、青雀、虹雀和川麻对局，支持三人立直、川麻血流换三张与川双好友组队。',
     keywords: '2D麻将,在线麻将,国标麻将网页版,麻将网页游戏',
   },
   {
@@ -189,7 +189,7 @@ export const NOINDEX_PAGES = [
   { path: '/admin/login', title: '管理后台登录 - Salasasa' },
   { path: '/admin/sponsors', title: '赞助玩家和特殊设定 - 管理后台' },
   { path: '/event-admin/login', title: '赛事管理后台登录 - Salasasa' },
-  { path: '/2d/game', title: 'Salasasa 2D 国标对局' },
+  { path: '/2d/game', title: 'Salasasa 2D 麻将对局' },
   { path: '/admin', prefix: true, title: '管理后台 - Salasasa' },
   { path: '/event-admin', prefix: true, title: '赛事管理后台 - Salasasa' },
   { path: '/2d/record', prefix: true, title: 'Salasasa 2D 牌谱阅览' },

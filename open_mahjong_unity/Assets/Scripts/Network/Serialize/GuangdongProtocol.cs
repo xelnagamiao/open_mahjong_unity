@@ -22,14 +22,13 @@ public sealed class GuangdongWait {
     public int? ron_fan, self_draw_fan, ron_score, self_draw_score;
     public bool ron, self_draw;
     [Newtonsoft.Json.JsonIgnore] public bool restricted;
+    [Newtonsoft.Json.JsonIgnore] public bool blocked;
 }
 [Serializable]
 public sealed class GuangdongTips {
     public Newtonsoft.Json.Linq.JObject local_request;
     public int[] hand;
     public string[] melds;
-    public GuangdongWait[] waits;
-    public Dictionary<int, GuangdongWait[]> discard_waits;
 }
 [Serializable]
 public sealed class GuangdongSubstitution {

@@ -27,6 +27,7 @@ internal static class ChangshaRuleBootstrap {
             HasFlowerReplacement = false,
             FaceDownAnkan = true,
             DefaultHepaiLimit = 1,
+            RecordDangerUsesWaitHint = true,
         });
         ChangshaExchangeSixActions.Register();
     }

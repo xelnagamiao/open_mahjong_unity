@@ -102,6 +102,18 @@ public sealed partial class PlatformTypography : ScriptableObject
         foreach (var cached in RuntimeMaterials.Values) if (cached.material) Destroy(cached.material);
         RuntimeMaterials.Clear();
         ClearRuntimeMixedFonts();
+        profile = null;
+        japaneseRegular = null;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void InitializeGlobalFontsOnStartup()
+    {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        string firstScene = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(0);
+        if (!string.IsNullOrEmpty(firstScene) && firstScene.EndsWith("/WindowsBootstrap.unity", StringComparison.Ordinal))
+            return;
+#endif
         ApplyGlobalFonts();
     }
 

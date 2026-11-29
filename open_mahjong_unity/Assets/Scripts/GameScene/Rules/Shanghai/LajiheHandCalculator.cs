@@ -102,7 +102,7 @@ internal static class LajiheHandCalculator {
     public static WaitTileHint Describe(WaitHintQuery query) {
         bool blocked = query.Record != null ? query.Record.SelfTags?.Contains("lajihe_passed_win") == true
             : (RuleRegistry.ActiveGameState as LajiheGameState)?.PassedWin == true;
-        if (blocked) return WaitTileHint.None("0番0分");
+        if (blocked) return WaitTileHint.None("过水");
         int flowers = query.SelfFlowers?.Count ?? query.HuapaiCount;
         bool extraBase = UsesSelfDrawExtraBase(query.DetailedConfig);
         var ron = Evaluate(query.HandWithWin, query.Melds, flowers, false);

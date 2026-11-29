@@ -53,8 +53,8 @@ internal static class ChangshaExchangeSixTips {
             ? GameRecordManager.Instance.ExchangeSixRecordWaits(query.Record.SelfPlayerIndex, hand, query.Melds)
             : Live(hand, query.Melds);
         var wait = waits.FirstOrDefault(item => item.tile == query.HepaiTile);
-        return wait == null ? WaitTileHint.None("暂无提示") : wait.blocked_small_hu
-            ? WaitTileHint.None("本局不能胡普通小胡，升为大胡后可胡") : WaitTileHint.Ron(string.Join(" + ", wait.fans) + " " + wait.score + "分");
+        return wait == null ? null : wait.blocked_small_hu
+            ? WaitTileHint.None("禁小胡") : WaitTileHint.Ron(string.Join(" + ", wait.fans) + " " + wait.score + "分");
     }
 }
 

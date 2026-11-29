@@ -85,7 +85,7 @@ public partial class GameRecordManager {
     public HashSet<int> DuocaiWaiting(TingpaiQuery q)=>DuocaiCache(q.RecordPlayerIndex)?.Waiting(q)??new HashSet<int>();
     public WaitTileHint DescribeDuocaiWaiting(WaitHintQuery q) {
         var cache=DuocaiCache(q.Record?.SelfPlayerIndex);
-        return cache==null?WaitTileHint.None("未满足"):cache.Describe(q);
+        return cache==null?null:cache.Describe(q);
     }
     private bool ApplyDuocaiTick(IReadOnlyList<string> tick) {
         if(tick==null||tick.Count<3||tick[0]!="duocai")return false;

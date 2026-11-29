@@ -19,7 +19,7 @@ internal static class FilipinoRuleBootstrap {
             BuildRoom=FilipinoRoomBuilder.Build, GameStateFactory=()=>new FilipinoGameState(), OutboundChannel="filipino",
             RulebookPath=(sub,config)=>"https://gingsbrain.blogspot.com/2010/10/how-to-play-filipino-mahjong.html",
             ReplayFactory=record=>record.CreateFilipinoReplayModule(),
-            Tingpai=FilipinoShape.Waiting, DescribeWaitingTile=q=>WaitTileHint.None("牌形听牌"),
+            Tingpai=FilipinoShape.Waiting, DescribeWaitingTile=FilipinoTips.Describe,
             OpeningHandHasDrawSlot=info=>info.filipino_info?.self_has_draw_slot==true,
             HasFlowerReplacement=true, ReplacementFromTailEnd=true, PublicReadyStateReplay=true,
             RoundName=n=>$"第{n}局", RoundStatusText=info=>$"第{info.current_round}局",

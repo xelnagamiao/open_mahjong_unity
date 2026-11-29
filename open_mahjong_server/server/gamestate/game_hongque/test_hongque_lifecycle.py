@@ -39,6 +39,10 @@ def test_full_main_loop_match_all_draws_reconnect_and_final_record(rounds):
                 while game.phase != "game_end":
                     assert asyncio.get_running_loop().time() < deadline, (game.phase, game.current_round)
                     assert not game.game_task.done(), game.game_task.exception()
+                    # Each completed hand proves forward progress. A full 16-hand
+                    # run can exceed 50s on a shared runner while every turn advances.
+                    if game.current_round not in rounds_seen:
+                        deadline = asyncio.get_running_loop().time() + 50
                     rounds_seen.add(game.current_round)
                     if game._in_wait_action and game.action_tick != last_submitted:
                         if game.phase == "turn":

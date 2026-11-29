@@ -308,7 +308,7 @@ internal static class SanhuaHand {
 
     internal static IEnumerator ResolveAsync(WaitHintQuery q, Action<WaitTileHint> done) {
         if (!TryResolveContext(q, out var liveInfo, out int seat, out string key)) {
-            done(WaitTileHint.None("未满足"));
+            done(null);
             yield break;
         }
         if (CompletedHints.TryGetValue(key, out var cached)) {
@@ -356,9 +356,9 @@ internal static class SanhuaHand {
     internal static WaitTileHint Describe(WaitHintQuery q) => Describe(q, SanhuaGameState.Context(q?.Record != null));
 
     internal static WaitTileHint Describe(WaitHintQuery q, SanhuaInfo info) {
-        if (info == null || q?.HandWithWin == null) return WaitTileHint.None("未满足");
+        if (info == null || q?.HandWithWin == null) return null;
         int seat = q.Record?.SelfPlayerIndex ?? q.SelfIndex;
-        if (seat < 0 || seat >= 4) return WaitTileHint.None("未满足");
+        if (seat < 0 || seat >= 4) return null;
         return ComputeDescribe(q.HandWithWin, q.Melds, seat, info);
     }
 

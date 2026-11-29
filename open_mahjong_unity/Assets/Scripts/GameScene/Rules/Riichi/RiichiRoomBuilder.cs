@@ -34,6 +34,7 @@ internal static class RiichiRoomBuilder {
             Tips = input.Tips,
             CountTips = input.CountTips,
             PointerTips = input.PointerTips,
+            DoraTips = input.DoraTips,
             TouristLimit = input.TouristLimit,
             AllowSpectator = input.AllowSpectator,
             CuoHe = input.CuoHe,

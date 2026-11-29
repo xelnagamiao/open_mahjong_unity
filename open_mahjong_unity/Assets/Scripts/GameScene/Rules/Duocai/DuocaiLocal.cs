@@ -119,10 +119,10 @@ internal sealed class DuocaiLocal {
         bool furiten=variant=="riichi"&&(Flag("riichi_furiten")||!cut.HasValue&&Flag("temporary_furiten")||Furiten(before,discards,win,ronContext));
         bool canRon=ron?.Valid==true&&!furiten&&!Flag("blocked")&&!(actual&&sourceKind=="self_draw"),canSelf=self?.Valid==true&&!Flag("blocked");
         int rp=Points(ron,false,Number("seat_wind",42)==41,Number("honba")),sp=Points(self,true,Number("seat_wind",42)==41,Number("honba"));
-        string kind="wuyi",label="未满足";int points=0;
+        string kind="wuyi",label=Flag("blocked")?"陪打":furiten?"振听":"未满足";int points=0;
         if(canRon){kind=canSelf?"dianhe":"ron_only";points=rp;label=canSelf?$"{rp}点":$"仅点和\n{rp}点";}
         else if(canSelf){kind="zimo";points=sp;label=actual&&sourceKind=="self_draw"?$"{sp}点":$"仅自摸\n{sp}点";}
-        else if((ron?.Conditions==true&&!ron.Minimum||self?.Conditions==true&&!self.Minimum)&&!Flag("blocked"))label="未起和";
+        else if((ron?.Conditions==true&&!ron.Minimum||self?.Conditions==true&&!self.Minimum)&&!Flag("blocked")&&!furiten)label="未起和";
         return new JObject{["tile"]=win,["kind"]=kind,["label"]=label,["points"]=points,["ron_points"]=canRon?rp:0,["self_points"]=canSelf?sp:0,["can_ron"]=canRon,["can_self"]=canSelf,
             ["fan"]=canRon?ron.Fan:canSelf?self.Fan:Math.Max(ron?.Fan??0,self?.Fan??0),["furiten"]=furiten,
             ["remaining"]=Math.Max(0,DuocaiTiles.Supply(win)-Values("visible_tiles").Count(v=>v==win)-before.Count(v=>v==win)-(cut==win?1:0))};

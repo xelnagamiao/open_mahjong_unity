@@ -35,10 +35,11 @@ internal static class SichuanTips {
             && (q.HandWithWin.Exists(t => t / 10 == dingque)
                 || (q.Melds != null && q.Melds.Exists(m => m.Length > 1
                     && int.TryParse(m.Substring(1), out int tile) && tile / 10 == dingque)))) {
-            return WaitTileHint.None("未满足");
+            return WaitTileHint.None("需缺门");
         }
         if (q.SubRule == SichuanLobby.SbrExchange) return SbrExchangeTips.Describe(q);
         if (SichuanLobby.IsXueliu(q.SubRule)) {
+            if (!HasMissingSuit(q.HandWithWin, q.Melds)) return WaitTileHint.None("需缺门");
             int meldCount = SichuanLobby.IsExchange(q.SubRule) ? 4 : 3;
             bool exchange = UsesExchangeScoring(q.SubRule, q.DetailedConfig);
             int ron = XueliuTips.Fan(q.HandWithWin, q.Melds, false, meldCount, exchange);
@@ -50,6 +51,7 @@ internal static class SichuanTips {
                 ? WaitTileHint.TsumoOnly($"仅自摸 {zimo}番")
                 : WaitTileHint.None(zimo > 0 ? "未起和" : "未满足");
         }
+        if (!HasMissingSuit(q.HandWithWin, q.Melds)) return WaitTileHint.None("需缺门");
         var result = SichuanExternal.HepaiCheck(q.HandWithWin, q.Melds, new List<string>(), q.HepaiTile, q.ExcludedSuit, false);
         return result.Item2.Count > 0 && result.Item1 >= q.HepaiLimit
             ? WaitTileHint.Ron($"{result.Item1}番")

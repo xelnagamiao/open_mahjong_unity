@@ -277,6 +277,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
+  preserveAuthoredChineseFace: 0
 --- !u!1 &3539707603008235683
 GameObject:
   m_ObjectHideFlags: 0
@@ -526,6 +527,7 @@ MonoBehaviour:
   authoredWeight: 400
   styleCaptured: 1
   preserveAuthoredTypeface: 0
+  preserveAuthoredChineseFace: 0
 --- !u!114 &4271889059857334844
 MonoBehaviour:
   m_ObjectHideFlags: 0

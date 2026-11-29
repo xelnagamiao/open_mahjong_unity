@@ -3,7 +3,8 @@
     <div class="section-title">
       <h2>{{ tr('自定义房间') }}</h2>
       <el-space wrap>
-        <el-button :disabled="!online || Boolean(currentRoom)" @click="openCreate">{{ tr('创建房间') }}</el-button>
+        <el-button data-room-create :disabled="!canEnterRoom" @click="openCreate">{{ tr('创建房间') }}</el-button>
+        <el-button data-room-join-id :disabled="!canEnterRoom" @click="numberOpen = true">{{ tr('按房号加入') }}</el-button>
         <el-button :icon="Refresh" :disabled="!online" :loading="listBusy" @click="refreshRoomList">{{ tr('刷新列表') }}</el-button>
       </el-space>
     </div>
@@ -13,11 +14,10 @@
         <div>
           <strong data-no-translate>{{ currentRoom.room_name || tr(`房间 ${currentRoom.room_id}`) }}</strong>
           <el-tag size="small" type="info">#{{ currentRoom.room_id }}</el-tag>
-          <el-tag size="small">{{ tr(subRuleLabel(currentRoom.sub_rule)) }}</el-tag>
-          <el-tag
-            v-if="['guobiao', 'qingque', 'changsha', 'sichuan', 'zhongyong', 'riichi'].includes(currentRoom.room_rule)"
-            size="small" type="info"
-          >{{ tr('鸣牌保护：{state}', { state: tr((currentRoom.claim_protection ?? (currentRoom.room_rule !== 'riichi')) ? '开' : '关') }) }}</el-tag>
+          <el-tag size="small">{{ tr(ruleLabel(currentRoom)) }}</el-tag>
+          <el-tag v-if="hasClaimProtection && !isHost" size="small" type="info">
+            {{ tr('鸣牌保护：{state}', { state: tr(claimProtection ? '开' : '关') }) }}
+          </el-tag>
           <el-tag v-if="currentRoom.is_duplicate || currentRoom.duplicate_wall_type" size="small" type="warning">{{ tr(duplicateRoomLabel(currentRoom)) }} · {{ tr('{count} 局', { count: currentRoom.duplicate_round_count || 1 }) }}</el-tag>
         </div>
         <el-button type="danger" plain @click="leaveRoom">{{ tr('离开房间') }}</el-button>
@@ -28,7 +28,7 @@
           <div class="seat-card__head">
             <span class="seat-idx">{{ tr(seat.isHost ? '座位 {seat} · 房主' : '座位 {seat}', { seat: idx + 1 }) }}</span>
             <el-button
-              v-if="isHost && seat.userId !== null && Number(seat.userId) !== Number(myUserId)"
+              v-if="isHost && !currentRoom.is_game_running && seat.userId !== null && Number(seat.userId) !== Number(myUserId)"
               class="seat-kick"
               size="small"
               text
@@ -40,15 +40,31 @@
           <small v-if="seat.userId !== null">
             {{ tr(seat.isBot ? '机器人' : (seat.ready || seat.isHost ? '已准备' : '未准备')) }}
           </small>
+          <label v-if="currentRoom.sub_rule === 'sichuan/doubles' && seat.userId !== null" class="seat-team">
+            {{ tr('队伍') }}
+            <select :data-room-team="idx" :value="currentRoom.team_by_seat?.[idx] ?? -1"
+              :disabled="currentRoom.is_game_running || (!isHost && Number(seat.userId) !== Number(myUserId))"
+              @change="setTeam(idx, $event)">
+              <option :value="-1">{{ tr('未分队') }}</option>
+              <option v-for="team in [0, 1]" :key="team" :value="team"
+                :disabled="currentRoom.team_by_seat?.[idx] !== team && currentRoom.team_by_seat?.filter(value => value === team).length >= 2">
+                {{ tr(team === 0 ? 'A 队' : 'B 队') }}
+              </option>
+            </select>
+          </label>
           <div v-if="seat.userId === null && isHost && !currentRoom.is_game_running" class="seat-bot-actions">
-            <el-button :disabled="!canAddBot" @click="addBot(false, idx)">{{ tr('添加摸切机器人') }}</el-button>
-            <el-button :disabled="!canAddBot" @click="addBot(true, idx)">{{ tr('添加牌效机器人') }}</el-button>
-            <el-button v-if="isGuobiaoStandardRoom" :disabled="!canAddHeuristicBot" @click="addHeuristicBot(idx)">{{ tr('添加高性能机器人') }}</el-button>
+            <el-button data-room-bot="discard" :disabled="!canAddBot" @click="addBot(false, idx)">{{ tr('添加摸切机器人') }}</el-button>
+            <el-button data-room-bot="smart" :disabled="!canAddBot" @click="addBot(true, idx)">{{ tr('添加牌效机器人') }}</el-button>
+            <el-button v-if="isSupportedRoom(currentRoom)" data-room-bot="heuristic" :disabled="!canAddBot" @click="addHeuristicBot(idx)">{{ tr('添加高性能机器人') }}</el-button>
           </div>
         </div>
       </div>
 
       <el-space wrap class="room-actions">
+        <label v-if="isHost && hasClaimProtection" class="room-bot-speed">
+          {{ tr('鸣牌保护') }}
+          <el-switch :model-value="claimProtection" :aria-label="tr('鸣牌保护')" :disabled="currentRoom.is_game_running" @change="setClaimProtection" />
+        </label>
         <div v-if="seats.some(seat => seat.isBot)" class="room-bot-speed">
           <span>{{ tr('机器人速度') }}</span>
           <el-select
@@ -64,9 +80,9 @@
           </el-select>
         </div>
         <template v-if="isHost">
-          <el-button type="primary" :disabled="!canStart" @click="startGame">{{ tr('开始对局') }}</el-button>
+          <el-button type="primary" data-room-start :disabled="!canStart" @click="startGame">{{ tr('开始对局') }}</el-button>
         </template>
-        <el-button v-else type="primary" @click="toggleReady">
+        <el-button v-else type="primary" data-room-ready :disabled="currentRoom.is_game_running" @click="toggleReady">
           {{ tr(selfReady ? '取消准备' : '准备') }}
         </el-button>
       </el-space>
@@ -79,7 +95,7 @@
           <template #default="{ row }"><span data-no-translate>{{ row.room_name }}</span></template>
         </el-table-column>
         <el-table-column :label="tr('人数')" :width="['fr', 'de', 'ru', 'es'].includes(locale) ? 132 : 72">
-          <template #default="{ row }">{{ (row.player_list || []).length }}/{{ row.max_player || 4 }}</template>
+          <template #default="{ row }">{{ (row.player_list || []).length }}/{{ roomCapacity(row) }}</template>
         </el-table-column>
         <el-table-column :label="tr('规则')" min-width="100">
           <template #default="{ row }">
@@ -102,6 +118,7 @@
             <el-button
               size="small"
               type="primary"
+              :data-room-join="row.room_id"
               :disabled="!canJoinRoom(row)"
               @click="joinRoom(row)"
             >{{ tr(isSupportedRoom(row) ? '加入' : '仅展示') }}</el-button>
@@ -110,29 +127,46 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="createOpen" :title="tr('创建国标房间')" :width="expanded ? 'min(96vw, 1040px)' : 'min(96vw, 720px)'" destroy-on-close>
+    <el-dialog v-model="numberOpen" :title="tr('按房号加入')" width="min(92vw, 420px)" @closed="clearNumber">
+      <el-form label-position="top" @submit.prevent="findRoom">
+        <el-form-item :label="tr('房号')"><el-input v-model.trim="numberId" data-room-id inputmode="numeric" autocomplete="off" /></el-form-item>
+        <el-form-item :label="tr('房间密码')"><el-input v-model="numberPassword" data-join-password type="password" show-password autocomplete="off" /></el-form-item>
+        <el-button type="primary" data-room-number-submit :disabled="!numberId || !canEnterRoom" :loading="numberBusy" @click="findRoom">{{ tr('加入房间') }}</el-button>
+      </el-form>
+    </el-dialog>
+    <el-dialog v-model="createOpen" :title="tr('创建房间')" :width="expanded ? 'min(96vw, 1040px)' : 'min(96vw, 720px)'" destroy-on-close>
       <el-form label-position="top" @submit.prevent="submitCreate">
-        <el-form-item :label="tr('房间名')" required>
-          <el-input v-model="createForm.room_name" maxlength="24" :placeholder="tr('例如：周末国标桌')" />
+        <el-form-item :label="tr('规则')">
+          <div class="room-mode-picker" role="group" :aria-label="tr('规则')">
+            <button v-for="mode in customRoomModes" :key="mode.key" type="button" :data-room-mode="mode.key"
+              :aria-pressed="modeKey === mode.key" @click="selectMode(mode.key)">{{ tr(mode.title) }}</button>
+          </div>
         </el-form-item>
-        <GuobiaoEmptyRoomConfig v-model="createForm" :sub-rule-options="SUPPORTED_SUB_RULES" />
-        <el-button type="primary" class="full-btn" :loading="createBusy" @click="submitCreate">{{ tr('创建并进入') }}</el-button>
+        <el-form-item :label="tr('房间名')" required>
+          <el-input v-model="createForm.room_name" data-room-name maxlength="24" />
+        </el-form-item>
+        <GuobiaoEmptyRoomConfig v-if="modeKey === 'guobiao'" v-model="createForm" :sub-rule-options="SUPPORTED_SUB_RULES" />
+        <RankedRoomFields v-else :form="createForm" :mode="modeKey" />
+        <el-button type="primary" class="full-btn" data-room-submit :disabled="!canEnterRoom" :loading="createBusy" @click="submitCreate">{{ tr('创建并进入') }}</el-button>
       </el-form>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import GuobiaoEmptyRoomConfig from '@/components/GuobiaoEmptyRoomConfig.vue'
-import { createDefaultGuobiaoRoomConfig } from '@/utils/guobiaoRoomConfig'
+import RankedRoomFields from './RankedRoomFields.vue'
+import { customRoomModes, customRoomMode, customRoomDefaults, customRoomRequest } from '@/game2d/salasasa/customRooms.js'
+import { roomCapacity, canStartCustomRoom, roomRosterRequest } from '@/game2d/salasasa/customRoomRoster.js'
 import { salasasaClient } from '@/game2d/salasasa/client'
 import { duplicateRoomLabel } from '@/utils/duplicateWalls'
 import { locale, tr } from '@/i18n'
 
 const props = defineProps({
+  initialModeKey: { type: String, default: 'guobiao' },
   online: { type: Boolean, default: false },
   myUserId: { type: [Number, String], default: null },
   joinedQueue: { type: [String, Object], default: null },
@@ -171,21 +205,27 @@ const SUPPORTED_SUB_RULES = [
   { value: 'guobiao/four_jokers', label: '国标麻将(四癞子)' },
   { value: 'guobiao/sixteen', label: '国标麻将（十六张）' },
 ]
-const supportsSubRule = (subRule) => SUPPORTED_SUB_RULES.some((item) => item.value === (subRule || 'guobiao/standard'))
 
 const roomList = ref([])
 const listBusy = ref(false)
 const currentRoom = ref(null)
 const createOpen = ref(false)
 const createBusy = ref(false)
-const createForm = reactive(createDefaultGuobiaoRoomConfig())
+const modeKey = ref('guobiao')
+const createForm = ref(customRoomDefaults(modeKey.value))
+const canEnterRoom = computed(() => props.online && !props.joinedQueue && !currentRoom.value)
+const numberOpen = ref(false)
+const numberId = ref('')
+const numberPassword = ref('')
+const numberStep = ref('')
+const numberBusy = computed(() => Boolean(numberStep.value))
 let suggestedRoomName = ''
 const defaultRoomName = () => tr('{name}的房间', { name: props.myUserId || tr('玩家') })
 
 watch(locale, () => {
-  if (createOpen.value && createForm.room_name === suggestedRoomName) {
+  if (createOpen.value && createForm.value.room_name === suggestedRoomName) {
     suggestedRoomName = defaultRoomName()
-    createForm.room_name = suggestedRoomName
+    createForm.value.room_name = suggestedRoomName
   }
 })
 
@@ -200,7 +240,7 @@ const seats = computed(() => {
   const list = room.seat_list || room.player_list || []
   const settings = room.player_settings || {}
   const readyList = room.ready_list || []
-  const max = room.max_player || 4
+  const max = roomCapacity(room)
   return Array.from({ length: max }, (_, idx) => {
     const userId = list[idx]
     if (userId == null || userId < 0) return { userId: null, username: '', ready: false, isBot: false, isHost: false }
@@ -230,44 +270,51 @@ const selfReady = computed(() => {
 const canAddBot = computed(() => {
   const room = currentRoom.value
   if (!room) return false
-  return (room.player_list || []).length < (room.max_player || 4)
+  return (room.player_list || []).length < roomCapacity(room)
 })
 
-const isGuobiaoStandardRoom = computed(() => {
+const canStart = computed(() => canStartCustomRoom(currentRoom.value, props.myUserId))
+const hasClaimProtection = computed(() => ['guobiao', 'qingque', 'sichuan', 'riichi'].includes(currentRoom.value?.room_rule))
+const claimProtection = computed(() => currentRoom.value?.claim_protection ?? (currentRoom.value?.room_rule !== 'riichi'))
+
+function setClaimProtection(enabled) {
+  if (!isHost.value || currentRoom.value.is_game_running || !hasClaimProtection.value) return
+  if (!salasasaClient.send({ type: 'room/set_claim_protection', room_id: String(currentRoom.value.room_id), claim_protection: enabled })) {
+    ElMessage.error(tr('游戏连接尚未就绪'))
+  }
+}
+
+function setTeam(index, event) {
   const room = currentRoom.value
-  if (!room || room.room_rule !== 'guobiao') return false
-  return supportsSubRule(room.sub_rule)
-})
-
-const canAddHeuristicBot = computed(() => canAddBot.value && isGuobiaoStandardRoom.value)
-
-const canStart = computed(() => {
-  const room = currentRoom.value
-  if (!room || !isHost.value) return false
-  const list = room.player_list || []
-  if (list.length < 4) return false
-  const readyList = room.ready_list || []
-  const hostId = Number(room.host_user_id ?? list[0])
-  return list.every((uid) => Number(uid) === hostId || uid <= 10 || readyList.includes(uid))
-})
+  const team = Number(event.target.value)
+  event.target.value = String(room.team_by_seat?.[index] ?? -1)
+  if (!salasasaClient.send(roomRosterRequest('room/set_team', room, { seat_index: index, team_id: team }))) {
+    ElMessage.error(tr('游戏连接尚未就绪'))
+  }
+}
 
 function subRuleLabel(rule) {
   return SUB_RULE_LABELS[rule] || rule || '国标'
 }
 
 function isSupportedRoom(room) {
-  return room?.room_rule === 'guobiao' && supportsSubRule(room.sub_rule)
+  return Boolean(room && customRoomMode(room))
 }
 
 function ruleLabel(room) {
+  const mode = room && customRoomMode(room)
+  if (mode && mode.key !== 'guobiao') return mode.title
   if (room?.sub_rule) return subRuleLabel(room.sub_rule)
   return RULE_LABELS[room?.room_rule] || room?.room_rule || '未知规则'
 }
 
 function roomConfigSummary(room) {
   const round = Number(room?.game_round || room?.gameround)
-  const roundLabel = room?.is_duplicate || room?.duplicate_wall_type
+  const roundLabel = room?.unlimited_rounds ? tr('无固定时限')
+    : room?.room_rule === 'hongque' ? tr('{count} 局', { count: round })
+    : room?.is_duplicate || room?.duplicate_wall_type
     ? tr('复式 {count} 局', { count: room.duplicate_round_count || 1 })
+    : room?.room_rule === 'sichuan' ? tr('{count} 副', { count: round * 4 })
     : round === 1 ? '东风' : round === 2 ? '半庄' : round === 3 ? '三圈' : round === 4 ? '全庄' : '标准局数'
   const parts = [roundLabel]
   if (room?.round_timer != null) parts.push(tr('局时 {seconds} 秒', { seconds: room.round_timer }))
@@ -278,8 +325,8 @@ function roomConfigSummary(room) {
 }
 
 function canJoinRoom(room) {
-  if (!props.online || props.joinedQueue || !isSupportedRoom(room)) return false
-  return (room.player_list || []).length < (room.max_player || 4)
+  if (!canEnterRoom.value || room.is_game_running || !isSupportedRoom(room)) return false
+  return (room.player_list || []).length < roomCapacity(room)
 }
 
 function setCurrentRoom(room) {
@@ -291,6 +338,7 @@ function handleResponse(response) {
   if (response.type === 'room/get_room_list') {
     listBusy.value = false
     roomList.value = Array.isArray(response.room_list) ? response.room_list : []
+    if (numberOpen.value && numberStep.value === 'lookup') joinNumberFromList()
   }
   if (response.type === 'room/create_room_done' && response.success && response.room_info) {
     createBusy.value = false
@@ -299,10 +347,12 @@ function handleResponse(response) {
     ElMessage.success(tr(response.message || '房间创建成功'))
   }
   if (response.type === 'room/join_room_done' && response.success) {
+    numberOpen.value = false
     ElMessage.success(tr(response.message || '已加入房间'))
     // 完整房间信息由随后的 room/refresh_room_info 推送
   }
-  if (response.type === 'error_message' && response.success === false) {
+  if (response.success === false) {
+    numberStep.value = ''
     createBusy.value = false
     listBusy.value = false
   }
@@ -310,6 +360,7 @@ function handleResponse(response) {
     const info = response.room_info
     const mine = Number(props.myUserId)
     if (mine && (info.player_list || []).some((id) => Number(id) === mine)) {
+      numberOpen.value = false
       setCurrentRoom(info)
     } else if (currentRoom.value && String(currentRoom.value.room_id) === String(info.room_id)) {
       setCurrentRoom(null)
@@ -340,67 +391,62 @@ function refreshRoomList(showLoading = true) {
   }
 }
 
+function selectMode(key) {
+  const roomName = createForm.value.room_name
+  const password = createForm.value.password
+  modeKey.value = key
+  createForm.value = { ...customRoomDefaults(key), room_name: roomName, password }
+}
+
 function openCreate() {
-  if (!props.online) {
-    ElMessage.warning(tr('请先登录并连接游戏服务'))
-    return
-  }
-  if (props.joinedQueue) {
-    ElMessage.warning(tr('请先取消匹配再创建房间'))
-    return
-  }
+  if (!canEnterRoom.value) return
   suggestedRoomName = defaultRoomName()
-  Object.assign(createForm, createDefaultGuobiaoRoomConfig(), {
-    room_name: suggestedRoomName,
-    sub_rule: 'guobiao/standard',
-    tips: true,
-    tactical_call: true,
-  })
+  modeKey.value = customRoomModes.find(mode => mode.key === props.initialModeKey)?.key ?? 'guobiao'
+  createForm.value = { ...customRoomDefaults(modeKey.value), room_name: suggestedRoomName }
   createOpen.value = true
 }
 
 function submitCreate() {
-  const roomname = String(createForm.room_name || '').trim()
-  if (!roomname) {
+  if (!canEnterRoom.value || createBusy.value) return
+  if (!String(createForm.value.room_name || '').trim()) {
     ElMessage.warning(tr('请填写房间名'))
     return
   }
-  createBusy.value = true
-  const ok = salasasaClient.send({
-    type: 'room/create_GB_room',
-    rule: 'guobiao',
-    sub_rule: createForm.sub_rule,
-    roomname,
-    gameround: Number(createForm.game_round) || 4,
-    roundTimerValue: Number(createForm.round_timer) || 0,
-    stepTimerValue: Number(createForm.step_timer) || 0,
-    tips: !!createForm.tips,
-    tian_di_ren_he: !!createForm.tian_di_ren_he,
-    no_joker_bonus: ["double", "none"].includes(createForm.no_joker_bonus) ? createForm.no_joker_bonus : "add8",
-    black_flower_progressive: createForm.black_flower_progressive !== false,
-    joker_multi_wait: ['guobiao/huahun', 'guobiao/four_jokers'].includes(createForm.sub_rule) && !!createForm.joker_multi_wait,
-    password: String(createForm.password || ''),
-    random_seed: 0,
-    duplicate_key: ['guobiao/huahun', 'guobiao/four_jokers', 'guobiao/sixteen'].includes(createForm.sub_rule) ? '' : String(createForm.duplicate_key || '').trim(),
-    ...(['guobiao/huahun', 'guobiao/four_jokers', 'guobiao/sixteen'].includes(createForm.sub_rule) || !String(createForm.duplicate_key || '').trim() ? { use_flowers: createForm.sub_rule === "guobiao/huahun" || createForm.use_flowers !== false } : {}),
-    open_cuohe: !!createForm.open_cuohe,
-    cuohe_type: createForm.open_cuohe ? Number(createForm.cuohe_type) || 0 : 0,
-    hepai_limit: createForm.sub_rule === "guobiao/huahun" ? 8 : Math.max(1, Math.min(64, Number(createForm.hepai_limit) || 8)),
-    tourist_limit: !!createForm.tourist_limit,
-    allow_spectator: createForm.allow_spectator !== false,
-    tactical_call: !!createForm.tactical_call,
-    claim_protection: createForm.claim_protection !== false,
-  })
-  if (!ok) {
-    createBusy.value = false
-    ElMessage.error(tr('游戏连接尚未就绪'))
+  try {
+    const request = customRoomRequest(modeKey.value, createForm.value)
+    createBusy.value = salasasaClient.send(request)
+    if (!createBusy.value) ElMessage.error(tr('游戏连接尚未就绪'))
+  } catch (error) {
+    ElMessage.warning(tr(error.message))
   }
+}
+
+function clearNumber() {
+  numberId.value = ''
+  numberPassword.value = ''
+  numberStep.value = ''
+}
+
+function findRoom() {
+  if (!canEnterRoom.value || !numberId.value || numberBusy.value) return
+  numberStep.value = salasasaClient.send({ type: 'room/get_room_list', show_tip: false }) ? 'lookup' : ''
+  if (!numberBusy.value) ElMessage.error(tr('游戏连接尚未就绪'))
+}
+
+function joinNumberFromList() {
+  numberStep.value = ''
+  const room = roomList.value.find(item => String(item.room_id) === numberId.value)
+  if (!room) { ElMessage.warning(tr('房间不存在')); return }
+  if (!isSupportedRoom(room)) { ElMessage.warning(tr('此规则暂不支持 2D 对局')); return }
+  if (!canJoinRoom(room)) { ElMessage.warning(tr('当前无法加入此房间')); return }
+  numberStep.value = salasasaClient.send({ type: 'room/join_room', room_id: String(room.room_id), password: numberPassword.value }) ? 'joining' : ''
+  if (!numberStep.value) ElMessage.error(tr('游戏连接尚未就绪'))
 }
 
 async function joinRoom(row) {
   if (!props.online) return
   if (!isSupportedRoom(row)) {
-    ElMessage.info(tr('2D 客户端支持国标标准和国标四癞子房间'))
+    ElMessage.info(tr('此规则暂不支持 2D 对局'))
     return
   }
   if (props.joinedQueue) {
@@ -453,8 +499,8 @@ function addBot(smart, seatIndex) {
 function addHeuristicBot(seatIndex) {
   const room = currentRoom.value
   if (!room) return
-  if (!isGuobiaoStandardRoom.value) {
-    ElMessage.info(tr('高性能罗伯特暂未支持该国标变种规则'))
+  if (!isSupportedRoom(room)) {
+    ElMessage.info(tr('此规则不支持高性能机器人'))
     return
   }
   if (!salasasaClient.send({
@@ -469,11 +515,7 @@ function addHeuristicBot(seatIndex) {
 function toggleReady() {
   const room = currentRoom.value
   if (!room) return
-  if (!salasasaClient.send({
-    type: 'room/set_ready',
-    room_id: String(room.room_id),
-    ready: !selfReady.value,
-  })) {
+  if (!salasasaClient.send(roomRosterRequest('room/set_ready', room, { ready: !selfReady.value }))) {
     ElMessage.error(tr('游戏连接尚未就绪'))
   }
 }
@@ -481,7 +523,7 @@ function toggleReady() {
 function startGame() {
   const room = currentRoom.value
   if (!room) return
-  if (!salasasaClient.send({ type: 'room/start_game', room_id: String(room.room_id) })) {
+  if (!salasasaClient.send(roomRosterRequest('room/start_game', room))) {
     ElMessage.error(tr('游戏连接尚未就绪'))
   }
 }
@@ -503,7 +545,7 @@ function syncMyRoom() {
   salasasaClient.send({ type: 'room/sync_my_room' })
 }
 
-watch(() => props.online, (online) => {
+watch([() => props.online, () => props.myUserId], ([online]) => {
   if (refreshTimer) window.clearInterval(refreshTimer)
   refreshTimer = null
   if (online) {
@@ -512,6 +554,9 @@ watch(() => props.online, (online) => {
     refreshTimer = window.setInterval(() => refreshRoomList(false), 5_000)
   } else {
     setCurrentRoom(null)
+    clearNumber()
+    numberOpen.value = false
+    createBusy.value = false
     roomList.value = []
   }
 }, { immediate: true })
@@ -526,20 +571,25 @@ defineExpose({ handleResponse, refreshRoomList, hasRoom: () => Boolean(currentRo
 <style scoped>
 .custom-room { width: 100%; }
 .section-title { min-height: 52px; display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 14px; }
-.section-title h2 { margin: 0; color: #262626; font-size: 21px; font-weight: 600; }
+.section-title h2 { margin: 0; color: #262626; font-size: 21px; font-weight: 400; }
 .room-panel, .room-list-card { background: #fff; border-color: #e8e8e8; }
 .room-config-summary { color: #66758a; font-size: 12px; white-space: nowrap; }
 .custom-room--expanded :deep(.el-dialog__body) { padding-top: 12px; }
 .custom-room--expanded :deep(.gb-room-config) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 18px; }
 .custom-room--expanded :deep(.gb-room-config .el-form-item) { min-width: 0; }
 .room-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.room-mode-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.room-mode-picker button, .seat-team select { padding: 4px 8px; border: 1px solid #cdd4da; border-radius: 5px; background: white; font: inherit; font-weight: 400; color: inherit; cursor: pointer; }
+.room-mode-picker button[aria-pressed="true"] { border-color: #1677ff; color: #0956b5; background: #eef6ff; }
+.seat-team { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .room-panel__head > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .seat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
 .seat-card { min-height: 92px; padding: 12px; display: flex; flex-direction: column; gap: 4px; border: 1px solid #e8e8e8; border-radius: 8px; background: #fafafa; }
 .seat-card__head { min-height: 24px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .seat-idx { font-size: 12px; color: #8c8c8c; }
 .seat-kick { flex: none; margin: -5px -6px -5px 0; }
-.seat-card strong { font-size: 15px; }
+.seat-card strong { font-size: 15px; font-weight: 400; }
+.room-panel__head strong { font-weight: 400; }
 .seat-card small { color: #595959; }
 .room-actions { width: 100%; }
 .room-bot-speed { display: flex; align-items: center; gap: 12px; }

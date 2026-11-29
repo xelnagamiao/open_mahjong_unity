@@ -122,7 +122,7 @@ internal static class ShanxiHandCalculator {
             // 分值按报听后估计，不按过水或临时状态隐藏听牌。
             if (Waits(hand, query.Melds).Any(tile => TilePoints(tile) >= 6))
                 return WaitTileHint.TsumoOnly($"报听后仅自摸 基本分 {tsumo}分");
-            return WaitTileHint.None("未满足");
+            return WaitTileHint.None("需6点");
         }
         return WaitTileHint.None("未起和");
     }

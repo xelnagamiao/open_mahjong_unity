@@ -27,9 +27,6 @@ MonoBehaviour:
   - latin: {fileID: 11400000, guid: 8be43620eba3d4b4687c348e11ab89bc, type: 2}
     chinese: {fileID: 11400000, guid: 38e7879a9fd23684a87c70352d2c9280, type: 2}
     font: {fileID: 11400000, guid: 743da841a30eabe4c8a925aeb032ae59, type: 2}
-  - latin: {fileID: 11400000, guid: 90b86549f12140144873d1f32dd8342b, type: 2}
-    chinese: {fileID: 11400000, guid: 38e7879a9fd23684a87c70352d2c9280, type: 2}
-    font: {fileID: 11400000, guid: deface0f670751e40b9f742f13f973e1, type: 2}
   - latin: {fileID: 11400000, guid: 8be43620eba3d4b4687c348e11ab89bc, type: 2}
     chinese: {fileID: 11400000, guid: 19567a3535823f743a8a4d01195f483a, type: 2}
     font: {fileID: 11400000, guid: a8ac897ed019dfb47aa879cf68d58a8b, type: 2}
@@ -42,6 +39,15 @@ MonoBehaviour:
   - latin: {fileID: 11400000, guid: 19567a3535823f743a8a4d01195f483a, type: 2}
     chinese: {fileID: 11400000, guid: 82df1da2d8820f8408fe146e1f950235, type: 2}
     font: {fileID: 11400000, guid: 62b038badbd98094a861576bfe0ad9a5, type: 2}
+  - latin: {fileID: 11400000, guid: 19567a3535823f743a8a4d01195f483a, type: 2}
+    chinese: {fileID: 11400000, guid: a4a96b739ded39945a33d80279d16eff, type: 2}
+    font: {fileID: 11400000, guid: 320b725db1fca4b49a92162c3d45358f, type: 2}
+  - latin: {fileID: 11400000, guid: 90b86549f12140144873d1f32dd8342b, type: 2}
+    chinese: {fileID: 11400000, guid: 38e7879a9fd23684a87c70352d2c9280, type: 2}
+    font: {fileID: 11400000, guid: deface0f670751e40b9f742f13f973e1, type: 2}
+  - latin: {fileID: 11400000, guid: 19567a3535823f743a8a4d01195f483a, type: 2}
+    chinese: {fileID: 11400000, guid: 70d09122dd9bacf45a45a744ba4730f8, type: 2}
+    font: {fileID: 11400000, guid: 52454a7b889ffb94e88d8acdcbb583d2, type: 2}
   chineseRegular: {fileID: 11400000, guid: 38e7879a9fd23684a87c70352d2c9280, type: 2}
   regular: {fileID: 11400000, guid: 19567a3535823f743a8a4d01195f483a, type: 2}
   medium: {fileID: 11400000, guid: 8be43620eba3d4b4687c348e11ab89bc, type: 2}

@@ -8,6 +8,7 @@ export interface SalasasaLoginInfo {
 }
 
 export interface SalasasaRankData {
+  ratings?: Record<string, { system?: string; rank_name?: string; rank_score?: number; elo?: number; games?: number }>
   guobiao_rank: string
   guobiao_score: number
   is_sponsor?: boolean
@@ -186,6 +187,11 @@ export interface SalasasaVoteInfo {
 export interface SalasasaGameEndInfo {
   duplicate_remaining_tiles?: number[]
   player_final_data: Record<string, {
+    user_id?: number
+    rating_rule?: string
+    rating_games?: number
+    score_after?: number
+    elo_after?: number
     username?: string
     rank?: number
     score?: number

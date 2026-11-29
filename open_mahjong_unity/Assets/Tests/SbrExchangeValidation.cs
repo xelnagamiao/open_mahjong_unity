@@ -22,7 +22,7 @@ public static class SbrExchangeValidation {
         q.HepaiLimit = 2;
         Hint(WaitTileHint.KindNone, "未起和");
         q.ExcludedSuit = 1;
-        Hint(WaitTileHint.KindNone, "未满足");
+        Hint(WaitTileHint.KindNone, "需缺门");
         q.ExcludedSuit = 3; q.HepaiLimit = 0; q.SbrPassedFan = 0;
         Hint(WaitTileHint.KindTsumoOnly, "仅自摸\n2点");
         q.SbrPassedFan = -1;

@@ -117,8 +117,10 @@ public sealed class DoraTileSheen : MonoBehaviour {
         GetComponent<TileFaceOverlay>()?.Sync();
         var rect = (RectTransform)surface.transform;
         if (rect.rect.width <= 0 || rect.rect.height <= 0) return;
+        var canvas = (body ? body.canvas : GetComponentInParent<Canvas>())?.rootCanvas;
         var toFace = Matrix4x4.TRS(new Vector3(.5f,.5f,0),Quaternion.identity,
             new Vector3(1/rect.rect.width,1/rect.rect.height,1)) * rect.worldToLocalMatrix;
+        if (canvas) toFace *= canvas.transform.localToWorldMatrix;
         uiMaterial.SetMatrix("_WorldToFace",toFace);
         foreach (var pair in originalMaterials) if (pair.Key) {
             var rendered = pair.Key.materialForRendering;

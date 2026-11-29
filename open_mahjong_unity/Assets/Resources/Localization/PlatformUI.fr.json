@@ -1577,6 +1577,10 @@
       "text": "Afficher le bouton pour passer"
     },
     {
+      "key": "关闭国标提示",
+      "text": "Masquer les indices Guobiao"
+    },
+    {
       "key": "二次点击确认出牌",
       "text": "Confirmer l'écart par un second clic"
     },
@@ -14635,6 +14639,10 @@
     {
       "key": "在规则允许时显示强制过操作。",
       "text": "Afficher l'action de passage forcé lorsque les règles le permettent."
+    },
+    {
+      "key": "开启该选项后，在国标麻将的规则下，即便匹配设置或房主开启了提示功能，也自动屏蔽提示功能。",
+      "text": "Masque les indices au mah-jong Guobiao même si le matchmaking ou l’hôte du salon les active."
     },
     {
       "key": "隐藏聊天，并遮蔽房间信息与其他玩家昵称。",

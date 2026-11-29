@@ -1052,7 +1052,7 @@ class RoomManager:
         room_data["host_name"] = host_settings.get("username", f"用户{host_user_id}") if host_user_id else ""
 
     async def finish_custom_game_room(self, room_id: str, *, expected_gamestate_id: str,
-                                      expected_instance_id=None, departed_users=()):
+                                      expected_instance_id=None, departed_users=(), reattach_players=()):
         """Release only the lobby association owned by this exact game."""
         room = self.rooms.get(room_id)
         if (room is None or room.get("active_gamestate_id") != expected_gamestate_id
@@ -1064,6 +1064,26 @@ class RoomManager:
         if is_team_sub_rule(room.get("sub_rule")):
             from .room_teams import invalidate_ready
             invalidate_ready(room)
+        # A player who left the socket only to reconnect the active game is
+        # still part of the custom-room roster. Restore that seat before
+        # dropping genuinely abandoned or offline members.
+        seats = get_seats(room)
+        for user_id, profile in dict(reattach_players or {}).items():
+            user_id = int(user_id)
+            if user_id in departed_users or user_id in room.get("player_list", []):
+                continue
+            seat_index = profile.get("seat_index")
+            if not isinstance(seat_index, int) or not 0 <= seat_index < len(seats) or seats[seat_index] > 10:
+                seat_index = next((index for index, value in enumerate(seats) if value <= 10), None)
+            if seat_index is None:
+                continue
+            seats[seat_index] = user_id
+            room.setdefault("player_list", []).append(user_id)
+            room.setdefault("player_settings", {})[user_id] = profile.get("settings", {"user_id": user_id})
+            connection = self.game_server.user_id_to_connection.get(user_id)
+            if connection is not None:
+                connection.current_room_id = room_id
+        room["seat_list"] = seats
         self._remove_offline_room_members(room, departed_users)
         if room.get("duplicate_match_id"):
             pair = self.game_server.gamestate_manager.sichuan_duplicate_matches.get(room["duplicate_match_id"])
@@ -1176,7 +1196,7 @@ class RoomManager:
             return event_blocked
 
         rule = (room_rule or "").strip()
-        for key in ("tips", "tourist_limit", "allow_spectator", "count_tips", "pointer_tips", "claim_protection", "tactical_call", "blood_battle", "open_cuohe", "use_flowers"):
+        for key in ("tips", "tourist_limit", "allow_spectator", "count_tips", "pointer_tips", "dora_tips", "claim_protection", "tactical_call", "blood_battle", "open_cuohe", "use_flowers"):
             if key in room_config and type(room_config[key]) is not bool:
                 return Response(type="tips", success=False, message=f"{key}必须为布尔值")
         from ..game_calculation.sichuan.duplicate_rules import is_duplicate_sub_rule
@@ -1305,6 +1325,7 @@ class RoomManager:
                     open_cuohe=bool(room_config.get("open_cuohe", False)),
                     hepai_limit=max(1, min(64, int(room_config.get("hepai_limit", 1)))),
                     red_dora=bool(room_config.get("red_dora", True)),
+                    dora_tips=bool(room_config.get("dora_tips", True)),
                     starting_score=room_config.get("starting_score", 35000 if sub_rule == "riichi/sanma" else 50000 if sub_rule == "riichi/langyong" else 25000),
                     allow_kuikae=bool(room_config.get("allow_kuikae", False)),
                     open_xiru=bool(room_config.get("open_xiru", True)),
@@ -1320,13 +1341,14 @@ class RoomManager:
                     tactical_call=bool(room_config.get("tactical_call", True)),
                     blood_battle=bool(room_config.get("blood_battle", True)),
                     claim_protection=room_config.get("claim_protection", True),
+                    show_moqie_hint=bool(room_config.get("show_moqie_hint", False)),
                 )
                 hepai_limit = validated.hepai_limit
             elif rule == "duocai":
                 validated = self.room_validators["duocai"](
                     **{**base_config, "game_round": room_config.get("game_round", 2 if sub_rule == "duocai/riichi" else 4)},
                     sub_rule=sub_rule, detailed_config=room_config.get("detailed_config"),
-                    **{key: room_config[key] for key in ("tips", "use_flowers", "open_cuohe", "tactical_call", "claim_protection", "tian_di_ren_he", "allow_spectator", "tourist_limit", "count_tips", "pointer_tips", "starting_score") if key in room_config})
+                    **{key: room_config[key] for key in ("tips", "use_flowers", "open_cuohe", "tactical_call", "claim_protection", "tian_di_ren_he", "allow_spectator", "tourist_limit", "count_tips", "pointer_tips", "dora_tips", "starting_score") if key in room_config})
                 hepai_limit = 1 if sub_rule == "duocai/riichi" else 8
             elif rule == "wuhan":
                 validated = self.room_validators["wuhan"](**base_config, sub_rule=sub_rule,

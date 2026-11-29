@@ -83,6 +83,7 @@ def _build_players_info(self, viewer_user_id: Optional[int]):
             'hand_tiles_count': len(player.hand_tiles),
             'hand_tiles': player.hand_tiles if (viewer_user_id is not None and player.user_id == viewer_user_id) else None,
             'discard_tiles': player.discard_tiles,
+            'discard_moqie_flags': list(getattr(player, 'discard_moqie_flags', [])) if getattr(self, 'show_moqie_hint', False) else None,
             'discard_origin_tiles': player.discard_origin_tiles,
             'combination_tiles': player.combination_tiles,
             "combination_mask": player.combination_mask,

@@ -294,7 +294,8 @@ internal static class GuangdongBaseHints {
     private static GuangdongWait EvaluateCore(List<int> complete, List<string> melds, int winningTile, bool minimum, int discardedGhosts,
         bool doubles, bool chickenAvailable, bool blocked) {
         var wait = new GuangdongWait { tile = winningTile, ron_fan = 0, self_draw_fan = 0, ron_score = 0, self_draw_score = 0 };
-        wait.restricted = doubles && blocked;
+        wait.blocked = blocked;
+        wait.restricted = false;
         if (blocked || !Prepare(complete, melds, 14, out var hand) || !complete.Contains(winningTile)
             || discardedGhosts < 0 || discardedGhosts > 4 || hand.ghosts + discardedGhosts > 4) return wait;
         string key = Key(complete, melds) + ":" + winningTile;
@@ -330,6 +331,7 @@ internal static class GuangdongBaseHints {
         var wait = Evaluate(query.HandWithWin, query.Melds, query.HepaiTile, minimum, discarded, doubles, query.Record?.GuangdongChickenAvailable ?? true, blocked);
         string ron = $"点和{wait.ron_fan}番{wait.ron_score}分", self = $"自摸{wait.self_draw_fan}番{wait.self_draw_score}分";
         if (wait.ron) return WaitTileHint.Ron(wait.self_draw ? ron + "\n" + self : ron);
-        return wait.self_draw ? WaitTileHint.TsumoOnly(doubles ? "仅" + self : self) : WaitTileHint.None(wait.restricted ? "未满足" : "未起和");
+        return wait.self_draw ? WaitTileHint.TsumoOnly(doubles ? "仅" + self : self)
+            : WaitTileHint.None(wait.blocked ? "陪打" : wait.restricted ? "禁鸡胡" : "未起和");
     }
 }

@@ -5,6 +5,7 @@ using UnityEngine;
 /// </summary>
 public class Riichi_Create_RoomConfig {
     public bool PointerTips { get; set; } = true;
+    public bool DoraTips { get; set; } = true;
     public bool ClaimProtection { get; set; }
     public string RoomName { get; set; }
     public int GameRound { get; set; }

@@ -6,7 +6,7 @@ public partial class GameRecordManager {
     internal RuleReplayModule CreateGuangdongMilReplayModule() => new RuleReplayModule("guangdong") {
         Reset = ResetGuangdongRecordState,
         Clear = () => {
-            GuangdongServerTips.Clear(true);
+            GuangdongLocalTips.Clear(true);
             recordGuangdongState = null; recordGuangdongResult = null; recordGuangdongHorses = null;
         },
         ApplyBeforeMutation = ApplyGuangdongRecordAction,
@@ -43,7 +43,7 @@ public partial class GameRecordManager {
     private GuangdongHorses recordGuangdongHorses;
     private bool IsGuangdongMilRecord() => GuangdongMilRules.IsMil(ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", ""));
     private void ResetGuangdongRecordState() {
-        GuangdongServerTips.Clear(true);
+        GuangdongLocalTips.Clear(true);
         var subRule = ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "");
         recordGuangdongState = GuangdongMilRules.IsMil(subRule) ? new GuangdongPublicState {
             edition = subRule == GuangdongMilRules.Doubles ? GuangdongMilRules.DoublesVersion : GuangdongMilRules.Version,
@@ -105,7 +105,7 @@ public partial class GameRecordManager {
                 break;
             case "tips":
                 if (tick.Count >= 4 && int.TryParse(tick[2],out int tipSeat)) {
-                    GuangdongServerTips.Accept(JsonConvert.DeserializeObject<GuangdongTips>(tick[3]), true, tipSeat);
+                    GuangdongLocalTips.Accept(JsonConvert.DeserializeObject<GuangdongTips>(tick[3]), true, tipSeat);
                     if (isActiveAndEnabled) RefreshRecordTips();
                 }
                 break;

@@ -62,6 +62,7 @@ public class CreateRiichiRoomRequest { // 创建立直麻将房间请求
     public bool tips;
     public bool count_tips;
     public bool pointer_tips = true;
+    public bool dora_tips = true;
     public string password;
     public string random_seed; // 场景复现主种子：64 位 hex 字符串，空或 "0" 表示关
     public bool open_cuohe; // 是否开启错和（日麻：向其余三家各赔 3000 并重打本局；国标：罚分后继续本局）
@@ -98,6 +99,7 @@ public class CreateSichuanRoomRequest { // 创建四川麻将（血战到底）�
     public bool tips;
     public bool count_tips;
     public bool pointer_tips = true;
+    public bool show_moqie_hint;
     public string password;
     public string random_seed; // 场景复现主种子：64 位 hex 字符串，空或 "0" 表示关
     public bool tourist_limit;

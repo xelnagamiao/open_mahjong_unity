@@ -233,6 +233,7 @@ class RiichiGameState:
         self.allow_spectator_config = room_data.get("allow_spectator", True)
 
         # 立直专属配置
+        self.dora_tips: bool = bool(room_data.get("dora_tips", True))
         self.red_dora: bool = room_data.get("red_dora", True)
         self.allow_kuikae: bool = room_data.get("allow_kuikae", False)  # 允许食替（吃什么打什么）
         self.hepai_way: str = room_data.get("hepai_way", "multi_ron")  # head_bump / multi_ron / three_ron_abort

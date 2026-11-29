@@ -27,31 +27,24 @@ function queueAnimationTick(tick: () => void): void {
   requestAnimationFrame(() => tick())
 }
 
-function runTimedAnimation(durationMs: number, apply: (t: number) => void, finish: () => void): void {
-  if (durationMs <= 0) {
-    apply(1)
-    finish()
-    return
-  }
-
+function runTimedAnimation(tile: Tile, durationMs: number, apply: (t: number) => void): Promise<void> {
   let elapsedMs = 0
   let lastTickMs = performance.now()
-
-  const tick = () => {
-    const nowMs = performance.now()
-    elapsedMs += Math.min(Math.max(0, nowMs - lastTickMs), 34)
-    lastTickMs = nowMs
-
-    const t = Math.min(elapsedMs / durationMs, 1)
-    apply(t)
-    if (t < 1) {
-      queueAnimationTick(tick)
-      return
+  return new Promise(resolve => {
+    const tick = () => {
+      // A server snapshot or the next hand may replace tiles between frames.
+      if (tile.destroyed) { resolve(); return }
+      const nowMs = performance.now()
+      elapsedMs += Math.min(Math.max(0, nowMs - lastTickMs), 34)
+      lastTickMs = nowMs
+      const t = durationMs <= 0 ? 1 : Math.min(elapsedMs / durationMs, 1)
+      apply(t)
+      if (t < 1) queueAnimationTick(tick)
+      else resolve()
     }
-    finish()
-  }
-
-  queueAnimationTick(tick)
+    if (durationMs <= 0) tick()
+    else queueAnimationTick(tick)
+  })
 }
 
 /** A single mahjong tile — can be face-up or face-down. */
@@ -353,30 +346,24 @@ export class Tile extends Container {
   // ── Animation ─────────────────────────────────────────────────────
 
   /** Animate to (x, y, rotation) over `time` ms. Returns a promise. */
-  moveTo(x: number, y: number, rotation: number, time = ANIMATION_TIME): Promise<void> {
-    return new Promise((resolve) => {
-      const sx = this.x, sy = this.y, sr = this.rotation
-      const dx = x - sx, dy = y - sy, dr = rotation - sr
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(dr) < 0.01) {
-        this.x = x; this.y = y; this.rotation = rotation
-        resolve()
-        return
-      }
-      this.setHoverEnabled(false)
-      runTimedAnimation(time, (t) => {
-        this.x = sx + dx * t
-        this.y = sy + dy * t
-        this.rotation = sr + dr * t
-      }, () => {
-          this.x = x
-          this.y = y
-          this.rotation = rotation
-          this.hoverTint = null
-          this.applyTint()
-          this.setHoverEnabled(this.shown)
-          resolve()
-      })
+  async moveTo(x: number, y: number, rotation: number, time = ANIMATION_TIME): Promise<void> {
+    if (this.destroyed) return
+    const sx = this.x, sy = this.y, sr = this.rotation
+    const dx = x - sx, dy = y - sy, dr = rotation - sr
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(dr) < 0.01) {
+      this.x = x; this.y = y; this.rotation = rotation
+      return
+    }
+    this.setHoverEnabled(false)
+    await runTimedAnimation(this, time, t => {
+      this.x = sx + dx * t
+      this.y = sy + dy * t
+      this.rotation = sr + dr * t
     })
+    if (this.destroyed) return
+    this.hoverTint = null
+    this.applyTint()
+    this.setHoverEnabled(this.shown)
   }
 
   /** Move across parents with coordinate conversion, then animate. */
@@ -384,6 +371,7 @@ export class Tile extends Container {
     target: Container, tx: number, ty: number, trot: number,
     time = ANIMATION_TIME, setVisible = false,
   ): Promise<void> {
+    if (this.destroyed || target.destroyed) return Promise.resolve()
     const global = this.getGlobalPosition()
     const parentRot = this.parent?.rotation ?? 0
     const globalRot = this.rotation + parentRot
@@ -394,26 +382,22 @@ export class Tile extends Container {
     this.y = local.y
     this.rotation = globalRot - (target.rotation ?? 0)
     return this.moveTo(tx, ty, trot, time).then(() => {
-      if (setVisible) this.visible = true
+      if (setVisible && !this.destroyed) this.visible = true
     })
   }
 
   /** Fade in alpha 0→1 over `time` ms. */
-  gradualAppear(time = ANIMATION_TIME, flush = false): Promise<void> {
-    return new Promise((resolve) => {
-      if (this.visible && this.alpha >= 0.9 && !flush) { resolve(); return }
-      if (this.concealedFaceDown) {
-        this.applyConcealedFaceVisibility()
-        this.setHoverEnabled(false)
-      } else {
-        this.show()
-      }
-      this.alpha = this.alpha <= 0.1 || this.alpha >= 0.9 ? 0 : this.alpha
-      this.visible = true
-      runTimedAnimation(time, (t) => {
-        this.alpha = t
-      }, () => { this.alpha = 1; resolve() })
-    })
+  async gradualAppear(time = ANIMATION_TIME, flush = false): Promise<void> {
+    if (this.destroyed || (this.visible && this.alpha >= 0.9 && !flush)) return
+    if (this.concealedFaceDown) {
+      this.applyConcealedFaceVisibility()
+      this.setHoverEnabled(false)
+    } else {
+      this.show()
+    }
+    this.alpha = this.alpha <= 0.1 || this.alpha >= 0.9 ? 0 : this.alpha
+    this.visible = true
+    await runTimedAnimation(this, time, t => { this.alpha = t })
   }
 
   // ── Static ────────────────────────────────────────────────────────

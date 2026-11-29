@@ -30,6 +30,7 @@ internal static class GuobiaoTips {
         HintKeys.Clear();
     }
 
+#if ENABLE_MONO
     // Mono's first scoring call can JIT dozens of fan checks. Pay that cost before entering a table.
     // No Unity objects or live game state are read by these Guobiao calculators.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -52,6 +53,7 @@ internal static class GuobiaoTips {
             }
         }
     }
+#endif
 
     public static HashSet<int> Tingpai(TingpaiQuery q) {
         if (GuobiaoGameState.UsesAsyncLocalTips(q.SubRule)) return FourJokersTips.Waiting(q);

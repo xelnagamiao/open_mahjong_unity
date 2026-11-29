@@ -36,6 +36,8 @@ public partial class CreatePanel {
             Tips = ReadRoomToggle(tipsToggle),
             CountTips = ReadRoomToggle(countTipsToggle),
             PointerTips = ReadRoomToggle(pointerTipsToggle),
+            DoraTips = ReadRoomToggle(doraTipsToggle, true),
+            ShowMoqieHint = ReadRoomToggle(showMoqieHintToggle),
             TouristLimit = ReadRoomToggle(TouristLimitToggle),
             AllowSpectator = ReadRoomToggle(AllowSpectatorToggle),
             ClaimProtection = ReadRoomToggle(ClaimProtectionToggle),

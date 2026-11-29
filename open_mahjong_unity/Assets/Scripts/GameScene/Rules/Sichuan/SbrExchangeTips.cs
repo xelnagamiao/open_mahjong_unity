@@ -23,7 +23,7 @@ internal static class SbrExchangeTips {
     private static int Points(int fan) => 1 << Math.Min(fan, 5);
 
     public static WaitTileHint Describe(WaitHintQuery q) {
-        if (!SichuanTips.HasMissingSuit(q.HandWithWin, q.Melds)) return WaitTileHint.None("未满足");
+        if (!SichuanTips.HasMissingSuit(q.HandWithWin, q.Melds)) return WaitTileHint.None("需缺门");
         var shape = SichuanExternal.HepaiCheck(q.HandWithWin, q.Melds ?? new List<string>(),
             new List<string>(), q.HepaiTile, q.ExcludedSuit, false);
         if (shape.Item2.Count == 0) return WaitTileHint.None("未满足");

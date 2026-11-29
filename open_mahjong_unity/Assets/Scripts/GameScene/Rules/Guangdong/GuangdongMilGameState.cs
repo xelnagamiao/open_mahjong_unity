@@ -10,7 +10,7 @@ public sealed class GuangdongMilGameState : TurnBasedGameState {
     public GuangdongResult Result { get; private set; }
     private void Accept(GuangdongPublicState state, GuangdongTips tips) {
         if (state != null) Info = state;
-        if (tips != null) GuangdongServerTips.Accept(tips);
+        if (tips != null) GuangdongLocalTips.Accept(tips);
         RefreshAvatarTags();
     }
     private void RefreshAvatarTags() {
@@ -19,8 +19,8 @@ public sealed class GuangdongMilGameState : TurnBasedGameState {
         GameCanvas.Instance?.UpdatePlayerTagList(tags);
     }
     protected override void OnGameStartMessage(Response response) {
-        GuangdongServerTips.Clear();
-        if (response.game_info != null) GuangdongServerTips.Accept(response.game_info.guangdong_tips);
+        GuangdongLocalTips.Clear();
+        if (response.game_info != null) GuangdongLocalTips.Accept(response.game_info.guangdong_tips);
         base.OnGameStartMessage(response);
     }
     protected override void OnRoundStarted(GameInfo info) {
@@ -28,7 +28,7 @@ public sealed class GuangdongMilGameState : TurnBasedGameState {
             Session.IsRealtimeSpectator ? Session.SelfIndex : (int?)null);
         RoundEndPresentation.Instance?.StopActiveSequence();
         Info = null; Result = null; revealedHands = null;
-        GuangdongServerTips.Clear();
+        GuangdongLocalTips.Clear();
         Accept(info?.guangdong_state, info?.guangdong_tips);
         resumeAfterWin = false;
         if (info?.sub_rule == GuangdongMilRules.Doubles && info.players_info != null) {
@@ -211,7 +211,7 @@ public sealed class GuangdongMilGameState : TurnBasedGameState {
         resumeAfterWin = false;
         // Cancel a still-fading draw result before its panel is cleared for the next table.
         RoundEndPresentation.Instance?.StopActiveSequence();
-        Info = null; Result = null; revealedHands = null; GuangdongServerTips.Clear(); GuangdongServerTips.Clear(true);
+        Info = null; Result = null; revealedHands = null; GuangdongLocalTips.Clear(); GuangdongLocalTips.Clear(true);
         RefreshAvatarTags();
     }
 }

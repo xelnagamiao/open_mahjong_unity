@@ -36,6 +36,8 @@ test('退房保留对局；当前对局关闭才清空重连状态，迟到的�
 
     const vote = { type: 'gamestate/vote_update', vote_info: { phase: 'end' } }
     socket.receive(vote)
+    socket.receive(start)
+    assert.deepEqual(wireOnly(client.lastVoteUpdate), vote)
     const count = delivered.length
     socket.receive({ type: 'gamestate/closed', gamestate_id: 'older-game' })
     socket.receive({ type: 'gamestate/vote_end', gamestate_id: 'older-game' })
@@ -60,8 +62,16 @@ test('退房保留对局；当前对局关闭才清空重连状态，迟到的�
     assert.equal(delivered.at(-1).type, 'gamestate/closed')
     socket.receive({ ...start, game_info: { room_id: 8, gamestate_id: 'next-game' } })
     assert.equal(client.lastGameStart.game_info.gamestate_id, 'next-game')
+    socket.receive(vote)
+    socket.receive({ type: 'gamestate/vote_end', gamestate_id: 'next-game' })
+    assert.equal(client.lastGameStart, null)
+    assert.equal(client.lastVoteUpdate, null)
+    assert.deepEqual(client.drainGuobiaoBuffer(), [])
+    socket.receive({ ...start, game_info: { room_id: 8, gamestate_id: 'next-game' } })
+    socket.receive(vote)
     socket.onmessage({data:'{"type":"gamestate/guobiao/game_end","gamestate_id":"next-game","game_end_info":{"record_detail":{"record":{"seed":18446744073709551615}}}}'})
     assert.equal(delivered.at(-1).game_end_info.record_detail.record.seed, 18446744073709551615n)
+    assert.equal(client.lastVoteUpdate, null)
     assert.equal(client.lastGameStart, null)
     assert.deepEqual(client.drainGuobiaoBuffer(), [])
   } finally {

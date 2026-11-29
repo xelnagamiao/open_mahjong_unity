@@ -21,7 +21,7 @@ internal static class DuocaiRuleBootstrap {
             BuildRoom=DuocaiRoomBuilder.Build,GameStateFactory=()=>new DuocaiGameState(),OutboundChannel="duocai",
             ReplayFactory=record=>record.CreateDuocaiReplayModule(),
             CreateRoomDefaults=new Dictionary<string,object>{{CreateRoomKeys.RoundTimer,3},{CreateRoomKeys.StepTimer,1},
-                {CreateRoomKeys.Tips,true},{CreateRoomKeys.CountTips,false},{CreateRoomKeys.PointerTips,true},{CreateRoomKeys.Password,false},
+                {CreateRoomKeys.Tips,true},{CreateRoomKeys.CountTips,false},{CreateRoomKeys.PointerTips,true},{CreateRoomKeys.DoraTips,true},{CreateRoomKeys.Password,false},
                 {CreateRoomKeys.RandomSeed,false},{CreateRoomKeys.TouristLimit,false},{CreateRoomKeys.AllowSpectator,true}},
             OpeningHandHasDrawSlot=info=>info?.duocai_info?.self_has_draw_slot==true,
             FirstTenTileDiscardRow = _ => 4,

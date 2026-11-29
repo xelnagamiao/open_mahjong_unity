@@ -20,7 +20,7 @@ internal static class ZhongyongTips {
 
     public static WaitTileHint Describe(WaitHintQuery q) {
         int points = Points(q.HandWithWin, q.Melds, q.HepaiTile, 41 + q.SelfIndex);
-        if (points == 0) return WaitTileHint.None("无和牌");
+        if (points == 0) return WaitTileHint.None("未起和");
         int tsumo = Points(q.HandWithWin, q.Melds, q.HepaiTile, 41 + q.SelfIndex, true);
         return WaitTileHint.Ron($"{points}分" + (tsumo != points ? $"\n自摸{tsumo}分" : ""));
     }

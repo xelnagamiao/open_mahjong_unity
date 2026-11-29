@@ -53,9 +53,11 @@ public class FixedAspectRatio : MonoBehaviour {
     private const int WMSZ_BOTTOMLEFT = 7;
     private const int WMSZ_BOTTOMRIGHT = 8;
 
+    private static FixedAspectRatio activeInstance;
+    private static readonly WndProcDelegate StaticWndProcDelegate = WindowProc;
+
     private IntPtr hwnd;
     private IntPtr originalWndProc;
-    private WndProcDelegate wndProcDelegate;
     private RectTransform[] blackBars;
     private Rect lastBarRect = new Rect(-1f, -1f, 0f, 0f);
     private Camera[] cameraBuffer = Array.Empty<Camera>();
@@ -83,8 +85,9 @@ public class FixedAspectRatio : MonoBehaviour {
     }
 
     private void HookWindowProc() {
-        wndProcDelegate = WindowProc;
-        IntPtr newWndProc = Marshal.GetFunctionPointerForDelegate(wndProcDelegate);
+        if (hwnd == IntPtr.Zero) return;
+        activeInstance = this;
+        IntPtr newWndProc = Marshal.GetFunctionPointerForDelegate(StaticWndProcDelegate);
         originalWndProc = SetWindowLongPtr(hwnd, GWL_WNDPROC, newWndProc);
     }
 
@@ -102,15 +105,24 @@ public class FixedAspectRatio : MonoBehaviour {
             SetWindowLongPtr(hwnd, GWL_WNDPROC, originalWndProc);
             originalWndProc = IntPtr.Zero;
         }
+        if (activeInstance == this) {
+            activeInstance = null;
+        }
     }
 
-    private IntPtr WindowProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam) {
+    [AOT.MonoPInvokeCallback(typeof(WndProcDelegate))]
+    private static IntPtr WindowProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam) {
+        var instance = activeInstance;
+        if (instance == null) {
+            return IntPtr.Zero;
+        }
+
         if (msg == WM_SIZING) {
-            ApplyAspectRatioToSizingRect(wParam.ToInt32(), lParam);
+            instance.ApplyAspectRatioToSizingRect(wParam.ToInt32(), lParam);
             return new IntPtr(1);
         }
 
-        return CallWindowProc(originalWndProc, hWnd, msg, wParam, lParam);
+        return CallWindowProc(instance.originalWndProc, hWnd, msg, wParam, lParam);
     }
 
     private void ApplyAspectRatioToSizingRect(int sizingEdge, IntPtr rectPointer) {

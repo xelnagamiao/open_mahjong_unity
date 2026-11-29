@@ -34,7 +34,7 @@ public class TipsBlock : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
         if (currentDrawHand && !selfHandTiles.Remove(actualDraw)) currentDrawHand = false;
         HashSet<int> waitingTiles = RuleTips.ComputeWaiting(manifest, new TingpaiQuery {
             OnReady = () => {
-                if (this != null && GameSession.Current.SubRule == subRule && TableMirror.Current.SelfHandTiles != null
+                if (this != null && GameSession.Current.Tips && GameSession.Current.SubRule == subRule && TableMirror.Current.SelfHandTiles != null
                     && TableMirror.Current.SelfHandTiles.OrderBy(t => t).SequenceEqual(sourceHand.OrderBy(t => t)))
                     ShowTipsBlock(sourceHand, combinationTiles);
             },

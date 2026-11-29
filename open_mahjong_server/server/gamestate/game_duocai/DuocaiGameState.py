@@ -31,6 +31,7 @@ class DuocaiGameState(HandFlow, Protocol, Recording, Runtime, EndOfHand, Zhongyo
         for p in self.player_list:
             p.score = 40000
         self.variant = self.sub_rule.split('/')[1]
+        self.dora_tips = bool(data.get('dora_tips', True))
         self.rule_version, self.detailed_config = RULE_VERSION, normalize_config(data.get('detailed_config'))
         self.action_policy, self.dead_wall_count = ActionPolicy(), 0
         self.hepai_limit = 8 if self.variant == 'guobiao' else 1

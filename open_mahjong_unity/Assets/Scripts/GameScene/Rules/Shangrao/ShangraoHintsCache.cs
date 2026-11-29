@@ -29,12 +29,13 @@ public sealed class ShangraoHintsCache {
         return TryRows(query.Hand, query.Melds, out var waits, out _) ? new HashSet<int>(waits ?? Array.Empty<int>()) : new HashSet<int>();
     }
     public WaitTileHint Describe(WaitHintQuery query, bool blocked = false) {
-        if (query?.HandWithWin == null) return WaitTileHint.None("未满足");
+        if (query?.HandWithWin == null) return null;
         var hand = new List<int>(query.HandWithWin);
         if (!hand.Remove(query.HepaiTile) || !TryRows(hand, query.Melds, out var waits, out var details)
-            || !(waits ?? Array.Empty<int>()).Contains(query.HepaiTile)) return WaitTileHint.None("未满足");
-        if (blocked || hints.win_blocked) return WaitTileHint.None("未满足");
+            || !(waits ?? Array.Empty<int>()).Contains(query.HepaiTile)) return null;
+        if (blocked || hints.win_blocked) return WaitTileHint.None("陪打");
         return details != null && details.TryGetValue(query.HepaiTile, out var row) && row?.kind == "zimo" && row.points > 0
-            ? WaitTileHint.TsumoOnly($"仅自摸\n{row.points}分") : WaitTileHint.None("未满足");
+            ? WaitTileHint.TsumoOnly($"仅自摸\n{row.points}分")
+            : WaitTileHint.None(!string.IsNullOrEmpty(row?.label) ? row.label : "未满足");
     }
 }

@@ -49,7 +49,7 @@ public static class CountTipsValidation {
                 (name: "古役无番", hint: WaitTileHint.None("无番"), color: view.wuyiColor),
                 (name: "硬约束", hint: WaitTileHint.None("未满足"), color: view.wuyiColor),
                 (name: "港麻", hint: WaitTileHint.None("未起糊"), color: view.wuyiColor),
-                (name: "温州", hint: WaitTileHint.None("过水或未成和"), color: view.wuyiColor),
+                (name: "温州", hint: WaitTileHint.None("过水"), color: view.wuyiColor),
             };
             foreach (var sample in samples) {
                 foreach (int remaining in new[] {0,1,4}) {
@@ -219,7 +219,7 @@ public static class CountTipsValidation {
             sichuan.HepaiLimit = 1;
             Actual("川麻起和门槛", SichuanTips.Describe(sichuan), "未起和");
             sichuan.ExcludedSuit = 2;
-            Actual("川麻未清定缺", SichuanTips.Describe(sichuan), "未满足");
+            Actual("川麻未清定缺", SichuanTips.Describe(sichuan), "需缺门");
             var doubles = Query("sichuan/doubles");
             doubles.HandWithWin = new List<int> {11,12,13,14,15,16,21,22,23,31,31,31,29,29};
             doubles.HepaiTile = 29;
@@ -239,7 +239,7 @@ public static class CountTipsValidation {
             int[] source = hongzhong.HandWithWin.Take(13).ToArray();
             cache.Accept(new HongzhongHints {source_hand_tiles=source,source_melds=Array.Empty<string>(),waiting_tiles=new[] {45}});
             Actual("红中仅自摸", cache.Describe(hongzhong), "3枚");
-            Actual("红中禁和", cache.Describe(hongzhong, true), "未满足");
+            Actual("红中禁和", cache.Describe(hongzhong, true), "陪打");
 
             // 虹雀自绘路径的协议必须把枚数开关传进公共 GameSession。
             var hongque = new HongqueGameState();

@@ -794,15 +794,15 @@ public partial class Game3DManager : MonoBehaviour, ITable3DHost {
         }
     }
 
-    /// <summary>河牌摸切灰显：仅牌谱/观战回放可读 RecordSetting；对局与实时观战不显示。</summary>
+    /// <summary>河牌摸切灰显：牌谱回放以左侧手摸切开关为准，对局以房间 show_moqie_hint 配置为准。</summary>
     private bool ShouldApplyMoqieDiscardGray(bool cutClass) {
         if (!cutClass) return false;
         var recordMgr = GameRecordManager.Instance;
-        if (recordMgr == null || !recordMgr.gameObject.activeSelf || recordMgr.gameRecord == null) {
-            return false;
+        if (recordMgr != null && recordMgr.gameObject.activeSelf && recordMgr.gameRecord != null) {
+            // 牌谱阅览：以左侧手摸切开关为准
+            return RecordSetting.Instance.IsShowMoqieMode;
         }
-        // 牌谱阅览：以左侧手摸切开关为准
-        return RecordSetting.Instance.IsShowMoqieMode;
+        return GameSession.Current.ShowMoqieHint;
     }
 
     // 根据玩家位置获取对应的位置面板

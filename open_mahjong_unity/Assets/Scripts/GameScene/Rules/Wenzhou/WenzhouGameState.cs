@@ -246,9 +246,10 @@ public sealed class WenzhouGameState : TurnBasedGameState {
     public static WaitTileHint Describe(WaitHintQuery query) {
         var hand = new List<int>(query.HandWithWin); hand.Remove(query.HepaiTile);
         var hint = ReadWaits(hand, query.Record?.SelfPlayerIndex).FirstOrDefault(w => w.tile == query.HepaiTile);
-        if (hint?.ron == true) return WaitTileHint.Ron($"{hint.ron_multiplier}倍");
-        if (hint?.self_draw == true) return WaitTileHint.TsumoOnly($"自摸{hint.self_draw_multiplier}倍");
-        return WaitTileHint.None("过水或未成和");
+        if (hint == null) return null;
+        if (hint.ron) return WaitTileHint.Ron($"{hint.ron_multiplier}倍");
+        if (hint.self_draw) return WaitTileHint.TsumoOnly($"自摸{hint.self_draw_multiplier}倍");
+        return WaitTileHint.None(hint.ron_multiplier > 0 ? "过水" : "未满足");
     }
     public override void OnSessionReset() { askClock.Reset(); clockHandNumber=0; clockGamestateId=null; ResetSettlement(); Info = null; waits.Clear(); endHands = null; WenzhouTableIndicators.Clear(); }
 }

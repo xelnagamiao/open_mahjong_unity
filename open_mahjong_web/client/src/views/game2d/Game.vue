@@ -73,7 +73,9 @@
               <GameVotePanel
                 :info="voteInfo"
                 :players="sidebarPlayers"
-                :self-seat="selfSeat"
+                :self-seat="voteSeat"
+                :interactive="voteAvailable"
+                :pending="votePending"
                 :countdown="voteCountdown"
                 @respond="sendVoteResponse"
                 @resume="sendVoteResume"
@@ -268,7 +270,7 @@
                       v-if="showReadyButton"
                       type="button"
                       class="end-result-ready-button"
-                      :disabled="!isMatchEndRoundResult && (readySent || readyPending)"
+                      :disabled="!isMatchEndRoundResult && (voteSuspended || readySent || readyPending)"
                       @click="confirmRoundResult"
                     >
                       {{ readyButtonLabel }}
@@ -280,7 +282,7 @@
 
             <!-- 桌布内侧右侧轨：在 stage-shell 边框内，占用桌布空间而非盖住牌面 -->
             <aside class="game-felt-rail">
-              <div v-if="isCustomRoom" class="game-felt-rail__section game-vote-start">
+              <div v-if="isCustomRoom && !finalResult" class="game-felt-rail__section game-vote-start">
                 <button
                   type="button"
                   class="scene-appearance-toggle__button game-vote-start__button"
@@ -459,6 +461,7 @@ import GamePlaySettingsPanel from './GamePlaySettingsPanel.vue'
 import GameTileSkipPanel from './GameTileSkipPanel.vue'
 import GameScoreboardPanel from './GameScoreboardPanel.vue'
 import GameVotePanel from './GameVotePanel.vue'
+import { useRoomVote } from '@/game2d/salasasa/roomVote'
 import GuobiaoFanTable from '@/components/GuobiaoFanTable.vue'
 import { useGame2dSessionStore } from '@/stores/game2dSession'
 import { MahjongScene } from '@/game2d/game/scene/MahjongScene'
@@ -524,9 +527,6 @@ const ratingsExpanded = ref(false)
 const scoreboardOpen = ref(false)
 const scoreboardSettlements = ref([])
 const roomType = ref('')
-const voteInfo = ref(null)
-const voteCountdown = ref(0)
-const voteStartPending = ref(false)
 const sidebarPlayers = ref([])
 const volume = ref(loadStoredVolume())
 const appearance = ref(loadStoredSceneAppearance())
@@ -558,7 +558,6 @@ let pendingGameResponses = []
 let resultTimers = []
 /** Invalidates pending reveal/countdown timers without relying on reactive Proxy identity. */
 let resultRevealToken = 0
-let voteCountdownTimer = null
 
 /** 国标局中错和：结算 ready 后服务端不回发新局快照，而是直接续打。 */
 let pendingCuoheResume = null
@@ -709,15 +708,19 @@ function beginReadyCountdown(token) {
   tick()
 }
 
-const selfSeat = computed(() => sidebarPlayers.value.find(
+const voteSeat = computed(() => sidebarPlayers.value.find(
   (player) => Number(player.user_id) === Number(session.player?.user_id),
-)?.player_index ?? 0)
+)?.player_index ?? -1)
+const selfSeat = computed(() => Math.max(0, voteSeat.value))
 
 const isCustomRoom = computed(() => roomType.value === 'custom')
-const voteIsBusy = computed(() => (
-  voteStartPending.value
-  || Boolean(voteInfo.value && voteInfo.value.phase !== 'idle')
-))
+const { voteInfo, voteCountdown, voteIsBusy, voteSuspended, pending: votePending, available: voteAvailable,
+  clearVoteState, applyVoteUpdate, sendVoteStart, sendVoteResponse, sendVoteResume } = useRoomVote({
+  gameId: () => adapter?.gamestateId, custom: () => isCustomRoom.value && !finalResult.value,
+  seat: () => voteSeat.value, online: () => session.status === 'online', unlimited: () => false,
+  send: message => salasasaClient.send(message), suspend: () => scene?.suspendForVote(),
+  notice: message => ElMessage.info(message),
+})
 
 const isDrawResult = computed(() => roundResult.value?.hepai_player_index == null)
 const isMatchEndRoundResult = computed(() => isMatchEndWinResult(roundResult.value))
@@ -896,72 +899,6 @@ function appendScoreboardResult(result) {
   const settlements = [...scoreboardSettlements.value]
   settlements[rowIndex] = mainFan
   scoreboardSettlements.value = settlements
-}
-
-function stopVoteCountdown() {
-  if (voteCountdownTimer !== null) {
-    window.clearInterval(voteCountdownTimer)
-    voteCountdownTimer = null
-  }
-}
-
-function clearVoteState() {
-  stopVoteCountdown()
-  voteStartPending.value = false
-  voteInfo.value = null
-  voteCountdown.value = 0
-}
-
-function applyVoteInfo(info) {
-  stopVoteCountdown()
-  voteStartPending.value = false
-  if (!info || !info.phase || info.phase === 'idle') {
-    clearVoteState()
-    return
-  }
-  voteInfo.value = { ...info, votes: { ...(info.votes ?? {}) } }
-  voteCountdown.value = Math.max(0, Number(info.countdown ?? 0))
-  if (voteCountdown.value > 0) {
-    const deadline = performance.now() + voteCountdown.value * 1000
-    voteCountdownTimer = window.setInterval(() => {
-      voteCountdown.value = Math.max(0, (deadline - performance.now()) / 1000)
-      if (voteCountdown.value <= 0) stopVoteCountdown()
-    }, 200)
-  }
-  if (['paused', 'resume_voting', 'resume_countdown'].includes(info.phase)) {
-    scene?.suspendForVote()
-  }
-}
-
-function sendVoteMessage(message) {
-  const gamestateId = adapter?.gamestateId
-  if (!gamestateId || !salasasaClient.send({ ...message, gamestate_id: gamestateId })) {
-    ElMessage.error('投票操作发送失败，请等待连接恢复')
-    return false
-  }
-  return true
-}
-
-function sendVoteStart(voteType) {
-  if (!isCustomRoom.value || voteIsBusy.value) return
-  if (sendVoteMessage({ type: 'gamestate/vote_start', vote_type: voteType })) {
-    voteStartPending.value = true
-  }
-}
-
-function sendVoteResponse(vote) {
-  if (!sendVoteMessage({ type: 'gamestate/vote_response', vote }) || !voteInfo.value) return
-  voteInfo.value = {
-    ...voteInfo.value,
-    votes: {
-      ...(voteInfo.value.votes ?? {}),
-      [String(selfSeat.value)]: vote,
-    },
-  }
-}
-
-function sendVoteResume() {
-  sendVoteMessage({ type: 'gamestate/vote_resume' })
 }
 
 function resetTimeoutAutoDiscardTracking() {
@@ -1158,11 +1095,11 @@ function handleResponse(response) {
     return
   }
   if (response.type === 'gamestate/vote_update') {
-    applyVoteInfo(response.vote_info ?? null)
+    applyVoteUpdate(response)
     return
   }
   if (response.type === 'gamestate/closed' || response.type === 'gamestate/vote_end') {
-    if (response.gamestate_id && response.gamestate_id !== adapter?.gamestateId) return
+    if (adapter?.gamestateId && response.gamestate_id && response.gamestate_id !== adapter.gamestateId) return
     clearVoteState()
     // 服务端投票结束属于已完成的对局退出，不再弹出主动离桌确认。
     leavingActiveGame = true
@@ -1170,6 +1107,7 @@ function handleResponse(response) {
     return
   }
   if (response.type === 'gamestate/guobiao/game_end') {
+    clearVoteState()
     void saveLocalGameRecord(response.game_end_info?.record_detail)
   }
   if (response.type.startsWith('gamestate/guobiao/')) {
@@ -1180,7 +1118,7 @@ function handleResponse(response) {
     }
   }
   if (['tips', 'error_message'].includes(response.type) && response.message) {
-    if (response.type === 'error_message') voteStartPending.value = false
+    if (response.type === 'error_message') votePending.value = false
     response.success === false ? ElMessage.error(response.message) : ElMessage.info(response.message)
   }
 }
@@ -1236,6 +1174,7 @@ async function mountScene() {
       }
       return
     }
+    if (voteSuspended.value) return
     const outgoing = currentAdapter.encodeSceneInput(payload)
     if (!outgoing || !salasasaClient.send(outgoing)) ElMessage.error('操作未发送，请等待连接恢复')
   })
@@ -1264,7 +1203,7 @@ async function mountScene() {
   }
   flushPendingGameResponses(currentAdapter, currentScene)
   if (salasasaClient.lastVoteUpdate?.vote_info) {
-    applyVoteInfo(salasasaClient.lastVoteUpdate.vote_info)
+    applyVoteUpdate(salasasaClient.lastVoteUpdate)
   }
 }
 
@@ -1414,7 +1353,7 @@ function confirmRoundResult() {
 }
 
 function sendReady() {
-  if (readySent.value || readyPending.value) return
+  if (voteSuspended.value || readySent.value || readyPending.value) return
   const outgoing = adapter?.readyMessage()
   if (!outgoing || !salasasaClient.send(outgoing)) {
     ElMessage.error('暂时无法发送准备状态')
@@ -1506,6 +1445,7 @@ watch(() => session.player?.user_id, async (userId) => {
 }, { flush: 'post' })
 
 watch(() => session.status, (status, previousStatus) => {
+  if (status !== 'online') clearVoteState()
   if (
     props.demo
     || status !== 'offline'

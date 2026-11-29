@@ -98,6 +98,7 @@ public class RoomInfo {
     public bool tips;
     public bool count_tips;
     public bool pointer_tips = true;
+    public bool dora_tips = true;
     public string host_name;
     public int host_user_id; // 空赛事房可为 0（无房主）；服务端勿再发 null
     public string room_name;
@@ -587,6 +588,7 @@ public class PlayerInfo {
     public string[] tag_list;           // 标签列表
     public string[] initial_hu_types;   // 长沙麻将起手胡类型
     public bool[] discard_riichi_flags; // 立直规则：与 discard_tiles 同序的横置标记，重连/牌谱重建时还原横置弃牌
+    public bool[] discard_moqie_flags; // 与 discard_tiles 同序的摸切标记，重连时还原河牌摸切灰显
     public bool? riichi_accepted;        // 宣言牌响应结束且已付供托，重连时据此还原立直棒
     public int dingque_suit;            // 四川麻将：定缺花色（1万/2饼/3条，0=未定缺），重连/初始同步
     public int? hu_order;
@@ -674,6 +676,7 @@ public class GameInfo {
     public bool tips;                   // 是否提示
     public bool count_tips;
     public bool pointer_tips = true;
+    public bool dora_tips = true;
     public int current_player_index;    // 当前玩家索引
     public int action_tick;             // 操作帧
     public int max_round;               // 最大局数

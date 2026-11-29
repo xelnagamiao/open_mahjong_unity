@@ -335,6 +335,7 @@ public class RiichiGameState : TurnBasedGameState {
         TipsContainer.Instance?.HideRyuukyokuTenpaiChoice();
         Honba = 0;
         RiichiSticks = 0;
+        RedDora = false;
         DoraIndicators = new List<int>();
         KanDoraIndicators = new List<int>();
         if (RiichiCutSelectionController.Instance != null && RiichiCutSelectionController.Instance.IsActive) {

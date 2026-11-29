@@ -59,7 +59,7 @@ class Protocol:
         info = payload.get('game_info')
         if info is not None:
             info.update(detailed_config=dict(self.detailed_config), duocai_info=self.duocai_info(viewer),
-                        hepai_limit=self.hepai_limit, players_info=[self._player_view(i, viewer) for i in range(4)])
+                        dora_tips=self.dora_tips, hepai_limit=self.hepai_limit, players_info=[self._player_view(i, viewer) for i in range(4)])
             if viewer in range(4):
                 info['self_hand_tiles'] = list(self.player_list[viewer].hand_tiles)
                 info['duocai_hints'] = private_context(self, viewer)

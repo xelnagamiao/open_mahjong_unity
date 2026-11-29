@@ -685,10 +685,26 @@ class GameStateManager:
                     departed_users = state.abandoned_users
                     if state.close_reason == "all_humans_offline":
                         departed_users = departed_users | {player.user_id for player in human_players(state) if is_offline(player)}
+                    reattach_players = {}
+                    if getattr(state, "room_type", None) != "match":
+                        for player in human_players(state):
+                            connection = self.game_server.user_id_to_connection.get(player.user_id)
+                            if player.user_id not in departed_users and connection is not None:
+                                reattach_players[player.user_id] = {
+                                    "seat_index": getattr(player, "player_index", None),
+                                    "settings": {
+                                        "user_id": player.user_id,
+                                        "username": getattr(player, "username", str(player.user_id)),
+                                        "title_id": getattr(player, "title_id", 1),
+                                        "profile_image_id": getattr(player, "profile_image_id", 1),
+                                        "character_id": getattr(player, "character_id", 1),
+                                        "voice_id": getattr(player, "voice_id", 1),
+                                    },
+                                }
                     await room_manager.finish_custom_game_room(
                         state.room_id, expected_gamestate_id=gid,
                         expected_instance_id=getattr(state, "origin_room_instance_id", None),
-                        departed_users=departed_users,
+                        departed_users=departed_users, reattach_players=reattach_players,
                     )
             finally:
                 room_manager.active_game_room_ids.pop(gid, None)

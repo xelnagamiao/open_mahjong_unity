@@ -51,6 +51,8 @@ public partial class CreatePanel : MonoBehaviour {
     [SerializeField] private Toggle tipsToggle;
     [SerializeField] private Toggle countTipsToggle;
     [SerializeField] private Toggle pointerTipsToggle;
+    [SerializeField] private Toggle doraTipsToggle;
+    [SerializeField] private Toggle showMoqieHintToggle;
     [SerializeField] private Toggle CuoHeheToggle;
     [SerializeField] private Toggle passwordToggle;
     [SerializeField] private Toggle SetRandomSeedToggle;
@@ -159,6 +161,51 @@ public partial class CreatePanel : MonoBehaviour {
         chooseRule.RefreshShownValue();
     }
 
+    private void EnsureDoraTipsToggle() {
+        if (doraTipsToggle != null) return;
+        Toggle template = pointerTipsToggle != null ? pointerTipsToggle : tipsToggle;
+        if (template == null) return;
+        Transform existing = template.transform.parent != null ? template.transform.parent.Find("DoraTips") : null;
+        doraTipsToggle = existing != null ? existing.GetComponent<Toggle>() : Instantiate(template, template.transform.parent);
+        if (doraTipsToggle == null) return;
+        doraTipsToggle.name = "DoraTips";
+        doraTipsToggle.group = null;
+        doraTipsToggle.onValueChanged = new Toggle.ToggleEvent();
+        doraTipsToggle.SetIsOnWithoutNotify(true);
+        TMP_Text label = doraTipsToggle.GetComponentInChildren<TMP_Text>(true);
+        if (label != null) {
+            label.text = "宝牌提示";
+            label.GetComponent<LocalizedPlatformLabel>()?.SetSource("宝牌提示");
+        }
+        if (pointerTipsToggle != null && doraTipsToggle.transform.parent == pointerTipsToggle.transform.parent)
+            doraTipsToggle.transform.SetSiblingIndex(pointerTipsToggle.transform.GetSiblingIndex() + 1);
+        var help = doraTipsToggle.GetComponent<CreateRoomHelpTrigger>() ?? doraTipsToggle.gameObject.AddComponent<CreateRoomHelpTrigger>();
+        help.Configure(this, "宝牌提示：以流动光泽标出公开宝牌和赤宝牌。");
+    }
+
+    private void EnsureShowMoqieHintToggle() {
+        if (showMoqieHintToggle != null) return;
+        Toggle template = pointerTipsToggle != null ? pointerTipsToggle : tipsToggle;
+        if (template == null) return;
+        Transform existing = template.transform.parent != null ? template.transform.parent.Find("ShowMoqieHint") : null;
+        showMoqieHintToggle = existing != null ? existing.GetComponent<Toggle>() : Instantiate(template, template.transform.parent);
+        if (showMoqieHintToggle == null) return;
+        showMoqieHintToggle.name = "ShowMoqieHint";
+        showMoqieHintToggle.group = null;
+        showMoqieHintToggle.onValueChanged = new Toggle.ToggleEvent();
+        showMoqieHintToggle.SetIsOnWithoutNotify(false);
+        TMP_Text label = showMoqieHintToggle.GetComponentInChildren<TMP_Text>(true);
+        if (label != null) {
+            label.text = "手摸切提示";
+            label.GetComponent<LocalizedPlatformLabel>()?.SetSource("手摸切提示");
+        }
+        Toggle anchor = doraTipsToggle != null ? doraTipsToggle : pointerTipsToggle;
+        if (anchor != null && showMoqieHintToggle.transform.parent == anchor.transform.parent)
+            showMoqieHintToggle.transform.SetSiblingIndex(anchor.transform.GetSiblingIndex() + 1);
+        var help = showMoqieHintToggle.GetComponent<CreateRoomHelpTrigger>() ?? showMoqieHintToggle.gameObject.AddComponent<CreateRoomHelpTrigger>();
+        help.Configure(this, "手摸切提示：开启后，河牌中的摸切牌将以灰暗样式显示。");
+    }
+
     private void Awake() {
         if (!LivePanels.Contains(this)) LivePanels.Add(this);
     }
@@ -176,6 +223,8 @@ public partial class CreatePanel : MonoBehaviour {
         initialized = true;
         BindFixedCreateControls();
 
+        EnsureDoraTipsToggle();
+        EnsureShowMoqieHintToggle();
         EnsureChangshaKamoAndCapControls();
         foreach (var rule in DetailedRules) GetDetailedConfigState(rule);
         GetDetailedConfigState("hongkong");
@@ -319,6 +368,8 @@ public partial class CreatePanel : MonoBehaviour {
             case CreateRoomKeys.RoundTimer:     roundTimer.value = (int)value; break;
             case CreateRoomKeys.StepTimer:      stepTimer.value = (int)value; break;
             case CreateRoomKeys.PointerTips: pointerTipsToggle.isOn = (bool)value; break;
+            case CreateRoomKeys.DoraTips:    if (doraTipsToggle != null) doraTipsToggle.isOn = (bool)value; break;
+            case CreateRoomKeys.ShowMoqieHint: if (showMoqieHintToggle != null) showMoqieHintToggle.isOn = (bool)value; break;
             case CreateRoomKeys.CountTips:      countTipsToggle.isOn = (bool)value; break;
             case CreateRoomKeys.Tips:           tipsToggle.isOn = (bool)value; break;
             case CreateRoomKeys.Password:       passwordToggle.isOn = (bool)value; break;
@@ -627,6 +678,17 @@ public partial class CreatePanel : MonoBehaviour {
         if (stepTimer != null) stepTimer.gameObject.SetActive(visible.ContainsKey(CreateRoomKeys.StepTimer));
         if (tipsToggle != null) tipsToggle.gameObject.SetActive(visible.ContainsKey(CreateRoomKeys.Tips));
         if (pointerTipsToggle != null) pointerTipsToggle.gameObject.SetActive(visible.ContainsKey(CreateRoomKeys.PointerTips));
+        if (doraTipsToggle != null) {
+            bool showDoraTips = visible.ContainsKey(CreateRoomKeys.DoraTips)
+                && (_ruleState != DuocaiGameState.RuleId || GetSelectedSubRule() == "duocai/riichi");
+            doraTipsToggle.gameObject.SetActive(showDoraTips);
+        }
+        if (showMoqieHintToggle != null) {
+            bool showMoqie = visible.ContainsKey(CreateRoomKeys.ShowMoqieHint)
+                && _ruleState == "sichuan" && SichuanLobby.IsDoubles(GetSelectedSubRule());
+            showMoqieHintToggle.gameObject.SetActive(showMoqie);
+            if (!showMoqie) showMoqieHintToggle.SetIsOnWithoutNotify(false);
+        }
         if (countTipsToggle != null) countTipsToggle.gameObject.SetActive(visible.ContainsKey(CreateRoomKeys.CountTips));
         if (AllowSpectatorToggle != null) AllowSpectatorToggle.gameObject.SetActive(visible.ContainsKey(CreateRoomKeys.AllowSpectator));
         if (TouristLimitToggle != null) TouristLimitToggle.gameObject.SetActive(visible.ContainsKey(CreateRoomKeys.TouristLimit));

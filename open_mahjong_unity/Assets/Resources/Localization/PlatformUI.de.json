@@ -1577,6 +1577,10 @@
       "text": "Passen-Schaltfläche anzeigen"
     },
     {
+      "key": "关闭国标提示",
+      "text": "Guobiao-Hinweise aus"
+    },
+    {
       "key": "二次点击确认出牌",
       "text": "Abwurf mit zweitem Klick bestätigen"
     },
@@ -14635,6 +14639,10 @@
     {
       "key": "在规则允许时显示强制过操作。",
       "text": "Erzwungenes Passen anzeigen, sofern die Regeln es erlauben."
+    },
+    {
+      "key": "开启该选项后，在国标麻将的规则下，即便匹配设置或房主开启了提示功能，也自动屏蔽提示功能。",
+      "text": "Blendet Hinweise bei Guobiao-Mahjong auch dann aus, wenn sie in der Spielersuche oder vom Gastgeber aktiviert wurden."
     },
     {
       "key": "隐藏聊天，并遮蔽房间信息与其他玩家昵称。",

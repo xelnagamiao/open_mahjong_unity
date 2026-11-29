@@ -4,7 +4,7 @@ using System.Collections.Generic;
 internal static class ChangshaTips {
     public static HashSet<int> Tingpai(TingpaiQuery q) {
         if (q.SubRule == ChangshaGameState.ExchangeSixSubRule) return ChangshaExchangeSixTips.Waiting(q);
-        return ChangshaExternal.TingpaiCheck(q.Hand, q.Melds ?? new List<string>());
+        return ChangshaExternal.TingpaiCheck(q.Hand, q.Melds ?? new List<string>(), requireQualify: false);
     }
 
     public static WaitTileHint Describe(WaitHintQuery q) {
@@ -17,14 +17,17 @@ internal static class ChangshaTips {
             state != null ? state.SmallHuScore : 2,
             state != null ? state.BigHuScore : 8,
             state != null && state.BaseScoreNoDealer);
-        string label = score > 0 ? $"{score}分" : "无番";
+        if (score <= 0) {
+            return WaitTileHint.None("需258将");
+        }
+        string label = $"{score}分";
         if (result.Item2 != null && result.Item2.Count > 0) {
             label = $"{result.Item2[0]} {label}";
         }
         bool smallHuOnly = result.Item2 != null && result.Item2.Count == 1 && result.Item2[0] == "小胡";
-        if (score > 0 && smallHuOnly && state != null && state.RuleSettings.small_hu_self_draw_only) {
+        if (smallHuOnly && state != null && state.RuleSettings.small_hu_self_draw_only) {
             return WaitTileHint.TsumoOnly(label + " 仅自摸");
         }
-        return score > 0 ? WaitTileHint.Ron(label) : WaitTileHint.None(label);
+        return WaitTileHint.Ron(label);
     }
 }

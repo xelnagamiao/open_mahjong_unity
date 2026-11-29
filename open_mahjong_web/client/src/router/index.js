@@ -318,7 +318,7 @@ const routes = [
     path: '/2d',
     name: 'Game2DLobby',
     component: () => import('@/views/game2d/Lobby.vue'),
-    meta: { title: 'Salasasa 2D 国标麻将' }
+    meta: { title: 'Salasasa 2D 麻将大厅' }
   },
   {
     path: '/2d/demo',
@@ -329,8 +329,8 @@ const routes = [
   {
     path: '/2d/game',
     name: 'Game2D',
-    component: () => import('@/views/game2d/Game.vue'),
-    meta: { title: 'Salasasa 2D 国标对局' }
+    component: () => import('@/views/game2d/LiveTable.vue'),
+    meta: { title: 'Salasasa 2D 麻将对局' }
   },
   {
     path: '/2d/record/:gameId',

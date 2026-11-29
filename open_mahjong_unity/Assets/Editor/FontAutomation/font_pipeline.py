@@ -12,7 +12,7 @@ import re
 import time
 import unicodedata
 
-VERSION = 2
+VERSION = 3
 REGULAR = "Assets/font/思源黑体/SourceHanSansSC-Regular.otf"
 SOURCES = {w: f"Assets/Editor/FontAutomation/Sources/SourceHanSansSC-{w}.otf"
            for w in ("Medium", "Bold")}
@@ -25,6 +25,9 @@ SKIP_DIRS = {"Editor", "Plugins", "Tests", "TextMesh Pro", "FontAutomation"}
 CS_STRINGS = re.compile(r'//[^\n]*|/\*.*?\*/|(?:\$?@|@\$)"(?:""|[^"])*"|\$?"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', re.S)
 YAML_TEXT = re.compile(r'^\s*(?:-\s*)?(?:m_[Tt]ext|text|key|title|label|caption|description|message|simplifiedChinese|traditionalChinese|english|placeholder|hint|tooltip):\s*(.*)$', re.M)
 TAGS = re.compile(r'</?(?:b|i|u|s|color|size|font|font-weight|sprite|link|align|alpha|cspace|mspace|voffset|mark|noparse|br|style|material)(?:\s[^<>]*|=[^<>]*)?/?>', re.I)
+SETTLEMENT_TOTAL_OBJECTS = {"TotalFan", "TotalFu", "TotalScore", "TotalLimitDisplay"}
+SETTLEMENT_TOTAL_FIELDS = re.compile(r'\.(?:FanText|FuText|ScoreText|LimitText)\s*=\s*[^;]+;')
+PHRASE_SPLIT = re.compile(r'[\s\d+\-*×/:：()（）]+')
 
 
 def read_json(path, default):
@@ -122,6 +125,94 @@ def scoped_text(content):
     return result
 
 
+def settlement_total_fonts(content):
+    go_names = {}
+    docs = re.split(r'^--- !u!', content, flags=re.M)
+    for doc in docs:
+        m = re.match(r'1 &(\d+)', doc)
+        if m:
+            nm = re.search(r'm_Name: (.*)', doc)
+            if nm and nm.group(1).strip() in SETTLEMENT_TOTAL_OBJECTS:
+                go_names[m.group(1)] = nm.group(1).strip()
+    if not go_names:
+        return []
+    guids = set()
+    for doc in docs:
+        go = re.search(r'm_GameObject: \{fileID: (\d+)\}', doc)
+        if go and go.group(1) in go_names:
+            font = re.search(r'm_fontAsset:.*?guid: ([0-9a-f]{32})', doc)
+            if font:
+                guids.add(font.group(1))
+    return sorted(guids)
+
+
+def strip_csharp_interpolations(value):
+    out = []
+    i = 0
+    while i < len(value):
+        if value[i] == "{":
+            if i + 1 < len(value) and value[i + 1] == "{":
+                out.append("{")
+                i += 2
+                continue
+            depth = 1
+            j = i + 1
+            while j < len(value) and depth > 0:
+                if value[j] == "{":
+                    depth += 1
+                elif value[j] == "}":
+                    depth -= 1
+                j += 1
+            inner = value[i + 1:j - 1]
+            for lit in re.findall(r'"((?:\\.|[^"\\])*)"', inner):
+                out.append(" " + decode_escaped(lit) + " ")
+            out.append(" ")
+            i = j
+        elif value[i] == "}" and i + 1 < len(value) and value[i + 1] == "}":
+            out.append("}")
+            i += 2
+        else:
+            out.append(value[i])
+            i += 1
+    return "".join(out)
+
+
+def settlement_total_strings(content):
+    if "SettlementTotalDisplay" not in content:
+        return []
+    no_comments = re.sub(r'//[^\n]*|/\*.*?\*/', ' ', content, flags=re.S)
+    values = []
+    for m in re.finditer(r'new\s+SettlementTotalDisplay\s*\{', no_comments):
+        i = m.end()
+        depth = 1
+        in_str = False
+        esc = False
+        while i < len(no_comments) and depth > 0:
+            ch = no_comments[i]
+            if in_str:
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == '"':
+                    in_str = False
+            else:
+                if ch == '"':
+                    in_str = True
+                elif ch == "{":
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+            i += 1
+        block = no_comments[m.end():i - 1]
+        for s in strings(Path("x.cs"), block):
+            values.append(strip_csharp_interpolations(s))
+    for m in SETTLEMENT_TOTAL_FIELDS.finditer(no_comments):
+        for s in strings(Path("x.cs"), m.group()):
+            values.append(strip_csharp_interpolations(s))
+    return values
+
+
 def cjk(cp):
     return (0x2E80 <= cp <= 0x9FFF or 0xAC00 <= cp <= 0xD7AF or
             0xF900 <= cp <= 0xFAFF or 0x20000 <= cp <= 0x323AF)
@@ -217,7 +308,9 @@ def run(project, output, cache_dir):
                 else:
                     content = prefix + stream.read()
                     record = {"stamp": stamp, "chars": sorted(set().union(*(codepoints(s) for s in strings(path, content)))),
-                              "scoped": scoped_text(content) if path.suffix in {".unity", ".prefab", ".asset"} else {}}
+                              "scoped": scoped_text(content) if path.suffix in {".unity", ".prefab", ".asset"} else {},
+                              "settlementTotal": settlement_total_strings(content) if path.suffix == ".cs" else [],
+                              "settlementTotalFonts": settlement_total_fonts(content) if path.suffix in {".unity", ".prefab"} else []}
             changed_files += 1
         records[rel] = record
         corpus.update(record["chars"])
@@ -249,9 +342,9 @@ def run(project, output, cache_dir):
     aliases = {a["guid"]: a["target"] for a in catalog["aliases"]}
     translations = {}
     for entry in read_json(project / "Assets/Resources/Localization/PlatformUI.json", {}).get("entries", []):
-        values = [entry.get(k, "") for k in ("key", "zh", "tw", "en")]
+        values = [entry.get(k, "") for k in ("key", "zh", "tw", "en") if entry.get(k)]
         for value in values:
-            translations[value] = values
+            translations.setdefault(value, []).extend(values)
     for locale_path in sorted((project / "Assets/Resources/Localization").glob("PlatformUI.*.json")):
         locale_catalog = read_json(locale_path, {})
         locale_entries = list(locale_catalog.get("entries", []))
@@ -262,6 +355,8 @@ def run(project, output, cache_dir):
             if key and text:
                 translations.setdefault(key, [key]).append(text)
     scoped = {}
+    total_fonts = set()
+    total_texts = []
     for record in records.values():
         for guid, texts in record.get("scoped", {}).items():
             target = aliases.get(guid, guid)
@@ -269,6 +364,23 @@ def run(project, output, cache_dir):
             for value in texts:
                 for localized in translations.get(value, [value]):
                     chars.update(codepoints(localized))
+        for guid in record.get("settlementTotalFonts", []):
+            total_fonts.add(aliases.get(guid, guid))
+        total_texts.extend(record.get("settlementTotal", []))
+    if total_fonts and total_texts:
+        total_chars = set()
+        for value in total_texts:
+            total_chars.update(codepoints(value))
+            candidates = {value.strip()}
+            for part in PHRASE_SPLIT.split(value):
+                part = part.strip()
+                if part:
+                    candidates.add(part)
+            for candidate in candidates:
+                for localized in translations.get(candidate, []):
+                    total_chars.update(codepoints(localized))
+        for target in total_fonts:
+            scoped.setdefault(target, set()).update(total_chars)
     for entry in catalog["fonts"]:
         source = entry["source"]
         if not source:

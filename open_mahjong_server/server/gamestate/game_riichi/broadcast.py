@@ -130,6 +130,7 @@ def _build_base_game_info(self, viewer_player_index=None) -> dict:
         "dora_indicators": list(self.dora_indicators),
         "kan_dora_indicators": list(self.kan_dora_indicators),
         "hepai_way": self.hepai_way,
+        "dora_tips": getattr(self, "dora_tips", True),
         "red_dora": self.red_dora,
         "detailed_config": dict(self.detailed_config),
     }

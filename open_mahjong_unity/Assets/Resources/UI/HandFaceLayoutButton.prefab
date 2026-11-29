@@ -189,8 +189,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u724C\u9762\u4F4D\u7F6E"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 19567a3535823f743a8a4d01195f483a, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 88fd2be188ec8e7408e4d26194277962, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 38e7879a9fd23684a87c70352d2c9280, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 279bfec47faa0bd40b95f505c70ebc8b, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -276,4 +276,5 @@ MonoBehaviour:
   authoredStyle: 0
   authoredWeight: 400
   styleCaptured: 1
-  previewFontChoice: -1
+  preserveAuthoredTypeface: 0
+  preserveAuthoredChineseFace: 0

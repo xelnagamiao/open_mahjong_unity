@@ -102,6 +102,7 @@ public partial class ConfigManager : MonoBehaviour {
     private const string KEY_MATCH_SUCCESS_SOUND_ENABLED = "MatchSuccessSoundEnabled";
     private const string KEY_OPENING_AUTO_BUHUA_ENABLED = "OpeningAutoBuhuaEnabled";
     private const string KEY_FORCE_PASS_ENABLED = "ForcePassEnabled";
+    private const string KEY_DISABLE_GUOBIAO_HINTS = "DisableGuobiaoHints";
     private const string KEY_MELD_SPACING_ENABLED = "MeldSpacingEnabled";
     // Legacy choices are retired; every installation now uses the standard outline.
     private const string KEY_LEGACY_TILE_OUTLINE_PRESET = "TileOutlinePreset";
@@ -192,6 +193,7 @@ public partial class ConfigManager : MonoBehaviour {
     public bool OpeningAutoBuhuaEnabled { get; private set; }
     /// <summary>战术鸣牌规则显示「放弃」：默认关，打开后认领 force_pass。</summary>
     public bool ForcePassEnabled { get; private set; }
+    public bool GuobiaoHintsDisabled { get; private set; }
     public bool MeldSpacingEnabled { get; private set; }
     /// <summary>3D card back color (default deep blue).</summary>
     public Color CardBackColor { get; private set; } = DefaultCardBackColor;
@@ -299,6 +301,7 @@ public partial class ConfigManager : MonoBehaviour {
         MatchSuccessSoundEnabled = PlayerPrefs.GetInt(KEY_MATCH_SUCCESS_SOUND_ENABLED, 1) == 1;
         OpeningAutoBuhuaEnabled = PlayerPrefs.GetInt(KEY_OPENING_AUTO_BUHUA_ENABLED, 1) == 1;
         ForcePassEnabled = PlayerPrefs.GetInt(KEY_FORCE_PASS_ENABLED, 0) == 1;
+        GuobiaoHintsDisabled = PlayerPrefs.GetInt(KEY_DISABLE_GUOBIAO_HINTS, 0) == 1;
         MeldSpacingEnabled = PlayerPrefs.GetInt(KEY_MELD_SPACING_ENABLED, 0) == 1;
         if (PlayerPrefs.HasKey(KEY_LEGACY_TILE_OUTLINE_PRESET)) {
             PlayerPrefs.DeleteKey(KEY_LEGACY_TILE_OUTLINE_PRESET);
@@ -993,6 +996,15 @@ public partial class ConfigManager : MonoBehaviour {
         ForcePassEnabled = enabled;
         PlayerPrefs.SetInt(KEY_FORCE_PASS_ENABLED, enabled ? 1 : 0);
         PlayerPrefs.Save();
+        GameplaySettingsChanged?.Invoke();
+    }
+
+    public void SetGuobiaoHintsDisabled(bool disabled) {
+        if (GuobiaoHintsDisabled == disabled) return;
+        GuobiaoHintsDisabled = disabled;
+        PlayerPrefs.SetInt(KEY_DISABLE_GUOBIAO_HINTS, disabled ? 1 : 0);
+        PlayerPrefs.Save();
+        GuobiaoGameState.Active?.OnHintPreferenceChanged();
         GameplaySettingsChanged?.Invoke();
     }
 

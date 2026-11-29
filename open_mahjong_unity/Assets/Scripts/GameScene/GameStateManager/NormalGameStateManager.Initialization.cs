@@ -102,10 +102,12 @@ public partial class NormalGameStateManager {
             // 1. 生成弃牌（同时复原立直横置标记，重连/初始化时与服务器一致）
             if (player.discard_tiles != null && player.discard_tiles.Length > 0){
                 bool[] flags = player.discard_riichi_flags;
+                bool[] moqieFlags = player.discard_moqie_flags;
                 for (int idx = 0; idx < player.discard_tiles.Length; idx++){
                     int tileId = player.discard_tiles[idx];
                     bool horizontal = flags != null && idx < flags.Length && flags[idx];
-                    Game3DManager.Instance.Change3DTile("SetDiscardWithoutAnimation", tileId, 0, position, false, null, horizontal);
+                    bool isMoqie = moqieFlags != null && idx < moqieFlags.Length && moqieFlags[idx];
+                    Game3DManager.Instance.Change3DTile("SetDiscardWithoutAnimation", tileId, 0, position, isMoqie, null, horizontal);
                     Debug.Log($"生成弃牌: {tileId} horizontal={horizontal}");
                 }
             }
@@ -256,7 +258,6 @@ public partial class NormalGameStateManager {
         Session.FanTips = gameInfo.tips;
         Session.CountTips = gameInfo.count_tips;
         Session.PointerTips = gameInfo.pointer_tips;
-        tips = gameInfo.tips || gameInfo.count_tips; // 任一种提示开启即可显示听牌入口
         showMoqieHint = gameInfo.show_moqie_hint; // 手摸切灰显
         isOpenCuoHe = gameInfo.open_cuohe; // 存储是否开启错和
         isSetRandomSeed = gameInfo.isPlayerSetRandomSeed; // 存储是否设置随机种子

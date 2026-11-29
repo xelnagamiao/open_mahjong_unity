@@ -24,6 +24,7 @@ public partial class GameRecordManager {
     };
 
     private HongKongInfo recordHongKongInfo;
+    internal HongKongInfo RecordHongKongInfo => recordHongKongInfo;
     private string recordHongKongWinSource;
     private string recordHongKongFlowerWin;
 

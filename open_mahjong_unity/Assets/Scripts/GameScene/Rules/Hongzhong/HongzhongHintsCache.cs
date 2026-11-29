@@ -37,7 +37,7 @@ public sealed class HongzhongHintsCache {
             || !TryRows(hand, query.Melds, out var waits, out var details)
             || !(waits ?? Array.Empty<int>()).Contains(query.HepaiTile)) return null;
         // Permanent stop-win status changes eligibility, not the basic wait shape.
-        if (blocked || hints.win_blocked) return WaitTileHint.None("未满足");
+        if (blocked || hints.win_blocked) return WaitTileHint.None("陪打");
         if (details != null && details.TryGetValue(query.HepaiTile, out var score)
             && score != null && score.fan >= 0 && score.fan <= 4 && score.base_score == (1 << score.fan))
             return WaitTileHint.TsumoOnly($"{score.fan}番\n自摸{score.base_score}分");
