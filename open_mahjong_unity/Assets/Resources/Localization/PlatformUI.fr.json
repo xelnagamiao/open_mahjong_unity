@@ -29089,6 +29089,14 @@
       "text": "Réutiliser : chaque partie utilisera un mur d’entraînement aléatoire différent, pour éviter de recréer la salle."
     },
     {
+      "key": "不区分手摸切",
+      "text": "Masquer les rejets directs"
+    },
+    {
+      "key": "不区分手摸切：开启以后所有出牌都按照手切的方式来出牌，用以模拟线下复式比赛使用高台，无法区分手摸切的情形。",
+      "text": "Masquer les rejets directs : si activé, chaque rejet apparaît comme un rejet depuis la main, pour simuler les tournois duplicate hors ligne sur tables surélevées où l'on ne distingue pas un rejet direct de la pioche."
+    },
+    {
       "key": "训练牌山随机种子",
       "text": "Graine du mur d’entraînement"
     },
@@ -29749,8 +29757,8 @@
       "text": "Partie complète (rotation du donneur)"
     },
     {
-      "key": "8番起和，底分100点；金银赤宝牌及纯赖子杠奖励不计入起和番。",
-      "text": "Minimum 8 fan, base 100 points ; dora or, argent et rouges ainsi que bonus de kong tout jokers exclus du minimum."
+      "key": "8番起和。其余三家各付8分。自摸时三家各加付和牌番数，点和时由放铳家加付。金银赤宝牌及纯赖子杠奖励不计入起和番。",
+      "text": "Minimum de 8 fan. Chaque adversaire paie 8 points. Sur pioche, chacun paie en plus la valeur de la main en fan. Sur défausse, ce supplément est payé par le joueur qui a défaussé la tuile. Les dora or, argent et rouges et les bonus de kong composé uniquement de jokers ne comptent pas pour le minimum."
     },
     {
       "key": "有食断、后付和食替，头跳、切上满贯；无听牌终局、无和牌终局。",

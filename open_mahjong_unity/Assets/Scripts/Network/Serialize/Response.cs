@@ -111,6 +111,7 @@ public class RoomInfo {
     public bool open_cuohe; // 是否开启错和
     public int cuohe_type; // 国标/台湾错和形式，由房间列表返回
     public bool show_moqie_hint; // 手摸切灰显（河牌摸切灰、手切正常）
+    public bool hide_moqie; // 川麻血战复式：不区分手摸切，所有出牌按手切处理
     public bool tactical_call; // 战术鸣牌（国标/青雀）
     public bool claim_protection; // 鸣牌保护（国标/青雀）
     public bool? red_dora;  // 立直麻将专属：是否启用赤宝牌
@@ -694,6 +695,7 @@ public class GameInfo {
     public int? hepai_limit;           // 起和番限制
     public bool open_cuohe;             // 是否开启错和
     public bool show_moqie_hint;        // 手摸切灰显
+    public bool hide_moqie;             // 川麻血战复式：不区分手摸切
     public bool tactical_call;          // 战术鸣牌（国标/青雀）
     public bool claim_protection;       // 鸣牌保护（国标/青雀）
     public bool isPlayerSetRandomSeed;  // 是否设置随机种子

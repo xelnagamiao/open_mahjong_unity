@@ -153,6 +153,12 @@ class NanchangGameState(HandFlow,Protocol,Recording,Runtime,EndOfHand,ZhongyongG
             return False
         return self.win_status(index,source,tile,payer=payer)[0] == "allowed"
 
+    def _claim_priority_rank(self, action_type, player_index, response=None):
+        if action_type == "nc_jingdiao":
+            # The declaration can coexist with any meld. Only a win supersedes it.
+            return self.action_priority["peng"] if response is None else None
+        return super()._claim_priority_rank(action_type, player_index, response)
+
     def jingdiao_after_kong(self,index,tile,kind):
         p = self.player_list[index]
         hand,melds = list(p.hand_tiles),list(p.combination_tiles)

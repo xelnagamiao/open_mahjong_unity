@@ -1,4 +1,5 @@
 """Async clock/queue adapter; domain mutation stays in HandFlow."""
+from ..public.action_window import collect_delivery_clock_responses
 from ..public.settlement_sync import send_game_packet
 
 import asyncio
@@ -191,23 +192,8 @@ class Runtime:
         self._action_deadlines = deadlines
         self.schedule_bot_actions()
         while self.waiting_players_list:
-            for index in list(self.waiting_players_list):
-                if not self.action_queues[index].empty():
-                    responses[index] = self.action_queues[index].get_nowait()
-                    self.waiting_players_list.remove(index)
-                    self.action_dict[index] = []
-                    self.action_events[index].clear()
-                    if not ready and not self._tactical_recheck_active:
-                        clock = self._action_clocks[index]
-                        received = clock.received_at if clock.received_at is not None else self._timing_now()
-                        self.player_list[index].remaining_time = clock.remaining_bank(received)
-                elif self._timing_now() >= deadlines[index]:
-                    response = self._build_timeout_action(index)
-                    if response is None:
-                        raise RuntimeError("等待中的南昌行动窗口没有合法超时动作")
-                    responses[index] = response
-                else:
-                    self.action_events[index].clear()
+            collect_delivery_clock_responses(self, responses, deadlines, ready=ready,
+                                             timeout_error="等待中的南昌行动窗口没有合法超时动作")
             if not self.waiting_players_list:
                 break
             tasks = [asyncio.create_task(self.action_events[index].wait()) for index in self.waiting_players_list]

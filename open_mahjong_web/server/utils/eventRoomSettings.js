@@ -117,7 +117,7 @@ function defaultConfig(rule = 'guobiao') {
   if (rule === 'riichi') return { ...common, starting_score: 25000, hepai_limit: 1,
     red_dora: true, allow_kuikae: false, open_xiru: true, open_tobi: true,
     hepai_way: 'multi_ron', open_cuohe: false, claim_protection:false, detailed_config: {} };
-  if (rule === 'sichuan') return { ...common, tactical_call:true, claim_protection:true, blood_battle:true, hepai_limit:0, real_time:false, tactical_grace_seconds:5 };
+  if (rule === 'sichuan') return { ...common, tactical_call:true, claim_protection:true, blood_battle:true, hepai_limit:0, real_time:false, tactical_grace_seconds:5, hide_moqie:false };
   if (rule === 'qingque') return { ...common, tactical_call:true, claim_protection:true };
   if (rule === 'taiwan') return { ...common, open_cuohe:false, cuohe_type:0, detailed_config:{} };
   if (rule === 'changsha') return { ...common, ...Object.fromEntries(Object.entries(changshaOptions).map(([key, option]) => [key, option.default])) };
@@ -234,6 +234,8 @@ function normalizeBaseRoomConfig(rule, raw) {
     if (!Number.isSafeInteger(config.tactical_grace_seconds) || ![3, 5, 8, 10, 15, 20].includes(config.tactical_grace_seconds)) throw new SettingsError(400, '第二等待时间必须为 3、5、8、10、15 或 20 秒');
     if (typeof config.real_time !== 'boolean') throw new SettingsError(400, '真实时间必须是布尔值');
     if (config.real_time && !duplicate) throw new SettingsError(400, '真实时间仅支持川麻双打复式');
+    if (typeof config.hide_moqie !== 'boolean') throw new SettingsError(400, '不区分手摸切必须是布尔值');
+    if (config.hide_moqie && config.sub_rule !== 'sichuan/doubles_duplicate') throw new SettingsError(400, '不区分手摸切仅支持川麻血战复式');
     if (!duplicate && config.tactical_grace_seconds !== 5) throw new SettingsError(400, '第二等待时间仅支持川麻双打复式');
     if (duplicate && config.wall_source !== undefined && !['training', 'key', 'seed', 'manual'].includes(config.wall_source)) throw new SettingsError(400, '牌山来源无效');
     if (duplicate && config.reuse_training_room !== undefined && typeof config.reuse_training_room !== 'boolean') throw new SettingsError(400, '重复使用必须是布尔值');

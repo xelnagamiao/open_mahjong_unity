@@ -7,7 +7,7 @@ import time
 from typing import Dict, Optional, Tuple
 
 from ..public.ask_timing import get_ask_elapsed
-from ..public.action_window import retain_current_tick_actions
+from ..public.action_window import claim_result_decided, retain_current_tick_actions, timed_claim_events
 from .action_check import HU_ACTIONS, is_forced_ready_win
 from .broadcast import broadcast_ready_status
 
@@ -52,13 +52,104 @@ def _build_ask_deadlines(
     return deadlines
 
 
+def close_superseded_claims(state, responses, pending, allowed):
+    """Remove superseded offers so resolvers cannot treat them as missed claims."""
+    if getattr(state, "tactical_call", False):
+        return False
+
+    def rank(action, seat, response=None):
+        # All ron seats can contribute to multi-win and three-winner resolutions.
+        if action in HU_ACTIONS:
+            return 3
+        if action in ("gang", "peng"):
+            # Passing a legal win can put this very claimant in water before the
+            # resolver selects a meld. Its pong cannot yet supersede another chow.
+            if (response is not None and any(
+                    a in HU_ACTIONS and state.result_dict.get(a, {}).get("is_win", True)
+                    for a in allowed[seat]) and state.rules.missed_win_blocks_claims):
+                return None
+            return 2
+        if action in ("chi_left", "chi_mid", "chi_right"):
+            return 1
+        if action in ("pass", "force_pass"):
+            return 0
+        return None
+
+    if not claim_result_decided(state.game_status, responses, pending, allowed, rank):
+        return False
+    for seat in pending:
+        del allowed[seat]
+    return True
+
+
+async def collect_timed_claims(state, allowed, pending, deadlines, now, receipt_time, close, *,
+                               revisable=False, clear_answered=True, check_tick=True,
+                               notify=None, wait_for_events=None):
+    """Resolve a normal claim at its effective receipt/deadline, even after delayed fan-out."""
+    responses, received_at = {}, {}
+    state.waiting_players_list = sorted(pending)
+    try:
+        while pending:
+            received = []
+            for seat in pending:
+                queue = state.action_queues[seat]
+                while not queue.empty():
+                    data = queue.get_nowait()
+                    if not isinstance(data, dict) or data.get("action_type") not in allowed[seat]:
+                        continue
+                    if check_tick and data.get("_action_tick") not in (None, state.server_action_tick):
+                        continue
+                    at = receipt_time(seat, data)
+                    if at is not None:
+                        received.append((at, seat, data))
+                state.action_events[seat].clear()
+
+            closed = []
+            for at, group in timed_claim_events(pending, received, deadlines, now()):
+                for seat, data in group:
+                    if seat not in pending:
+                        continue
+                    if data is not None:
+                        responses[seat] = data
+                        received_at[seat] = at
+                        if revisable:
+                            continue
+                    close(seat, received_at.get(seat, at))
+                    pending.discard(seat)
+                    if clear_answered:
+                        state.action_dict[seat] = []
+                    closed.append((seat, False))
+                unanswered = pending.difference(responses)
+                if (revisable and not unanswered) or close_superseded_claims(state, responses, unanswered, allowed):
+                    for seat in tuple(pending):
+                        close(seat, received_at.get(seat, at))
+                        state.action_dict[seat] = []
+                        closed.append((seat, seat in unanswered))
+                    pending.clear()
+                    break
+            state.waiting_players_list = sorted(pending)
+            if notify:
+                for seat, superseded in closed:
+                    await notify(seat, include_player=superseded)
+            if pending:
+                tasks = [start_owned_task(state, state.action_events[i].wait()) for i in pending]
+                try:
+                    timeout = min(1.0, max(0.0, min(deadlines[i] for i in pending) - now()))
+                    if wait_for_events is None:
+                        await asyncio.wait(tasks, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+                    else:
+                        await wait_for_events(tasks, timeout)
+                finally:
+                    for task in tasks:
+                        task.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+    finally:
+        state.waiting_players_list = []
+    return responses, allowed
+
+
 async def _collect_responses(game_state) -> Tuple[Dict[int, dict], Dict[int, list]]:
-    """等待当前询问的所有有权玩家。
-
-    台湾规则需要先知道同一张牌上到底有几家实际声明胡牌，不能沿用国标的
-    “收到最高优先级动作即结束”模型。所有玩家并行计时，不会把等待时间串行相加。
-    """
-
+    """并行等待仍可能影响结果的操作，包括所有可胡玩家的选择。"""
     allowed = {
         index: list(actions)
         for index, actions in game_state.action_dict.items()
@@ -92,7 +183,7 @@ async def _collect_responses(game_state) -> Tuple[Dict[int, dict], Dict[int, lis
                     queue.get_nowait()
                 except asyncio.QueueEmpty:
                     break
-        if not pending:
+        if not pending or close_superseded_claims(game_state, responses, pending, allowed):
             break
 
         tasks = {

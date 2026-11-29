@@ -173,6 +173,8 @@ def _base_game_info(self):
         base["exchange_receipt_seconds"] = max(0, self.exchange_receipt_deadline - time.monotonic())
     if self.sub_rule in DUPLICATE_SUB_RULES:
         base.update(real_time=self.real_time, tactical_grace_seconds=int(self.tactical_grace_seconds))
+    if self.sub_rule == "sichuan/doubles_duplicate":
+        base["hide_moqie"] = bool(getattr(self, "hide_moqie", False))
     if uses_duplicate_wall(self):
         from ..public.duplicate_wall import duplicate_fields, duplicate_remaining_tile_counts
         base.update(duplicate_fields(self), duplicate_remaining_tiles=duplicate_remaining_tile_counts(self),
@@ -778,6 +780,10 @@ def _build_do_action_payload(
     is_timeout_action=False,
 ):
     viewer_deal_tile = sanitize_deal_tile_for_viewer(deal_tile, action_player, viewer_index)
+    if getattr(self, "hide_moqie", False) and action_list and action_list[0] == "cut":
+        cut_class = False
+        if viewer_index != action_player:
+            cut_tile_index = None
     return {
         "action_list": action_list,
         "duplicate_remaining_tiles": self.tiles_list.remaining_counts() if hasattr(self.tiles_list, "remaining_counts") else None,

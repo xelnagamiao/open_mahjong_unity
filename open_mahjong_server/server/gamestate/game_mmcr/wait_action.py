@@ -1,4 +1,6 @@
-from ..public.action_window import prepare_action_window, start_waiting_clocks
+from ..public.action_window import (
+    expire_optional_claims, highest_action_decided, prepare_action_window, start_waiting_clocks,
+)
 # 等待玩家操作处理
 import asyncio
 from ..public.lifecycle import start_owned_task
@@ -50,7 +52,14 @@ async def wait_action(self):
     # waiting_ready
     timeout_grace = 0 if self.game_status == "waiting_ready" else self.step_time
 
-    while self.waiting_players_list and any(self.player_list[i].remaining_time + timeout_grace > get_ask_elapsed(self, i) for i in self.waiting_players_list):
+    while self.waiting_players_list:
+        expire_optional_claims(self)
+        if highest_action_decided(self, action_type):
+            self.waiting_players_list.clear()
+            break
+        if not any(self.player_list[i].remaining_time + timeout_grace > get_ask_elapsed(self, i)
+                   for i in self.waiting_players_list):
+            break
 
         # 给每个可行动者创建一个消息队列任务，同时创建一个计时器任务
         task_list = []  # 任务列表
@@ -103,14 +112,6 @@ async def wait_action(self):
                 if temp_player_index in self.waiting_players_list:
                     self.waiting_players_list.remove(temp_player_index) # 从玩家等待列表中移除玩家
                 
-                # 检查当前操作是否是最高优先级的
-                do_interrupt = True
-                for check_player_index in self.waiting_players_list:
-                    for action in self.action_dict[check_player_index]:
-                        # 如果有其他更高优先级的操作，则继续等待
-                        if self.action_priority[temp_action_type] < self.action_priority[action]:
-                            do_interrupt = False
-                
                 # 如果action_data为空，添加action_data
                 if not action_data:
                     action_data = dict(temp_action_data)  # 创建副本
@@ -131,7 +132,7 @@ async def wait_action(self):
                     and not is_decline_action(temp_action_type)
                     and self.game_status in ("waiting_action_after_cut", "waiting_action_qianggang")
                 )
-                if do_interrupt or tactical_immediate_break:
+                if tactical_immediate_break:
                     self.waiting_players_list = [] # 清空等待列表，强制结束循环
 
     # 等待行为结束,开始处理操作,pass,超时逻辑

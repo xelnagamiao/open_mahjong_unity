@@ -54,11 +54,26 @@ def test_complete_three_hand_match_conserves_every_physical_tile(seed):
         if not s.match_finishing:s.advance_round_after_ready()
     assert s.match_finishing and sorted(p.original_player_index for p in s.player_list)==[0,1,2]
 
-def test_natural_pung_beats_nearer_fly_pung():
+@pytest.mark.parametrize('fly_submitted_first', [False, True])
+def test_natural_pung_beats_nearer_fly_pung(fly_submitted_first):
     s=state();arrange(s,[[21,22],[21,81,23,24],[21,21,25,26]])
     s.player_list[0].hand_tiles.remove(21);s.player_list[0].discard_tiles=[21]
     s.open_action_window(s.window(P.RESPONSE,0,21,A.responses(s,0,21)))
-    apply(s,**{'1':{'action_type':'malaysia_peng:1'},'2':{'action_type':'malaysia_peng:0'}})
+    s.step_time = 30
+
+    async def resolve():
+        if fly_submitted_first:
+            await s.submit_action(1, 'malaysia_peng:1')
+        else:
+            await s.submit_action(2, 'malaysia_peng:0')
+        waiting = asyncio.create_task(s.wait_action())
+        await asyncio.sleep(0)
+        if fly_submitted_first:
+            assert not waiting.done() and s.waiting_players_list == [2]
+            await s.submit_action(2, 'malaysia_peng:0')
+        responses = await asyncio.wait_for(waiting, timeout=1)
+        s.apply_action_results(s.live_pending_window, responses)
+    asyncio.run(resolve())
     assert s.current_player_index==2 and s.machine.phase==P.CUT
     assert s.player_list[2].melds[0].physical==(21,21,21)
 

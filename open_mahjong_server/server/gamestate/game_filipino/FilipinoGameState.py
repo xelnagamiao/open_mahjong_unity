@@ -9,6 +9,7 @@ from collections import Counter
 
 from ...game_calculation.filipino import rules as book
 from ..game_zhongyong.ZhongyongGameState import ZhongyongGameState
+from ..public.action_window import collect_clocked_responses
 from ..public.random_seed_manager import derive_round_seed
 from ..public.vote_manager import vote_checkpoint
 from .player import FilipinoPlayer
@@ -485,18 +486,7 @@ class FilipinoGameState(Protocol, Recording, ZhongyongGameState):
             deadlines[index] = started + max(0, seconds)
         self._active_deadlines = deadlines
         while self.waiting_players_list:
-            for index in list(self.waiting_players_list):
-                if not self.action_queues[index].empty():
-                    results[index] = self.action_queues[index].get_nowait()
-                    self.waiting_players_list.remove(index)
-                    self.action_dict[index] = []
-                    self.action_events[index].clear()
-                    if self.machine.phase != P.READY:
-                        self._consume_time_bank(index, max(0, self._received_at.pop(index, loop.time()) - started))
-                elif loop.time() >= deadlines[index]:
-                    results[index] = self._build_timeout_action(index)
-                    if self.machine.phase != P.READY:
-                        self.player_list[index].remaining_time = 0
+            collect_clocked_responses(self, results, deadlines, started, loop.time())
             if self.waiting_players_list:
                 tasks = [asyncio.create_task(self.action_events[i].wait()) for i in self.waiting_players_list]
                 try:

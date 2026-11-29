@@ -57,7 +57,7 @@ export function duocaiDiscardFuriten(hand:number[],melds:DuocaiMeld[],discards:n
 }
 export function duocaiWinPoints(score:DuocaiWin|null,self:boolean,dealer=false,honba=0):number {
   if(!score?.valid||score.fan<=0)return 0
-  if(score.variant==='guobiao')return self?3*(100+score.fan):300+score.fan
+  if (score.variant === 'guobiao') return 3 * 8 + (self ? 3 : 1) * score.fan
   const round=(n:number)=>Math.ceil(n/100)*100,base=score.base_points
   return (self?dealer?3*round(base*2):round(base*2)+2*round(base):round(base*(dealer?6:4)))+300*honba
 }

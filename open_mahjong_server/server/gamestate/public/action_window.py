@@ -1,13 +1,141 @@
 """Publish receive permissions before an ask, then consume the same window."""
 import asyncio
 from collections.abc import Mapping
+from itertools import groupby
+from operator import itemgetter
 
-from .ask_timing import begin_ask_round, note_ask_delivered
+from .ask_timing import begin_ask_round, get_ask_elapsed, note_ask_delivered
 from .tactical_claim import init_tactical_round_state
 
 
 def _seat_items(values):
     return values.items() if isinstance(values, Mapping) else enumerate(values)
+
+
+def timed_claim_events(pending, received, deadlines, now, *, receipts_validated=False):
+    """Group valid receipts and elapsed deadlines in server time order."""
+    events = [(at, seat, response) for at, seat, response in received
+              if seat in pending and (receipts_validated or at < deadlines[seat])]
+    events.extend((deadlines[seat], seat, None) for seat in pending if deadlines[seat] <= now)
+    for at, group in groupby(sorted(events, key=itemgetter(0)), key=itemgetter(0)):
+        yield at, [(seat, response) for _, seat, response in group]
+
+
+def collect_clocked_responses(state, responses, deadlines, started, now):
+    """Consume acknowledged submissions and timeouts from a single wait-loop wakeup."""
+    pending = state.waiting_players_list
+    ready = state.game_status == "waiting_ready"
+    received = [(state._received_at.pop(i, now), i, state.action_queues[i].get_nowait())
+                for i in pending if not state.action_queues[i].empty()]
+    for at, events in timed_claim_events(pending, received, deadlines, now, receipts_validated=True):
+        for seat, response in events:
+            if seat not in pending:
+                continue
+            if response is None:
+                response = state._build_timeout_action(seat)
+                if response is None:
+                    continue
+                if not ready:
+                    state.player_list[seat].remaining_time = 0
+            else:
+                pending.remove(seat)
+                state.action_dict[seat] = []
+                if not ready:
+                    state._consume_time_bank(seat, max(0, at - started))
+            responses[seat] = response
+            state.action_events[seat].clear()
+        if state._maybe_finish_priority_claim(responses):
+            break
+
+
+def collect_delivery_clock_responses(state, responses, deadlines, *, ready=False, timeout_error=None, clocks=None):
+    """Consume decisions from windows with individual delivery and receipt clocks."""
+    clocks = getattr(state, "_action_clocks", {}) if clocks is None else clocks
+    pending = list(state.waiting_players_list)
+    now = state._timing_now()
+    received = {}
+    for seat in pending:
+        if not state.action_queues[seat].empty():
+            data = state.action_queues[seat].get_nowait()
+            at = clocks[seat].received_at if not ready and seat in clocks else None
+            received[seat] = (now if at is None else at, seat, data)
+        state.action_events[seat].clear()
+
+    ordinary_claim = state.game_status in ("waiting_action_after_cut", "waiting_action_qianggang") and not state.tactical_call
+    if ordinary_claim:
+        batches = timed_claim_events(pending, received.values(), deadlines, now, receipts_validated=True)
+    else:
+        events = [(seat, received[seat][2] if seat in received else None)
+                  for seat in pending if seat in received or now >= deadlines[seat]]
+        batches = [(now, events)]
+
+    for _, events in batches:
+        for seat, data in events:
+            if seat not in state.waiting_players_list:
+                continue
+            if data is None:
+                data = state._build_timeout_action(seat)
+                if data is None:
+                    if timeout_error is not None:
+                        raise RuntimeError(timeout_error)
+                    continue
+            else:
+                state.waiting_players_list.remove(seat)
+                state.action_dict[seat] = []
+                if not ready and not getattr(state, "_tactical_recheck_active", False) and seat in clocks:
+                    clock = clocks[seat]
+                    state.player_list[seat].remaining_time = clock.remaining_bank(received[seat][0])
+            responses[seat] = data
+        if ordinary_claim and state._maybe_finish_priority_claim(responses):
+            break
+
+
+def claim_result_decided(status, responses, pending, allowed, rank):
+    """Only strictly lower discard claims may be skipped. Ties go to the rule's resolver."""
+    if status not in ("waiting_action_after_cut", "waiting_action_qianggang") or not pending:
+        return False
+    best = None
+    for seat, response in responses.items():
+        action = response["action_type"]
+        if action in ("pass", "force_pass"):
+            continue
+        priority = rank(action, seat, response)
+        if priority is not None and (best is None or priority > best):
+            best = priority
+    if best is None:
+        return False
+    for seat in pending:
+        if "pass" not in allowed[seat]:
+            return False
+        for action in allowed[seat]:
+            priority = rank(action, seat)
+            if priority is None or priority >= best:
+                return False
+    return True
+
+
+def expire_optional_claims(state, timeout_responses=None):
+    """Finish each expired ordinary claim before comparing the remaining priorities."""
+    if state.game_status not in ("waiting_action_after_cut", "waiting_action_qianggang"):
+        return
+    for seat in list(state.waiting_players_list):
+        if "pass" not in state.action_dict[seat] or not state.action_queues[seat].empty():
+            continue
+        player = state.player_list[seat]
+        if get_ask_elapsed(state, seat) >= player.remaining_time + state.step_time:
+            player.remaining_time = 0
+            state.action_dict[seat] = []
+            state.waiting_players_list.remove(seat)
+            if timeout_responses is not None:
+                timeout_responses[seat] = "pass"
+
+
+def highest_action_decided(state, best, collect=()):
+    """Rank the strongest submission against live offers, allowing rule-specific multiple wins."""
+    return best is not None and not any(
+        action in collect or state.action_priority[action] > state.action_priority[best]
+        for seat in state.waiting_players_list for action in state.action_dict[seat]
+    )
 
 
 def retain_current_tick_actions(state):

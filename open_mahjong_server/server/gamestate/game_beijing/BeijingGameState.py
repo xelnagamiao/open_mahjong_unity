@@ -29,6 +29,7 @@ class BeijingGameState(HandFlow, Protocol, Recording, Runtime, EndOfHand, Zhongy
         super().__init__(game_server, data, calculation_service, db_manager, gamestate_id)
         self.player_list = [BeijingPlayer(**vars(p)) for p in self.player_list]
         self.action_policy = ActionPolicy()
+        self.action_priority["gang"] = self.action_priority["peng"] + 1
         self.rule_version, self.detailed_config = config["rule_version"], config
         self.dead_wall_count, self.hepai_limit = 0, 0
         self.bot_speed = data.get("bot_speed", "normal")

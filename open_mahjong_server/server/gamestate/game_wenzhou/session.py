@@ -4,6 +4,7 @@ import asyncio
 import math
 import time
 
+from ..public.action_window import timed_claim_events
 from ..public.vote_manager import vote_checkpoint
 from .actions import empty_actions
 from .state_machine import Phase as P
@@ -18,6 +19,7 @@ class Session:
         window["_clock_step"] = self.step_time
         window["_clock_finished"] = {}
         window["_clock_finished_exact"] = {}
+        window["_clock_received_at"] = {}
         window["_clock_responses"] = {}
         # Clear stale replies BEFORE broadcasting, preserving fast new replies.
         for i in range(4):
@@ -64,8 +66,11 @@ class Session:
             return window["_clock_finished"][index]
         return tuple(math.ceil(value) for value in self._clock_values(index,window))
 
-    def _finish_action_clock(self, index, window, received_at):
-        if index in window["_clock_finished"]:
+    def _finish_action_clock(self, index, window, received_at, *, superseded=False):
+        if superseded:
+            # A lower receipt can be queued after the winning one, before collection.
+            window["_clock_finished_exact"].pop(index, None)
+        elif index in window["_clock_finished"]:
             return
         remaining = self._clock_values(index,window,received_at)
         self.player_list[index].remaining_time = remaining[0]
@@ -85,8 +90,10 @@ class Session:
                 deadline = window["_clock_deadlines"].get(player_index)
             if deadline is not None and received_at >= deadline:
                 raise ValueError("行动时间已耗尽")
-            self._finish_action_clock(player_index,window,received_at)
         await super().submit_action(player_index, action_type, **kwargs)
+        if self.machine.phase != P.READY:
+            window["_clock_received_at"][player_index] = received_at
+            self._finish_action_clock(player_index,window,received_at)
 
     def _build_timeout_action(self, index):
         if "cut" not in self.action_dict.get(index, []):
@@ -125,20 +132,33 @@ class Session:
                 self.start_action_clock(i,window)
                 deadlines[i] = window["_clock_deadlines"].get(i,time.monotonic())
         while self.waiting_players_list:
-            for i in list(self.waiting_players_list):
-                if not self.action_queues[i].empty():
-                    responses[i] = self.action_queues[i].get_nowait()
-                    self.waiting_players_list.remove(i)
-                    self.action_dict[i] = []
+            now = time.monotonic()
+            pending = self.waiting_players_list
+            received_at = {} if ready else window["_clock_received_at"]
+            received = [(received_at.get(i, now), i, self.action_queues[i].get_nowait())
+                        for i in pending if not self.action_queues[i].empty()]
+            for at, events in timed_claim_events(pending, received, deadlines, now, receipts_validated=True):
+                for i, data in events:
+                    if i not in pending:
+                        continue
+                    if data is None:
+                        if not ready:
+                            window["_clock_finished"][i] = (0,0)
+                            window["_clock_finished_exact"][i] = (0,0)
+                        responses[i] = self._build_timeout_action(i)
+                    else:
+                        responses[i] = data
+                        pending.remove(i)
+                        self.action_dict[i] = []
+                        if not ready:
+                            self._finish_action_clock(i,window,at)
                     self.action_events[i].clear()
-                    if not ready:
-                        self._finish_action_clock(i,window,time.monotonic())
-                elif time.monotonic() >= deadlines[i]:
-                    if not ready:
-                        window["_clock_finished"][i] = (0,0)
-                        window["_clock_finished_exact"][i] = (0,0)
-                    responses[i] = self._build_timeout_action(i)
-            if not self.waiting_players_list:
+                remaining = tuple(pending)
+                if self._maybe_finish_priority_claim(responses):
+                    for i in remaining:
+                        self._finish_action_clock(i, window, at, superseded=True)
+                    break
+            if not pending:
                 break
             tasks = [asyncio.create_task(self.action_events[i].wait()) for i in self.waiting_players_list]
             try:

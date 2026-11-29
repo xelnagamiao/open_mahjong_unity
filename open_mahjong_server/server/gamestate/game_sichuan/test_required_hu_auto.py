@@ -39,6 +39,8 @@ def claim_state(source=1, won=True, rob=False):
 def test_enemy_win_executes_without_response_or_timeout(source, rob, connection):
     async def run():
         state, messages = claim_state(source, rob=rob)
+        if not rob:
+            state.action_dict[2] = ["peng", "pass"]
         actor = state.player_list[0]
         before_time = actor.remaining_time
         if connection == "offline":

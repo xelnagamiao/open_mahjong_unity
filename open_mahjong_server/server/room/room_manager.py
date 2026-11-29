@@ -1341,6 +1341,7 @@ class RoomManager:
                     tactical_call=bool(room_config.get("tactical_call", True)),
                     blood_battle=bool(room_config.get("blood_battle", True)),
                     claim_protection=room_config.get("claim_protection", True),
+                    hide_moqie=room_config.get("hide_moqie", False),
                     show_moqie_hint=bool(room_config.get("show_moqie_hint", False)),
                 )
                 hepai_limit = validated.hepai_limit

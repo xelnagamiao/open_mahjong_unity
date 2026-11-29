@@ -10,6 +10,8 @@ import time
 from dataclasses import dataclass
 
 from ..public.lifecycle import start_owned_task
+from ..public.action_window import timed_claim_events
+from ..game_taiwan.wait_action import close_superseded_claims
 
 
 def seconds_for_display(value):
@@ -203,26 +205,33 @@ class GuangdongTimingMixin:
                 # after broadcast returns, never tax another socket's send time.
                 window.delivered = window.receipt if window.receipt is not None else time.monotonic()
         pending, responses = set(allowed), {}
+        deadlines = {i: self._action_windows[i].deadline for i in pending}
         self.waiting_players_list = [i for i in pending if self.pending_ask_actions(i)]
         while pending:
+            receipts = []
             for i in tuple(pending):
                 queue = self.action_queues[i]
-                accepted = None
                 while not queue.empty():
                     item = queue.get_nowait()
                     if self._valid_receipt(self._action_windows[i], item):
-                        accepted = item
+                        receipts.append((item["_guangdong_received_at"], i, item))
                         break
-                if accepted is not None:
-                    self._complete_window(i, accepted["_guangdong_received_at"])
-                    responses[i] = {key: value for key, value in accepted.items()
-                                    if not key.startswith("_guangdong_")}
+            for at, events in timed_claim_events(pending, receipts, deadlines, time.monotonic()):
+                for i, item in events:
+                    if i not in pending:
+                        continue
+                    if item is not None:
+                        responses[i] = {key: value for key, value in item.items()
+                                        if not key.startswith("_guangdong_")}
+                    self._complete_window(i, at)
                     pending.remove(i)
                     self.action_events[i].clear()
-                elif time.monotonic() >= self._action_windows[i].deadline:
-                    self._complete_window(i, self._action_windows[i].deadline)
-                    pending.remove(i)
-                    self.action_events[i].clear()
+                if close_superseded_claims(self, responses, pending, allowed):
+                    for i in pending:
+                        self._complete_window(i, at)
+                        self.action_events[i].clear()
+                    pending.clear()
+                    break
             if (getattr(self, "tactical_call", False)
                     and not getattr(self, "_guangdong_tactical_recheck", False)
                     and self.game_status in ("waiting_action_after_cut", "waiting_action_qianggang")

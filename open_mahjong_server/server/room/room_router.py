@@ -532,6 +532,7 @@ async def handle_create_Sichuan_room(game_server, Connect_id: str, message: dict
         real_time=message.get("real_time", False),
         tactical_grace_seconds=message.get("tactical_grace_seconds", 5),
         show_moqie_hint=message.get("show_moqie_hint", False),
+        hide_moqie=message.get("hide_moqie", False),
     )
     await websocket.send_json(response.model_dump(exclude_none=True))
 

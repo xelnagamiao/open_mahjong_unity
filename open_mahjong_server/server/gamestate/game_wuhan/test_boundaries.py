@@ -78,7 +78,7 @@ def test_claim_collector_accepts_revision_while_another_player_is_pending():
     async def run():
         s=make_state();indicator(s);s.game_status='waiting_action_after_cut'
         now=[100];s.action_clock.now=lambda:now[0]
-        s.action_dict={0:[],1:['peng','pass'],2:['pass'],3:[]}
+        s.action_dict={0:[],1:['peng','pass'],2:['hu_second','pass'],3:[]}
         s.prepare_action_window();s.on_action_window_broadcast()
         s.on_action_window_delivered(1);s.on_action_window_delivered(2)
         task=asyncio.create_task(s.collect_action_responses())

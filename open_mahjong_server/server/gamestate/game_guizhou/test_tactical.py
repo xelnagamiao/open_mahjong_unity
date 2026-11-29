@@ -38,6 +38,25 @@ def claims(actions=None, *, bank=20, step=5, enabled=True):
     return s
 
 
+@pytest.mark.parametrize("late_pung", [False, True])
+def test_normal_ron_closes_lower_clock_at_actual_receipt(timer, late_pung):
+    async def run():
+        s = claims(enabled=False)
+        for seat in (1, 2):
+            begin(s, seat)
+        timer.advance(8)
+        await s.submit_action(2, "hu")
+        timer.advance(10)
+        if late_pung:
+            await s.submit_action(1, "peng")
+        timer.advance(12)
+        result = await s.wait_action()
+        assert result[2]["action_type"] == "hu"
+        assert result[1]["is_priority_auto_pass"]
+        assert s.player_list[1].remaining_time == s.player_list[2].remaining_time == 17
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize('enabled', [False, True])
 def test_room_explicit_switch_saved_and_new_room_default(enabled):
     config = dict(room_name='test', game_round=1, round_timer=20, step_timer=5)

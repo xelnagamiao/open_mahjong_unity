@@ -248,7 +248,8 @@ class SichuanGameState(RealTimeClaimMixin):
 
         self.room_random_seed = room_data.get("random_seed", 0)
         self.open_cuohe = False
-        self.show_moqie_hint = room_data.get("show_moqie_hint", False)
+        self.hide_moqie = bool(room_data.get("hide_moqie", False)) and self.sub_rule == "sichuan/doubles_duplicate"
+        self.show_moqie_hint = False if self.hide_moqie else room_data.get("show_moqie_hint", False)
         self.tactical_call = room_data.get("tactical_call", True)
         from ..public.claim_protection import room_claim_protection_enabled
         self.claim_protection = room_claim_protection_enabled(room_data)

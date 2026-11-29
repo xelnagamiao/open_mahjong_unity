@@ -532,7 +532,8 @@ def test_slow_bao_broadcast_reserves_full_caption_before_next_draw(monkeypatch):
     asyncio.run(run())
 
 
-def test_chow_ready_precedes_pung_and_forces_ready_cut():
+@pytest.mark.parametrize("pung_first", [False, True])
+def test_chow_ready_precedes_pung_and_forces_ready_cut(pung_first):
     s=table()
     s.player_list[2].hand_tiles=[12,13,21,21,21,32,33,34,41,41,41,45,46]
     s.player_list[1].hand_tiles=[11,11,13,14,15,26,27,28,33,34,35,41,44]
@@ -541,7 +542,18 @@ def test_chow_ready_precedes_pung_and_forces_ready_cut():
     a=claim_actions(s,0,11)
     assert "chi_right_ting" in a[2] and "chi_right" not in a[2] and "peng" in a[1]
     w=start(s,s.window(P.RESPONSE,0,11,a))
-    w=move(s,w,{1:"peng",2:"chi_right_ting"})
+    async def resolve():
+        if pung_first:
+            await s.submit_action(1, "peng")
+        task = asyncio.create_task(s.resolve_action_window())
+        await asyncio.sleep(0)
+        assert not task.done()
+        if pung_first:
+            assert 1 not in s.waiting_players_list and 2 in s.waiting_players_list
+        await s.submit_action(2, "chi_right_ting")
+        return await asyncio.wait_for(task, 1)
+
+    w = asyncio.run(resolve())
     assert w["player"]==2 and w["actions"][2]==["riichi_cut"] and s.player_list[0].discard_tiles==[]
     cut=next(iter(s.candidate_cuts))
     w=move(s,w,{2:dict(action_type="riichi_cut",TileId=cut,cutClass=False)})

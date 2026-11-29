@@ -244,6 +244,7 @@ class SichuanRoomValidator(BaseModel):
     round_timer: int
     step_timer: int
     random_seed: Union[int, str] = 0
+    hide_moqie: StrictBool = False
     show_moqie_hint: bool = False
     tactical_call: bool = True
     claim_protection: StrictBool = True
@@ -271,9 +272,16 @@ class SichuanRoomValidator(BaseModel):
             return False
         return True if sub_rule in ('sichuan/doubles', 'sichuan/doubles_duplicate', 'sichuan/xuezhan_exchange') else v
 
+    @field_validator('hide_moqie')
+    @classmethod
+    def doubles_duplicate_hide_moqie(cls, v, info: ValidationInfo):
+        return bool(v) if info.data.get('sub_rule') == 'sichuan/doubles_duplicate' else False
+
     @field_validator('show_moqie_hint')
     @classmethod
     def doubles_show_moqie_hint(cls, v, info: ValidationInfo):
+        if info.data.get('hide_moqie'):
+            return False
         return bool(v) if info.data.get('sub_rule') in ('sichuan/doubles', 'sichuan/doubles_duplicate') else False
 
     @field_validator('room_name')

@@ -7,7 +7,9 @@
 - 和牌（自摸/点炮/抢杠）不立即结束，交由主循环 settle_win 处理血战续打。
 """
 import asyncio
-from ..public.action_window import prepare_action_window, start_waiting_clocks
+from ..public.action_window import (
+    expire_optional_claims, highest_action_decided, prepare_action_window, start_waiting_clocks,
+)
 from ..public.lifecycle import start_owned_task
 import logging
 from .action_check import check_action_after_cut, check_action_jiagang, refresh_waiting_tiles, _xueliu_post_hu_kong_allowed, is_xueliu_required_hu
@@ -144,7 +146,14 @@ async def wait_action(self):
         action_type, player_index, action_data = await collect_real_time_claims(
             self, submitted_actions, action_type, player_index, action_data)
     else:
-        while self.waiting_players_list and any(self.player_list[i].remaining_time + timeout_grace > get_ask_elapsed(self, i) for i in self.waiting_players_list):
+        while self.waiting_players_list:
+            expire_optional_claims(self)
+            if highest_action_decided(self, action_type, ("hu",) if multi_ron_window else ()):
+                self.waiting_players_list.clear()
+                break
+            if not any(self.player_list[i].remaining_time + timeout_grace > get_ask_elapsed(self, i)
+                       for i in self.waiting_players_list):
+                break
             task_list = []
             task_to_player = {}
             for waiting_player_index in self.waiting_players_list:
@@ -202,14 +211,6 @@ async def wait_action(self):
                     if temp_player_index in self.waiting_players_list:
                         self.waiting_players_list.remove(temp_player_index)
 
-                    do_interrupt = True
-                    for check_player_index in self.waiting_players_list:
-                        for action in self.action_dict[check_player_index]:
-                            if self.action_priority[temp_action_type] < self.action_priority[action] or (
-                                multi_ron_window and temp_action_type == "hu" and action == "hu"
-                            ):
-                                do_interrupt = False
-
                     if not action_data:
                         action_data = dict(temp_action_data)
                         action_type = temp_action_type
@@ -218,9 +219,6 @@ async def wait_action(self):
                         action_data = dict(temp_action_data)
                         action_type = temp_action_type
                         player_index = temp_player_index
-
-                    if do_interrupt:
-                        self.waiting_players_list = []
 
         if self.waiting_players_list:
             for i in self.waiting_players_list:
@@ -292,6 +290,8 @@ async def wait_action(self):
                     if cut_result is None:
                         return
                     tile_id, is_moqie, cut_tile_index = cut_result
+                    if getattr(self, "hide_moqie", False):
+                        is_moqie = False
                     if dingque_corrected:
                         cut_tile_index = None
                     await _handle_cut_shunhe(self, player, was_tenpai)
@@ -438,6 +438,8 @@ async def wait_action(self):
                     is_moqie = False
                 remove_cut_tile(player.hand_tiles, tile_id, is_moqie, draw_slot=draw_slot)
                 clear_draw_slot(player)
+                if getattr(self, "hide_moqie", False):
+                    is_moqie = False
                 await _handle_cut_shunhe(self, player, was_tenpai)
                 player.discard_tiles.append(tile_id)
                 player.discard_moqie_flags.append(bool(is_moqie))
@@ -604,6 +606,8 @@ async def wait_action(self):
                 if cut_result is None:
                     return
                 tile_id, is_moqie, cut_tile_index = cut_result
+                if getattr(self, "hide_moqie", False):
+                    is_moqie = False
                 if dingque_corrected:
                     cut_tile_index = None
                 await _handle_cut_shunhe(self, player, was_tenpai)

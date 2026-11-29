@@ -11,6 +11,8 @@ import time
 from dataclasses import dataclass
 
 from ..public.lifecycle import start_owned_task
+from ..public.action_window import timed_claim_events
+from ..game_taiwan.wait_action import close_superseded_claims
 
 
 def seconds(value):
@@ -132,6 +134,7 @@ async def collect_responses(game):
 
     while pending:
         # Read server-timestamped receipts before checking consumer-time expiry.
+        receipts = []
         for i in list(pending):
             queue = game.action_queues[i]
             while not queue.empty():
@@ -146,17 +149,24 @@ async def collect_responses(game):
                 received = data.get("_qiaoma_received_monotonic", time.monotonic())
                 if received >= deadlines[i]:
                     continue
-                responses[i] = dict(data)
-                settle(game, i, windows[i], max(0.0, received - monotonic_origin(game, windows[i])))
-                pending.remove(i)
+                receipts.append((received, i, data))
                 break
             game.action_events[i].clear()
 
         now_mono = time.monotonic()
-        for i in list(pending):
-            if now_mono >= game._qiaoma_deadlines[i]:
-                settle(game, i, windows[i], windows[i].bank + windows[i].step)
+        for at, events in timed_claim_events(pending, receipts, deadlines, now_mono):
+            for i, data in events:
+                if i not in pending:
+                    continue
+                if data is not None:
+                    responses[i] = dict(data)
+                settle(game, i, windows[i], max(0.0, at - monotonic_origin(game, windows[i])))
                 pending.remove(i)
+            if close_superseded_claims(game, responses, pending, allowed):
+                for i in pending:
+                    settle(game, i, windows[i], max(0.0, at - monotonic_origin(game, windows[i])))
+                pending.clear()
+                break
         if not pending:
             break
 

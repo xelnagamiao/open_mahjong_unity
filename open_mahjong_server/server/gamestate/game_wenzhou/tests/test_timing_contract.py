@@ -228,6 +228,28 @@ def test_first_delivery_is_per_seat_and_spectator_delay_does_not_renew_it(clock)
     asyncio.run(run())
 
 
+@pytest.mark.parametrize("later_pass", [False, True])
+def test_pong_stops_chow_clock_at_receipt_after_delayed_collection(clock, later_pass):
+    async def run():
+        state, _ = timed_state(phase=P.RESPONSE)
+        window = state.open_action_window(dict(status=P.RESPONSE.value, player=1, tile=43,
+            actions={**empty_actions(), 2:["chi_mid", "pass"], 3:["peng", "pass"]}))
+        for seat in state.waiting_players_list:
+            state.start_action_clock(seat, window)
+        clock.advance(8)
+        await state.submit_action(3, "peng")
+        clock.advance(3)
+        if later_pass:
+            await state.submit_action(2, "pass")
+        clock.advance(40)
+        responses = await state.wait_action()
+        assert responses is window["_clock_responses"]
+        assert responses[3]["action_type"] == "peng" and responses[2]["is_priority_auto_pass"]
+        assert state.remaining_clock(2, window) == (17, 0)
+        assert state.player_list[2].remaining_time == 17
+    asyncio.run(run())
+
+
 def test_collector_retry_does_not_restart_or_lose_a_previous_response(clock,monkeypatch):
     async def run():
         state = fixture_state({0:STANDARD[:-1]},actor=3,phase=P.RESPONSE,drawn=False)

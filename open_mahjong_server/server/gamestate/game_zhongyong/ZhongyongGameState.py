@@ -1,5 +1,6 @@
 from __future__ import annotations
 from ..public.settlement_sync import send_game_packet
+from ..public.action_window import claim_result_decided
 
 import asyncio
 import logging
@@ -470,13 +471,23 @@ class ZhongyongGameState(HandFlow, RoundRecording):
             "is_timeout_action": action_type == "cut",
         }
 
-    async def wait_action(self, timeout: Optional[float] = None) -> Dict[int, dict]:
-        """Collect queued actions for the current action_dict.
+    def _claim_priority_rank(self, action_type, player_index, response=None):
+        return self.action_priority.get(action_type)
 
-        This adapter does
-        not resolve priority or mutate hand state; the public driver helpers do
-        that after the selected responses are known.
-        """
+    def _maybe_finish_priority_claim(self, responses):
+        """Close superseded offers and supply a full response set to the rule adapter."""
+        if not claim_result_decided(self.game_status, responses, self.waiting_players_list,
+                                    self.action_dict, self._claim_priority_rank):
+            return False
+        for index in self.waiting_players_list:
+            responses[index] = {"player_index": index, "action_type": "pass", "is_priority_auto_pass": True}
+            self.action_dict[index] = []
+            self.action_events[index].clear()
+        self.waiting_players_list.clear()
+        return True
+
+    async def wait_action(self, timeout: Optional[float] = None) -> Dict[int, dict]:
+        """Collect replies until all seats answer or a claim supersedes the remaining offers."""
         from ..public.action_window import prepare_action_window
         prepare_action_window(self, tactical=False)
 
@@ -526,6 +537,8 @@ class ZhongyongGameState(HandFlow, RoundRecording):
                     self.action_dict[idx] = []
                     self.action_events[idx].clear()
                     self.waiting_players_list.remove(idx)
+            if self._maybe_finish_priority_claim(results):
+                break
             now = loop.time()
             expired = []
             if not is_ready_phase:
@@ -539,6 +552,9 @@ class ZhongyongGameState(HandFlow, RoundRecording):
                 timeout_action = self._build_timeout_action(idx)
                 if timeout_action is not None:
                     results[idx] = timeout_action
+
+            if expired and self._maybe_finish_priority_claim(results):
+                break
 
         for idx in list(self.waiting_players_list):
             timeout_action = self._build_timeout_action(idx)
@@ -997,6 +1013,8 @@ class ZhongyongGameState(HandFlow, RoundRecording):
             win_responses: Dict[int, str] = {}
             claim_responses: Dict[int, str] = {}
             for player_index, action_data in action_results.items():
+                if action_data.get("is_priority_auto_pass"):
+                    continue
                 action = action_data["action_type"]
                 if action in {"hu", "pass", "", "none"}:
                     win_responses[player_index] = action

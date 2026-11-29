@@ -9,7 +9,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// Windows 正式版（IL2CPP + 极简 0 号启动场景）构建工具。
+/// Windows 正式版（Mono + 极简 0 号启动场景）构建工具。
 /// 平时在 Editor 中仍可直接打开 MainScene 运行调试，互不干扰。
 /// </summary>
 public static class WindowsReleaseBuild
@@ -22,12 +22,12 @@ public static class WindowsReleaseBuild
     {
         EnsureBootScene();
         ConfigureEditorBuildSettings();
-        ConfigureWindowsIl2CppSettings();
+        ConfigureWindowsMonoSettings();
         AssetDatabase.SaveAssets();
-        Debug.Log("[WindowsReleaseBuild] Boot scene and Windows IL2CPP settings updated.");
+        Debug.Log("[WindowsReleaseBuild] Boot scene and Windows Mono settings updated.");
     }
 
-    [MenuItem("Build/Windows/Build Release (IL2CPP)")]
+    [MenuItem("Build/Windows/Build Release (Mono)")]
     public static void BuildMenu()
     {
         string output = Path.GetFullPath(Path.Combine("..", ".om_workspace", "windows-release", "Windows", "open_mahjong_unity.exe"));
@@ -57,7 +57,7 @@ public static class WindowsReleaseBuild
     {
         EnsureBootScene();
         ConfigureEditorBuildSettings();
-        ConfigureWindowsIl2CppSettings();
+        ConfigureWindowsMonoSettings();
         AssetDatabase.SaveAssets();
 
         string dir = Path.GetDirectoryName(exePath);
@@ -74,7 +74,7 @@ public static class WindowsReleaseBuild
         BuildReport report = BuildPipeline.BuildPlayer(options);
         if (report.summary.result != BuildResult.Succeeded)
         {
-            throw new BuildFailedException($"Windows IL2CPP build failed: {report.summary.result} ({report.summary.totalErrors} errors)");
+            throw new BuildFailedException($"Windows Mono build failed: {report.summary.result} ({report.summary.totalErrors} errors)");
         }
 
         Debug.Log($"[WindowsReleaseBuild] Succeeded: {exePath} ({report.summary.totalSize / (1024f * 1024f):F1} MB, {report.summary.totalTime.TotalSeconds:F1}s)");
@@ -114,16 +114,15 @@ public static class WindowsReleaseBuild
         EditorBuildSettings.scenes = scenes.ToArray();
     }
 
-    private static void ConfigureWindowsIl2CppSettings()
+    private static void ConfigureWindowsMonoSettings()
     {
         var standalone = NamedBuildTarget.Standalone;
-        if (PlayerSettings.GetScriptingBackend(standalone) != ScriptingImplementation.IL2CPP)
-            PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.IL2CPP);
+        if (PlayerSettings.GetScriptingBackend(standalone) != ScriptingImplementation.Mono)
+            PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.Mono);
 
-        if (PlayerSettings.GetManagedStrippingLevel(standalone) == ManagedStrippingLevel.Disabled)
-            PlayerSettings.SetManagedStrippingLevel(standalone, ManagedStrippingLevel.Minimal);
-
-        PlayerSettings.SetIncrementalIl2CppBuild(standalone, true);
+        // Preserve the managed assemblies and metadata expected by Mono mod loaders.
+        if (PlayerSettings.GetManagedStrippingLevel(standalone) != ManagedStrippingLevel.Disabled)
+            PlayerSettings.SetManagedStrippingLevel(standalone, ManagedStrippingLevel.Disabled);
     }
 
     private static string GetArg(string name)

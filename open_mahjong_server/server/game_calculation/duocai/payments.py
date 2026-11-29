@@ -1,3 +1,6 @@
+from ..guobiao_payments import standard_score_changes
+
+
 def _ceil100(value):
     return (value + 99) // 100 * 100
 
@@ -10,7 +13,7 @@ def win_payments(win, winner, *, discarder=None, dealer=0, honba=0, riichi_stick
     pay = {}
     if win.fan > 0:
         if win.variant == 'guobiao':
-            pay = {seat: 100 + (win.fan if tsumo or seat == discarder else 0) for seat in range(4) if seat != winner}
+            return standard_score_changes(4, winner, win.fan, discarder)
         else:
             base = win.base_points
             if tsumo:

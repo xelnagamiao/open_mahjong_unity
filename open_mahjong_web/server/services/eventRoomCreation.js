@@ -21,6 +21,10 @@ function createEventRoomCreationService({ duplicateWalls, proxyToGameServer, wri
     const roomConfig = { ...(body.room_config || {}) };
     const paired = ['sichuan/doubles_duplicate', 'sichuan/xueliu_doubles_duplicate'].includes(roomConfig.sub_rule);
     if (roomConfig.real_time !== undefined && typeof roomConfig.real_time !== 'boolean') fail(400, '真实时间必须为布尔值');
+    if (roomConfig.hide_moqie !== undefined && typeof roomConfig.hide_moqie !== 'boolean') fail(400, '不区分手摸切必须为布尔值');
+    if (roomConfig.hide_moqie === true && (rule !== 'sichuan' || roomConfig.sub_rule !== 'sichuan/doubles_duplicate')) {
+      fail(400, '不区分手摸切仅支持川麻血战复式');
+    }
     if (roomConfig.tactical_grace_seconds !== undefined && ![3, 5, 8, 10, 15, 20].includes(roomConfig.tactical_grace_seconds)) {
       fail(400, '第二等待时间必须为 3、5、8、10、15 或 20 秒');
     }
@@ -39,6 +43,7 @@ function createEventRoomCreationService({ duplicateWalls, proxyToGameServer, wri
     if (paired) {
       roomConfig.real_time ??= false;
       roomConfig.tactical_grace_seconds ??= 5;
+      if (roomConfig.sub_rule === 'sichuan/doubles_duplicate') roomConfig.hide_moqie ??= false;
       if (roomConfig.duplicate_sync_mode !== undefined && typeof roomConfig.duplicate_sync_mode !== 'boolean') fail(400, '复式同步模式必须为布尔值');
       roomConfig.duplicate_sync_mode ??= false;
       if (rule !== 'sichuan' || !['event', 'base'].includes(event.kind)) fail(400, '复式双打只能在赛事或基地中创建');

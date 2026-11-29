@@ -2,7 +2,7 @@ import asyncio
 import time
 from collections import Counter
 from ..public.ai.pacing import wait_bot_delay, bot_delay
-from ..public.action_window import prepare_action_window
+from ..public.action_window import collect_clocked_responses, prepare_action_window
 from ..public.vote_manager import vote_checkpoint
 from .phases import P
 from . import actions as A
@@ -138,16 +138,7 @@ class Runtime:
             deadlines[i] = started + max(0, seconds)
         self._active_deadlines = deadlines
         while self.waiting_players_list:
-            for i in list(self.waiting_players_list):
-                if not self.action_queues[i].empty():
-                    responses[i] = self.action_queues[i].get_nowait()
-                    self.waiting_players_list.remove(i)
-                    self.action_dict[i] = []
-                    self.action_events[i].clear()
-                    if self.machine.phase != P.READY:
-                        self._consume_time_bank(i, max(0, self._received_at.pop(i, loop.time()) - started))
-                elif loop.time() >= deadlines[i]:
-                    responses[i] = self._build_timeout_action(i)
+            collect_clocked_responses(self, responses, deadlines, started, loop.time())
             if not self.waiting_players_list:
                 break
             tasks = [asyncio.create_task(self.action_events[i].wait()) for i in self.waiting_players_list]

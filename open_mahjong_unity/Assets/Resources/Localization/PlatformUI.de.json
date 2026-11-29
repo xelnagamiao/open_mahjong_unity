@@ -29089,6 +29089,14 @@
       "text": "Wiederverwenden: Jede Partie erhält eine andere zufällige Trainingsmauer, damit der Raum nicht wiederholt neu erstellt werden muss."
     },
     {
+      "key": "不区分手摸切",
+      "text": "Gezogen-Abwürfe verbergen"
+    },
+    {
+      "key": "不区分手摸切：开启以后所有出牌都按照手切的方式来出牌，用以模拟线下复式比赛使用高台，无法区分手摸切的情形。",
+      "text": "Gezogen-Abwürfe verbergen: Wenn aktiviert, wird jeder Abwurf als Abwurf aus der Hand gezeigt. Dies simuliert Offline-Duplikat-Turniere an erhöhten Tischen, bei denen man nicht erkennt, ob ein gezogener Stein sofort abgeworfen wurde."
+    },
+    {
       "key": "训练牌山随机种子",
       "text": "Zufallsstartwert der Trainingsmauer"
     },
@@ -29749,8 +29757,8 @@
       "text": "Vollpartie (Geberrotation)"
     },
     {
-      "key": "8番起和，底分100点；金银赤宝牌及纯赖子杠奖励不计入起和番。",
-      "text": "Mindestens 8 Fan, Grundwert 100 Punkte; Gold-, Silber- und rote Dora sowie Boni für reine Jokerkongs zählen nicht zum Minimum."
+      "key": "8番起和。其余三家各付8分。自摸时三家各加付和牌番数，点和时由放铳家加付。金银赤宝牌及纯赖子杠奖励不计入起和番。",
+      "text": "Mindestens 8 Fan. Alle drei Gegner zahlen je 8 Punkte. Bei Selbstzug zahlt jeder zusätzlich den Fanwert, bei Gewinn durch Abwurf zahlt ihn der Abwerfende. Gold-, Silber- und rote Dora sowie Boni für reine Jokerkongs zählen nicht zum Minimum."
     },
     {
       "key": "有食断、后付和食替，头跳、切上满贯；无听牌终局、无和牌终局。",

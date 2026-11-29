@@ -86,6 +86,7 @@ export function createEventRoomForm(settings = {}) {
       if (config.step_timer === undefined) form.step_timer = 10
     }
     form.real_time = config.real_time ?? false
+    form.hide_moqie = form.sub_rule === 'sichuan/doubles_duplicate' ? (config.hide_moqie ?? false) : false
     form.tactical_grace_seconds = config.tactical_grace_seconds ?? 5
   }
   clearUnsupportedDuplicateRoom(form)
@@ -174,6 +175,7 @@ function buildBaseEventRoomSettings(form) {
         tips: form.tips, tourist_limit: form.tourist_limit, allow_spectator: form.allow_spectator,
         tactical_call: form.tactical_call !== false,
         ...(form.sub_rule.includes('doubles_duplicate') ? { real_time: form.real_time === true, tactical_grace_seconds: form.tactical_grace_seconds } : {}),
+        ...(form.sub_rule === 'sichuan/doubles_duplicate' ? { hide_moqie: form.hide_moqie === true } : {}),
       },
     }
   }

@@ -10,6 +10,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 
+from ..game_taiwan.wait_action import collect_timed_claims
 from ..public.lifecycle import start_owned_task
 
 PHASES = frozenset(('waiting_hand_action', 'waiting_action_after_cut'))
@@ -131,6 +132,13 @@ async def collect_responses(state):
     window = clock.ensure()
     allowed = {index: list(actions) for index, actions in state.action_dict.items() if actions}
     pending = set(allowed) - window.resolved
+    if state.game_status == 'waiting_action_after_cut' and not state.tactical_call:
+        def receipt_time(index, data):
+            received = getattr(state.action_queues[index], 'last_received_at', None)
+            return clock.now() if received is None else received
+
+        return await collect_timed_claims(state, allowed, pending, {i: clock.deadline(i) for i in pending},
+                                          clock.now, receipt_time, clock.charge, check_tick=False)
     state.waiting_players_list = sorted(pending)
     responses = {}
     try:

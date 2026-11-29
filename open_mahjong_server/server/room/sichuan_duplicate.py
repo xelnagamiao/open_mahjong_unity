@@ -29,6 +29,11 @@ async def create_pair(manager, event_id, sub_rule, config, password, created_by)
     sync_mode = config.get("duplicate_sync_mode", False)
     if type(sync_mode) is not bool:
         return Response(type="tips", success=False, message="复式同步模式必须为布尔值")
+    hide_moqie = config.get("hide_moqie", False)
+    if type(hide_moqie) is not bool:
+        return Response(type="tips", success=False, message="不区分手摸切必须为布尔值")
+    if hide_moqie and sub_rule != "sichuan/doubles_duplicate":
+        return Response(type="tips", success=False, message="不区分手摸切仅支持川麻血战复式")
     wall_source = config.get("wall_source")
     if wall_source is not None and wall_source not in ("training", "key", "seed", "manual"):
         return Response(type="tips", success=False, message="复式牌山来源无效")
@@ -91,7 +96,8 @@ async def create_pair(manager, event_id, sub_rule, config, password, created_by)
             rooms[table]["persist_empty"] = True
             rooms[table].update(count_tips=bool(config.get("count_tips", False)),
                                 pointer_tips=bool(config.get("pointer_tips", True)),
-                                show_moqie_hint=bool(config.get("show_moqie_hint", False)) if sub_rule == "sichuan/doubles_duplicate" else False)
+                                hide_moqie=bool(hide_moqie) if sub_rule == "sichuan/doubles_duplicate" else False,
+                                show_moqie_hint=False if hide_moqie else (bool(config.get("show_moqie_hint", False)) if sub_rule == "sichuan/doubles_duplicate" else False))
         snapshot = new_match(match_id, sub_rule, {table: room["room_id"] for table, room in rooms.items()},
                              [board_from_tiles(tiles, n, layout=layout) for n, tiles in enumerate(source["round_tiles"], 1)] if source else
                              [make_board(seed, n, layout=layout) for n in range(1, count + 1)], seed, sync_mode=sync_mode)

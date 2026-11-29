@@ -76,7 +76,7 @@ def test_start_game_rejects_wrong_version_without_reserving_any_player(sub_rule,
 
 
 @pytest.mark.parametrize("sub_rule", [SUB_RULE, TUIDAO_SUB_RULE])
-@pytest.mark.parametrize("suffix", ["cut_tile", "send_action"])
+@pytest.mark.parametrize("suffix", ["cut_tile", "send_action", "riichi_cut"])
 def test_guangdong_action_routes_forward_current_protocol_without_changing_payload(sub_rule, suffix):
     from .gamestate_router import handle_gamestate_message
     state = SimpleNamespace(room_rule="guangdong", sub_rule=sub_rule, abandoned_users=set())
@@ -90,9 +90,10 @@ def test_guangdong_action_routes_forward_current_protocol_without_changing_paylo
     with patch("server.gamestate.gamestate_router.get_action", new=AsyncMock()) as queue:
         asyncio.run(handle_gamestate_message(server, "conn", message, socket))
     assert queue.await_count == 1
-    assert queue.await_args.args[:3] == (state, "conn", "cut" if suffix == "cut_tile" else "angang")
+    expected_action = "cut" if suffix == "cut_tile" else "riichi_cut" if suffix == "riichi_cut" else "angang"
+    assert queue.await_args.args[:3] == (state, "conn", expected_action)
     assert queue.await_args.kwargs["action_tick"] == 7
-    if suffix == "cut_tile":
+    if suffix in ("cut_tile", "riichi_cut"):
         assert queue.await_args.args[3:5] == (False, 55)
         assert queue.await_args.kwargs["cutIndex"] == 6
     else:

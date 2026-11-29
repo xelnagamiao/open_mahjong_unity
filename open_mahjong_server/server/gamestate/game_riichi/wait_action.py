@@ -1,5 +1,5 @@
 from ..public.ask_timing import get_ask_elapsed
-from ..public.action_window import prepare_action_window, start_waiting_clocks
+from ..public.action_window import expire_optional_claims, prepare_action_window, start_waiting_clocks
 from ..public.claim_protection import begin_claim_protection_interval, finalize_claim_protection
 from .broadcast import _send_do_action_payload_to_viewer, broadcast_update_dora
 """
@@ -147,7 +147,15 @@ async def wait_action(self):
 
     timeout_grace = 0 if self.game_status == "waiting_ready" else self.step_time
 
-    while self.waiting_players_list and any(self.player_list[i].remaining_time + timeout_grace > get_ask_elapsed(self, i) for i in self.waiting_players_list):
+    while self.waiting_players_list:
+        expire_optional_claims(self)
+        if action_type is not None and should_interrupt_wait_for_action(
+                self, action_type, self.waiting_players_list, self.action_dict):
+            self.waiting_players_list.clear()
+            break
+        if not any(self.player_list[i].remaining_time + timeout_grace > get_ask_elapsed(self, i)
+                   for i in self.waiting_players_list):
+            break
         task_list = []
         task_to_player = {}
         for waiting_player_index in self.waiting_players_list:
@@ -192,10 +200,6 @@ async def wait_action(self):
                 if temp_action_type in RON_HU_ACTIONS and collect_ron_mode(getattr(self, "hepai_way", "head_bump")):
                     record_ron_claim(self, temp_player_index, temp_action_type)
 
-                do_interrupt = should_interrupt_wait_for_action(
-                    self, temp_action_type, self.waiting_players_list, self.action_dict
-                )
-
                 if not action_data:
                     action_data = dict(temp_action_data)
                     action_type = temp_action_type
@@ -204,9 +208,6 @@ async def wait_action(self):
                     action_data = dict(temp_action_data)
                     action_type = temp_action_type
                     player_index = temp_player_index
-
-                if do_interrupt:
-                    self.waiting_players_list = []
 
     if self.waiting_players_list:
         for i in self.waiting_players_list:

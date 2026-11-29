@@ -734,6 +734,7 @@ public partial class RoomNetworkManager : MonoBehaviour {
 
             var request = new CreateSichuanRoomRequest {
                 real_time = SichuanLobby.IsDuplicate(config.SubRule) ? config.RealTime : (bool?)null,
+                hide_moqie = config.SubRule == SichuanLobby.DoublesDuplicateSubRule ? config.HideMoqie : (bool?)null,
                 tactical_grace_seconds = SichuanLobby.IsDuplicate(config.SubRule) ? config.TacticalGraceSeconds : (int?)null,
                 wall_source = config.WallSource,
                 reuse_training_room = config.ReuseTrainingRoom,

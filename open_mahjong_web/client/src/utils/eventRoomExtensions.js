@@ -12,6 +12,7 @@ export const eventFieldDefinitions = {
   tips: { label: '提示', default: false },
   count_tips: { label: '剩余张数提示', default: false },
   pointer_tips: { label: '指针提示', default: true },
+  hide_moqie: { label: '不区分手摸切', default: false },
   real_time: { label: '真实时间', default: false },
   tactical_grace_seconds: { label: '第二等待时间', min: 3, max: 20, default: 5 },
   tourist_limit: { label: '限制游客', default: false },
@@ -88,6 +89,7 @@ export function extendEventRoomPayload(form, payload) {
     if (!Number.isInteger(form.tactical_grace_seconds) || ![3, 5, 8, 10, 15, 20].includes(form.tactical_grace_seconds)) throw new Error('第二等待时间须为 3、5、8、10、15 或 20 秒')
     config.real_time = form.real_time === true
     config.tactical_grace_seconds = form.tactical_grace_seconds
+    if (form.sub_rule === 'sichuan/doubles_duplicate') config.hide_moqie = form.hide_moqie === true
   }
   if (duplicateRoomActive(form) && !isTrainingWall(form)) config.allow_spectator = false
   if (form.room_rule === 'sichuan' && form.sub_rule.includes('doubles')) {

@@ -288,6 +288,39 @@ def test_standalone_ready_broadcast_opens_ingress_and_resets_previous_clock(adap
     asyncio.run(run())
 
 
+@pytest.mark.parametrize("adapter", [a for a in ADAPTERS if a[0] not in ("taiwan", "sichuan")],
+                         ids=lambda a: a[0])
+@pytest.mark.parametrize("win_response", ["pass", "timeout"])
+def test_pending_pung_executes_when_the_win_offer_ends(adapter, win_response):
+    async def run():
+        state, broadcast, wait = make_state(adapter)
+        state.tactical_call = False
+        state.action_dict = {0: [], 1: ["chi_left", "pass"], 2: ["peng", "pass"],
+                             3: ["hu_first", "pass"]}
+        try:
+            await broadcast.broadcast_ask_other_action(state)
+            await drain_all(state)
+            await reply(state, 2, "peng", state.server_action_tick)
+            task = asyncio.create_task(wait(state))
+            while 2 in state.waiting_players_list:
+                await asyncio.sleep(0)
+            assert not task.done() and not state.player_list[2].combination_tiles
+            if win_response == "pass":
+                await reply(state, 3, "pass", state.server_action_tick)
+            else:
+                state._ask_delivered_at[3] -= 60
+            await task
+            assert state.current_player_index == 2
+            assert state.player_list[2].combination_tiles == ["k13"]
+            assert state.player_list[1].remaining_time == 20
+            if win_response == "timeout":
+                assert state.player_list[3].remaining_time == 0
+        finally:
+            await cancel_auxiliary_tasks(state)
+
+    asyncio.run(asyncio.wait_for(run(), 3))
+
+
 def test_driver_sends_claim_prompts_concurrently():
     from ..game_zhongyong import ZhongyongGameState
 

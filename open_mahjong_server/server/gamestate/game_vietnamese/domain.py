@@ -16,6 +16,10 @@ def actions():
     return {i:[] for i in range(4)}
 
 
+def meld_claim_rank(option):
+    return {'g': 3, 'k': 2, 's': 1}[option['kind']], -option['joker_count'], -option['versatility']
+
+
 class VietnameseDomain:
     def initialize_round(self,*,wall=None):
         if self.machine.phase!=P.START:
@@ -242,6 +246,18 @@ class VietnameseDomain:
             selected={j for bit,j in enumerate(JOKERS) if target&(1<<bit)}
             if not selected<=set(self.replacement_candidates(index)):raise ValueError('替换鬼牌不在手中')
 
+    def _claim_priority_rank(self, action_type, player_index, response=None):
+        if action_type == 'hu':
+            return 4, 0, 0
+        if action_type == 'pass':
+            return 0, 0, 0
+        if action_type == 'vn_claim':
+            options = self.claim_options[player_index]
+            if response is not None:
+                options = [option for option in options if option['id'] == response.get('target_tile')]
+            return max(map(meld_claim_rank, options), default=None)
+        return None
+
     def apply_action_results(self,window,results,*,settlements=None):
         if settlements is not None:raise ValueError('客户端不得指定结算')
         if window is not self.live_pending_window or window.get('action_tick')!=self.server_action_tick:raise ValueError('过期操作')
@@ -264,17 +280,19 @@ class VietnameseDomain:
         elif phase in (P.RESPONSE,P.ROB):
             tile=window['tile'];claims=[]
             for i,data in results.items():
+                if data.get('is_priority_auto_pass'):
+                    continue
                 action=data['action_type'];p=self.player_list[i]
                 if 'hu' in window['actions'][i] and action!='hu':p.missed_win.add(tile)
                 if any(o['kind']=='k' for o in self.claim_options[i]) and action!='vn_claim':p.missed_pung.add(tile)
-                if action=='hu':claims.append((0,0,0,(i-actor)%4,i,None))
+                if action=='hu':claims.append((self._claim_priority_rank(action,i),-((i-actor)%4),i,None))
                 elif action=='vn_claim':
                     option=next(o for o in self.claim_options[i] if o['id']==data['target_tile'])
                     if option['kind']!='k' and any(o['kind']=='k' for o in self.claim_options[i]):p.missed_pung.add(tile)
-                    claims.append(({'g':1,'k':2,'s':3}[option['kind']],option['joker_count'],option['versatility'],(i-actor)%4,i,option))
+                    claims.append((meld_claim_rank(option),-((i-actor)%4),i,option))
             if claims:
-                priority,_,_,_,i,option=min(claims,key=lambda c:c[:4])
-                next_window=self.win(i,'rob_kong' if phase==P.ROB else 'discard',tile,actor) if priority==0 else self.after_safe_discard(actor,tile,pending_claim=(i,actor,tile,option))
+                _,_,i,option=max(claims,key=lambda c:c[:2])
+                next_window=self.win(i,'rob_kong' if phase==P.ROB else 'discard',tile,actor) if option is None else self.after_safe_discard(actor,tile,pending_claim=(i,actor,tile,option))
             elif phase==P.ROB:next_window=self.commit_kong(actor,tile,'jiagang')
             else:next_window=self.after_safe_discard(actor,tile)
         elif phase==P.SPECIAL:

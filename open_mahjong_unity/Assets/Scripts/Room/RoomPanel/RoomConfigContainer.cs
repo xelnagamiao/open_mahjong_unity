@@ -113,6 +113,8 @@ public class RoomConfigContainer : MonoBehaviour {
                     result.Add(new KeyValuePair<string, string>("宝牌提示", FormatTips(roomInfo.dora_tips)));
                 if (SichuanLobby.IsDoubles(roomInfo.sub_rule))
                     result.Add(new KeyValuePair<string, string>("手摸切提示", FormatTips(roomInfo.show_moqie_hint)));
+                if (roomInfo.sub_rule == SichuanLobby.DoublesDuplicateSubRule)
+                    result.Add(new KeyValuePair<string, string>("不区分手摸切", FormatTips(roomInfo.hide_moqie)));
                 if (RoomPanel.SupportsClaimProtection(roomInfo.room_rule))
                     result.Add(new KeyValuePair<string, string>("鸣牌保护", roomInfo.claim_protection ? "开" : "关"));
                 AddDetailedConfig(roomInfo, result);

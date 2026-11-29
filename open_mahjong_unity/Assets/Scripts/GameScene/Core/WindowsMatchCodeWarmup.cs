@@ -1,10 +1,11 @@
-using UnityEngine;
-
-/// <summary>把 Windows Mono 首次动作的代码编译移到进入场景之前；不执行游戏动作。</summary>
+/// <summary>在 Windows 启动画面显示后预热 Mono 首次动作的代码；不执行游戏动作。</summary>
 internal static class WindowsMatchCodeWarmup {
 #if UNITY_STANDALONE_WIN && ENABLE_MONO && !UNITY_EDITOR
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void PrepareMatchCode() {
+    private static bool prepared;
+
+    internal static void PrepareMatchCode() {
+        if (prepared) return;
+
         var types = new System.Collections.Generic.List<System.Type> {
             typeof(Game3DManager), typeof(GameCanvas), typeof(SoundManager),
             typeof(WindowsManager), typeof(NormalGameStateManager), typeof(GameSession),
@@ -36,6 +37,8 @@ internal static class WindowsMatchCodeWarmup {
                 method.MethodHandle.GetFunctionPointer();
             }
         }
+
+        prepared = true;
     }
 #endif
 }

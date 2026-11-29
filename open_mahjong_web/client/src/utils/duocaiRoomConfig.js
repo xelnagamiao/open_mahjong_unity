@@ -2,7 +2,7 @@ export { DUOCAI_DESCRIPTION } from '../constants/duocaiRulebooks.js'
 
 export const DUOCAI_VERSION = 'duocai-v1'
 export const DUOCAI_PROFILES = [
-  { value: 'duocai/guobiao', label: '国标', game_round: 4, roundLabel: '全庄战（轮庄制）', description: '8番起和，底分100点；金银赤宝牌及纯赖子杠奖励不计入起和番。' },
+  { value: 'duocai/guobiao', label: '国标', game_round: 4, roundLabel: '全庄战（轮庄制）', description: '8番起和。其余三家各付8分。自摸时三家各加付和牌番数，点和时由放铳家加付。金银赤宝牌及纯赖子杠奖励不计入起和番。' },
   { value: 'duocai/riichi', label: '立直', game_round: 2, roundLabel: '东南战', description: '有食断、后付和食替，头跳、切上满贯；无听牌终局、无和牌终局。' },
 ]
 
