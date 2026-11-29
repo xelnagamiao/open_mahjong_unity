@@ -22,7 +22,10 @@ public static class ChangshaDeclarationValidation {
         GameSession.Current.SubRule = ChangshaGameState.ExchangeSixSubRule;
         TableMirror.Current.IndexToPosition.Clear();
         string[] seats = {"self", "left", "top", "right"};
-        for (int i = 0; i < 4; i++) TableMirror.Current.IndexToPosition[i] = seats[i];
+        for (int i = 0; i < 4; i++) {
+            TableMirror.Current.IndexToPosition[i] = seats[i];
+            TableMirror.Current.Info(seats[i]).username = "四喜玩家" + i;
+        }
         var state = (ChangshaGameState)RuleRegistry.SetCurrent("changsha", ChangshaGameState.ExchangeSixSubRule);
         var property = typeof(ChangshaGameState).GetProperty("ExchangeSixSnapshot");
         var snapshot = new ChangshaExchangeSixState {
@@ -84,7 +87,9 @@ public static class ChangshaDeclarationValidation {
         yield return null; yield return null;
         var fourJoy = views["four_joy"];
         canvas.QueueChangshaDeclaration("right", "四喜", new[] {33,33,33,33});
-        Check(fourJoy.GetComponent<TMP_Text>().text.Contains("四喜"), "four-joy result is announced explicitly");
+        TableMirror.Current.Info("right").username = "刷新后的名字";
+        Check(fourJoy.GetComponent<TMP_Text>().text == "四喜玩家1：四喜", "four-joy result identifies the actual player username");
+        Check(!fourJoy.GetComponent<TMP_Text>().richText, "player names are displayed literally");
         Check(fourJoy.GetComponentsInChildren<StaticCard>().Length == 4, "four-joy notification contains all four cards");
         canvas.HideExchangeSixState(keepDeclarations: true);
         Check(views.ContainsKey("four_joy"), "settlement keeps an unfinished four-joy notification visible");
@@ -93,7 +98,7 @@ public static class ChangshaDeclarationValidation {
         Check(fourJoy != null && fourJoy.activeInHierarchy, "fast next meld does not remove four-joy notification");
         Check(fourJoy.transform.parent == ((ITableHudHost)canvas).RuleHintOverlayRoot, "four joy has a separate visible desk popup");
         yield return new WaitForSecondsRealtime(1.6f);
-        Check(views["four_joy"].GetComponent<TMP_Text>().text.Contains("右侧玩家"), "simultaneous four joys play one at a time");
+        Check(views["four_joy"].GetComponent<TMP_Text>().text == "四喜玩家3：四喜", "queued four joys retain the declaring username");
         canvas.HideExchangeSixState();
         yield return null;
         Check(views.Count == 0 && queues.Count == 0 && fourJoy == null, "exit clears visible and pending notifications");
