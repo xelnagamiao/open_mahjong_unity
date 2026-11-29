@@ -5,6 +5,13 @@ using UnityEngine;
 public partial class CreatePanel {
     private TMP_Dropdown exchangeSixSelectionTime;
     private GameObject exchangeSixSelectionTimePanel;
+    private TMP_Dropdown firstExchangeWaitTime;
+    private GameObject firstExchangeWaitTimePanel;
+
+    private void ResetExchangeSixTimes() {
+        if (exchangeSixSelectionTime) exchangeSixSelectionTime.SetValueWithoutNotify(20);
+        if (firstExchangeWaitTime) firstExchangeWaitTime.SetValueWithoutNotify(2);
+    }
 
     private void RefreshExchangeSixSelectionTime() {
         if (!exchangeSixSelectionTimePanel && IsChangshaExchangeSix) {
@@ -34,6 +41,23 @@ public partial class CreatePanel {
             }
         }
         if (exchangeSixSelectionTimePanel) exchangeSixSelectionTimePanel.SetActive(IsChangshaExchangeSix);
+        if (!firstExchangeWaitTimePanel && IsChangshaExchangeSix) {
+            firstExchangeWaitTimePanel = Instantiate(exchangeSixSelectionTimePanel, exchangeSixSelectionTimePanel.transform.parent);
+            firstExchangeWaitTimePanel.name = "ChangshaFirstExchangeWait";
+            firstExchangeWaitTimePanel.transform.SetSiblingIndex(exchangeSixSelectionTimePanel.transform.GetSiblingIndex() + 1);
+            firstExchangeWaitTime = firstExchangeWaitTimePanel.GetComponentInChildren<TMP_Dropdown>(true);
+            firstExchangeWaitTime.onValueChanged = new TMP_Dropdown.DropdownEvent();
+            firstExchangeWaitTime.ClearOptions();
+            firstExchangeWaitTime.AddOptions(new System.Collections.Generic.List<string> {"0秒(直接换牌)", "1秒", "2秒"});
+            firstExchangeWaitTime.SetValueWithoutNotify(2);
+            firstExchangeWaitTime.RefreshShownValue();
+            foreach (var help in firstExchangeWaitTimePanel.GetComponentsInChildren<CreateRoomHelpTrigger>(true)) Destroy(help);
+            foreach (var label in firstExchangeWaitTimePanel.GetComponentsInChildren<TMP_Text>(true)) {
+                if (label.GetComponentInParent<TMP_Dropdown>(true)) continue;
+                TableText.Set(label, "首轮不换等待");
+            }
+        }
+        if (firstExchangeWaitTimePanel) firstExchangeWaitTimePanel.SetActive(IsChangshaExchangeSix);
     }
 
     // 模式由大厅子规则统一选择，建房、显隐与说明始终读取同一个选项。
