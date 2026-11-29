@@ -26,10 +26,15 @@ public partial class GameCanvas {
             QueueChangshaDeclaration(opener, "闷杠");
     }
 
-    public void QueueChangshaDeclaration(string seat, string caption, int[] tiles = null) {
+    public void QueueChangshaDeclaration(string seat, string caption, int[] tiles = null, string username = null) {
         if (GetActionDisplayPos(seat) == null) return;
         // 四喜用全桌共用的展示队列，多家同时四喜也依次看清，不相互盖住。
         string key = tiles != null && tiles.Length > 0 ? "four_joy" : seat;
+        if (key == "four_joy") {
+            // 入队时保存用户名，后续排队展示不受换局或牌谱座位映射刷新影响。
+            username = username ?? TableMirror.Current.Info(seat)?.username;
+            caption = (string.IsNullOrEmpty(username) ? "玩家" : username) + "：" + caption;
+        }
         if (!changshaDeclarations.TryGetValue(key, out var queue)) {
             queue = new Queue<(string, int[], string)>();
             changshaDeclarations[key] = queue;
@@ -63,11 +68,14 @@ public partial class GameCanvas {
                 popup.anchorMin = popup.anchorMax = new Vector2(.5f, .5f);
                 popup.pivot = new Vector2(.5f, .5f);
                 popup.anchoredPosition = new Vector2(-100, 200);
-                popup.sizeDelta = new Vector2(440, 64);
+                popup.sizeDelta = new Vector2(760, 64);
                 text.fontSize = 42;
+                text.enableAutoSizing = true;
+                text.fontSizeMax = 42;
+                text.fontSizeMin = 20;
+                text.richText = false;
+                text.textWrappingMode = TextWrappingModes.NoWrap;
                 text.alignment = TextAlignmentOptions.Center;
-                text.text = (declaration.owner == "self" ? "你" : declaration.owner == "left" ? "左侧玩家"
-                    : declaration.owner == "top" ? "对家" : "右侧玩家") + "：" + declaration.caption;
                 var row = new GameObject("FourJoyCards", typeof(RectTransform), typeof(HorizontalLayoutGroup));
                 row.transform.SetParent(view.transform, false);
                 var rect = (RectTransform)row.transform;

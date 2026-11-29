@@ -278,9 +278,14 @@ public partial class GameRecordManager {
         // 两种闷杠都在声明成立后记一条隐藏取牌，提示不展示牌值。
         if (tick[0] == "changsha_hidden_draw")
             GameCanvas.Instance?.QueueChangshaDeclaration(indexToPosition[ParseTickInt(tick, 1)], "闷杠");
-        if (tick[0] == "changsha_four_joy")
-            GameCanvas.Instance?.QueueChangshaDeclaration(indexToPosition[ParseTickInt(tick, 1)], "四喜",
-                Enumerable.Repeat(ParseTickInt(tick, 2), 4).ToArray());
+        if (tick[0] == "changsha_four_joy") {
+            string owner = indexToPosition[ParseTickInt(tick, 1)];
+            int userId = recordPlayer_to_info[owner].userId;
+            // 回放用户名从本份牌谱取，不能借用上一桌的实战镜像。
+            string username = userIdToUsername.TryGetValue(userId, out string name) ? name : userId.ToString();
+            GameCanvas.Instance?.QueueChangshaDeclaration(owner, "四喜",
+                Enumerable.Repeat(ParseTickInt(tick, 2), 4).ToArray(), username);
+        }
         return true;
     }
 
