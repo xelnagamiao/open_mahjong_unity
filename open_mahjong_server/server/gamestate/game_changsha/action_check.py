@@ -5,9 +5,11 @@ from ..public.logic_common import get_index_relative_position, next_current_num
 
 logger = logging.getLogger(__name__)
 
+DISCARD_BUZHANG = "changsha_discard_buzhang"
+
 DEFAULT_ACTION_PRIORITY = {
     "hu_self": 6, "hu_first": 5, "hu_second": 4, "hu_third": 3,
-    "peng": 2, "gang": 2,
+    "peng": 2, "gang": 2, DISCARD_BUZHANG: 2,
     "chi_left": 1, "chi_mid": 1, "chi_right": 1,
     "pass": 0, "force_pass": 0,
 }
@@ -67,7 +69,7 @@ def _append_unique(actions: list, action: str) -> None:
         actions.append(action)
 
 # 切牌后检查 存储 吃chi 碰peng 杠gang 胡hu 操作
-def check_action_after_cut(self,cut_tile):
+def check_action_after_cut(self, cut_tile, *, allow_discard_buzhang=True):
     temp_action_dict:Dict[int,list] = {0:[],1:[],2:[],3:[]}
 
     # 如果牌堆内仍有牌则可以碰杠
@@ -90,8 +92,11 @@ def check_action_after_cut(self,cut_tile):
                 and not getattr(item, "open_kong_locked", False)
                 and item.hand_tiles.count(cut_tile) == 3
             ):
-                if self.tiles_list != [] and _is_ready_for_open_kong_claim(self, item, cut_tile):
-                        temp_action_dict[item.player_index].append("gang")
+                if _is_ready_for_open_kong_claim(self, item, cut_tile):
+                    temp_action_dict[item.player_index].append("gang")
+                # 普通弃牌可以直接补张，未听牌也可选。开杠补牌批次沿用原先的鸣牌选择。
+                if allow_discard_buzhang:
+                    temp_action_dict[item.player_index].append(DISCARD_BUZHANG)
 
     # 如果该牌是任意家的等待牌 且不是自己
     for item in self.player_list:
@@ -261,7 +266,7 @@ def check_action_after_batch_gang_meld(self, cut_tiles):
 
     for tile_order, cut_tile in enumerate(cut_tiles):
         self.result_dict = dict(original_result_dict)
-        candidate_actions = check_action_after_cut(self, cut_tile)
+        candidate_actions = check_action_after_cut(self, cut_tile, allow_discard_buzhang=False)
         for player_index, actions in candidate_actions.items():
             if player_index == self.current_player_index:
                 continue
@@ -299,7 +304,7 @@ def check_action_after_batch_gang_forced_cut(self, cut_tiles):
 
     for cut_tile in cut_tiles:
         self.result_dict = dict(original_result_dict)
-        candidate_actions = check_action_after_cut(self, cut_tile)
+        candidate_actions = check_action_after_cut(self, cut_tile, allow_discard_buzhang=False)
         candidate_priority = _max_claim_priority(self, candidate_actions)
         if candidate_priority > best_priority:
             best_priority = candidate_priority
@@ -310,7 +315,7 @@ def check_action_after_batch_gang_forced_cut(self, cut_tiles):
     if best_tile is None or best_priority <= 0:
         return {0: [], 1: [], 2: [], 3: []}
 
-    final_actions = check_action_after_cut(self, best_tile)
+    final_actions = check_action_after_cut(self, best_tile, allow_discard_buzhang=False)
     return _filter_action_dict_to_priority(self, final_actions, best_priority)
 
 # 检查等待牌操作 用来在玩家手牌发生改变时检测监听的卡牌
