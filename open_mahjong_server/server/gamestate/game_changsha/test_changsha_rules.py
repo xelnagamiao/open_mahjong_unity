@@ -988,21 +988,45 @@ class ChangshaRulesTest(unittest.TestCase):
         self.assertIn(INITIAL_HU_NAMES["banBanHu"], state.initial_hu_types[0])
 
     def test_initial_hu_actions_ask_only_detected_players(self):
+        players = [DummyPlayer(i) for i in range(4)]
+        for player in players:
+            player.user_id = 100 + player.player_index
+            player.username = f"p{player.player_index}"
+            player.remaining_time = 10
+        packets = []
+
+        async def capture(payload):
+            packets.append(payload)
+
         state = SimpleNamespace(
-            player_list=[DummyPlayer(i) for i in range(4)],
+            player_list=players,
             initial_hu_types={1: ["四喜"]},
             current_player_index=0,
-            action_dict={0: [], 1: [], 2: [], 3: []},
-            game_status="waiting_initial_hu",
+            tiles_list=[31],
+            step_time=3,
+            server_action_tick=7,
+            game_server=SimpleNamespace(user_id_to_connection={
+                100: SimpleNamespace(websocket=SimpleNamespace(send_json=capture)),
+                101: SimpleNamespace(websocket=SimpleNamespace(send_json=capture)),
+            }),
         )
 
-        state.current_player_index = 1
-        state.action_dict = {0: [], 1: ["initial_hu", "pass"], 2: [], 3: []}
+        async def broadcast_ask_hand_action():
+            await changsha_boardcast_module.reconnected_send_pending_ask(state, 100)
+            await changsha_boardcast_module.reconnected_send_pending_ask(state, 101)
 
-        self.assertEqual(state.action_dict[1], ["initial_hu", "pass"])
-        self.assertEqual(state.action_dict[0], [])
-        self.assertEqual(state.action_dict[2], [])
-        self.assertEqual(state.action_dict[3], [])
+        async def wait_action():
+            self.assertEqual(state.action_dict, {0: [], 1: ["initial_hu", "pass"], 2: [], 3: []})
+
+        state.broadcast_ask_hand_action = broadcast_ask_hand_action
+        state.wait_action = wait_action
+        asyncio.run(ChangshaGameState._resolve_initial_hu_choices(state))
+
+        self.assertEqual(len(packets), 1)
+        ask = packets[0]["ask_hand_action_info"]
+        self.assertEqual(ask["player_index"], 1)
+        self.assertEqual(ask["action_list"], ["initial_hu", "pass"])
+        self.assertEqual(ask["action_tick"], 7)
 
     def test_initial_hu_dice_birds_score_without_wall_draw(self):
         players = [SimpleNamespace(player_index=i, score=0) for i in range(4)]

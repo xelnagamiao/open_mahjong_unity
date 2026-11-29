@@ -93,14 +93,21 @@ public class ChangshaGameState : TurnBasedGameState {
     }
 
     protected override void PresentSettlement(SettlementEnvelope env) {
-        if (Session.SubRule != ExchangeSixSubRule || env.HuClass != "initial_hu") {
+        if (env.HuClass != "initial_hu") {
             base.PresentSettlement(env);
             return;
         }
-        // 四喜只是局中收分。提示独立排队，不被机器人紧随的摸牌或声明覆盖。
+        // 起手胡在局中收分。提示独立排队，不被紧随的摸牌或鸣牌覆盖。
         Presenter.ApplyScores(env.ScoresAfter);
-        if (!env.Silent && Mirror.IndexToPosition.TryGetValue(env.WinnerIndex, out string seat))
-            GameCanvas.Instance?.QueueChangshaDeclaration(seat, "四喜", env.WinnerHand);
+        if (!env.Silent && Mirror.IndexToPosition.TryGetValue(env.WinnerIndex, out string seat)) {
+            string caption = "四喜";
+            if (Session.SubRule != ExchangeSixSubRule) {
+                var fans = env.FanLabels?.TakeWhile(fan => fan != "起手胡");
+                caption = fans == null ? "起手胡" : string.Join("、", fans);
+                if (string.IsNullOrEmpty(caption)) caption = "起手胡";
+            }
+            GameCanvas.Instance?.QueueChangshaDeclaration(seat, caption, env.WinnerHand);
+        }
         if (GameCanvas.HasNonZeroGangScoreChanges(env.ScoreChanges))
             GameCanvas.Instance?.ShowGangScoreFloats(env.ScoreChanges, 0f);
     }
