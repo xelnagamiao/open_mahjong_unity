@@ -11,6 +11,7 @@ public class Changsha_Create_RoomConfig {
     public int RoundTimer { get; set; }
     public int StepTimer { get; set; }
     public int ExchangeSelectionSeconds { get; set; } = 30;
+    public int FirstExchangeWaitSeconds { get; set; } = 2;
     public bool Tips { get; set; }
     public bool CountTips { get; set; }
     public string RandomSeed { get; set; }
@@ -35,6 +36,10 @@ public class Changsha_Create_RoomConfig {
 
     public bool Validate(out string error, bool passwordToggle, bool setRandomSeedToggle) {
         if (SubRule == "changsha/exchange_six") {
+            if (FirstExchangeWaitSeconds < 0 || FirstExchangeWaitSeconds > 2) {
+                error = "首轮不换等待时间必须在0到2秒之间";
+                return false;
+            }
             if (ExchangeSelectionSeconds < 10 || ExchangeSelectionSeconds > 60) {
                 error = "选六张时间必须在10到60秒之间";
                 return false;

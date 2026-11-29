@@ -25,6 +25,7 @@ public sealed class RoomCreationInput {
     public bool TuidaoPingjiZimoNoChow;
     public int OpenKongCount, BirdCount, SmallHuScore, BigHuScore;
     public int ExchangeSelectionSeconds = 30;
+    public int FirstExchangeWaitSeconds = 2;
     public bool SmallHuSelfDrawOnly;
     public string ScoreCapType = "none";
     public int ScoreCapValue;

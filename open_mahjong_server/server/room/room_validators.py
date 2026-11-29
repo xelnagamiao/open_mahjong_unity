@@ -323,6 +323,14 @@ class SichuanRoomValidator(BaseModel):
 
 class ChangshaRoomValidator(BaseModel):
     exchange_selection_seconds: int = 30
+    first_exchange_wait_seconds: int = 2
+
+    @field_validator('first_exchange_wait_seconds', mode="before")
+    @classmethod
+    def validate_first_exchange_wait_seconds(cls, v):
+        if type(v) is not int or not 0 <= v <= 2:
+            raise ValueError('首轮不换等待时间必须为0到2秒的整数')
+        return v
 
     @field_validator('exchange_selection_seconds', mode="before")
     @classmethod

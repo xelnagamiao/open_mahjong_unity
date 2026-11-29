@@ -72,7 +72,7 @@ public partial class CreatePanel {
         ResetSichuanWallSource();
         if (SichuanDuplicateRounds) SichuanDuplicateRounds.SetValueWithoutNotify(2);
         if (SichuanDuplicateSyncToggle) SichuanDuplicateSyncToggle.SetIsOnWithoutNotify(false);
-        if (exchangeSixSelectionTime) exchangeSixSelectionTime.SetValueWithoutNotify(20);
+        ResetExchangeSixTimes();
         int subRule = SubRuleDropdown.value;
         CancelDetailedConfigChanges();
         DuplicateWallToggle.isOn = false;
