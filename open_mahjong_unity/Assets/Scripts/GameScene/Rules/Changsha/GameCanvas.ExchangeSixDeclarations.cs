@@ -28,7 +28,7 @@ public partial class GameCanvas {
 
     public void QueueChangshaDeclaration(string seat, string caption, int[] tiles = null) {
         if (GetActionDisplayPos(seat) == null) return;
-        // 四喜用全桌共用的展示队列，多家同时四喜也依次看清，不相互盖住。
+        // 起手胡亮牌使用全桌共用的队列，多家声明时依次展示。
         string key = tiles != null && tiles.Length > 0 ? "four_joy" : seat;
         if (!changshaDeclarations.TryGetValue(key, out var queue)) {
             queue = new Queue<(string, int[], string)>();
@@ -57,7 +57,7 @@ public partial class GameCanvas {
             // 与紧随的吃碰杠错开一行；对家的提示向内移动，避免越过屏幕上沿。
             view.transform.localPosition += new Vector3(0, seat == "top" ? -100 : 100, 0);
             if (declaration.tiles.Length > 0) {
-                // 四喜单独放在桌面内侧，四家都能看清，不能压在本人的手牌和副露上。
+                // 起手胡亮牌放在桌面内侧，整手亮牌时每行最多摆七张。
                 var popup = (RectTransform)view.transform;
                 popup.SetParent(GetRuleHintOverlayRoot(), false);
                 popup.anchorMin = popup.anchorMax = new Vector2(.5f, .5f);
@@ -65,27 +65,32 @@ public partial class GameCanvas {
                 popup.anchoredPosition = new Vector2(-100, 200);
                 popup.sizeDelta = new Vector2(440, 64);
                 text.fontSize = 42;
+                text.enableAutoSizing = true;
+                text.fontSizeMin = 18;
+                text.fontSizeMax = 42;
+                text.enableWordWrapping = false;
                 text.alignment = TextAlignmentOptions.Center;
                 text.text = (declaration.owner == "self" ? "你" : declaration.owner == "left" ? "左侧玩家"
                     : declaration.owner == "top" ? "对家" : "右侧玩家") + "：" + declaration.caption;
-                var row = new GameObject("FourJoyCards", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+                var row = new GameObject("InitialHuCards", typeof(RectTransform), typeof(GridLayoutGroup));
                 row.transform.SetParent(view.transform, false);
                 var rect = (RectTransform)row.transform;
                 rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0);
                 rect.pivot = new Vector2(.5f, 1);
                 rect.anchoredPosition = new Vector2(0, -8);
-                rect.sizeDelta = new Vector2(408, 144);
-                var layout = row.GetComponent<HorizontalLayoutGroup>();
-                layout.spacing = 8;
-                layout.childControlWidth = layout.childControlHeight = true;
-                layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+                int columns = Mathf.Min(7, declaration.tiles.Length);
+                int rows = (declaration.tiles.Length + columns - 1) / columns;
+                var layout = row.GetComponent<GridLayoutGroup>();
+                layout.cellSize = columns <= 4 ? new Vector2(96, 140) : new Vector2(56, 82);
+                layout.spacing = columns <= 4 ? new Vector2(8, 8) : new Vector2(4, 4);
+                layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                layout.constraintCount = columns;
                 layout.childAlignment = TextAnchor.UpperCenter;
+                rect.sizeDelta = new Vector2(columns * layout.cellSize.x + (columns - 1) * layout.spacing.x,
+                    rows * layout.cellSize.y + (rows - 1) * layout.spacing.y);
                 foreach (int tile in declaration.tiles) {
                     var card = Instantiate(StaticCardPrefab, row.transform);
-                    ((RectTransform)card.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 96);
                     card.GetComponent<StaticCard>().SetTileOnlyImage(tile);
-                    var size = card.GetComponent<LayoutElement>() ?? card.AddComponent<LayoutElement>();
-                    size.preferredWidth = 96; size.preferredHeight = 140;
                     foreach (var image in card.GetComponentsInChildren<Image>()) image.raycastTarget = false;
                 }
             }
