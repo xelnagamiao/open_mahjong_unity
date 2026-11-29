@@ -189,6 +189,10 @@ class ExchangeSixFlow:
             return None
         return list(tiles)
 
+    def exchange_choice_seconds(self):
+        # 只调首轮不换窗口；第一轮换完后是否再换仍使用原有时长。
+        return self.state.first_exchange_wait_seconds if self.phase == "exchange_start_choice" else EXCHANGE_CHOICE_SECONDS
+
     def default_selection(self, seat):
         hand = sorted(self.state.player_list[seat].hand_tiles)
         # 先尝试从张数最多的一门以外选六张；不够时，改从张数最多的两门里选。
@@ -209,7 +213,7 @@ class ExchangeSixFlow:
         if self.phase == "claims_recheck" and (self.recheck_deadline is None or time.time() >= self.recheck_deadline):
             return False
         if self.phase in EXCHANGE_CHOICE_PHASES:
-            if self.exchange_choice is not None or get_ask_elapsed(state, seat) >= EXCHANGE_CHOICE_SECONDS:
+            if self.exchange_choice is not None or get_ask_elapsed(state, seat) >= self.exchange_choice_seconds():
                 return False
             # 在首次await之前锁定赢家，不能让轮询座位的先后覆盖真实收件顺序。
             self.exchange_choice = {"seat": seat, "action": action, "round": self.completed_exchange_rounds}
@@ -243,7 +247,7 @@ class ExchangeSixFlow:
         if self.phase in ("deal_dice", "exchange_dice"):
             bank, step = 0, 0
         if self.phase == "exchange" or self.phase in EXCHANGE_CHOICE_PHASES:
-            budget = EXCHANGE_CHOICE_SECONDS if self.phase in EXCHANGE_CHOICE_PHASES else state.exchange_selection_seconds
+            budget = self.exchange_choice_seconds() if self.phase in EXCHANGE_CHOICE_PHASES else state.exchange_selection_seconds
             bank = math.ceil(max(0, budget - get_ask_elapsed(state, seat))) if seat in state.waiting_players_list and not choice_locked else 0
             step = 0
         if self.phase == "claims_recheck":
@@ -262,6 +266,7 @@ class ExchangeSixFlow:
                     "rule_version": RULE_VERSION, "dice": list(self.dice), "source_offset": self.source_offset,
                     "exchange_round": self.exchange_round, "completed_exchange_rounds": self.completed_exchange_rounds,
                     "exchange_selection_seconds": state.exchange_selection_seconds,
+                    "exchange_choice_seconds": self.exchange_choice_seconds(),
                     "exchange_choice": dict(self.exchange_choice) if self.exchange_choice is not None else None,
                     "deal_dice": list(self.deal_dice), "small_hu_forbidden_seat": self.small_hu_forbidden_seat,
                     "submitted_seats": sorted(self.submissions), "disqualified_seats": sorted(self.disqualified),
@@ -383,7 +388,7 @@ class ExchangeSixFlow:
                     if self.exchange_choice is not None:
                         answers[self.exchange_choice["seat"]] = {"action_type": self.exchange_choice["action"]}
                         break
-                    remaining = max(EXCHANGE_CHOICE_SECONDS - get_ask_elapsed(state, seat) for seat in state.waiting_players_list)
+                    remaining = max(self.exchange_choice_seconds() - get_ask_elapsed(state, seat) for seat in state.waiting_players_list)
                     if remaining <= 0:
                         break
                     # 自愿决定只等真人点击；机器人和离线玩家不自动替全桌抢答。
@@ -503,8 +508,12 @@ class ExchangeSixFlow:
     async def choose_exchange(self, *, after_first=False):
         phase = "exchange_repeat_choice" if after_first else "exchange_start_choice"
         choices = [REPEAT_EXCHANGE_ACTION, NO_EXCHANGE_ACTION] if after_first else [NO_EXCHANGE_ACTION]
-        append_action_tick(self.state, ["changsha_exchange_choice_start", self.completed_exchange_rounds, EXCHANGE_CHOICE_SECONDS])
-        await self.run_stage(phase, {seat: list(choices) for seat in range(4)}, lambda seat: {"action_type": "pass"})
+        seconds = EXCHANGE_CHOICE_SECONDS if after_first else self.state.first_exchange_wait_seconds
+        self.exchange_choice = None
+        append_action_tick(self.state, ["changsha_exchange_choice_start", self.completed_exchange_rounds, seconds])
+        # 0秒直接进入选六张，不能广播一帧已过期按钮或增加一次操作窗口。
+        if seconds:
+            await self.run_stage(phase, {seat: list(choices) for seat in range(4)}, lambda seat: {"action_type": "pass"})
         if self.exchange_choice is None:
             self.exchange_choice = {"seat": None, "action": NO_EXCHANGE_ACTION if after_first else "changsha_begin_exchange",
                                     "round": self.completed_exchange_rounds}

@@ -13,6 +13,7 @@ internal static class ChangshaRoomBuilder {
             Rule = "changsha",
             SubRule = input.SubRule,
             ExchangeSelectionSeconds = input.ExchangeSelectionSeconds,
+            FirstExchangeWaitSeconds = input.FirstExchangeWaitSeconds,
             RoundTimer = input.RoundTimer,
             StepTimer = input.StepTimer,
             Tips = input.Tips,

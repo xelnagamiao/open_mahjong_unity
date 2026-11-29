@@ -49,6 +49,7 @@ public sealed class ChangshaExchangeSixPublic {
     public int exchange_round;
     public int completed_exchange_rounds;
     public int exchange_selection_seconds = 30;
+    public int exchange_choice_seconds = 2;
     public ChangshaExchangeSixChoice exchange_choice;
     public int[] submitted_seats;
     public int[] disqualified_seats;

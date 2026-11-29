@@ -788,6 +788,7 @@ public partial class RoomNetworkManager : MonoBehaviour {
                 claim_protection = config.ClaimProtection,
                 sub_rule = config.SubRule ?? "changsha/classic_double_bird",
                 exchange_selection_seconds = config.ExchangeSelectionSeconds,
+                first_exchange_wait_seconds = config.FirstExchangeWaitSeconds,
                 roomname = config.RoomName,
                 gameround = config.GameRound,
                 roundTimerValue = config.RoundTimer,

@@ -1424,6 +1424,7 @@ class RoomManager:
                     score_cap_type=room_config.get("score_cap_type", "none"),
                     score_cap_value=room_config.get("score_cap_value", 0),
                     exchange_selection_seconds=room_config.get("exchange_selection_seconds", 30),
+                    first_exchange_wait_seconds=room_config.get("first_exchange_wait_seconds", 2),
                 )
                 hepai_limit = 1
         except Exception as e:
