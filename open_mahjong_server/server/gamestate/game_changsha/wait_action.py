@@ -6,6 +6,7 @@ import asyncio
 from ..public.lifecycle import start_owned_task
 import logging
 from .action_check import check_action_after_cut, check_action_after_batch_gang_forced_cut, check_action_jiagang, refresh_waiting_tiles
+from .action_check import DISCARD_BUZHANG
 from .broadcast import broadcast_do_action, broadcast_ready_status, broadcast_ask_other_action
 from ..public.logic_common import get_index_relative_position, next_current_num
 from ..public.game_record_manager import (
@@ -776,19 +777,18 @@ async def wait_action(self):
                     elif relative_position == "top":
                         combination_mask = [0,tile_id,1,tile_id,0,tile_id]
 
-                elif action_type == "gang": # [tile_id',tile_id,tile_id',tile_id]
-                    # 保护：明杠需要至少三张 tile_id
+                elif action_type in ("gang", DISCARD_BUZHANG):
+                    # 接第四张开杠或补张，都必须有三张同牌。
                     if self.player_list[player_index].hand_tiles.count(tile_id) < 3:
-                        logger.error(
-                            f"非法gang：玩家{player_index}手牌不足，tile_id={tile_id}, count={self.player_list[player_index].hand_tiles.count(tile_id)}, hand_tiles={self.player_list[player_index].hand_tiles}, action_data={action_data}"
-                        )
+                        logger.error("非法%s：玩家%s没有三张%s", action_type, player_index, tile_id)
                         self.game_status = "deal_card"
                         return
                     self.player_list[player_index].hand_tiles.remove(tile_id)
                     self.player_list[player_index].hand_tiles.remove(tile_id)
                     self.player_list[player_index].hand_tiles.remove(tile_id)
                     self.player_list[player_index].combination_tiles.append(f"g{tile_id}")
-                    self.player_list[player_index].open_kong_locked = True
+                    if action_type == "gang":
+                        self.player_list[player_index].open_kong_locked = True
                     # 获取相对位置 (操作者, 出牌者)
                     relative_position = get_index_relative_position(player_index, self.current_player_index)
                     combination_target = f"g{tile_id}"
@@ -819,7 +819,7 @@ async def wait_action(self):
                     return
 
                 # 如果发生吃碰杠而不是和牌 则发生转移行为
-                if action_type in ("chi_left", "chi_mid", "chi_right", "peng", "gang"):
+                if action_type in ("chi_left", "chi_mid", "chi_right", "peng", "gang", DISCARD_BUZHANG):
                     if getattr(self, "pending_gang_forced_discard", False):
                         self.prepare_gang_replacement(0, False)
                     discarder_index = self.current_player_index
@@ -834,14 +834,19 @@ async def wait_action(self):
                         executed_player=player_index,
                         executed_action_type=action_type,
                     )
+                    # 接弃牌补张仍是四张明副露，复用明杠的牌面和牌谱协议。
+                    meld_action = "gang" if action_type == DISCARD_BUZHANG else action_type
                     # 牌谱记录碰杠牌
-                    player_action_record_chipenggang(self, action_type=action_type, mingpai_tile=tile_id,
+                    player_action_record_chipenggang(self, action_type=meld_action, mingpai_tile=tile_id,
                                                      action_player=player_index, combination_mask=combination_mask)
                     # 广播碰杠动画
-                    await broadcast_do_action(self,action_list = [action_type],action_player = self.current_player_index,combination_mask = combination_mask,combination_target = combination_target,cut_from_player = discarder_index,cut_tile = tile_id)
+                    await broadcast_do_action(self,action_list = [meld_action],action_player = self.current_player_index,combination_mask = combination_mask,combination_target = combination_target,cut_from_player = discarder_index,cut_tile = tile_id)
                     if action_type == "gang":
                         self.prepare_gang_replacement(getattr(self, "open_kong_replacement_count", 2), True)
                         self.game_status = "deal_card_after_gang" # 转移行为
+                    elif action_type == DISCARD_BUZHANG:
+                        self.prepare_gang_replacement(1, False)
+                        self.game_status = "deal_card_after_gang"
                     else:
                         self.current_claim_cut_tile = None
                         self.game_status = "onlycut_after_action" # 转移行为

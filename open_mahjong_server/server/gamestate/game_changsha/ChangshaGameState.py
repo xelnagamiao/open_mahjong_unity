@@ -4,6 +4,7 @@ import asyncio
 from typing import Any, Dict, List, Optional
 import logging
 from .action_check import check_action_after_cut, check_action_after_gang_forced_cut, check_action_after_batch_gang_forced_cut, check_action_after_batch_gang_meld, check_action_hand_action, check_hepai, check_only_cut, refresh_waiting_tiles, filter_open_kong_replacement_actions
+from .action_check import DISCARD_BUZHANG
 from .wait_action import wait_action
 from .broadcast import (
     broadcast_game_start,
@@ -254,7 +255,7 @@ class ChangshaGameState:
         # 行为 -> 优先级 用于在多人共通等待行为时判断是否需要等待更高优先级玩家的操作或直接结束更低优先级玩家的等待
         self.action_priority:Dict[str,int] = {
         "hu_self": 6, "hu_first": 5, "hu_second": 4, "hu_third": 3,  # 和牌优先级 三种优先级对应多人和牌时的优先权
-        "peng": 2, "gang": 2,  # 碰杠优先级 次高优先级
+        "peng": 2, "gang": 2, DISCARD_BUZHANG: 2,  # 碰杠补张优先级
         "chi_left": 1, "chi_mid": 1, "chi_right": 1,
         "ready": 0,  # 准备操作优先级 最低优先级
         "pass": 0,"force_pass":0,"cut":0,"buzhang":0,"angang":0,"jiagang":0,"deal_tile":0,"deal_gang_tile":0,
