@@ -223,6 +223,7 @@ async def create_changsha_room(
     event_id: Optional[str] = None, count_tips: bool = False, pointer_tips: bool = True,
     small_hu_self_draw_only: bool = False, score_cap_type: str = "none",
     score_cap_value: int = 0, exchange_selection_seconds: int = 30,
+    first_exchange_wait_seconds: int = 2,
 ) -> Response:
     try:
         player, profile, event_id, err = _prepare_host(manager, player_id, event_id=event_id)
@@ -242,6 +243,7 @@ async def create_changsha_room(
             "small_hu_self_draw_only": small_hu_self_draw_only,
             "score_cap_type": score_cap_type, "score_cap_value": score_cap_value,
             "exchange_selection_seconds": exchange_selection_seconds,
+            "first_exchange_wait_seconds": first_exchange_wait_seconds,
         }
         from ..gamestate.game_changsha.exchange_six_config import normalize_config
         room_config = normalize_config(room_config, sub_rule)

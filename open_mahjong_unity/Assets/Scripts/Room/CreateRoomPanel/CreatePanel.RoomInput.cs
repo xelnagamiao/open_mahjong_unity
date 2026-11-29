@@ -28,6 +28,7 @@ public partial class CreatePanel {
             BloodBattle = ReadRoomToggle(BloodBattleToggle, DefaultsOf(_ruleState).TryGetValue(CreateRoomKeys.BloodBattle, out var blood) && (bool)blood),
             OpenKongCount = GetChangshaOpenKongCount(), BirdCount = GetChangshaBirdCount(),
             ExchangeSelectionSeconds = exchangeSixSelectionTime ? exchangeSixSelectionTime.value + 10 : 30,
+            FirstExchangeWaitSeconds = firstExchangeWaitTime ? firstExchangeWaitTime.value : 2,
             SmallHuScore = ReadChangshaScore(ChangshaSmallHuScoreInput, 2), BigHuScore = ReadChangshaScore(ChangshaBigHuScoreInput, 8),
             SmallHuSelfDrawOnly = ReadRoomToggle(ChangshaKamoToggle),
             ScoreCapType = GetChangshaScoreCapType(), ScoreCapValue = GetChangshaScoreCapValue(),

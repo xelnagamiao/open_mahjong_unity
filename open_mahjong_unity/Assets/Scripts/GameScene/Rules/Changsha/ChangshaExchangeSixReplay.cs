@@ -227,6 +227,7 @@ public partial class GameRecordManager {
             remaining_time = exchangeSixRecordChoiceSeconds,
             phase = exchangeSixRecordChoicePhase ?? (exchangeSixRecordExchanging ? exchangeSixRecordRolling ? "exchange_dice" : "exchange" : exchangeSixRecordPublicTiles.Length > 0 ? "open_kong_public" : "playing"),
             public_state = new ChangshaExchangeSixPublic {kong_tiles = exchangeSixRecordPublicTiles, kong_dice = exchangeSixRecordDice,
+                exchange_choice_seconds = exchangeSixRecordChoiceSeconds,
                 current_player_index = currentPlayerIndex,
                 pending_kong = exchangeSixRecordPublicTiles.Length > 0 ? new ChangshaExchangeSixPendingKong {
                     player_index = currentPlayerIndex,

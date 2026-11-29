@@ -22,5 +22,5 @@ FIXED_OPTIONS = {
 
 def normalize_config(config, sub_rule):
     if sub_rule == SUB_RULE:
-        return {"exchange_selection_seconds": 30, **config, **FIXED_OPTIONS}
+        return {"exchange_selection_seconds": 30, "first_exchange_wait_seconds": 2, **config, **FIXED_OPTIONS}
     return config

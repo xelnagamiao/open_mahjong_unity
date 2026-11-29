@@ -120,6 +120,7 @@ class ChangshaGameState:
         from .exchange_six_config import SUB_RULE, normalize_config
         room_data = normalize_config(room_data, room_data.get("sub_rule"))
         self.exchange_selection_seconds = room_data.get("exchange_selection_seconds", 30)
+        self.first_exchange_wait_seconds = room_data.get("first_exchange_wait_seconds", 2)
         # 传入游戏服务器
         self.game_server = game_server # 游戏服务器
         # 传入全局计算服务
@@ -1466,6 +1467,7 @@ class ChangshaGameState:
             from .exchange_six_config import RULE_VERSION
             self.game_record["game_title"]["changsha_exchange_six_rule_version"] = RULE_VERSION
             self.game_record["game_title"]["exchange_selection_seconds"] = self.exchange_selection_seconds
+            self.game_record["game_title"]["first_exchange_wait_seconds"] = self.first_exchange_wait_seconds
         self.game_record["game_title"]["hepai_limit"] = self.hepai_limit
         if self.match_tier is not None:
             self.game_record["game_title"]["match_tier"] = self.match_tier
