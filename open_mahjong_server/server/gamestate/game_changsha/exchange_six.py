@@ -1287,7 +1287,12 @@ class ExchangeSixFlow:
         player = state.player_list[seat]
         self.targets[seat] = {}
         actions = ["cut"]
-        result = (self.result(seat, player.hand_tiles[-1], hand=player.hand_tiles, ways=self.ways(seat, first=first, self_draw=True))
+        # 自摸由三家付款；任一家声明使其付款升大胡，即可满足禁小胡家的胡牌资格。
+        # 不把付款方声明加进赢家番型，结算仍逐家算分，未声明者保持小胡底分。
+        payer_declared = any(payer != seat for payer in self.open_hands | self.reported_ready)
+        result = (self.result(seat, player.hand_tiles[-1], hand=player.hand_tiles,
+                             ways=self.ways(seat, first=first, self_draw=True),
+                             ignore_small_hu_ban=payer_declared)
                   if first or player.has_draw_slot else (0, []))
         if result[0]:
             actions.insert(0, "hu_self")
