@@ -30,11 +30,16 @@ internal static class ChangshaRuleBootstrap {
             RecordDangerUsesWaitHint = true,
         });
         ChangshaExchangeSixActions.Register();
+        ActionWords.Register(new ActionWordSpec {
+            Word = "changsha_discard_buzhang", Label = _ => "补张", BlocksAutoCut = true,
+        });
     }
 
     /// <summary>长沙：明杠/暗杠/加杠都叫"开杠"；补花不飘字。</summary>
     private static string ChangshaActionCaption(string word) {
         switch (word) {
+            case "changsha_discard_buzhang":
+                return "补张";
             case "changsha_kong_continue":
                 return "续杠收牌";
             case "changsha_batch_claim":

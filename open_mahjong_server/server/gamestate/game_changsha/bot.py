@@ -10,6 +10,7 @@ from ..public.ai.pacing import paced_bot, submit_bot_action
 from ..public.ai.smart_bot_ai import _BOT_DELAY, _RON_HU_ACTIONS, _wait_until_actionable
 from ..public.ai.smart_bot_logic import count_visible_tiles, tile_to_34
 from ..public.hand_slot_utils import has_draw_slot, infer_bot_cut_class
+from .action_check import DISCARD_BUZHANG
 
 _TINGPAI = Changsha_Tingpai_Check()
 
@@ -111,6 +112,7 @@ def _choose_claim_action(hand, melds, visible, actions, cut_tile):
     options = (
         ("peng", (cut_tile, cut_tile), f"k{cut_tile}", True),
         ("gang", (cut_tile, cut_tile, cut_tile), f"g{cut_tile}", False),
+        (DISCARD_BUZHANG, (cut_tile, cut_tile, cut_tile), f"g{cut_tile}", False),
         ("chi_left", (cut_tile - 2, cut_tile - 1), f"s{cut_tile - 1}", True),
         ("chi_mid", (cut_tile - 1, cut_tile + 1), f"s{cut_tile}", True),
         ("chi_right", (cut_tile + 1, cut_tile + 2), f"s{cut_tile + 1}", True),
@@ -181,7 +183,9 @@ async def changsha_smart_bot_action(game_state, player_index: int, action_list: 
             await submit_bot_action(get_ai_action, game_state, player_index, hu, None, None, None, None)
             return
         discards = game_state.player_list[game_state.current_player_index].discard_tiles
-        cut_tile = discards[-1] if discards else None
+        cut_tile = getattr(game_state, "current_claim_cut_tile", None)
+        if cut_tile is None and discards:
+            cut_tile = discards[-1]
         if cut_tile is None:
             if "pass" in action_list:
                 await submit_bot_action(get_ai_action, game_state, player_index, "pass", None, None, None, None)

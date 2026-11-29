@@ -2,7 +2,7 @@ import asyncio
 import importlib
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from server.game_calculation.changsha.changsha_hepai_check import (
     Changsha_Hepai_Check,
@@ -11,8 +11,10 @@ from server.game_calculation.changsha.changsha_hepai_check import (
     changsha_initial_hu_reveal_tiles,
     evaluate_changsha_initial_hu,
 )
-from server.gamestate.game_changsha.ChangshaGameState import ChangshaGameState
+from server.gamestate.game_changsha.ChangshaGameState import ChangshaGameState, ChangshaPlayer
 from server.gamestate.game_changsha.action_check import (
+    DEFAULT_ACTION_PRIORITY,
+    DISCARD_BUZHANG,
     check_action_after_cut,
     check_action_after_batch_gang_forced_cut,
     check_action_after_batch_gang_meld,
@@ -25,6 +27,7 @@ from server.gamestate.game_changsha.action_check import (
 )
 from server.gamestate.game_changsha.broadcast import _build_do_action_payload
 from server.gamestate.game_changsha.init_tiles import init_changsha_tiles
+from server.gamestate.public.ai.get_action import get_action, get_ai_action
 from server.gamestate.public.next_game_round import next_game_round_random_switchseat
 from server.room.room_validators import ChangshaRoomValidator
 
@@ -521,6 +524,72 @@ class ChangshaRulesTest(unittest.TestCase):
         self.assertIn("peng", actions[2])
         self.assertNotIn("gang", actions[1])
         self.assertNotIn("gang", actions[2])
+        self.assertIn(DISCARD_BUZHANG, actions[1])
+        self.assertIn(DISCARD_BUZHANG, actions[2])
+
+    def test_discard_buzhang_uses_river_tile_and_draws_once_without_locking(self):
+        async def exercise(use_ai):
+            state = self._make_open_kong_locked_wait_state()
+            discarder, next_player, claimant, _ = state.player_list
+            discarder.open_kong_locked = False
+            next_player.hand_tiles = [27, 28]
+            claimant.hand_tiles = [29, 29, 29, 16, 17]
+            claimant.get_gang_tile = lambda wall, game: ChangshaPlayer.get_gang_tile(claimant, wall, game)
+            state.action_priority = {**DEFAULT_ACTION_PRIORITY, "cut": 0}
+            state.calculation_service = FixedTingpai([])
+            state.backward_tiles_list_type = "double"
+            state.prepare_gang_replacement = lambda count, forced: ChangshaGameState.prepare_gang_replacement(state, count, forced)
+            state.refresh_waiting_tiles = lambda seat: refresh_waiting_tiles(state, seat)
+            state.clear_hu_pass_on_draw = lambda seat: None
+            state.game_server.players["conn-2"] = SimpleNamespace(user_id=102)
+            socket = SimpleNamespace(send_json=AsyncMock())
+            state.game_server.user_id_to_connection[102] = SimpleNamespace(websocket=socket)
+            state.broadcast_do_action = AsyncMock()
+
+            with patch.object(wait_action_module, "broadcast_do_action", state.broadcast_do_action), \
+                patch.object(wait_action_module, "player_action_record_cut"), \
+                patch.object(wait_action_module, "player_action_record_chipenggang"), \
+                patch.object(changsha_state_module, "player_action_record_deal"):
+                cut_wait = asyncio.create_task(wait_action_module.wait_action(state))
+                await asyncio.sleep(0)
+                await get_action(state, "conn-0", "cut", True, 29, 3, 0, action_tick=7)
+                await asyncio.wait_for(cut_wait, timeout=1)
+
+                self.assertEqual(state.game_status, "waiting_action_after_cut")
+                self.assertEqual(state.action_dict[2], ["peng", DISCARD_BUZHANG, "pass"])
+                self.assertEqual(state.action_dict[1], ["chi_left", "pass"])
+                await changsha_boardcast_module.reconnected_send_pending_ask(state, 102)
+                ask = socket.send_json.await_args.args[0]["ask_other_action_info"]
+                self.assertEqual(ask["cut_tile"], 29)
+                self.assertIn(DISCARD_BUZHANG, ask["action_list"])
+
+                claim_wait = asyncio.create_task(wait_action_module.wait_action(state))
+                await asyncio.sleep(0)
+                await get_ai_action(state, 1, "chi_left", False, 0, 0, 0)
+                if use_ai:
+                    await get_ai_action(state, 2, DISCARD_BUZHANG, False, 0, 0, 16)
+                else:
+                    await get_action(state, "conn-2", DISCARD_BUZHANG, False, 0, 0, 16, action_tick=7)
+                await asyncio.wait_for(claim_wait, timeout=1)
+
+                self.assertEqual(state.game_status, "deal_card_after_gang")
+                self.assertEqual(state.current_player_index, 2)
+                self.assertEqual(discarder.discard_tiles, [])
+                self.assertEqual(claimant.combination_tiles, ["g29"])
+                self.assertEqual(claimant.hand_tiles, [16, 17])
+                self.assertFalse(getattr(claimant, "open_kong_locked", False))
+                self.assertEqual(state.broadcast_do_action.await_args.kwargs["cut_tile"], 29)
+                self.assertEqual(state.broadcast_do_action.await_args.kwargs["cut_from_player"], 0)
+
+                await ChangshaGameState.deal_gang_replacements(state)
+                self.assertEqual(state.tiles_list, [31, 33])
+                self.assertEqual(claimant.hand_tiles, [16, 17, 32])
+                self.assertEqual(state.game_status, "waiting_hand_action")
+                self.assertIn("cut", state.action_dict[2])
+
+        for use_ai in (False, True):
+            with self.subTest(use_ai=use_ai):
+                asyncio.run(exercise(use_ai))
 
     def test_discard_open_kong_checks_ready_after_declared_kong(self):
         checker = ConditionalTingpai(
