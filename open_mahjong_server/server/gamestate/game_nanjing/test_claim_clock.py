@@ -3,8 +3,32 @@ import asyncio
 
 import pytest
 
+from .actions import claim_actions
 from .state_machine import Phase as P
 from .test_state import PLAIN, act, turn
+
+
+@pytest.mark.parametrize(("hu_at", "pung_bank"), [(108, 4), (110, 0)])
+def test_late_wakeup_distinguishes_superseded_pung_from_expired_pung(hu_at, pung_bank):
+    async def run():
+        state = claim_window("hu")
+        tile = state.live_pending_window["tile"]
+        state.player_list[3].hand_tiles = [22,22,11,14,17,21,24,27,31,34,37,42,43]
+        state.player_list[3].remaining_time = 4
+        window = state.open_action_window(state._window(P.RESPONSE, 0, tile, claim_actions(state, 0, tile)))
+        assert state.action_dict[3] == ["peng", "pass"]
+        for clock in state.action_clocks.values():
+            clock.start(100)
+        assert state.action_clocks[3].deadline == 109
+        state._timing_now = lambda: hu_at
+        await state.submit_action(1, "hu")
+        state._timing_now = lambda: 130
+        responses = await state.wait_action()
+        assert bool(responses[3].get("is_priority_auto_pass")) == (hu_at < 109)
+        assert state.player_list[3].remaining_time == pung_bank
+        state.apply_action_results(window, responses)
+        assert state.machine.phase == P.END
+    asyncio.run(run())
 
 
 def claim_window(action, bank=20, step=5):
@@ -87,4 +111,25 @@ def test_claim_reconnect_does_not_refill_time_and_expiry_passes(action):
         assert all(data["action_type"] == "pass" for data in responses.values())
         assert all(state.player_list[i].remaining_time == 0 for i in responses)
         assert state.player_list[0].remaining_time == 20
+    asyncio.run(run())
+
+
+def test_multi_ron_waits_for_other_winner_and_skips_outprioritized_pung():
+    async def run():
+        state = turn(PLAIN[:-1] + [22])
+        state.step_time = 30
+        for i in (1, 2):
+            state.player_list[i].hand_tiles = PLAIN[:-1]
+        state.player_list[3].hand_tiles = [22, 22, 11, 14, 17, 21, 24, 27, 31, 34, 37, 42, 43]
+        act(state, action_type="cut", TileId=22, cutClass=True)
+        assert state.action_dict[3] == ["peng", "pass"]
+        await state.submit_action(2, "hu")
+        task = asyncio.create_task(state.resolve_action_window())
+        await asyncio.sleep(0)
+        assert not task.done() and 1 in state.waiting_players_list
+        await state.submit_action(1, "hu")
+        await asyncio.wait_for(task, 1)
+        assert [r["winner"] for r in state.deferred_hu_settlements] == [1, 2]
+        assert not state.player_list[3].passed_pungs
+
     asyncio.run(run())

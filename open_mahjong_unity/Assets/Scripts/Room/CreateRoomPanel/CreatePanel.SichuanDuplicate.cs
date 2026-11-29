@@ -15,8 +15,10 @@ public partial class CreatePanel {
     [SerializeField] private TMP_Dropdown SichuanDuplicateRounds;
     [SerializeField] private Toggle SichuanDuplicateSyncToggle;
     [SerializeField] private UnityEngine.UI.Toggle SichuanRealTimeToggle;
+    [SerializeField] private UnityEngine.UI.Toggle SichuanHideMoqieToggle;
     [SerializeField] private TMP_Dropdown SichuanSecondWaitDropdown;
     private const string SichuanRealTimeHelp = "真实时间：其他玩家出牌后，如果下一位应由你摸牌，碰、明杠或和牌使用正常局时与步时；否则使用第二等待时间。第二等待时间结束后，牌局不再专门等待你，但本张弃牌尚未处理完时，仍可操作。第二等待时间也用于战术鸣牌的抢断询问。血战有人和牌退场后，按仍在行牌的顺序判断。";
+    private const string SichuanHideMoqieHelp = "不区分手摸切：开启以后所有出牌都按照手切的方式来出牌，用以模拟线下复式比赛使用高台，无法区分手摸切的情形。";
     private int SelectedSichuanSecondWait => SichuanLobby.SecondWaitSeconds[SichuanSecondWaitDropdown ? Mathf.Clamp(SichuanSecondWaitDropdown.value, 0, SichuanLobby.SecondWaitSeconds.Length - 1) : 1];
     [SerializeField] private UnityEngine.UI.Image creationHeader;
     [SerializeField] private UnityEngine.UI.Image creationFooter;
@@ -25,6 +27,7 @@ public partial class CreatePanel {
     [SerializeField] private Color venueCreationColor = new Color32(43, 103, 79, 255);
     private string duplicateVenueDraftId;
     private bool IsSichuanDuplicate => _ruleState == "sichuan" && SichuanLobby.IsDuplicate(GetSelectedSubRule());
+    private bool IsSichuanDoublesDuplicate => _ruleState == "sichuan" && GetSelectedSubRule() == SichuanLobby.DoublesDuplicateSubRule;
     private string SelectedSichuanWallSource {
         get {
             if (SichuanWallSourceToggles != null)
@@ -41,6 +44,7 @@ public partial class CreatePanel {
 
     private void ResetSichuanWallSource() {
         if (SichuanRealTimeToggle) SichuanRealTimeToggle.SetIsOnWithoutNotify(false);
+        if (SichuanHideMoqieToggle) SichuanHideMoqieToggle.SetIsOnWithoutNotify(false);
         if (SichuanSecondWaitDropdown) SichuanSecondWaitDropdown.SetValueWithoutNotify(1);
         if (SichuanWallSourceToggles != null)
             for (int i = 0; i < SichuanWallSourceToggles.Length; i++)
@@ -95,6 +99,16 @@ public partial class CreatePanel {
         }
         if (SichuanDuplicateSyncToggle) SichuanDuplicateSyncToggle.gameObject.SetActive(paired);
         if (SichuanRealTimeToggle) SichuanRealTimeToggle.gameObject.SetActive(paired);
+        bool hideMoqieAllowed = IsSichuanDoublesDuplicate;
+        if (SichuanHideMoqieToggle) {
+            SichuanHideMoqieToggle.gameObject.SetActive(hideMoqieAllowed);
+            if (!hideMoqieAllowed) SichuanHideMoqieToggle.SetIsOnWithoutNotify(false);
+        }
+        if (showMoqieHintToggle) {
+            bool hideMoqieOn = hideMoqieAllowed && SichuanHideMoqieToggle && SichuanHideMoqieToggle.isOn;
+            showMoqieHintToggle.interactable = !hideMoqieOn;
+            if (hideMoqieOn) showMoqieHintToggle.SetIsOnWithoutNotify(false);
+        }
         if (SichuanSecondWaitDropdown) {
             bool showWait = paired && SichuanRealTimeToggle && SichuanRealTimeToggle.isOn;
             if (!showWait) SichuanSecondWaitDropdown.Hide();
@@ -115,8 +129,38 @@ public partial class CreatePanel {
         }
     }
 
+    private void EnsureSichuanHideMoqieToggle() {
+        if (SichuanHideMoqieToggle != null) return;
+        Toggle template = SichuanRealTimeToggle != null ? SichuanRealTimeToggle : DuplicateWallToggle;
+        if (template == null) return;
+        Transform existing = template.transform.parent != null ? template.transform.parent.Find("SichuanHideMoqie") : null;
+        SichuanHideMoqieToggle = existing != null ? existing.GetComponent<Toggle>() : Instantiate(template, template.transform.parent);
+        if (SichuanHideMoqieToggle == null) return;
+        SichuanHideMoqieToggle.name = "SichuanHideMoqie";
+        SichuanHideMoqieToggle.group = null;
+        SichuanHideMoqieToggle.onValueChanged = new Toggle.ToggleEvent();
+        SichuanHideMoqieToggle.SetIsOnWithoutNotify(false);
+        TMP_Text label = SichuanHideMoqieToggle.GetComponentInChildren<TMP_Text>(true);
+        if (label != null) {
+            TableText.Set(label, "不区分手摸切", "sichuan");
+            label.fontStyle = FontStyles.Normal;
+            label.fontWeight = FontWeight.Regular;
+        }
+        Toggle anchor = SichuanRealTimeToggle != null ? SichuanRealTimeToggle : DuplicateWallToggle;
+        if (anchor != null && SichuanHideMoqieToggle.transform.parent == anchor.transform.parent)
+            SichuanHideMoqieToggle.transform.SetSiblingIndex(anchor.transform.GetSiblingIndex() + 1);
+        var help = SichuanHideMoqieToggle.GetComponent<CreateRoomHelpTrigger>() ?? SichuanHideMoqieToggle.gameObject.AddComponent<CreateRoomHelpTrigger>();
+        help.Configure(this, SichuanHideMoqieHelp);
+        SichuanHideMoqieToggle.gameObject.SetActive(false);
+    }
+
     private void BindSichuanDuplicateControls() {
+        EnsureSichuanHideMoqieToggle();
         if (SichuanRealTimeToggle) SichuanRealTimeToggle.onValueChanged.AddListener(_ => {
+            RefreshSichuanDuplicateControls();
+            RebuildCreateRoomLayoutHierarchy();
+        });
+        if (SichuanHideMoqieToggle) SichuanHideMoqieToggle.onValueChanged.AddListener(_ => {
             RefreshSichuanDuplicateControls();
             RebuildCreateRoomLayoutHierarchy();
         });
@@ -170,6 +214,7 @@ public partial class CreatePanel {
             SichuanDuplicateSyncToggle.gameObject.SetActive(false);
         }
         BakeSichuanRealTimeControls();
+        BakeSichuanHideMoqieControl();
         BakeSichuanWallSourceControls();
         if (!creationHeader) {
             creationHeader = transform.Find("HeaderPanel").GetComponent<UnityEngine.UI.Image>();
@@ -225,6 +270,27 @@ public partial class CreatePanel {
         RoomDropdownTemplateHeight(SichuanSecondWaitDropdown);
         SichuanRealTimeToggle.gameObject.SetActive(false);
         SichuanSecondWaitDropdown.transform.parent.gameObject.SetActive(false);
+        UnityEditor.EditorUtility.SetDirty(this);
+    }
+
+    public void BakeSichuanHideMoqieControl() {
+        if (!SichuanHideMoqieToggle) {
+            SichuanHideMoqieToggle = Instantiate(DuplicateWallToggle, DuplicateWallToggle.transform.parent);
+            SichuanHideMoqieToggle.name = "SichuanHideMoqie";
+            SichuanHideMoqieToggle.group = null;
+            SichuanHideMoqieToggle.onValueChanged = new UnityEngine.UI.Toggle.ToggleEvent();
+            SichuanHideMoqieToggle.SetIsOnWithoutNotify(false);
+            if (SichuanRealTimeToggle)
+                SichuanHideMoqieToggle.transform.SetSiblingIndex(SichuanRealTimeToggle.transform.GetSiblingIndex() + 1);
+        }
+        var toggleLabel = SichuanHideMoqieToggle.GetComponentInChildren<TMP_Text>(true);
+        TableText.Set(toggleLabel, "不区分手摸切", "sichuan");
+        toggleLabel.fontStyle = FontStyles.Normal;
+        toggleLabel.fontWeight = FontWeight.Regular;
+        var help = SichuanHideMoqieToggle.GetComponent<CreateRoomHelpTrigger>()
+            ?? SichuanHideMoqieToggle.gameObject.AddComponent<CreateRoomHelpTrigger>();
+        help.Configure(this, SichuanHideMoqieHelp);
+        SichuanHideMoqieToggle.gameObject.SetActive(false);
         UnityEditor.EditorUtility.SetDirty(this);
     }
 

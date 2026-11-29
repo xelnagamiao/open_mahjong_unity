@@ -370,6 +370,9 @@ public partial class CreatePanel : MonoBehaviour {
             case CreateRoomKeys.PointerTips: pointerTipsToggle.isOn = (bool)value; break;
             case CreateRoomKeys.DoraTips:    if (doraTipsToggle != null) doraTipsToggle.isOn = (bool)value; break;
             case CreateRoomKeys.ShowMoqieHint: if (showMoqieHintToggle != null) showMoqieHintToggle.isOn = (bool)value; break;
+            case CreateRoomKeys.HideMoqie:
+                if (SichuanHideMoqieToggle != null) SichuanHideMoqieToggle.SetIsOnWithoutNotify((bool)value);
+                break;
             case CreateRoomKeys.CountTips:      countTipsToggle.isOn = (bool)value; break;
             case CreateRoomKeys.Tips:           tipsToggle.isOn = (bool)value; break;
             case CreateRoomKeys.Password:       passwordToggle.isOn = (bool)value; break;

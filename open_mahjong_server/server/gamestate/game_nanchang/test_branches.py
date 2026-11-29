@@ -1,3 +1,4 @@
+import asyncio
 from copy import deepcopy
 import pytest
 
@@ -49,6 +50,67 @@ def test_peng_precedes_upstream_honor_chow():
     assert s.current_player_index==2 and s.machine.phase==P.DISCARD_ONLY
     assert s.player_list[2].combination_tiles==['k41']
     assert s.player_list[1].combination_tiles==[]
+
+
+def live_claim_state(*, can_hu=False, can_declare=False):
+    game = state()
+    game.step_time = 30
+    game.player_list[0].hand_tiles = NORMAL[:-2] + [17, 41]
+    game.player_list[1].hand_tiles = [42,44,11,11,12,12,14,14,19,23,28,36,38]
+    game.player_list[2].hand_tiles = [41,41,12,15,18,22,25,28,32,35,38,43,47]
+    game.player_list[3].hand_tiles = NORMAL[:-1] if can_hu else [21,21,22,22,24,24,29,33,38,16,18,35,37]
+    if can_declare:
+        game.player_list[1].hand_tiles = NORMAL[:12] + [45]
+        game.player_list[1].missed_fan = 100
+    window = cut(game, 0, 41)
+    assert window["actions"][1] == ["nc_jingdiao" if can_declare else "chi_mid", "pass"]
+    assert window["actions"][2] == ["peng", "pass"]
+    assert window["actions"][3] == (["hu", "pass"] if can_hu else [])
+    return game
+
+
+@pytest.mark.parametrize(("can_hu", "first_reply", "deciding_reply", "winner"), [
+    (False, None, (2, "peng"), 2),
+    (False, (1, "chi_mid"), (2, "pass"), 1),
+    (True, (2, "peng"), (3, "pass"), 2),
+    (True, None, (3, "hu"), 3),
+])
+def test_live_discard_waits_only_for_actions_that_can_change_the_result(can_hu, first_reply, deciding_reply, winner):
+    async def run():
+        game = live_claim_state(can_hu=can_hu)
+        if first_reply:
+            await game.submit_action(*first_reply)
+        waiter = asyncio.create_task(game.resolve_action_window())
+        await asyncio.sleep(0)
+        if first_reply:
+            assert first_reply[0] not in game.waiting_players_list
+            assert not waiter.done()
+        await game.submit_action(*deciding_reply)
+        await asyncio.wait_for(waiter, 1)
+        if winner == 3:
+            assert game.round_settlement["winner"] == winner
+        else:
+            assert game.current_player_index == winner and game.machine.phase == P.DISCARD_ONLY
+            assert game.player_list[winner].combination_tiles == (["s414244"] if winner == 1 else ["k41"])
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("declaration_first", [False, True])
+def test_live_jingdiao_and_pung_both_take_effect(declaration_first):
+    async def run():
+        game = live_claim_state(can_declare=True)
+        replies = [(1, "nc_jingdiao"), (2, "peng")]
+        if not declaration_first:
+            replies.reverse()
+        await game.submit_action(*replies[0])
+        waiter = asyncio.create_task(game.resolve_action_window())
+        await asyncio.sleep(0)
+        assert game.waiting_players_list == [replies[1][0]] and not waiter.done()
+        await game.submit_action(*replies[1])
+        await asyncio.wait_for(waiter, 1)
+        assert game.player_list[1].declared_jingdiao
+        assert game.player_list[2].combination_tiles == ["k41"]
+    asyncio.run(run())
 
 
 def test_declared_jingdiao_may_claim_direct_kong_then_must_win():

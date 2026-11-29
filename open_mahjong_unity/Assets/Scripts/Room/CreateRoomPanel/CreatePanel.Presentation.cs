@@ -30,7 +30,7 @@ public partial class CreatePanel {
     private Toggle[] RoomOptionToggles => new[] {
         tipsToggle, countTipsToggle, CuoHeheToggle, passwordToggle, TacticalCallToggle, ClaimProtectionToggle, newChineseExchangeThreeToggle, newChineseShowdownToggle,
         TouristLimitToggle, InputHepaiLimitToggle, AllowSpectatorToggle, RedDoraToggle,
-        KuikaeToggle, XiruToggle, TobiToggle, SetRandomSeedToggle, DuplicateWallToggle, SichuanDuplicateSyncToggle, SichuanRealTimeToggle,
+        KuikaeToggle, XiruToggle, TobiToggle, SetRandomSeedToggle, DuplicateWallToggle, SichuanDuplicateSyncToggle, SichuanRealTimeToggle, SichuanHideMoqieToggle,
         GuobiaoFlowersToggle, TianDiRenHeToggle, JinluoModeToggle, JokerMultiWaitToggle, BlackFlowerProgressiveToggle, pointerTipsToggle, doraTipsToggle, showMoqieHintToggle, BloodBattleToggle, ChangshaInitialSiXiToggle,
         ChangshaInitialBanBanHuToggle, ChangshaInitialQueYiSeToggle, ChangshaInitialLiuLiuShunToggle,
         ChangshaInitialSanTongToggle, ChangshaDealerBirdToggle, ChangshaBaseScoreNoDealerToggle,

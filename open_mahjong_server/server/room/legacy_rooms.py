@@ -445,7 +445,7 @@ async def create_sichuan_room(
     hepai_limit: int = 0, duplicate_key: str = "", duplicate_round_count=None,
     duplicate_sync_mode: bool = False, wall_source=None,
     real_time: bool = False, tactical_grace_seconds: int = 5, reuse_training_room: bool = False,
-    show_moqie_hint: bool = False,
+    show_moqie_hint: bool = False, hide_moqie: bool = False,
 ) -> Response:
     from ..game_calculation.sichuan.duplicate_rules import is_duplicate_sub_rule
     try:
@@ -459,6 +459,10 @@ async def create_sichuan_room(
             return Response(type="tips", success=False, message=f"房间配置无效: {error}")
         if reuse_training_room and not is_duplicate_sub_rule(sub_rule):
             raise ValueError("重复使用仅支持训练牌山")
+        if type(hide_moqie) is not bool:
+            return Response(type="tips", success=False, message="不区分手摸切必须为布尔值")
+        if hide_moqie and sub_rule != "sichuan/doubles_duplicate":
+            return Response(type="tips", success=False, message="不区分手摸切仅支持川麻血战复式")
         if is_duplicate_sub_rule(sub_rule):
             if tourist_limit and getattr(player, "is_tourist", False):
                 return Response(type="tips", success=False, message="游客不能创建限制游客加入的复式房间")
@@ -473,7 +477,8 @@ async def create_sichuan_room(
                 allow_spectator=allow_spectator, duplicate_key=duplicate_key,
                 duplicate_sync_mode=duplicate_sync_mode, wall_source=wall_source,
                 reuse_training_room=reuse_training_room,
-                show_moqie_hint=bool(show_moqie_hint) if sub_rule == "sichuan/doubles_duplicate" else False,
+                hide_moqie=bool(hide_moqie) if sub_rule == "sichuan/doubles_duplicate" else False,
+                show_moqie_hint=False if hide_moqie else (bool(show_moqie_hint) if sub_rule == "sichuan/doubles_duplicate" else False),
                 **duplicate_timing,
             )
             if duplicate_round_count is not None:

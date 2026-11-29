@@ -5,6 +5,7 @@ import random
 from collections import Counter
 
 from ..game_zhongyong.ZhongyongGameState import ZhongyongGameState
+from ..public.action_window import collect_clocked_responses
 from ..public.random_seed_manager import derive_round_seed
 from ..public.vote_manager import vote_checkpoint
 from ...game_calculation.yixing.rules import RULE_VERSION, SUB_RULE, TILES, FLOWERS, normalize_config, score_hand
@@ -138,6 +139,8 @@ class YixingGameState(FlowerFlow, HandFlow, Protocol, Recording, EndOfHand, Zhon
 
     def open_action_window(self, window):
         # Empty only OLD responses; early replies to the new ask must survive.
+        self._received_at = {}
+        self._active_deadlines = {}
         for i in range(4):
             self.action_events[i].clear()
             while not self.action_queues[i].empty():
@@ -148,7 +151,12 @@ class YixingGameState(FlowerFlow, HandFlow, Protocol, Recording, EndOfHand, Zhon
         if type(player_index) is not int or player_index not in range(4) or not self.action_queues[player_index].empty():
             raise ValueError("非法座位或重复响应")
         self.validate_response(player_index, dict(action_type=action_type, **kwargs), self.action_dict.get(player_index, []))
+        received_at = asyncio.get_running_loop().time()
+        deadline = self._active_deadlines.get(player_index)
+        if deadline is not None and received_at >= deadline:
+            raise ValueError("行动时间已耗尽")
         await super().submit_action(player_index, action_type, **kwargs)
+        self._received_at[player_index] = received_at
 
     def _build_timeout_action(self, index):
         actions = self.action_dict.get(index, [])
@@ -189,19 +197,9 @@ class YixingGameState(FlowerFlow, HandFlow, Protocol, Recording, EndOfHand, Zhon
                 from ..public.ai.pacing import bot_delay
                 seconds = max(seconds, bot_delay(self)+0.1)
             deadlines[i] = started+max(0,seconds)
+        self._active_deadlines = deadlines
         while self.waiting_players_list:
-            for i in list(self.waiting_players_list):
-                if not self.action_queues[i].empty():
-                    responses[i] = self.action_queues[i].get_nowait()
-                    self.waiting_players_list.remove(i)
-                    self.action_dict[i] = []
-                    self.action_events[i].clear()
-                    if self.machine.phase != P.READY:
-                        self._consume_time_bank(i, loop.time()-started)
-                elif loop.time() >= deadlines[i]:
-                    data = self._build_timeout_action(i)
-                    if data is not None:
-                        responses[i] = data
+            collect_clocked_responses(self, responses, deadlines, started, loop.time())
             if not self.waiting_players_list:
                 break
             tasks = [asyncio.create_task(self.action_events[i].wait()) for i in self.waiting_players_list]
@@ -244,6 +242,8 @@ class YixingGameState(FlowerFlow, HandFlow, Protocol, Recording, EndOfHand, Zhon
         begin_ready(self, timeout)
         self.machine.transition(P.READY)
         self.live_pending_window = None
+        self._received_at = {}
+        self._active_deadlines = {}
         pending = [] if self.match_finishing else [i for i,p in enumerate(self.player_list) if not p.is_bot]
         self.server_action_tick += 1
         self.action_dict = {i:["ready"] if i in pending else [] for i in range(4)}

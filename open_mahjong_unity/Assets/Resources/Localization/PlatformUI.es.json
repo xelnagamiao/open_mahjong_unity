@@ -30809,8 +30809,8 @@
       "text": "Partida completa (repartidor rotatorio)"
     },
     {
-      "key": "8番起和，底分100点；金银赤宝牌及纯赖子杠奖励不计入起和番。",
-      "text": "Mínimo de 8 puntos y base de 100 puntos; las dora doradas, plateadas y rojas y los kongs solo de comodines no cuentan para el mínimo."
+      "key": "8番起和。其余三家各付8分。自摸时三家各加付和牌番数，点和时由放铳家加付。金银赤宝牌及纯赖子杠奖励不计入起和番。",
+      "text": "Mínimo de 8 fan. Cada rival paga 8 puntos. Si el ganador roba la ficha, cada rival paga además el valor en fan. Si gana con un descarte, ese importe adicional lo paga quien descartó la ficha. Las dora doradas, plateadas y rojas y los kongs solo de comodines no cuentan para el mínimo."
     },
     {
       "key": "有食断、后付和食替，头跳、切上满贯；无听牌终局、无和牌终局。",
@@ -33835,6 +33835,14 @@
     {
       "key": "重复使用：开启以后每次对局都会随机不一样的训练牌山，避免重复创建房间带来的麻烦。",
       "text": "Reutilizar: cada partida usará un muro de entrenamiento aleatorio distinto, para evitar tener que crear la sala de nuevo."
+    },
+    {
+      "key": "不区分手摸切",
+      "text": "Ocultar descartes de robo"
+    },
+    {
+      "key": "不区分手摸切：开启以后所有出牌都按照手切的方式来出牌，用以模拟线下复式比赛使用高台，无法区分手摸切的情形。",
+      "text": "Ocultar descartes de robo: si se activa, todos los descartes se muestran como descartes desde la mano, para simular torneos duplicados presenciales con mesas elevadas donde no se distingue si la ficha robada se descartó directamente."
     },
     {
       "key": "{0} {1} 局",

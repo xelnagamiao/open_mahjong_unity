@@ -50,6 +50,45 @@ async def begin_recheck(state, clock, *, elapsed=2):
     return task
 
 
+def test_normal_pung_executes_with_the_chow_seat_still_silent():
+    async def run():
+        state, _ = tactical_state(enabled=False)
+        await state.submit_action(2, "peng")
+        await asyncio.wait_for(state.resolve_action_window(), 1)
+        assert state.current_player_index == 2
+        assert state.player_list[2].combination_tiles == ["k13"]
+        assert not state.player_list[1].combination_tiles
+        assert physical(state) == Counter({t: 4 for t in TILES})
+    asyncio.run(run())
+
+
+def test_zero_budget_keeps_pung_received_before_the_clock_opens():
+    async def run():
+        state, _ = tactical_state(bank=0, step=0, enabled=False)
+        assert state._action_clocks[2].deadline is None
+        await state.submit_action(2, "peng")
+        await asyncio.wait_for(state.resolve_action_window(), 1)
+        assert state.player_list[2].combination_tiles == ["k13"]
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(("pung_time", "chow_bank"), [(8, 4), (10, 0)])
+def test_late_wakeup_uses_pung_receipt_and_chow_deadline(pung_time, chow_bank):
+    async def run():
+        state, clock = claim_state(multiple=True, responder_bank=4)
+        assert not state.tactical_call
+        for seat in state.waiting_players_list:
+            state._start_action_clock(seat)
+        assert state._action_deadlines[1] == clock.now + 9
+        clock.advance(pung_time)
+        await state.submit_action(2, "peng")
+        clock.advance(11 - pung_time)
+        await asyncio.wait_for(state.resolve_action_window(), 1)
+        assert state.player_list[2].combination_tiles == ["k13"]
+        assert state.player_list[1].remaining_time == chow_bank
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("enabled", [False, True])
 @pytest.mark.parametrize("bank,step", [(20, 5), (40, 8), (0, 8), (20, 0)])
 def test_switch_does_not_shorten_normal_claim_clock(enabled, bank, step):

@@ -94,7 +94,7 @@ internal sealed class DuocaiLocal {
     }
     internal static int Points(DuocaiScoring.Quote q,bool self,bool dealer,int honba) {
         if(q==null||!q.Valid||q.Fan<=0)return 0;
-        if(q.Variant=="guobiao")return self?3*(100+q.Fan):300+q.Fan;
+        if (q.Variant == "guobiao") return 3 * 8 + (self ? 3 : 1) * q.Fan;
         int Round(int v)=>(v+99)/100*100;
         return (self?dealer?3*Round(q.Base*2):Round(q.Base*2)+2*Round(q.Base):Round(q.Base*(dealer?6:4)))+300*honba;
     }

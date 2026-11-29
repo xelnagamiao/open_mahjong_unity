@@ -85,11 +85,14 @@ class HongKongGameState(HongKongCore,HongKongFlowers,HongKongHandFlow,HongKongSe
                     self.action_events[i].clear()
                     if self.machine.phase!=P.READY:
                         self._consume_time_bank(i,loop.time()-started)
-                elif loop.time()>=deadlines[i]:
+            if self._maybe_finish_priority_claim(results):
+                break
+            for i in list(self.waiting_players_list):
+                if loop.time()>=deadlines[i]:
                     decision = self._build_timeout_action(i)
                     if decision is not None:
                         results[i] = decision
-            if not self.waiting_players_list:
+            if not self.waiting_players_list or self._maybe_finish_priority_claim(results):
                 break
             tasks = [asyncio.create_task(self.action_events[i].wait()) for i in self.waiting_players_list]
             try:

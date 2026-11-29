@@ -148,8 +148,7 @@ class HandFlow:
         claims = [i for i, d in responses.items() if d["action_type"] != "pass"]
         if not claims:
             return self.draw_for((actor + 1) % 4)
-        priority = {"gang": 0, "peng": 1, **{a: 2 for a in CHOWS}}
-        index = min(claims, key=lambda i: (priority[responses[i]["action_type"]], (i - actor) % 4))
+        index = min(claims, key=lambda i: (-self.action_priority[responses[i]["action_type"]], (i - actor) % 4))
         action, p = responses[index]["action_type"], self.player_list[index]
         needed = claim_tiles(action, tile)
         for t in needed:

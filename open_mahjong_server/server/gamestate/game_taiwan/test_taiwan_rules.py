@@ -54,6 +54,7 @@ from server.gamestate.game_taiwan.init_tiles import init_taiwan_tiles
 from server.gamestate.game_taiwan.wait_action import (
     _build_ask_deadlines,
     _collect_responses,
+    close_superseded_claims,
     wait_action,
 )
 from server.gamestate.public.ai.auto_cut_ai import auto_cut_action
@@ -5317,6 +5318,21 @@ class TaiwanActionAndRoomTest(unittest.TestCase):
 
         responses, _ = asyncio.run(run_case())
         self.assertEqual(responses[1]["action_type"], "pass")
+
+    def test_multi_win_waits_for_other_ron_but_skips_unanswered_pung(self):
+        state = SimpleNamespace(game_status="waiting_action_after_cut", rules=TaiwanRules())
+        allowed = {1: ["hu_first", "pass"], 2: ["hu_second", "pass"], 3: ["peng", "pass"]}
+        responses = {1: {"action_type": "hu_first"}}
+        self.assertFalse(close_superseded_claims(state, responses, {2, 3}, allowed))
+        responses[2] = {"action_type": "hu_second"}
+        self.assertTrue(close_superseded_claims(state, responses, {3}, allowed))
+        self.assertEqual(set(allowed), {1, 2})
+
+    def test_pung_blocked_by_passing_a_win_keeps_other_chow_open(self):
+        state = SimpleNamespace(game_status="waiting_action_after_cut", result_dict={},
+                                rules=TaiwanRules(missed_win_blocks_claims=True))
+        allowed = {1: ["chi_right", "pass"], 2: ["hu_first", "peng", "pass"]}
+        self.assertFalse(close_superseded_claims(state, {2: {"action_type": "peng"}}, {1}, allowed))
 
     def test_response_time_is_charged_per_player(self):
         async def run_case():

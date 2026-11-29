@@ -2,9 +2,33 @@
 import asyncio
 import pytest
 
+from .actions import claim_actions
 from .state_machine import Phase as P
 from .test_branches import kong_state
 from .test_state import WIN, act, open_turn, state_with
+
+
+@pytest.mark.parametrize(("hu_at", "pung_bank"), [(108, 4), (110, 0)])
+def test_late_wakeup_distinguishes_superseded_pung_from_expired_pung(hu_at, pung_bank):
+    async def run():
+        state = claim_window("hu")
+        tile = state.live_pending_window["tile"]
+        state.player_list[3].hand_tiles = [23,23,11,14,17,21,24,27,31,34,37,42,43,15,18,39]
+        state.player_list[3].remaining_time = 4
+        window = state.open_action_window(state._window(P.RESPONSE, 0, tile, claim_actions(state, 0, tile)))
+        assert state.action_dict[3] == ["peng", "pass"]
+        for clock in state.action_clocks.values():
+            clock.start(100)
+        assert state.action_clocks[3].deadline == 109
+        state._timing_now = lambda: hu_at
+        await state.submit_action(1, "hu")
+        state._timing_now = lambda: 130
+        responses = await state.wait_action()
+        assert bool(responses[3].get("is_priority_auto_pass")) == (hu_at < 109)
+        assert state.player_list[3].remaining_time == pung_bank
+        state.apply_action_results(window, responses)
+        assert state.machine.phase == P.END
+    asyncio.run(run())
 
 
 def claim_window(action, bank=20, step=5):

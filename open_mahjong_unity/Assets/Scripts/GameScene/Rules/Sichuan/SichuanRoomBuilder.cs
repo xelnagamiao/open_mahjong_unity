@@ -27,6 +27,7 @@ internal static class SichuanRoomBuilder {
         bool bloodBattle = SichuanLobby.IsXueliu(subRule) ? false : subRule == SichuanLobby.SbrExchange || input.BloodBattle;
         if (SichuanLobby.IsTeamMode(subRule)) { bloodBattle = !SichuanLobby.IsXueliu(subRule); hepaiLimit = 0; }
 
+        bool hideMoqie = subRule == SichuanLobby.DoublesDuplicateSubRule && input.HideMoqie;
         var config = new Sichuan_Create_RoomConfig {
             ClaimProtection = input.Defaults.ContainsKey(CreateRoomKeys.ClaimProtection) && input.ClaimProtection,
             RoomName = input.RoomName,
@@ -41,7 +42,8 @@ internal static class SichuanRoomBuilder {
             Tips = input.Tips,
             CountTips = input.CountTips,
             PointerTips = input.PointerTips,
-            ShowMoqieHint = SichuanLobby.IsDoubles(subRule) && input.ShowMoqieHint,
+            HideMoqie = hideMoqie,
+            ShowMoqieHint = !hideMoqie && SichuanLobby.IsDoubles(subRule) && input.ShowMoqieHint,
             TouristLimit = input.TouristLimit,
             AllowSpectator = (!duplicate || training) && input.AllowSpectator,
             TacticalCall = input.TacticalCall,

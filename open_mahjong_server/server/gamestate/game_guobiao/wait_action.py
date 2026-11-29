@@ -1,4 +1,6 @@
-from ..public.action_window import prepare_action_window, start_waiting_clocks
+from ..public.action_window import (
+    expire_optional_claims, highest_action_decided, prepare_action_window, start_waiting_clocks,
+)
 from .four_jokers_runtime import evaluate_actions
 from ...game_calculation import guobiao_huahun as huahun
 # 等待玩家操作处理
@@ -105,10 +107,14 @@ async def wait_action(self):
     timeout_grace = 0 if self.game_status == "waiting_ready" else self.step_time
 
     # 计时按各座位 ask 送达时刻起算（未送达视为 elapsed=0，不偷时间）
-    while self.waiting_players_list and any(
-        self.player_list[i].remaining_time + timeout_grace > get_ask_elapsed(self, i)
-        for i in self.waiting_players_list
-    ):
+    while self.waiting_players_list:
+        expire_optional_claims(self, qianggang_responses)
+        if highest_action_decided(self, action_type, blood_battle.RON_ACTIONS if collect_blood else ()):
+            self.waiting_players_list.clear()
+            break
+        if not any(self.player_list[i].remaining_time + timeout_grace > get_ask_elapsed(self, i)
+                   for i in self.waiting_players_list):
+            break
 
         # 给每个可行动者创建一个消息队列任务，同时创建一个计时器任务
         task_list = []  # 任务列表
@@ -182,12 +188,6 @@ async def wait_action(self):
             if temp_player_index in self.waiting_players_list:
                 self.waiting_players_list.remove(temp_player_index)
 
-            do_interrupt = True
-            for check_player_index in self.waiting_players_list:
-                for action in self.action_dict[check_player_index]:
-                    if self.action_priority[temp_action_type] < self.action_priority[action]:
-                        do_interrupt = False
-
             if not action_data:
                 action_data = dict(temp_action_data)
                 action_type = temp_action_type
@@ -200,12 +200,7 @@ async def wait_action(self):
                 logger.debug(f"覆盖action_data: player_index={player_index}, action_data={action_data}")
 
             tactical_immediate_break = tactical_batch and not is_decline_action(temp_action_type)
-            if collect_blood and any(
-                any(a in blood_battle.RON_ACTIONS for a in self.action_dict[i])
-                for i in self.waiting_players_list
-            ):
-                do_interrupt = False
-            if do_interrupt or tactical_immediate_break:
+            if tactical_immediate_break:
                 self.waiting_players_list = []
 
     # 等待行为结束,开始处理操作,pass,超时逻辑

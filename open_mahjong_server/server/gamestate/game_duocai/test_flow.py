@@ -2,12 +2,15 @@ import asyncio
 import json
 from collections import Counter
 from dataclasses import replace
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
 from .DuocaiGameState import DuocaiGameState
 from .actions import claim_actions, turn_actions
 from .bot import choose_action
+from .get_action import handle_action
 from .state_machine import Phase as P, StateMachine
 from ...game_calculation.duocai import tiles as t
 from ...game_calculation.duocai.solver import Meld
@@ -189,6 +192,46 @@ def test_riichi_deposit_commits_after_ron_window_and_never_allows_hand_cut():
     turn(g, 0, [*WAIT, 47])
     with pytest.raises(ValueError):
         apply(g, 0, 'cut', TileId=11, cutIndex=0, cutClass=False)
+
+
+def test_riichi_cut_network_endpoint_maps_tile_identity_and_rejects_invalid_choice():
+    def setup():
+        g = game('riichi')
+        turn(g, 0, [*WAIT, 19])
+        websocket = SimpleNamespace(send_json=AsyncMock())
+        server = SimpleNamespace(
+            gamestate_manager=SimpleNamespace(get_game_state_by_gamestate_id=lambda _: g),
+            players={'owner': SimpleNamespace(user_id=101)},
+        )
+        return g, server, websocket
+
+    invalid, server, websocket = setup()
+    asyncio.run(handle_action(server, 'owner', dict(
+        type='gamestate/duocai/riichi_cut', gamestate_id=invalid.gamestate_id,
+        action_tick=invalid.server_action_tick, TileId=11, cutIndex=0, cutClass=False,
+    ), websocket))
+    assert invalid.action_queues[0].empty()
+    assert invalid.action_dict[0] == ['riichi_cut', 'cut']
+    assert 0 in invalid.waiting_players_list
+    assert websocket.send_json.call_args.args[0]['type'] == 'tips'
+    assert websocket.send_json.call_args.args[0]['success'] is False
+
+    stale, server, websocket = setup()
+    asyncio.run(handle_action(server, 'owner', dict(
+        type='gamestate/duocai/riichi_cut', gamestate_id=stale.gamestate_id,
+        action_tick=stale.server_action_tick - 1, TileId=19, cutIndex=13, cutClass=True,
+    ), websocket))
+    assert stale.action_queues[0].empty()
+    assert websocket.send_json.call_args.args[0]['type'] == 'gamestate/duocai/broadcast_hand_action'
+    assert websocket.send_json.call_args.args[0]['action_tick'] == stale.server_action_tick
+
+    valid, server, websocket = setup()
+    asyncio.run(handle_action(server, 'owner', dict(
+        type='gamestate/duocai/riichi_cut', gamestate_id=valid.gamestate_id,
+        action_tick=valid.server_action_tick, TileId=19, cutIndex=13, cutClass=True,
+    ), websocket))
+    assert websocket.send_json.await_count == 0
+    assert valid.action_queues[0].get_nowait()['action_type'] == 'riichi_cut'
 
 
 def test_passed_win_sets_furiten_only_when_an_actual_ron_was_offered():

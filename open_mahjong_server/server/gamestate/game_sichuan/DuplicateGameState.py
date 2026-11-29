@@ -82,6 +82,8 @@ class DuplicateMixin:
         title = self.game_record["game_title"]
         title["real_time"] = self.real_time
         title["tactical_grace_seconds"] = self.tactical_grace_seconds
+        if self.sub_rule == "sichuan/doubles_duplicate":
+            title["hide_moqie"] = self.hide_moqie
         title["duplicate_profile"] = deepcopy(self.duplicate_match.data["profile"])
         title["duplicate_match_id"] = self.duplicate_match.data["id"]
         title["duplicate_table"] = self.duplicate_table

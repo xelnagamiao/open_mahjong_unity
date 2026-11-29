@@ -116,10 +116,25 @@ def test_all_replies_close_the_window_without_waiting_out_the_budget():
     asyncio.run(run())
 
 
-def test_waiting_for_another_seat_does_not_spend_the_early_responder_bank():
+def test_delayed_collector_ignores_revision_after_last_reply():
     async def run():
         state, choice = await claim_window("peng")
-        state.action_dict[2] = ["pass"]
+        state.action_dict[2] = ["hu_second", "pass"]
+        state.on_action_window_delivered(2)
+        for at, seat, action in [(104, 1, choice), (106, 2, "pass"), (108, 1, "pass")]:
+            state.action_clock.now = lambda: at
+            state.action_queues[seat].put_nowait({"action_type": action})
+        responses, _ = await state.collect_action_responses()
+        assert responses == {1: {"action_type": choice}, 2: {"action_type": "pass"}}
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("other_action, expected_bank", [("hu_second", 0), ("chi_left", 20)])
+def test_claim_priority_closes_the_other_clock_at_the_effective_receipt(other_action, expected_bank):
+    async def run():
+        state, choice = await claim_window("peng")
+        state.action_dict[2] = [other_action, "pass"]
         state.on_action_window_delivered(2)
         state.action_clock.now = lambda: 104
         state.action_queues[1].put_nowait({"action_type": choice})
@@ -128,6 +143,6 @@ def test_waiting_for_another_seat_does_not_spend_the_early_responder_bank():
         responses, _ = await state.collect_action_responses()
         assert responses == {1: {"action_type": choice}}
         assert state.player_list[1].remaining_time == 20
-        assert state.player_list[2].remaining_time == 0
+        assert state.player_list[2].remaining_time == expected_bank
         assert not state.is_action_pending(1) and not state.is_action_pending(2)
     asyncio.run(run())

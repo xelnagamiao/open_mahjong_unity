@@ -9,6 +9,7 @@ import math
 from dataclasses import dataclass
 from time import monotonic
 
+from ..game_taiwan.wait_action import collect_timed_claims
 from ..public.lifecycle import start_owned_task
 
 
@@ -148,6 +149,11 @@ class TuidaoActionClock:
         for index in allowed:
             self.delivered(index)
         pending, responses = set(allowed), {}
+        if state.game_status in ('waiting_action_after_cut', 'waiting_action_qianggang') and not state.tactical_call:
+            return await collect_timed_claims(
+                state, allowed, pending, {i: self.windows[i].deadline for i in pending}, monotonic,
+                lambda i, data: data.get('_tuidao_received_at', monotonic()), self._complete,
+                clear_answered=False, wait_for_events=wait_for_events)
         state.waiting_players_list = sorted(pending)
         try:
             while pending:

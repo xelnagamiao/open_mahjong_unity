@@ -5,6 +5,7 @@ import random
 from collections import Counter
 
 from ..game_zhongyong.ZhongyongGameState import ZhongyongGameState
+from ..public.action_window import timed_claim_events
 from ..public.random_seed_manager import derive_round_seed
 from ..public.vote_manager import vote_checkpoint
 from ...game_calculation.guizhou.rules import RULE_VERSION, SUB_RULE, TILES, normalize_config, score_hand, waiting_tiles
@@ -226,10 +227,27 @@ class GuizhouGameState(TacticalClaims, HandFlow, Protocol, Recording, EndOfHand,
             self.bot_tasks.add(task)
             task.add_done_callback(self.bot_tasks.discard)
 
+    def _finish_priority_claim_clocks(self, responses, at):
+        if not self._maybe_finish_priority_claim(responses):
+            return False
+        for seat, data in responses.items():
+            if not data.get("is_priority_auto_pass"):
+                continue
+            clock = self.live_pending_window["_clocks"][seat]
+            receipt = self._tactical_receipts.get(seat)
+            if receipt and receipt[1] is not None and receipt[1] > at:
+                # Ingress already froze this later reply; charge only until the winning claim.
+                clock.elapsed = max(0, clock.elapsed - (receipt[1] - at))
+            clock.stop(at)
+            self.player_list[seat].remaining_time = clock.bank_remaining()
+        return True
+
     async def wait_action(self, timeout=None):
         self.schedule_bot_actions()
         loop = asyncio.get_running_loop()
         responses, ready_deadlines, bot_deadlines = {}, {}, {}
+        normal_claim = not self.tactical_call and self.machine.phase in (P.RESPONSE, P.KONG)
+        claim_deadlines = {}
         for i in self.waiting_players_list:
             if self.machine.phase == P.READY:
                 seconds = timeout if timeout is not None else 8
@@ -244,29 +262,53 @@ class GuizhouGameState(TacticalClaims, HandFlow, Protocol, Recording, EndOfHand,
             if self.player_list[i].is_bot:
                 from ..public.ai.pacing import bot_delay
                 bot_deadlines[i] = loop.time() + bot_delay(self)+0.1
+            if normal_claim:
+                clock = self.live_pending_window["_clocks"][i]
+                now = clock.now()
+                start = now if clock.started is None else clock.started
+                claim_deadlines[i] = start + clock.step + clock.bank - clock.elapsed
+                if i in bot_deadlines:
+                    claim_deadlines[i] = max(claim_deadlines[i], now + bot_deadlines[i] - loop.time())
 
         def remaining(i):
+            if normal_claim:
+                return max(0, claim_deadlines[i] - ActionClock.now())
             seconds = (ready_deadlines[i]-loop.time() if self.machine.phase == P.READY
                        else self.live_pending_window["_clocks"][i].remaining())
             return max(0, seconds, bot_deadlines.get(i, 0)-loop.time())
 
         while self.waiting_players_list:
-            for i in list(self.waiting_players_list):
+            pending = list(self.waiting_players_list)
+            now = ActionClock.now()
+            received = []
+            for i in pending:
                 if not self.action_queues[i].empty():
-                    responses[i] = self.action_queues[i].get_nowait()
-                    self.waiting_players_list.remove(i)
-                    self.action_dict[i] = []
-                    self.action_events[i].clear()
+                    receipt = self._tactical_receipts.get(i)
+                    at = receipt[1] if receipt and receipt[1] is not None else now
+                    received.append((at, i, self.action_queues[i].get_nowait()))
+            if normal_claim:
+                batches = timed_claim_events(pending, received, claim_deadlines, now, receipts_validated=True)
+            else:
+                queued = {i: data for _, i, data in received}
+                batches = [(now, [(i, queued.get(i)) for i in pending if i in queued or remaining(i) <= 0])]
+            for at, events in batches:
+                for i, data in events:
+                    if i not in self.waiting_players_list:
+                        continue
                     if self.machine.phase != P.READY:
-                        clock = self.live_pending_window["_clocks"][i]
-                        clock.stop()
-                        self.player_list[i].remaining_time = clock.bank_remaining()
-                elif remaining(i) <= 0:
-                    if self.machine.phase != P.READY:
-                        self.live_pending_window["_clocks"][i].stop()
-                    data = self._build_timeout_action(i)
+                        self.live_pending_window["_clocks"][i].stop(at)
+                    if data is None:
+                        data = self._build_timeout_action(i)
+                    else:
+                        self.waiting_players_list.remove(i)
+                        self.action_dict[i] = []
+                        self.action_events[i].clear()
+                        if self.machine.phase != P.READY:
+                            self.player_list[i].remaining_time = self.live_pending_window["_clocks"][i].bank_remaining()
                     if data is not None:
                         responses[i] = data
+                if normal_claim and self._finish_priority_claim_clocks(responses, at):
+                    break
             if not self.waiting_players_list:
                 break
             if self.tactical_call and self.machine.phase in (P.RESPONSE, P.KONG):
@@ -274,6 +316,8 @@ class GuizhouGameState(TacticalClaims, HandFlow, Protocol, Recording, EndOfHand,
                 if claims and not any(d["action_type"] == "hu" for _, d in claims):
                     if any(tactical.should_enter_tactical_grace(self, d["action_type"], i) for i, d in claims):
                         break
+                if self._finish_priority_claim_clocks(responses, now):
+                    break
             tasks = [asyncio.create_task(self.action_events[i].wait()) for i in self.waiting_players_list]
             try:
                 await asyncio.wait(tasks, timeout=min(remaining(i) for i in self.waiting_players_list),

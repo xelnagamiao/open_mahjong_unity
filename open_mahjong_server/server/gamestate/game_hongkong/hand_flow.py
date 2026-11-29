@@ -175,6 +175,8 @@ class HongKongHandFlow:
             bumped = [i for i in winners if i not in selected] if self.rules.is_remix else ()
             return self.settle_winners(selected,"discard",tile,payer=discarder,head_bumped=bumped)
         for index,data in responses.items():
+            if data.get("is_priority_auto_pass"):
+                continue
             if "hu" in window["actions"][index]:
                 self.remember_pass(index,tile,payer=discarder)
             if self.rules.is_lianhuise and "peng" in window["actions"][index] and data["action_type"] not in ("peng","gang"):

@@ -79,8 +79,8 @@ test('valid zero-point hands remain legal and display zero points',()=>{
 test('discard previews include the proposed discard when scoring the last visible copy',()=>{
   const hand=[12,13,14,22,23,24,33,34,35,36,37,28,28,38]
   const engine=new api.DuocaiLocal([],{variant:'guobiao',visible_tiles:[38,38]})
-  assert.equal(engine.describe(hand,38).ron_points,308)
-  assert.equal(engine.describe(hand,38,38).ron_points,312)
+  assert.equal(engine.describe(hand,38).ron_points,32)
+  assert.equal(engine.describe(hand,38,38).ron_points,36)
   assert.equal(engine.describe(hand,38,38).remaining,1)
 })
 
@@ -96,8 +96,8 @@ test('negative odd visible fan and hidden dora retain the rulebook parity semant
 test('hints distinguish conditions, minimum, self-draw-only and ordinary points',()=>{
   const gb=new api.DuocaiLocal([],{variant:'guobiao',seat_wind:42,round_wind:41})
   assert.equal(gb.describe([...complete.slice(0,-1),5038],5038).label,'未满足')
-  assert.equal(gb.describe([...complete.slice(0,-1),5036],5036).label,'仅自摸\n375点')
-  assert.equal(gb.describe(complete,41).label,'323点')
+  assert.equal(gb.describe([...complete.slice(0,-1),5036],5036).label,'仅自摸\n99点')
+  assert.equal(gb.describe(complete,41).label,'47点')
   const meld={physical:[11,12,13],concealed:false,declared:'chi'}
   const noYaku=new api.DuocaiLocal(['s12'],{variant:'riichi',physical_melds:[meld]})
   assert.equal(noYaku.describe([22,23,24,32,33,34,36,37,41,41,38],38).label,'未起和')
@@ -131,6 +131,6 @@ test('on-demand jobs separate structural waits from scoring and reject a displac
   const waits=api.duocaiHintRequest({scope:'waiting',hand:complete.slice(0,-1),melds:[],context})
   assert.deepEqual(Object.keys(waits),['waiting_tiles']);assert.ok(waits.waiting_tiles.includes(5036))
   const detail=api.duocaiHintRequest({scope:'describe',hand:[...complete.slice(0,-1),5036],melds:[],context,win:5036})
-  assert.equal(detail.row.label,'仅自摸\n375点')
+  assert.equal(detail.row.label,'仅自摸\n99点')
   assert.throws(()=>api.duocaiHintRequest({scope:'describe',hand:complete,melds:[],context,win:5039}))
 })

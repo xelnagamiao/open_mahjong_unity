@@ -11,6 +11,7 @@ import math
 import time
 from dataclasses import dataclass
 
+from ..game_taiwan.wait_action import collect_timed_claims
 from ..public.lifecycle import start_owned_task
 
 
@@ -160,6 +161,11 @@ class RoomActionClock:
                 if self.windows[i].delivered_at is None:
                     self.windows[i].delivered_at = self.began_at
         pending = {i for i in allowed if not self.windows[i].closed}
+        if state.game_status in ('waiting_action_after_cut', 'waiting_action_qianggang') and not state.tactical_call:
+            return await collect_timed_claims(
+                state, allowed, pending, {i: self.windows[i].deadline for i in pending}, self.now,
+                lambda i, data: data.get('_received_at', self.now()),
+                lambda i, at: self._close(i, pending, at))
         state.waiting_players_list = sorted(i for i in pending if self.is_pending(i))
         responses = {}
         try:

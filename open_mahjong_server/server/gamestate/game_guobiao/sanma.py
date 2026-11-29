@@ -1,5 +1,7 @@
 """Three-player standard Guobiao: only the player count and 2–8m change."""
 
+from ...game_calculation.guobiao_payments import standard_score_changes
+
 SUB_RULE = "guobiao/sanma"
 
 
@@ -7,18 +9,6 @@ def filter_tiles(tiles, sub_rule):
     if sub_rule == SUB_RULE:
         return [tile for tile in tiles if not 12 <= tile <= 18]
     return tiles
-
-
-def standard_score_changes(player_count, winner, fan, discarder=None):
-    """Each opponent pays 8; fan is paid by the discarder or every opponent."""
-    changes = [0] * player_count
-    for seat in range(player_count):
-        if seat == winner:
-            continue
-        payment = 8 + (fan if discarder is None or seat == discarder else 0)
-        changes[seat] -= payment
-        changes[winner] += payment
-    return changes
 
 
 def cuohe_payments(player_count, cuohe_type):

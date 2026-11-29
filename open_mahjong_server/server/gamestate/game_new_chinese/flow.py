@@ -270,10 +270,7 @@ class HandFlow:
             return self.after_declaration(actor, tile, True)
         claims = {i: data["action_type"] for i, data in responses.items() if data["action_type"] != "pass"}
         if claims:
-            def key(i):
-                a = claims[i]
-                return (0 if a.endswith("_ting") else 1 if a in ("gang", "peng") else 2, priority(i))
-            index = min(claims, key=key)
+            index = min(claims, key=lambda i: (-self.action_priority[claims[i]], priority(i)))
             action = claims[index]
             if rob:
                 self.withdraw_kong_tile(for_chow=True)

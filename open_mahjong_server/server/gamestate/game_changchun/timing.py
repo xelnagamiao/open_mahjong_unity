@@ -8,6 +8,7 @@ import math
 import time
 from dataclasses import dataclass
 
+from ..game_taiwan.wait_action import collect_timed_claims
 from ..public.lifecycle import start_owned_task
 
 
@@ -190,6 +191,15 @@ class ChangchunActionClock:
             # someone else's blocked send. Its fallback begins after fan-out.
             self.delivered(index)
         pending = {i for i in allowed if not self.windows[i].completed}
+        if state.game_status in ('waiting_action_after_cut', 'waiting_action_qianggang') and not state.tactical_call:
+            def receipt_time(index, data):
+                if data.get('_cc_window_serial', self.serial) == self.serial:
+                    return data.get('_cc_received_at', time.monotonic())
+                return None
+
+            return await collect_timed_claims(
+                state, allowed, pending, {i: self.windows[i].deadline for i in pending}, time.monotonic,
+                receipt_time, self._complete, clear_answered=False, notify=state.notify_cc_window_closed)
         responses = {}
         try:
             while pending:

@@ -26,9 +26,15 @@ public sealed class WindowsBootstrapController : MonoBehaviour
         yield return null;
         yield return null;
 
-        SetProgress(0.12f, Localize("正在加载字体与界面资源…", "正在載入字體與介面資源…", "Loading fonts and UI resources…", "フォントとUIを読み込み中…"));
+        SetProgress(0.12f, Localize("正在准备运行环境…", "正在準備運行環境…", "Preparing the runtime…", "実行環境を準備中…"));
         yield return null;
 
+#if UNITY_STANDALONE_WIN && ENABLE_MONO && !UNITY_EDITOR
+        WindowsMatchCodeWarmup.PrepareMatchCode();
+#endif
+
+        SetProgress(0.20f, Localize("正在加载字体与界面资源…", "正在載入字體與介面資源…", "Loading fonts and UI resources…", "フォントとUIを読み込み中…"));
+        yield return null;
         PlatformTypography.Refresh();
 
         SetProgress(0.25f, Localize("正在加载主场景…", "正在載入主場景…", "Loading main scene…", "メインシーンを読み込み中…"));

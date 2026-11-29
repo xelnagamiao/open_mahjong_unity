@@ -14,6 +14,7 @@ public partial class CreatePanel {
             ReuseTrainingRoom = ReuseTrainingRoom,
             DuplicateSyncMode = ReadRoomToggle(SichuanDuplicateSyncToggle),
             RealTime = IsSichuanDuplicate && ReadRoomToggle(SichuanRealTimeToggle),
+            HideMoqie = IsSichuanDoublesDuplicate && ReadRoomToggle(SichuanHideMoqieToggle),
             TacticalGraceSeconds = IsSichuanDuplicate ? SelectedSichuanSecondWait : 5,
             UnlimitedRounds = _ruleState == "qingque" && string.IsNullOrEmpty(_venueEventId) && ReadRoomToggle(unlimitedRoundsToggle),
             GameRound = GetSelectedGameTime(), RoundTimer = GetSelectedRoundTimer(), StepTimer = GetSelectedStepTimer(),

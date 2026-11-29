@@ -1,3 +1,4 @@
+import asyncio
 from collections import Counter
 from copy import deepcopy
 import pytest
@@ -65,6 +66,49 @@ def test_scoped_jokers_can_be_claimed_and_competing_pungs_are_ranked():
     assert any(o['kind']=='k' and o['joker_count']==1 for o in opts1)
     assert any(o['kind']=='k' and o['joker_count']==0 for o in opts2)
     assert not s.build_claim_options(1,0,51)
+
+
+@pytest.mark.parametrize('chosen_kind', ['k', 's'])
+def test_wait_uses_selected_meld_against_best_pending_meld(chosen_kind):
+    async def run():
+        s = turn(NORMAL)
+        s.step_time = 30
+        s.player_list[1].hand_tiles = [25, 25, 26, 27, 11]
+        s.player_list[2].hand_tiles = [25, ANY, 13]
+        s.open_action_window(s.discard(0, dict(TileId=25, cutClass=True)))
+        chosen = next(o for o in s.claim_options[1] if o['kind'] == chosen_kind)
+        wild_pung = next(o for o in s.claim_options[2] if o['kind'] == 'k')
+        await s.submit_action(1, 'vn_claim', target_tile=chosen['id'])
+        waiting = asyncio.create_task(s.wait_action())
+        await asyncio.sleep(0)
+        if chosen_kind == 's':
+            assert not waiting.done() and s.waiting_players_list == [2]
+            await s.submit_action(2, 'vn_claim', target_tile=wild_pung['id'])
+        responses = await asyncio.wait_for(waiting, timeout=1)
+        act(s, responses)
+        assert s.current_player_index == (1 if chosen_kind == 'k' else 2)
+        assert 25 not in s.player_list[2].missed_pung
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('pass_first', [False, True])
+def test_only_a_pass_received_before_the_winning_pung_counts_as_a_missed_pung(pass_first):
+    async def run():
+        s = turn(NORMAL)
+        s.step_time = 30
+        s.player_list[1].hand_tiles = [25, ANY, 11]
+        s.player_list[2].hand_tiles = [25, 25, 13]
+        s.open_action_window(s.discard(0, dict(TileId=25, cutClass=True)))
+        pung = next(o for o in s.claim_options[2] if o['kind'] == 'k')
+        await s.submit_action(2, 'vn_claim', target_tile=pung['id'])
+        await s.submit_action(1, 'pass')
+        at = asyncio.get_running_loop().time() - 2
+        s._received_at = {1: at + int(not pass_first), 2: at + int(pass_first)}
+
+        act(s, await s.wait_action())
+        assert s.current_player_index == 2
+        assert (25 in s.player_list[1].missed_pung) == pass_first
+    asyncio.run(run())
 
 
 def test_bounce_swaps_physical_joker_to_bonus_and_draws_from_tail():

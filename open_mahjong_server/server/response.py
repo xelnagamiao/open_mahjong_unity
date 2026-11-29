@@ -129,6 +129,7 @@ class GameInfo(BaseModel):
     hepai_limit: Optional[int] = None  # 起和番限制
     open_cuohe: Optional[bool] = False  # 是否开启错和（默认为False）
     show_moqie_hint: Optional[bool] = False  # 是否显示手摸切灰显（河牌摸切灰、手切正常，默认关）
+    hide_moqie: Optional[bool] = None  # 仅川麻血战复式：不区分手摸切，所有出牌按手切处理
     tactical_call: Optional[bool] = False  # 是否开启战术鸣牌（国标/青雀有效）
     real_time: Optional[bool] = None  # 仅川麻两种复式子规则
     tactical_grace_seconds: Optional[int] = None

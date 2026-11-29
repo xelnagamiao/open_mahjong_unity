@@ -39199,6 +39199,18 @@
       "en": "Reuse: when enabled, each match uses a different random training wall, so you do not need to keep creating rooms."
     },
     {
+      "key": "不区分手摸切",
+      "zh": "不区分手摸切",
+      "tw": "不區分手摸切",
+      "en": "Hide draw-discards"
+    },
+    {
+      "key": "不区分手摸切：开启以后所有出牌都按照手切的方式来出牌，用以模拟线下复式比赛使用高台，无法区分手摸切的情形。",
+      "zh": "不区分手摸切：开启以后所有出牌都按照手切的方式来出牌，用以模拟线下复式比赛使用高台，无法区分手摸切的情形。",
+      "tw": "不區分手摸切：開啟以後所有出牌都按照手切的方式來出牌，用以模擬線下複式比賽使用高台，無法區分手摸切的情形。",
+      "en": "Hide draw-discards: when enabled, every discard is shown as a discard from hand, simulating offline duplicate events played on raised tables where draw-discards cannot be told apart."
+    },
+    {
       "key": "训练牌山随机种子",
       "zh": "训练牌山随机种子",
       "tw": "訓練牌山隨機種子",
@@ -40717,10 +40729,10 @@
       "en": "Full round match (rotating dealer)"
     },
     {
-      "key": "8番起和，底分100点；金银赤宝牌及纯赖子杠奖励不计入起和番。",
-      "zh": "8番起和，底分100点；金银赤宝牌及纯赖子杠奖励不计入起和番。",
-      "tw": "8番起和，底分100點；金银赤寶牌及純賴子槓獎勵不計入起和番。",
-      "en": "8-fan minimum, with a base score of 100 points. Gold, silver, and red dora and all-joker kong bonuses do not count toward the winning minimum."
+      "key": "8番起和。其余三家各付8分。自摸时三家各加付和牌番数，点和时由放铳家加付。金银赤宝牌及纯赖子杠奖励不计入起和番。",
+      "zh": "8番起和。其余三家各付8分。自摸时三家各加付和牌番数，点和时由放铳家加付。金银赤宝牌及纯赖子杠奖励不计入起和番。",
+      "tw": "8番起和。其餘三家各付8分。自摸時三家各加付和牌番數，點和時由放銃家加付。金銀赤寶牌及純賴子槓獎勵不計入起和番。",
+      "en": "8-fan minimum. Each opponent pays 8 points. On a self-draw, all three also pay the hand’s fan value. On a discard win, the discarder pays that extra amount. Gold, silver, and red dora and all-joker kong bonuses do not count toward the minimum."
     },
     {
       "key": "有食断、后付和食替，头跳、切上满贯；无听牌终局、无和牌终局。",

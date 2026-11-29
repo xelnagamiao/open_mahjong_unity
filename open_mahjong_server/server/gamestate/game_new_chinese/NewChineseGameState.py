@@ -7,7 +7,7 @@ from ..game_beijing.runtime import Runtime
 from ..game_beijing.settlement import EndOfHand
 from ..game_zhongyong.ZhongyongGameState import ZhongyongGameState
 from ..public.random_seed_manager import derive_round_seed
-from .actions import legal_cuts
+from .actions import CHOWS, legal_cuts
 from .flow import HandFlow
 from .player import NewChinesePlayer
 from .protocol import Protocol
@@ -23,6 +23,7 @@ class NewChineseGameState(HandFlow, Protocol, Runtime, ZhongyongGameState):
         self.machine = StateMachine()
         self.detailed_config = rules.normalize_config(data.get("detailed_config"))
         super().__init__(game_server, data, calculation_service, db_manager, gamestate_id)
+        self.action_priority.update({f"{chow}_ting": 3 for chow in CHOWS})
         self.hepai_limit = rules.room_fan_limit(data.get("hepai_limit", 0), self.detailed_config["exchange_three"])
         self.player_list = [NewChinesePlayer(**vars(p)) for p in self.player_list]
         self.bot_speed = data.get("bot_speed", "normal")

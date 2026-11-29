@@ -101,6 +101,35 @@ def test_changchun_legacy_disabled_tactical_setting_preserves_normal_claim_clock
     asyncio.run(run())
 
 
+@pytest.mark.parametrize('chow_pass_at, bank, superseded, balance', [
+    (None, 20, True, 17), (None, 1, False, 0),
+    (7, 20, False, 18), (8, 20, False, 17), (9, 20, True, 17),
+])
+def test_delayed_claim_collection_orders_pong_chow_and_timeout(chow_pass_at, bank, superseded, balance):
+    async def run():
+        state = ask_state(seat=2)
+        state.action_dict[1] = ['chi_left', 'pass']
+        state.player_list[1].remaining_time = bank
+        socket = SimpleNamespace(send_json=AsyncMock())
+        state.game_server.user_id_to_connection[state.player_list[1].user_id] = SimpleNamespace(websocket=socket)
+
+        receipts = [(8, 2, {'action_type': 'peng'})]
+        if chow_pass_at is not None:
+            receipts.append((chow_pass_at, 1, {'action_type': 'pass'}))
+        (responses, allowed), _ = await collect_at(state, receipts, lag=30)
+
+        assert responses[2]['action_type'] == 'peng'
+        assert (1 not in allowed) == superseded
+        assert (1 in responses) == (chow_pass_at is not None and chow_pass_at <= 8)
+        assert state.player_list[1].remaining_time == balance
+        assert not state.waiting_players_list
+        if superseded:
+            close = socket.send_json.call_args.args[0]['ask_other_action_info']
+            assert close['player_index'] == 1 and close['action_list'] == []
+            assert not state.action_dict[1]
+    asyncio.run(run())
+
+
 def test_answered_spectator_prompt_closes_while_another_claimant_keeps_thinking():
     async def run():
         state = ask_state()

@@ -111,6 +111,24 @@ def test_early_queued_response_survives_late_collection(clock):
     asyncio.run(run())
 
 
+def test_ordinary_pung_closes_chow_at_receipt_during_broadcast(clock):
+    async def run():
+        state = state_for_claim(tactical_call=False)
+        state.action_dict = {0: [], 1: ["chi_right", "pass"], 2: ["peng", "pass"], 3: []}
+        deliver(state, (1, 2))
+        clock.advance(8)
+        submit(state, 2, "peng")
+        clock.advance(4)
+        submit(state, 1, "pass")
+        clock.advance(30)
+        responses, allowed = await collect(state)
+        assert responses[2]["action_type"] == "peng"
+        assert 1 not in responses and 1 not in allowed
+        assert state.player_list[1].remaining_time == 17
+
+    asyncio.run(run())
+
+
 def test_answered_seat_does_not_get_a_reconnect_prompt_while_other_seat_waits(clock):
     async def run():
         state = state_for_claim()

@@ -59,7 +59,9 @@ public static class DuocaiHintsValidation {
         Check(display.FanText=="3番"&&display.FuText=="40符"&&extras.UraDoraIndicators.SequenceEqual(new[]{27}),"shared result exposes han fu and actual ura tile");
         display=DuocaiResultPresentation.Total(new SettlementTotalQuery{HuScore=32000,HuFan=new[]{"纯赖子明杠×1（13番）"},Extras=new RiichiEndResultExtras{Han=13,Fu=25}});
         Check(display.FuText==null&&display.LimitText=="役满","yakuman result never presents placeholder fu as real scoring");
-        Check(DuocaiLocal.Points(new DuocaiScoring.Quote{Variant="guobiao",Fan=8,Minimum=true,Conditions=true},false,false,0)==308,"Guobiao ron remains three base hundreds plus fan");
+        var eightFan = new DuocaiScoring.Quote { Variant = "guobiao", Fan = 8, Minimum = true, Conditions = true };
+        Check(DuocaiLocal.Points(eightFan, false, false, 0) == 32, "8-fan Guobiao ron collects 16, 8 and 8");
+        Check(DuocaiLocal.Points(eightFan, true, false, 0) == 48, "8-fan Guobiao self-draw collects 16 from each opponent");
         var pure=new[]{new DuocaiMeld{physical=new[]{5000,5008,5020,5039},declared="gang"}};
         var score=DuocaiScoring.Evaluate(new[]{45,45,45,22,23,24,36,37,41,41,38},pure,"riichi",new DuocaiScoring.Context());
         Check(score.Valid&&score.Yakuman==1&&DuocaiLocal.Points(score,false,false,0)==32000,"pure joker kong uses yakuman limit");

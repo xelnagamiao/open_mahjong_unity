@@ -166,6 +166,19 @@ class HandFlow:
         self.event("cut", i, tile=tile, cutIndex=data.get("cutIndex", pos), cutClass=drawn, is_timeout_action=data.get("is_timeout_action", False))
         return self.window(P.RESPONSE, i, tile, A.responses(self, i, tile))
 
+    def _claim_priority_rank(self, action_type, player_index, response=None):
+        if action_type == "hu":
+            return 4
+        if action_type in ("gang", "malaysia_peng:0"):
+            return 3
+        if action_type.startswith("malaysia_peng:"):
+            return 2
+        if action_type.startswith("malaysia_chi:"):
+            return 1
+        if action_type == "pass":
+            return 0
+        return None
+
     def apply_responses(self, window, responses, rob=False):
         actor, tile = window["player"], window["tile"]
         wins = [i for i, d in responses.items() if d["action_type"] == "hu"]
@@ -179,9 +192,7 @@ class HandFlow:
             return self.draw_for((actor + 1) % 3)
         def priority(item):
             i, action = item
-            # Natural pung and natural kong beat wild pung. Chows come last.
-            order = 2 if action.startswith("malaysia_chi:") else 1 if action.startswith("malaysia_peng:") and action != "malaysia_peng:0" else 0
-            return order, (i - actor) % 3
+            return -self._claim_priority_rank(action, i), (i - actor) % 3
         i, action = min(claims, key=priority)
         p = self.player_list[i]
         m = A.claims(p, tile, i == (actor + 1) % 3, self.tiles_list)[action]

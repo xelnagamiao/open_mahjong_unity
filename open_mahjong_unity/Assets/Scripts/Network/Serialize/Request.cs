@@ -82,6 +82,8 @@ public class CreateSichuanRoomRequest { // 创建四川麻将（血战到底）�
     [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
     public bool? real_time;
     [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public bool? hide_moqie;
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
     public int? tactical_grace_seconds;
     public string wall_source;
     public string duplicate_key;

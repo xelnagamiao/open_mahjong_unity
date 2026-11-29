@@ -7,6 +7,7 @@ from collections import Counter
 
 from ..game_zhongyong.ZhongyongGameState import ZhongyongGameState
 from ..public.random_seed_manager import derive_round_seed
+from ..public.action_window import collect_delivery_clock_responses
 from ..public.vote_manager import vote_checkpoint
 from ...game_calculation.nanjing.rules import VERSION as RULE_VERSION, SUB_RULE, TILES, FLOWERS, PHYSICAL, normalize_config, score_hand
 from .actions import ActionPolicy, empty_actions, legal_cuts
@@ -220,22 +221,25 @@ class NanjingGameState(FlowerFlow, HandFlow, Protocol, Recording, EndOfHand, Zho
                 deadlines[i]=clock.deadline
             else:deadlines[i]=self._timing_now()+max(0,seconds)
         while self.waiting_players_list:
-            for i in list(self.waiting_players_list):
-                if not self.action_queues[i].empty():
-                    responses[i] = self.action_queues[i].get_nowait()
-                    self.waiting_players_list.remove(i)
-                    self.action_dict[i] = []
-                    self.action_events[i].clear()
-                    if self.machine.phase != P.READY and not fixed_window:
-                        clock=self.action_clocks.get(i)
-                        self.player_list[i].remaining_time=clock.remaining_bank(clock.received_at or self._timing_now()) if clock else self.player_list[i].remaining_time
-                elif self._timing_now() >= deadlines[i]:
-                    bank = self.player_list[i].remaining_time
-                    data = self._build_timeout_action(i)
-                    if fixed_window:
-                        self.player_list[i].remaining_time = bank
-                    if data is not None:
-                        responses[i] = data
+            if self.machine.phase in (P.RESPONSE, P.KONG):
+                collect_delivery_clock_responses(self, responses, deadlines, clocks=self.action_clocks)
+            else:
+                for i in list(self.waiting_players_list):
+                    if not self.action_queues[i].empty():
+                        responses[i] = self.action_queues[i].get_nowait()
+                        self.waiting_players_list.remove(i)
+                        self.action_dict[i] = []
+                        self.action_events[i].clear()
+                        if self.machine.phase != P.READY and not fixed_window:
+                            clock=self.action_clocks.get(i)
+                            self.player_list[i].remaining_time=clock.remaining_bank(clock.received_at or self._timing_now()) if clock else self.player_list[i].remaining_time
+                    elif self._timing_now() >= deadlines[i]:
+                        bank = self.player_list[i].remaining_time
+                        data = self._build_timeout_action(i)
+                        if fixed_window:
+                            self.player_list[i].remaining_time = bank
+                        if data is not None:
+                            responses[i] = data
             if not self.waiting_players_list:
                 break
             tasks = [asyncio.create_task(self.action_events[i].wait()) for i in self.waiting_players_list]

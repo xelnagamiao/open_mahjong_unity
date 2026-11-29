@@ -66,6 +66,22 @@ async def auto_wait(clock, tasks, timeout, **_):
     return {task for task in tasks if task.done()}, {task for task in tasks if not task.done()}
 
 
+def test_queued_win_supersedes_later_pass_without_marking_a_missed_pung(clock):
+    async def run():
+        state = game(clock, actions={1: ["hu_first", "pass"], 2: ["peng", "pass"]})
+        clock.advance(8)
+        reply(state, 1, "hu_first")
+        clock.advance(4)
+        reply(state, 2)
+        clock.advance(30)
+        responses, allowed = await state.collect_action_responses()
+        assert responses[1]["action_type"] == "hu_first"
+        assert 2 not in responses and 2 not in allowed
+        assert timing.bank(state.player_list[2]) == 17
+
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("bank,step,elapsed,expected", [
     (20, 5, 2, 20), (20, 5, 8, 17), (13, 8, 11, 10),
     (0, 7, 6, 0), (9, 0, 3, 6),

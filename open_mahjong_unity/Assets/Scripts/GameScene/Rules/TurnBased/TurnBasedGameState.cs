@@ -321,6 +321,19 @@ public class TurnBasedGameState : GameStateBase {
         return !Clock.ForbiddenCutTiles.Contains(tileId);
     }
 
+    /// <summary>听牌声明统一进入选牌模式，由牌面点击提交带身份的 riichi_cut 请求。</summary>
+    public override bool TryHandleActionButtonClick(string actionType) {
+        if (actionType == "riichi_cut") {
+            RiichiCutSelectionController.Instance.EnterRiichiCutMode();
+            return true;
+        }
+        return false;
+    }
+
+    public override void OnAskWindowClosed(AskCloseReason reason) {
+        RiichiCutSelectionController.Instance?.ExitRiichiCutMode();
+    }
+
     public override void OnSessionReset() {
         // 通用运行时状态由 NormalGameStateManager.ResetForExit / TurnClock.ResetForExit 清理；族私有状态由子类重写。
     }

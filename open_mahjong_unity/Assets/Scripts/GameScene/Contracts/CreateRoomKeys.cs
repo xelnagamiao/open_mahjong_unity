@@ -11,6 +11,7 @@ public static class CreateRoomKeys {
     public const string PointerTips = "pointer_tips";
     public const string DoraTips = "dora_tips";
     public const string ShowMoqieHint = "show_moqie_hint";
+    public const string HideMoqie = "hide_moqie";
     public const string UseFlowers = "use_flowers";
     public const string TianDiRenHe = "tian_di_ren_he";
     public const string JinluoMode = "jinluo_mode";

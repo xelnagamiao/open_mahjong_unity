@@ -93,13 +93,23 @@ def test_each_claim_consumes_correct_tiles_priority_and_forbids_swap(action,own,
         assert not {'angang','jiagang'} & set(window['actions'][1])
 
 
-def test_pung_beats_chow_and_river_marker_is_carried_to_next_discard():
+@pytest.mark.parametrize(("submit_chow", "chow_bank"), [(True, 30), (False, 30), (False, 0)])
+def test_pung_beats_chow_and_river_marker_is_carried_to_next_discard(submit_chow, chow_bank):
     state,window=table(hands={0:[11,12,14,16,18,21,22,24,26,28,31,32,34,13],
                               1:[14,15,21,23,25,27,29,31,33,35,37,39,41],
                               2:[13,13,21,23,25,27,29,31,33,35,37,39,41]})
     state.player_list[0].pending_ready_marker=True
     window=act(state,window,**{'0':dict(action_type='cut',TileId=13)})
-    window=act(state,window,**{'1':'chi_right','2':'peng'})
+    async def claim():
+        state.player_list[1].remaining_time = chow_bank
+        if submit_chow:
+            await state.submit_action(1, "chi_right")
+        await state.submit_action(2, "peng")
+        return await asyncio.wait_for(state.wait_action(), 1)
+
+    state.apply_action_results(window, asyncio.run(claim()))
+    assert 13 not in state.player_list[1].passed_claim_tiles
+    assert_conservation(state)
     assert state.current_player_index==2
     assert not state.player_list[0].discard_tiles
     assert state.player_list[0].pending_ready_marker

@@ -140,12 +140,14 @@ async def handle_gamestate_message(game_server, Connect_id: str, message: dict, 
     elif message_type in {"gamestate/guizhou/cut_tile", "gamestate/guizhou/send_action"}:
         from .game_guizhou.get_action import handle_action
         await handle_action(game_server, Connect_id, message, websocket)
-    elif message_type in {"gamestate/guangdong/cut_tile", "gamestate/guangdong/send_action"}:
+    elif message_type in {"gamestate/guangdong/cut_tile", "gamestate/guangdong/send_action", "gamestate/guangdong/riichi_cut"}:
         state = game_server.gamestate_manager.get_game_state_by_gamestate_id(message.get("gamestate_id"))
         if state is None or getattr(state, "room_rule", None) != "guangdong":
             return
         if message_type.endswith("/cut_tile"):
             await handle_cut_tile(game_server, Connect_id, message, websocket)
+        elif message_type.endswith("/riichi_cut"):
+            await handle_riichi_cut(game_server, Connect_id, message, websocket)
         else:
             await handle_send_action(game_server, Connect_id, message, websocket)
     elif message_type in {"gamestate/wuhan/cut_tile", "gamestate/wuhan/send_action"}:

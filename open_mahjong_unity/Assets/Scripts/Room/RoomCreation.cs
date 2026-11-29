@@ -11,6 +11,7 @@ public sealed class RoomCreationInput {
     public bool DuplicateSyncMode;
     public bool ReuseTrainingRoom;
     public bool RealTime;
+    public bool HideMoqie;
     public int TacticalGraceSeconds = 5;
     public bool JinluoMode;
     public string JinluoWeather = JinluoRules.DefaultWeather;

@@ -44,13 +44,17 @@ def test_same_explanation_must_satisfy_parity_and_scoring():
     assert result.valid and result.fan == result.visible == 2 and result.shape.assignment[0] == 21
 
 
-def test_mcr_bonus_included_after_minimum_and_standard_base_formula():
-    hand = (11, 12, 13, 17, 18, 19, 35, 35, 21, 22, 23, 27, 28, 29)
+def test_mcr_standard_payments_use_final_fan_after_the_minimum_check():
+    hand = (12, 13, 14, 22, 23, 24, 33, 34, 35, 36, 37, 28, 28, 38)
     result = evaluate(hand)
-    result = replace(result, fan=8, visible=8, meets_minimum=True, meets_conditions=True)
-    assert win_payments(result, 0) == [324, -108, -108, -108]
-    assert win_payments(result, 0, discarder=1) == [308, -108, -100, -100]
+    assert result.valid and result.fan == 8
+    assert win_payments(result, 0) == [48, -16, -16, -16]
+    assert win_payments(result, 0, discarder=1) == [32, -16, -8, -8]
     assert win_payments(replace(result, fan=0), 0, discarder=1) == [0, 0, 0, 0]
+
+    silver = evaluate(tuple(2013 if tile == 13 else tile for tile in hand))
+    assert silver.valid and silver.yaku_fan == 8 and silver.fan == 7
+    assert win_payments(silver, 0, discarder=1) == [31, -15, -8, -8]
 
 
 @pytest.mark.parametrize('winner', range(4))
