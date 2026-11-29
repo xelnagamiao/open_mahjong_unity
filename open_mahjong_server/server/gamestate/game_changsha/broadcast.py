@@ -383,7 +383,7 @@ async def reconnected_send_pending_ask_for_viewer(
         if self.game_status == "waiting_changsha_exchange_six":
             return
     remaining_sent, step_sent = _reconnect_clock(self, player)
-    if self.game_status in ("waiting_hand_action", "waiting_gang_replacement_self_hu"):
+    if self.game_status in ("waiting_hand_action", "waiting_gang_replacement_self_hu", "waiting_initial_hu"):
         if view_player_index == self.current_player_index:
             response = Response(
                 type="gamestate/changsha/broadcast_hand_action",
