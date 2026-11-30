@@ -752,15 +752,24 @@ class ExchangeSixFlow:
             choices = [f"hu_{('first', 'second', 'third')[distance - 1]}"] if groups else []
             if groups:
                 self.targets[seat][choices[0]] = list(dict.fromkeys(tile for group in groups for tile in group["tiles"]))
-            if allow_meld and len(state.tiles_list) > 1 and "peida" not in player.tag_list and seat not in self.reported_ready and not player.open_kong_locked:
+            if (allow_meld and len(state.tiles_list) > 1 and "peida" not in player.tag_list
+                    and (seat not in self.reported_ready or player.open_kong_locked)):
                 for tile in tiles:
                     if player.hand_tiles.count(tile) >= 3:
                         remaining = list(player.hand_tiles)
                         for _ in range(3):
                             remaining.remove(tile)
-                        if self.waits(seat, remaining, player.combination_tiles + [f"g{tile}"]):
+                        melds_after_kong = player.combination_tiles + [f"g{tile}"]
+                        # 锁手后仍可接第四张直杠；只要求杠后听牌，允许牌型变化。
+                        waits_after_kong = (waiting_tiles(remaining, melds_after_kong,
+                                                         reported_ready=seat in self.reported_ready)
+                                            if player.open_kong_locked else self.waits(seat, remaining, melds_after_kong))
+                        if waits_after_kong:
                             self.targets[seat].setdefault("gang", []).append(tile)
-                        self.targets[seat].setdefault("buzhang", []).append(tile)
+                        if not player.open_kong_locked:
+                            self.targets[seat].setdefault("buzhang", []).append(tile)
+                    if player.open_kong_locked:
+                        continue
                     if player.hand_tiles.count(tile) >= 2:
                         self.targets[seat].setdefault("peng", []).append(tile)
                     if distance == 1:
@@ -913,7 +922,13 @@ class ExchangeSixFlow:
             self.dealer_report_pending = False
         if formal:
             if not defer_lock:
+                refresh_patterns = claimed_from is not None and player.open_kong_locked
+                if refresh_patterns:
+                    # 直杠成功后重新锁定当前牌型；被抢杠时尚未移牌，保留原记录。
+                    self.locked_patterns.pop(seat, None)
                 self.lock_patterns(seat)
+                if refresh_patterns:
+                    self.update_waits(seat)
             player.open_kong_locked = True
         state.prepare_gang_replacement(4 if formal else 1, formal)
         state.current_claim_cut_tile = None
