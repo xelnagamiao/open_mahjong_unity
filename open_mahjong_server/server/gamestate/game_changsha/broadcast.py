@@ -279,10 +279,13 @@ async def broadcast_ask_hand_action(self):
 
 # 广播询问切牌后操作 碰 杠 胡
 async def broadcast_ask_other_action(self, remaining_time_override: Optional[int] = None, is_tactical_recheck: bool = False):
-    cut_tile = getattr(self, "current_claim_cut_tile", None)
+    if self.game_status == "waiting_action_qianggang":
+        cut_tile = self.jiagang_tile
+    else:
+        cut_tile = getattr(self, "current_claim_cut_tile", None)
     if cut_tile is None:
-        if self.game_status == "waiting_gang_replacement_ron":
-            logger.error("长沙开杠补牌荣和询问缺少服务端指定牌张，停止发送旧河牌兼容数据")
+        if self.game_status in ("waiting_action_qianggang", "waiting_gang_replacement_ron"):
+            logger.error("长沙荣和询问缺少服务端指定牌张: %s", self.game_status)
             return
         cut_tile = self.player_list[self.current_player_index].discard_tiles[-1]
     bot_game_status = (
@@ -406,10 +409,13 @@ async def reconnected_send_pending_ask_for_viewer(
             logger.info(f"重连补发 ask_hand 给玩家 {player.username}，剩余时间 {remaining_sent}s")
     elif self.game_status in ("waiting_action_after_cut", "waiting_action_qianggang", "waiting_gang_replacement_ron"):
         if self.action_dict.get(view_player_index):
-            cut_tile = getattr(self, "current_claim_cut_tile", None)
+            if self.game_status == "waiting_action_qianggang":
+                cut_tile = self.jiagang_tile
+            else:
+                cut_tile = getattr(self, "current_claim_cut_tile", None)
             if cut_tile is None:
-                if self.game_status == "waiting_gang_replacement_ron":
-                    logger.error("长沙开杠批次重连缺少当前响应牌")
+                if self.game_status in ("waiting_action_qianggang", "waiting_gang_replacement_ron"):
+                    logger.error("长沙重连缺少服务端指定牌张: %s", self.game_status)
                     return
                 cut_tile = self.player_list[self.current_player_index].discard_tiles[-1]
             response = Response(

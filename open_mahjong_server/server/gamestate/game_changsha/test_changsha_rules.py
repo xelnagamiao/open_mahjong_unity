@@ -1304,17 +1304,20 @@ class ChangshaRulesTest(unittest.TestCase):
         state._format_changsha_bird_tile = ChangshaGameState._format_changsha_bird_tile
         state._player_by_index = lambda index: players[index]
 
-        result = ChangshaGameState._score_changsha_win(
-            state,
-            winner=1,
-            fan_list=["海底"],
-            is_zimo=False,
-            discarder=2,
-        )
-
-        self.assertEqual(result["birds"], [11])
-        self.assertEqual(players[1].score, 12)
-        self.assertEqual(players[2].score, -12)
+        for count in (0, 1, 2, 4):
+            with self.subTest(bird_count=count):
+                state.bird_count = count
+                players[1].score = players[2].score = 0
+                result = ChangshaGameState._score_changsha_win(
+                    state,
+                    winner=1,
+                    fan_list=["海底"],
+                    is_zimo=False,
+                    discarder=2,
+                )
+                self.assertEqual(result["birds"], [11] * count)
+                self.assertEqual(players[1].score, 6 * 2 ** count)
+                self.assertEqual(players[2].score, -6 * 2 ** count)
 
     def test_sea_bottom_skips_noten_players(self):
         p1_hand = [11, 12, 13]
