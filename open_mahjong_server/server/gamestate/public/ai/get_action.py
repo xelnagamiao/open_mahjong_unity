@@ -19,6 +19,12 @@ def _is_kuikae_forbidden_cut(player, tile_id: int) -> bool:
 
 def _infer_jiagang_target(player):
     """从玩家已有碰牌与手牌推断可加杠目标，兼容赤 5 与客户端 targetTile 缺失。"""
+    if getattr(player, "open_kong_locked", False):
+        # 锁手期间加杠仅允许刚摸到的第四张，避免把摸牌换入原锁定手牌。
+        if not has_draw_slot(player) or not getattr(player, "hand_tiles", None):
+            return None
+        drawn_tile = _normalize_tile(player.hand_tiles[-1])
+        return drawn_tile if f"k{drawn_tile}" in (getattr(player, "combination_tiles", []) or []) else None
     for combo in getattr(player, "combination_tiles", []) or []:
         if not combo or combo[0] != "k":
             continue
@@ -32,6 +38,13 @@ def _infer_jiagang_target(player):
 
 def _resolve_jiagang_target(player, target_tile):
     normal_target = _normalize_tile(target_tile) if target_tile is not None else None
+    if getattr(player, "open_kong_locked", False):
+        locked_target = _infer_jiagang_target(player)
+        if locked_target is None:
+            return None
+        if normal_target is not None and normal_target != locked_target:
+            return None
+        return locked_target
     if normal_target is not None and f"k{normal_target}" in player.combination_tiles and _count_normalized(player.hand_tiles, normal_target) > 0:
         return normal_target
     return _infer_jiagang_target(player)
@@ -185,7 +198,7 @@ async def get_ai_action(game_state, player_index: int, action_type: str, cutClas
         raise Exception(f"处理机器人操作时发生错误: {e}") # 出现问题时中断游戏
 
 # 获取玩家行动
-async def get_action(game_state, player_id: str, action_type: str, cutClass: bool, TileId: int, cutIndex: int, target_tile: int, chi_combo_index: int = 0, action_tick: int = None, selected_tiles=None):
+async def get_action(game_state, player_id: str, action_type: str, cutClass: bool, TileId: int, cutIndex: int, target_tile: int, chi_combo_index: int = 0, action_tick: int = None, selected_tiles=None, selected_types=None):
     try:
         # 检测行动合法性
         # 从游戏服务器的PlayerConnection中获取user_id
@@ -381,12 +394,26 @@ async def get_action(game_state, player_id: str, action_type: str, cutClass: boo
                 if not flower_kong and tile_count < 4 and not (callable(single) and single(player_index, target_tile)):
                     logger.warning(f"暗杠失败：手牌中没有足够的牌进行暗杠, player_index={player_index}, user_id={user_id}, target_tile={target_tile}, count={tile_count}, hand_tiles={current_player.hand_tiles}")
                     return  # 丢弃命令
-            await game_state.action_queues[player_index].put({
+            queued_payload = {
                 "action_type": action_type,
                 "target_tile": target_tile,
                 "chi_combo_index": chi_combo_index,
                 "_action_tick": action_tick,
-            })
+            }
+            if action_type == "initial_hu" and selected_types is not None:
+                if not isinstance(selected_types, (list, tuple)):
+                    logger.warning("起手胡拆分选择参数非法: player_index=%s selected_types=%s", player_index, selected_types)
+                    return
+                if hasattr(game_state, "_select_initial_hu_subset"):
+                    available = list(getattr(game_state, "initial_hu_types", {}).get(player_index, []))
+                    chosen, _ = game_state._select_initial_hu_subset(available, list(selected_types))
+                    if not chosen:
+                        logger.warning("起手胡拆分选择为空或无效: player_index=%s selected_types=%s available=%s", player_index, selected_types, available)
+                        return
+                    queued_payload["selected_types"] = chosen
+                else:
+                    queued_payload["selected_types"] = list(selected_types)
+            await game_state.action_queues[player_index].put(queued_payload)
             # 设置事件
             game_state.action_events[player_index].set()
         

@@ -370,6 +370,11 @@ class ChangshaRulesTest(unittest.TestCase):
     def test_open_kong_locked_player_can_win_but_not_meld(self):
         locked_player = DummyPlayer(1, [11, 12, 13, 13, 13], waiting_tiles=[13])
         locked_player.open_kong_locked = True
+        # 杠掉 13 后听牌集合变化（[13] -> [14]），经典默认锁手直杠不准改听，因此不给直杠。
+        waits_by_hand = {
+            tuple([11, 12, 13, 13, 13]): [13],
+            tuple([11, 12]): [14],
+        }
         state = SimpleNamespace(
             player_list=[
                 DummyPlayer(0, [21, 22, 23]),
@@ -381,7 +386,10 @@ class ChangshaRulesTest(unittest.TestCase):
             tiles_list=[21],
             dihe_possible=False,
             last_draw_was_gang=False,
-            calculation_service=FixedCalculationAndTingpai((1, ["小胡"]), [13]),
+            calculation_service=SimpleNamespace(
+                Changsha_hepai_check=lambda hand, melds, ways, tile: (1, ["小胡"]),
+                Changsha_tingpai_check=lambda hand, melds: list(waits_by_hand.get(tuple(hand), [])),
+            ),
             result_dict={},
             player_passed_hu_base={},
         )
@@ -396,7 +404,7 @@ class ChangshaRulesTest(unittest.TestCase):
         self.assertNotIn("peng", actions[1])
         self.assertNotIn("gang", actions[1])
 
-    def test_open_kong_locked_hand_actions_only_allow_win_angang_and_cut(self):
+    def test_open_kong_locked_hand_actions_only_allow_win_angang_jiagang_and_cut(self):
         locked_player = DummyPlayer(
             0,
             [11, 11, 11, 11, 17],
@@ -422,7 +430,7 @@ class ChangshaRulesTest(unittest.TestCase):
 
         actions = check_action_hand_action(state, 0)
 
-        self.assertEqual(actions[0], ["angang", "cut", "hu_self"])
+        self.assertEqual(actions[0], ["angang", "jiagang", "cut", "hu_self"])
 
     def test_open_kong_locked_real_and_ai_cuts_are_forced_to_draw_slot(self):
         async def exercise(use_ai):
@@ -1114,8 +1122,9 @@ class ChangshaRulesTest(unittest.TestCase):
 
         self.assertEqual(result["dice"], [1, 2])
         self.assertEqual(result["bird_seats"], [1, 2])
-        self.assertEqual(players[1].score, 10)
-        self.assertEqual([players[i].score for i in range(4)], [-4, 10, -4, -2])
+        # 两项起手胡按份数叠加底分，共用一次两颗骰子的中鸟倍数。
+        self.assertEqual(players[1].score, 20)
+        self.assertEqual([players[i].score for i in range(4)], [-8, 20, -8, -4])
         self.assertIn("四喜", result["fan_display"])
         self.assertIn("骰子:1,2", result["fan_display"])
 
@@ -2156,7 +2165,7 @@ class ChangshaRulesTest(unittest.TestCase):
 
         self.assertEqual(
             sent_payloads[0]["ask_hand_action_info"]["action_list"],
-            ["angang", "cut", "hu_self"],
+            ["angang", "jiagang", "cut", "hu_self"],
         )
         self.assertEqual(
             sent_payloads[0]["ask_hand_action_info"]["forced_cut_tiles"],
@@ -2299,16 +2308,17 @@ class ChangshaRulesTest(unittest.TestCase):
         self.assertEqual(players[0].score, -24)
         self.assertEqual(players[1].score, 16)
 
-    def test_gang_replacement_ron_next_dealer_depends_on_result_count(self):
+    def test_gang_replacement_ron_next_dealer_depends_on_distinct_winners(self):
         selected_dealers = []
         state = SimpleNamespace(
-            _make_player_next_dealer=lambda player_index: selected_dealers.append(player_index)
+            current_player_index=0,
+            _make_player_next_dealer=lambda player_index: selected_dealers.append(player_index),
         )
 
         with patch.object(changsha_state_module, "next_game_round_changsha_switchseat") as switch_round:
             ChangshaGameState._advance_after_gang_replacement_ron(
                 state,
-                {"result_count": 1, "single_winner": 2},
+                {"result_count": 2, "distinct_winners": [2], "single_winner": 2},
             )
             self.assertEqual(selected_dealers, [2])
             switch_round.assert_called_once_with(state, keep_dealer_seat=True)
@@ -2317,9 +2327,9 @@ class ChangshaRulesTest(unittest.TestCase):
             switch_round.reset_mock()
             ChangshaGameState._advance_after_gang_replacement_ron(
                 state,
-                {"result_count": 2, "single_winner": None},
+                {"result_count": 2, "distinct_winners": [1, 2], "single_winner": None},
             )
-            self.assertEqual(selected_dealers, [])
+            self.assertEqual(selected_dealers, [0])
             switch_round.assert_called_once_with(state, keep_dealer_seat=True)
 
     def test_batch_meld_priority_prefers_gang_then_nearest_seat(self):

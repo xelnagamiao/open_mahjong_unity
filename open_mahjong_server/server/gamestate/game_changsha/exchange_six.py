@@ -1169,6 +1169,9 @@ class ExchangeSixFlow:
         if not state.tiles_list:
             state.game_status = "END"
             return
+        # 记录原定摸海底者与首位听牌选过者，与经典双鸟统一流局定庄口径。
+        state.sea_bottom_default_player_index = start
+        state.sea_bottom_first_pass_player_index = None
         for offset in range(4):
             seat = (start + offset) % 4
             if not self.waits(seat):
@@ -1176,6 +1179,8 @@ class ExchangeSixFlow:
             state.current_player_index = seat
             answers = await self.run_stage("sea_bottom", {seat: ["sea_bottom", "pass"]}, lambda index: {"action_type": "pass"})
             if answers[seat]["action_type"] != "sea_bottom":
+                if state.sea_bottom_first_pass_player_index is None:
+                    state.sea_bottom_first_pass_player_index = seat
                 continue
             tile = state.tiles_list.pop(0)
             self.four_joy_revealed.pop(seat, None)
