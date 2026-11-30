@@ -1220,7 +1220,7 @@ class ChangshaGameState:
         """执行已声明杠的补牌批次，零张开杠直接交给下家。"""
         is_open_kong = getattr(self, 'pending_open_kong_positions', None) is not None
         self.dihe_possible = False
-        self.last_draw_was_gang = True
+        self.last_draw_was_gang = is_open_kong
         self.refresh_waiting_tiles(self.current_player_index)
         player = self.player_list[self.current_player_index]
         pre_draw_waiting_tiles = set(player.waiting_tiles)
@@ -1279,7 +1279,7 @@ class ChangshaGameState:
                 return
             await self.continue_after_gang_replacement_self_hu_pass()
             return
-        self.action_dict = check_action_hand_action(self, self.current_player_index, is_get_gang_tile=True)
+        self.action_dict = check_action_hand_action(self, self.current_player_index, is_get_gang_tile=is_open_kong)
         self.game_status = 'waiting_hand_action'
 
     def _score_changsha_win(
@@ -1297,7 +1297,7 @@ class ChangshaGameState:
         if birds_override is None and not birds and self.bird_count > 0 and self._is_sea_bottom_win(fan_list):
             sea_bottom_bird = self._sea_bottom_bird_tile(winner)
             if sea_bottom_bird is not None:
-                birds = [sea_bottom_bird]
+                birds = [sea_bottom_bird] * self.bird_count
         bird_origin = self._changsha_bird_origin(winner) if bird_origin_override is None else bird_origin_override
         bird_seats = [self._changsha_bird_seat(tile, bird_origin) for tile in birds]
         payers = [p.player_index for p in self.player_list if p.player_index != winner] if is_zimo else [discarder]
