@@ -53,7 +53,7 @@ def _append_chi_actions(self, temp_action_dict: Dict[int, list], cut_tile: int) 
             temp_action_dict[chi_player_index].append(action)
 
 
-def _is_ready_for_open_kong_claim(self, player_item, tile: int) -> bool:
+def _is_ready_for_open_kong_claim(self, player_item, tile: int, *, require_same_waits: bool = False) -> bool:
     checker = getattr(getattr(self, "calculation_service", None), "Changsha_tingpai_check", None)
     if checker is None:
         return False
@@ -63,7 +63,15 @@ def _is_ready_for_open_kong_claim(self, player_item, tile: int) -> bool:
             return False
         remaining.remove(tile)
     melds = list(player_item.combination_tiles) + [f"g{tile}"]
-    return bool(checker(remaining, melds))
+    waits_after_kong = set(checker(remaining, melds) or ())
+    if not waits_after_kong:
+        return False
+    if require_same_waits:
+        # 经典双鸟默认锁手直杠不准改变原听牌集合；后续“一杠到底”选项开启时放宽。
+        current_waits = set(checker(list(player_item.hand_tiles), list(player_item.combination_tiles)) or ())
+        if not current_waits or waits_after_kong != current_waits:
+            return False
+    return True
 
 def _append_unique(actions: list, action: str) -> None:
     if action not in actions:
@@ -88,16 +96,20 @@ def check_action_after_cut(self, cut_tile, *, allow_discard_buzhang=True):
 
         # 检测杠牌：手牌中有3张相同的牌
         for item in self.player_list:
-            if (
-                item.player_index != self.current_player_index
-                and not getattr(item, "open_kong_locked", False)
-                and item.hand_tiles.count(cut_tile) == 3
-            ):
-                if _is_ready_for_open_kong_claim(self, item, cut_tile):
+            if item.player_index == self.current_player_index or item.hand_tiles.count(cut_tile) != 3:
+                continue
+            is_locked = getattr(item, "open_kong_locked", False)
+            if is_locked:
+                # 经典开杠锁手后允许接第四张正式直杠：默认保持原听牌不变，预留 kong_keep_going 放宽位。
+                require_same_waits = not getattr(self, "kong_keep_going", False)
+                if _is_ready_for_open_kong_claim(self, item, cut_tile, require_same_waits=require_same_waits):
                     temp_action_dict[item.player_index].append("gang")
-                # 普通弃牌可以直接补张，未听牌也可选。开杠补牌批次沿用原先的鸣牌选择。
-                if allow_discard_buzhang:
-                    temp_action_dict[item.player_index].append(DISCARD_BUZHANG)
+                continue
+            if _is_ready_for_open_kong_claim(self, item, cut_tile):
+                temp_action_dict[item.player_index].append("gang")
+            # 普通弃牌可以直接补张，未听牌也可选。开杠补牌批次沿用原先的鸣牌选择。
+            if allow_discard_buzhang:
+                temp_action_dict[item.player_index].append(DISCARD_BUZHANG)
 
     # 如果该牌是任意家的等待牌 且不是自己
     for item in self.player_list:
@@ -165,12 +177,17 @@ def _append_self_kong_actions(self, temp_action_dict: Dict[int, list], player_in
                     processed_cards.add(carditem)
 
         # 如果组合牌中有加杠 则可以加杠
+        is_locked = getattr(player_item, "open_kong_locked", False)
+        drawn_tile = player_item.hand_tiles[-1] if getattr(player_item, "has_draw_slot", False) and player_item.hand_tiles else None
         for combination_tile in player_item.combination_tiles:
             if combination_tile[0] == "k":
                 jiagang_index = int(combination_tile[1:])  # 提取所有数字
                 if jiagang_index in player_item.hand_tiles:
                     if self.tiles_list != []:
                         _append_unique(temp_action_dict[player_index], "buzhang")
+                        # 锁手后加杠仅限刚摸到的第四张，避免把摸牌换入原锁定手牌。
+                        if is_locked and drawn_tile != jiagang_index:
+                            continue
                         if hasattr(self, "_is_open_kong_ready_after_declared") and self._is_open_kong_ready_after_declared(player_item, jiagang_index):
                             _append_unique(temp_action_dict[player_index], "jiagang")
 
@@ -194,9 +211,9 @@ def check_action_hand_action(self,player_index,is_get_gang_tile=False,is_first_a
         allowed_actions = {"buzhang", "jiagang", "angang", "cut"}
         temp_action_dict[player_index] = [action for action in temp_action_dict[player_index] if action in allowed_actions]
 
-    # 开杠后进入“摸什么打什么”阶段：仍允许自摸和继续暗杠，但不能改变手牌结构。
+    # 开杠后进入锁手阶段：允许自摸、继续暗杠、摸到第四张时加杠及摸切，禁止普通补张与换手。
     if getattr(player_item, "open_kong_locked", False):
-        allowed_actions = {"hu_self", "angang", "cut"}
+        allowed_actions = {"hu_self", "angang", "jiagang", "cut"}
         temp_action_dict[player_index] = [
             action
             for action in temp_action_dict[player_index]

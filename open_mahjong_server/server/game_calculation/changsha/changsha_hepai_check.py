@@ -63,31 +63,44 @@ def _count_tiles(tiles: Iterable[int]) -> Dict[int, int]:
 
 
 def evaluate_changsha_initial_hu(tiles: List[int]) -> List[str]:
+    """返回手牌命中的全部经典起手胡项，支持同类型按组叠加。"""
     counts = _count_tiles(tiles)
     if not counts or any(tile not in VALID_TILES for tile in tiles):
         return []
 
     result: List[str] = []
-    if any(count >= 4 for count in counts.values()):
-        result.append(INITIAL_HU_NAMES["siXi"])
+    # 每组四张同牌计 1 个四喜，且同时可作为 1 个刻子参与六六顺计数。
+    si_xi_count = sum(1 for count in counts.values() if count >= 4)
+    result.extend([INITIAL_HU_NAMES["siXi"]] * si_xi_count)
+
     if all(not _is_jiang(tile) for tile in tiles):
         result.append(INITIAL_HU_NAMES["banBanHu"])
-    if len({_suit(tile) for tile in tiles}) < 3:
-        result.append(INITIAL_HU_NAMES["queYiSe"])
-    if sum(1 for count in counts.values() if count >= 3) >= 2:
-        result.append(INITIAL_HU_NAMES["liuLiuShun"])
-    if any(
-        all(counts.get(suit * 10 + rank, 0) >= 2 for suit in (1, 2, 3))
+
+    # 每缺一门计 1 个缺一色（缺两门计 2 个）。
+    missing_suits = 3 - len({_suit(tile) for tile in tiles})
+    if missing_suits > 0:
+        result.extend([INITIAL_HU_NAMES["queYiSe"]] * missing_suits)
+
+    # 每 2 组独立刻子计 1 个六六顺，已计入六六顺的刻子不重复使用。
+    triplet_count = sum(1 for count in counts.values() if count >= 3)
+    liu_liu_shun_count = triplet_count // 2
+    result.extend([INITIAL_HU_NAMES["liuLiuShun"]] * liu_liu_shun_count)
+
+    # 同一点数三门各至少一对计 1 个三同，同一点数最多计 1 个。
+    san_tong_count = sum(
+        1
         for rank in range(1, 10)
-    ):
-        result.append(INITIAL_HU_NAMES["sanTong"])
+        if all(counts.get(suit * 10 + rank, 0) >= 2 for suit in (1, 2, 3))
+    )
+    result.extend([INITIAL_HU_NAMES["sanTong"]] * san_tong_count)
     return result
 
 
 def changsha_initial_hu_reveal_tiles(tiles: List[int], hu_types: List[str]) -> List[int]:
-    """返回起手胡结算时需要亮出的最小牌组。"""
+    """返回起手胡结算时需要亮出的最小牌组，支持多组子集牌型叠加。"""
     hand = list(tiles or [])
-    hu_type_set = set(hu_types or [])
+    hu_type_list = list(hu_types or [])
+    hu_type_set = set(hu_type_list)
     # 板板胡和缺一色需要整手牌才能表达牌型，不能裁成固定子集。
     if not hand or hu_type_set.intersection({INITIAL_HU_NAMES["banBanHu"], INITIAL_HU_NAMES["queYiSe"]}):
         return hand
@@ -95,28 +108,28 @@ def changsha_initial_hu_reveal_tiles(tiles: List[int], hu_types: List[str]) -> L
     counts = _count_tiles(hand)
     required_counts: Dict[int, int] = {}
 
-    if INITIAL_HU_NAMES["siXi"] in hu_type_set:
-        quad_tile = next((tile for tile in sorted(counts) if counts[tile] >= 4), None)
-        if quad_tile is not None:
-            required_counts[quad_tile] = max(required_counts.get(quad_tile, 0), 4)
+    si_xi_count = hu_type_list.count(INITIAL_HU_NAMES["siXi"])
+    if si_xi_count > 0:
+        quad_tiles = [tile for tile in sorted(counts) if counts[tile] >= 4][:si_xi_count]
+        for tile in quad_tiles:
+            required_counts[tile] = max(required_counts.get(tile, 0), 4)
 
-    if INITIAL_HU_NAMES["liuLiuShun"] in hu_type_set:
-        triplet_tiles = [tile for tile in sorted(counts) if counts[tile] >= 3][:2]
+    liu_liu_shun_count = hu_type_list.count(INITIAL_HU_NAMES["liuLiuShun"])
+    if liu_liu_shun_count > 0:
+        triplet_tiles = [tile for tile in sorted(counts) if counts[tile] >= 3][: liu_liu_shun_count * 2]
         for tile in triplet_tiles:
             required_counts[tile] = max(required_counts.get(tile, 0), 3)
 
-    if INITIAL_HU_NAMES["sanTong"] in hu_type_set:
-        matching_rank = next(
-            (
-                rank
-                for rank in range(1, 10)
-                if all(counts.get(suit * 10 + rank, 0) >= 2 for suit in (1, 2, 3))
-            ),
-            None,
-        )
-        if matching_rank is not None:
+    san_tong_count = hu_type_list.count(INITIAL_HU_NAMES["sanTong"])
+    if san_tong_count > 0:
+        matching_ranks = [
+            rank
+            for rank in range(1, 10)
+            if all(counts.get(suit * 10 + rank, 0) >= 2 for suit in (1, 2, 3))
+        ][:san_tong_count]
+        for rank in matching_ranks:
             for suit in (1, 2, 3):
-                tile = suit * 10 + matching_rank
+                tile = suit * 10 + rank
                 required_counts[tile] = max(required_counts.get(tile, 0), 2)
 
     if not required_counts:

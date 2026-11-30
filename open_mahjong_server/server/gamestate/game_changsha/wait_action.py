@@ -528,7 +528,11 @@ async def wait_action(self):
         case "waiting_initial_hu":
             if action_data and action_type == "initial_hu":
                 if hasattr(self, "_settle_initial_hu"):
-                    await self._settle_initial_hu(player_index)
+                    selected_types = action_data.get("selected_types")
+                    if selected_types is not None:
+                        await self._settle_initial_hu(player_index, selected_types=selected_types)
+                    else:
+                        await self._settle_initial_hu(player_index)
                 return True
             if action_data and action_type != "pass":
                 logger.error(f"起手胡阶段出现非法操作: action_type={action_type}, action_data={action_data}")
@@ -549,6 +553,9 @@ async def wait_action(self):
                 return True
             if action_data and action_type not in ("pass", "sea_bottom"):
                 logger.error(f"海底漫游阶段出现非法操作: action_type={action_type}, action_data={action_data}")
+            # 无人要海底时，记住第一位被询问并选过（或超时）的听牌玩家作为流局下一庄。
+            if getattr(self, "sea_bottom_first_pass_player_index", None) is None:
+                self.sea_bottom_first_pass_player_index = self.current_player_index
             if hasattr(self, "_prepare_next_sea_bottom_choice") and self._prepare_next_sea_bottom_choice():
                 return True
             self.game_status = "END"
@@ -561,7 +568,7 @@ async def wait_action(self):
                 current_player = self.player_list[self.current_player_index]
                 if (
                     getattr(current_player, "open_kong_locked", False)
-                    and action_type not in ("cut", "angang", "hu_self")
+                    and action_type not in ("cut", "angang", "jiagang", "hu_self")
                 ):
                     logger.error(
                         "玩家 %s 开杠锁定期间提交非法动作 %s",
@@ -584,6 +591,8 @@ async def wait_action(self):
                         self.player_list[player_index].discard_tiles.append(cut_item)
                         player_action_record_cut(self,cut_tile = cut_item,is_moqie = is_moqie)
                     self.clear_hu_pass_after_own_discard(player_index)
+                    if hasattr(self, "_tick_initial_hu_reveals"):
+                        self._tick_initial_hu_reveals()
                     # broadcast cut
                     if self.current_player_index == 0:
                         self.xunmu += 1
@@ -675,6 +684,15 @@ async def wait_action(self):
                     player = self.player_list[self.current_player_index]
                     hand = player.hand_tiles
                     draw_slot = has_draw_slot(player)
+                    if getattr(player, "open_kong_locked", False) and (not draw_slot or not hand or normalize_tile(hand[-1]) != normal_jia):
+                        logger.error(
+                            "玩家 %s 开杠锁手期间加杠必须使用刚摸到的第四张: target=%s draw_slot=%s hand_tail=%s",
+                            self.current_player_index,
+                            normal_jia,
+                            draw_slot,
+                            hand[-1] if hand else None,
+                        )
+                        return
                     is_mo_gang = resolve_is_mo_gang(hand, normal_jia, draw_slot=draw_slot)
                     actual_jia = remove_cut_tile(hand, jiagang_tile, is_mo_gang, draw_slot=draw_slot)
                     clear_draw_slot(player)
@@ -748,6 +766,8 @@ async def wait_action(self):
                     self.player_list[self.current_player_index].discard_tiles.append(cut_item)
                     player_action_record_cut(self,cut_tile = cut_item,is_moqie = is_moqie)
                 self.clear_hu_pass_after_own_discard(self.current_player_index)
+                if hasattr(self, "_tick_initial_hu_reveals"):
+                    self._tick_initial_hu_reveals()
                 # broadcast cut
                 if self.current_player_index == 0:
                     self.xunmu += 1
@@ -1027,6 +1047,8 @@ async def wait_action(self):
                     self.player_list[self.current_player_index].discard_tiles.append(tile_id)
                     player_action_record_cut(self,cut_tile = tile_id,is_moqie = is_moqie)
                     self.clear_hu_pass_after_own_discard(self.current_player_index)
+                    if hasattr(self, "_tick_initial_hu_reveals"):
+                        self._tick_initial_hu_reveals()
                     # 广播切牌动画
                     refresh_waiting_tiles(self, self.current_player_index)
                     pre_action_dict = check_action_after_cut(self, tile_id)
@@ -1053,6 +1075,8 @@ async def wait_action(self):
                 # 牌谱记录摸切
                 player_action_record_cut(self,cut_tile = tile_id,is_moqie = is_moqie)
                 self.clear_hu_pass_after_own_discard(self.current_player_index)
+                if hasattr(self, "_tick_initial_hu_reveals"):
+                    self._tick_initial_hu_reveals()
                 refresh_waiting_tiles(self,self.current_player_index) # 更新听牌
                 pre_action_dict = check_action_after_cut(self,tile_id)
                 self.last_draw_was_gang = False
