@@ -46,6 +46,22 @@ def test_bot_enters_clicked_seat_without_filling_gap(method, bot_id, seat):
     assert room["player_list"] == [100, bot_id]
 
 
+def test_changsha_exchange_six_adds_high_performance_alongside_efficiency():
+    async def run():
+        room_manager = manager()
+        room = room_manager.rooms["123"]
+        room.update(room_rule="changsha", sub_rule="changsha/classic_double_bird")
+        add = room_manager.add_guobiao_heuristic_bot_to_room
+        assert not (await add("100", "123", 3)).success
+        room["sub_rule"] = "changsha/exchange_six"
+        assert not (await add("101", "123", 3)).success
+        assert (await add("100", "123", 3)).success
+        assert (await room_manager.add_smart_bot_to_room("100", "123", 1)).success
+        assert room["seat_list"] == [100, 2, -1, 3]
+        assert room["player_settings"][3]["username"] == "高性能罗伯特"
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("seat", [-1, 4, "2", True, 1.0, [], 0])
 def test_invalid_or_occupied_seat_does_not_add_bot(seat):
     room_manager = manager()

@@ -95,6 +95,7 @@ class ExchangeSixFlow:
         self.pending_kong = None
         self.kong_sequence = 0
         self.blind_kong = False
+        self.blind_draw_from_tail = False
         self.wins = {}
         self.payer = None
         self.birds = None
@@ -236,6 +237,7 @@ class ExchangeSixFlow:
                 if tile_id not in self.legal_cut_tiles(seat):
                     return False
             data = {"action_type": action, "target_tile": target_tile, "TileId": tile_id, "_action_tick": action_tick}
+        data["_received_elapsed"] = get_ask_elapsed(state, seat)
         await state.action_queues[seat].put(data)
         state.action_events[seat].set()
         return True
@@ -331,6 +333,107 @@ class ExchangeSixFlow:
                 note_ask_delivered(self.state, player.player_index)
             await self.state.send_to_realtime_spectators(player.player_index, self.packet(player.player_index, private_notices=False))
 
+    def bot_observation(self, seat):
+        from .exchange_six_strategy import Observation, Opponent
+
+        state = self.state
+        player = state.player_list[seat]
+        opponents = []
+        for index, other in enumerate(state.player_list):
+            if index == seat:
+                continue
+            shown = index in self.open_hands
+            if shown:
+                reveal = other.hand_tiles[:-1] if index == self.private_reveal_pending else other.hand_tiles
+            else:
+                reveal = self.four_joy_revealed.get(index, ())
+            # 四喜牌仍在手中。明牌时直接用已公开的手牌，避免重复计算四张。
+            opponents.append(Opponent(tuple(other.discard_tiles), tuple(other.combination_tiles), tuple(reveal), shown,
+                index in self.reported_ready, index in self.disqualified or "peida" in other.tag_list,
+                index == self.small_hu_forbidden_seat, index != 0 and self.actual_draw_counts[index] == 0))
+        actions = tuple(state.action_dict[seat])
+        cuts = self.legal_cut_tiles(seat) if "cut" in actions else ()
+        if self.phase == "declarations" and seat == 0 and (
+                "changsha_report_ready" in actions or "changsha_open_hand_ready" in actions):
+            cuts = self.report_discards(seat)
+        public_kong_in_river = bool(self.pending_kong and self.pending_kong["discarded"])
+        # 只用牌山张数和公开的单墩状态计算双骰可能取得的张数，不读取真实骰子或牌值。
+        wall_size = len(state.tiles_list)
+        single = state.backward_tiles_list_type == "single"
+        if self.phase == "before_draw":
+            draws = self.bot_kong_draw_counts(wall_size - 1, single != self.blind_draw_from_tail)
+        else:
+            draws = self.bot_kong_draw_counts(wall_size, single)
+        return Observation(self.phase, seat, tuple(player.hand_tiles), tuple(player.combination_tiles), tuple(cuts),
+            actions, tuple((action, tuple(values)) for action, values in self.targets[seat].items() if action in actions),
+            tuple(opponents), wall_size, own_river=tuple(player.discard_tiles),
+            forbidden=seat == self.small_hu_forbidden_seat,
+            blocked=seat in self.disqualified or "peida" in player.tag_list,
+            reported=seat in self.reported_ready, shown=seat in self.open_hands,
+            locked=tuple((tile, (big_weight(fans), tuple(fans)))
+                         for tile, fans in self.locked_patterns.get(seat, {}).items()),
+            lock_active=seat in self.locked_patterns,
+            public_kong_tiles=tuple(self.public_kong_tiles),
+            public_kong_in_river=public_kong_in_river, exchange_round=self.exchange_round,
+            kong_draw_counts=draws)
+
+    @staticmethod
+    def bot_kong_draw_counts(wall_size, single):
+        single = int(single and wall_size > 0)
+        pairs, last = divmod(max(0, wall_size - single), 2)
+        sizes = [1] * single + [2] * pairs + [1] * last
+        draws = []
+        for first in range(1, 7):
+            for second in range(1, 7):
+                start = first + second if first + second <= len(sizes) else min(first, second)
+                draws.append(min(max(0, wall_size - 1), sum(sizes[start - 1:start + 1])))
+        return tuple(draws)
+
+    async def high_performance_bot_action(self, seat, default_action):
+        from .exchange_six_strategy import choose_action, choose_exchange
+        from ..public.ai.bot_executor import run_room_bot_cpu
+
+        actions = self.state.action_dict[seat]
+        is_exchange = self.phase == "exchange"
+        if not is_exchange:
+            for action in actions:
+                if action.startswith("hu_") or action in ("changsha_four_joy", "changsha_blind_reveal"):
+                    return {"action_type": action}
+            if len(actions) == 1 and actions[0] != "cut":
+                return default_action(seat)
+        observation = self.bot_observation(seat)
+        remaining = self.bot_action_budget(seat)
+        if remaining <= 0:
+            return default_action(seat)
+        try:
+            async with asyncio.timeout(min(remaining, 0.75 if is_exchange else 0.35)):
+                result = await run_room_bot_cpu(
+                    self.state, choose_exchange if is_exchange else choose_action, observation)
+        except TimeoutError:
+            return default_action(seat)
+        except Exception:
+            logger.exception("换六张高性能罗伯特计算失败，使用合法默认动作")
+            return default_action(seat)
+        if is_exchange:
+            if self.validate_selection(seat, result) is not None and len({tile // 10 for tile in result}) <= 2:
+                return {"action_type": EXCHANGE_ACTION, "selected_tiles": result}
+        elif isinstance(result, dict):
+            action = result.get("action_type")
+            targets = dict(observation.targets).get(action)
+            if (action in observation.actions and (not targets or result.get("target_tile") in targets)
+                    and (action != "cut" or result.get("TileId") in observation.legal_cuts)):
+                return result
+        logger.warning("换六张高性能罗伯特返回当前阶段不允许的动作")
+        return default_action(seat)
+
+    def bot_action_budget(self, seat):
+        if self.phase == "claims_recheck":
+            return self.recheck_deadline - time.time()
+        state = self.state
+        budget = (state.exchange_selection_seconds if self.phase == "exchange"
+                  else max(0, state.player_list[seat].remaining_time) + state.step_time)
+        return budget - get_ask_elapsed(state, seat)
+
     async def bot_action(self, seat, default_action):
         from ..public.ai.auto_cut_policy import is_auto_cut_bot, choose_auto_cut_action
         from ..public.ai.bot_executor import run_room_bot_cpu
@@ -340,6 +443,8 @@ class ExchangeSixFlow:
         state = self.state
         player = state.player_list[seat]
         actions = tuple(state.action_dict[seat])
+        if player.user_id == 3:
+            return await self.high_performance_bot_action(seat, default_action)
         if self.phase in ("exchange", "blind_kong_view"):
             return default_action(seat)
         forced_cut = (self.legal_cut_tiles(seat)[-1] if seat == 0 and self.dealer_report_pending and "cut" in actions
@@ -410,22 +515,36 @@ class ExchangeSixFlow:
                         expired = time.time() >= self.recheck_deadline
                     if player.is_bot and not expired and elapsed < bot_delay(state):
                         continue
-                    if (player.is_bot or "offline" in player.tag_list or expired) and not (
-                            phase == "claims_recheck" and not state.action_queues[seat].empty()):
-                        if expired:
-                            # 预算耗尽时先丢弃排队的晚到动作，不能让它抢在服务器超时决策之前。
-                            while not state.action_queues[seat].empty():
-                                state.action_queues[seat].get_nowait()
+                    queue = state.action_queues[seat]
+                    if expired and phase not in ("exchange", "claims_recheck") and not queue.empty():
+                        # 等待其他座位算牌期间，已经在截止前收到的真人动作仍然有效。
+                        timely = []
+                        while not queue.empty():
+                            entry = queue.get_nowait()
+                            if entry.get("_received_elapsed", budget) < budget:
+                                timely.append(entry)
+                        for entry in timely:
+                            queue.put_nowait(entry)
+                    if queue.empty() and (player.is_bot or "offline" in player.tag_list or expired):
                         tick = state.server_action_tick
                         data = ({"action_type": "pass"} if phase == "claims_recheck" and expired else
-                                await self.bot_action(seat, default_action) if player.is_bot else default_action(seat))
+                                await self.bot_action(seat, default_action)
+                                if player.is_bot and not (player.user_id == 3 and expired)
+                                else default_action(seat))
                         if tick != state.server_action_tick or seat not in state.waiting_players_list:
                             continue
+                        if player.user_id == 3:
+                            elapsed = get_ask_elapsed(state, seat)
+                            expired = (time.time() >= self.recheck_deadline if phase == "claims_recheck"
+                                       else elapsed >= budget)
+                            if expired:
+                                data = {"action_type": "pass"} if phase == "claims_recheck" else default_action(seat)
                         if expired and phase == "exchange":
                             # 晚到客户端请求被拒绝；服务器默认选牌仍走下方的牌归属校验。
                             await state.action_queues[seat].put({**data, "_action_tick": state.server_action_tick})
                         elif phase == "claims_recheck" and expired:
-                            await state.action_queues[seat].put({**data, "_action_tick": state.server_action_tick})
+                            if queue.empty():
+                                queue.put_nowait({"action_type": "pass", "_action_tick": tick})
                         else:
                             await self.submit(seat, data["action_type"], action_tick=state.server_action_tick,
                                               selected_tiles=data.get("selected_tiles"), target_tile=data.get("target_tile"),
@@ -450,7 +569,8 @@ class ExchangeSixFlow:
                             append_action_tick(state, ["changsha_declaration", seat, data["action_type"], data.get("target_tile")])
                         answers[seat] = data
                         if phase not in ("exchange", "claims_recheck"):
-                            player.remaining_time = max(0, player.remaining_time - max(0, int(elapsed - state.step_time)))
+                            spent = data.get("_received_elapsed", elapsed)
+                            player.remaining_time = max(0, player.remaining_time - max(0, int(spent - state.step_time)))
                         state.waiting_players_list.remove(seat)
                         state.action_dict[seat] = []
                         state.action_events[seat].clear()
@@ -984,7 +1104,12 @@ class ExchangeSixFlow:
         if not candidates:
             return False
         self.targets[seat] = {"changsha_blind_kong": sorted(candidates)}
-        answers = await self.run_stage("before_draw", {seat: ["changsha_blind_kong", "pass"]}, lambda index: {"action_type": "pass"})
+        self.blind_draw_from_tail = source != "normal"
+        try:
+            answers = await self.run_stage("before_draw", {seat: ["changsha_blind_kong", "pass"]},
+                                           lambda index: {"action_type": "pass"})
+        finally:
+            self.blind_draw_from_tail = False
         data = answers[seat]
         self.targets[seat] = {}
         self.phase = "playing"
