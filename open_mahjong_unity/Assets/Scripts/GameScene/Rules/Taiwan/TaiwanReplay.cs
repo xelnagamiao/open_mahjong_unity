@@ -7,6 +7,12 @@ public partial class GameRecordManager {
         ReservedWallTiles = 16,
         Reset = ResetTaiwanRecordState,
         Clear = () => recordTaiwanRonBlockedPlayers.Clear(),
+        ConsumeWallTile = action => {
+            ConsumeStandardRecordWallTile(action);
+            if (recordDeadWallMode == "fixed_replacement_wall_16" && (action == "gd" || action == "bd"))
+                recordDeadWallCount = Math.Min(recordDeadWallCount, currentTilesList.Count);
+            return true;
+        },
         ApplyBeforeMutation = tick => { ApplyTaiwanRecordWallAction(tick[0]); return false; },
     };
 
@@ -139,11 +145,6 @@ public partial class GameRecordManager {
         currentOriginalIndices.RemoveAt(removePos);
         consumedBackIndices.Add(originalIndex);
 
-        if (recordDeadWallMode != "fixed_replacement_wall_16") return;
-        // 从补牌区取牌后，只要普通牌仍有剩余，就把新的边界牌补回补牌区。
-        int replacementWallRemaining = Math.Max(0, recordDeadWallCount - 1);
-        if (currentTilesList.Count > replacementWallRemaining) replacementWallRemaining++;
-        recordDeadWallCount = replacementWallRemaining;
     }
 
     private void ApplyTaiwanRecordStateTick(IReadOnlyList<string> tick) {

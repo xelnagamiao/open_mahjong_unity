@@ -7,6 +7,8 @@ from ...response import Response,GameInfo,Ask_hand_action_info,Ask_other_action_
 from typing import List, Dict, Optional
 import logging
 import asyncio
+import time
+from ..public.ai.pacing import is_bot, wait_opening_flower_settle
 from ..public.lifecycle import start_owned_task
 from ..public.ai.auto_cut_ai import auto_cut_action
 from ..public.offline import offline_auto_action
@@ -363,6 +365,10 @@ async def send_realtime_spectator_snapshot(
 
 # 广播询问手牌操作 补花 加杠 暗杠 自摸 出牌
 async def broadcast_ask_hand_action(self):
+    actor = self.current_player_index
+    if (getattr(self, "opening_dealer_action", False) and
+            "cut" in self.action_dict.get(actor, ()) and is_bot(self, actor)):
+        await wait_opening_flower_settle(getattr(self, "_last_opening_replacement_at", None))
     self.server_action_tick += 1
     open_action_ingress(self)
     await _prepare_private_rule_fields(self, (self.current_player_index,))
@@ -755,6 +761,9 @@ async def broadcast_do_action(
         except Exception as e:
             logger.error(f"向玩家 {current_player.username} (user_id={current_player.user_id}) 广播操作信息失败: {e}")
             # 允许广播出错，继续向其他玩家广播
+
+    if getattr(self, "opening_dealer_action", False) and "deal_buhua_tile" in action_list:
+        self._last_opening_replacement_at = time.monotonic()
 
 # 广播结算结果
 async def broadcast_result(self,

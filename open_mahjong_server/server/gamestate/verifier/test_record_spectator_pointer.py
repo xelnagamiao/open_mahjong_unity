@@ -1,6 +1,7 @@
 """延时观战/牌谱：无座位 d/c 必须跟 start_player_index 或 reset，不能吃上一局残留指针。"""
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 from server.gamestate.verifier.record_sim import (
@@ -23,15 +24,15 @@ _EXAMPLE_RULES = (
     "hongque",
     "zhongyong",
 )
-_RESET_ONLY = {
-    "guobiao": "game_guobiao/GuobiaoGameState.py",
+_RESET_SITES = {
+    "game_guobiao/GuobiaoGameState.py": "game_loop_chinese",
+    "game_changsha/ChangshaGameState.py": "_take_sea_bottom_tile",
 }
 _NO_RESET = {
     "riichi": "game_riichi/RiichiGameState.py",
     "classical": "game_classical/ClassicalGameState.py",
     "qingque": "game_mmcr/QingqueGameState.py",
     "sichuan": "game_sichuan/SichuanGameState.py",
-    "changsha": "game_changsha/ChangshaGameState.py",
     "taiwan": "game_taiwan/TaiwanGameState.py",
     "nanque": "game_zhongyong/ZhongyongGameState.py",
     "hongque": "game_hongque/record.py",
@@ -192,9 +193,17 @@ def test_example_records_unseated_draw_cut_follow_pointer():
                     assert sim.players[acting].discard_tiles[-1] == int(tick[1])
 
 
-def test_only_guobiao_stores_reset():
-    guobiao = (_STATE_ROOT / _RESET_ONLY["guobiao"]).read_text(encoding="utf-8")
-    assert "player_action_record_reset" in guobiao
+def test_record_resets_are_limited_to_guobiao_opening_and_changsha_sea_bottom():
+    for rel, expected_method in _RESET_SITES.items():
+        tree = ast.parse((_STATE_ROOT / rel).read_text(encoding="utf-8-sig"))
+        sites = [
+            method.name for method in ast.walk(tree)
+            if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))
+            for call in ast.walk(method)
+            if isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+            and call.func.id == "player_action_record_reset"
+        ]
+        assert sites == [expected_method], rel
     for rule, rel in _NO_RESET.items():
         text = (_STATE_ROOT / rel).read_text(encoding="utf-8")
         assert "player_action_record_reset" not in text, f"{rule} 不应把 reset 写入牌谱"

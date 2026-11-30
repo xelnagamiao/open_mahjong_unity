@@ -1,4 +1,5 @@
 import asyncio
+import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 import pytest
@@ -7,6 +8,32 @@ from .get_action import handle_action
 from .timing import ActionClock
 from ...room.nanjing_room import NanjingRoomValidator
 from ..gamestate_manager import GameStateManager
+
+
+def test_first_bot_prompt_follows_delivery_of_opening_flower_batch():
+    async def run():
+        game = turn()
+        game.player_list[0].user_id = 2
+        game.player_list[1].hand_tiles[0] = 45
+        game.outbound_send_cursor = len(game.outbound_payloads)
+        game.emit_game_start_payloads()
+        game.open_action_window(game.opening_window())
+        await game.flush_outbound_payloads()
+        delivered = []
+
+        async def observe(viewer, payload):
+            if viewer == 0:
+                actions = (payload.get("do_action_info") or payload.get("ask_hand_action_info") or {}).get("action_list", [])
+                delivered.append((actions, time.monotonic()))
+
+        game._deliver_claim_payload = observe
+        act(game, action_type="buhua")
+        await game.flush_outbound_payloads()
+        drawn = next(at for actions, at in delivered if "deal_buhua_tile" in actions)
+        asked = next(at for actions, at in delivered if "cut" in actions)
+        assert asked - drawn >= 0.5
+
+    asyncio.run(run())
 
 
 def test_room_profile_and_running_indexes():

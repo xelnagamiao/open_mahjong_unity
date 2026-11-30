@@ -2,9 +2,12 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 import logging
 from ..public.logic_common import back_current_num
+from ..public.tail_wall import UpperFirstTail
+
 logger = logging.getLogger(__name__)
 
-class HandFlow:
+
+class HandFlow(UpperFirstTail):
     def begin_hand_action(self, player_index: Optional[int] = None, *, is_get_gang_tile: bool = False) -> dict:
         """Refresh waiting cache and return actions after a draw or supplement draw."""
         player_index = self.current_player_index if player_index is None else player_index
@@ -753,7 +756,7 @@ class HandFlow:
             self.game_status = "END"
             raise ValueError("Cannot draw a supplement tile when the wall is empty.")
         self.current_player_index = player_index
-        drawn_tile = self.tiles_list.pop()
+        drawn_tile = self._pop_tail_upper_first()
         self.player_list[player_index].hand_tiles.append(drawn_tile)
         self.player_list[player_index].has_draw_slot = True
         self.game_status = "waiting_hand_action"

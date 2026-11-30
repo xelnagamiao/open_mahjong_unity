@@ -34,8 +34,9 @@ public sealed class ShangraoHintsCache {
         if (!hand.Remove(query.HepaiTile) || !TryRows(hand, query.Melds, out var waits, out var details)
             || !(waits ?? Array.Empty<int>()).Contains(query.HepaiTile)) return null;
         if (blocked || hints.win_blocked) return WaitTileHint.None("陪打");
-        return details != null && details.TryGetValue(query.HepaiTile, out var row) && row?.kind == "zimo" && row.points > 0
+        if (details == null || !details.TryGetValue(query.HepaiTile, out var row) || row == null) return null;
+        return row.kind == "zimo" && row.points > 0
             ? WaitTileHint.TsumoOnly($"仅自摸\n{row.points}分")
-            : WaitTileHint.None(!string.IsNullOrEmpty(row?.label) ? row.label : "未满足");
+            : WaitTileHint.None(!string.IsNullOrEmpty(row.label) ? row.label : "未满足");
     }
 }

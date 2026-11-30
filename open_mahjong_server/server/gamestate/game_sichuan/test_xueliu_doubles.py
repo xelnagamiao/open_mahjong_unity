@@ -21,11 +21,11 @@ from ...room.room_validators import SichuanRoomValidator
 WIN = [11,12,13,14,15,16,21,22,23,26,27,28,25,25]
 
 
-def make_state():
+def make_state(limit=0):
     messages = []
     db = build_db_manager()
     server = build_game_server(db, messages=messages)
-    room = build_room_data(seed=20261009, room_id="900019", hepai_limit=64)
+    room = build_room_data(seed=20261009, room_id="900019", hepai_limit=limit)
     room.update(room_rule="sichuan", sub_rule="sichuan/xueliu_doubles", team_by_seat=[0,1,0,1], blood_battle=True)
     state = XueliuDoublesGameState(server, room, server.calculation_service, db, "xueliu-doubles")
     for i, p in enumerate(state.player_list):
@@ -44,7 +44,8 @@ def make_state():
 
 def test_room_profile_roster_and_snapshot():
     v = SichuanRoomValidator(sub_rule="sichuan/xueliu_doubles", room_name="血流双打", game_round=1, round_timer=20, step_timer=5, blood_battle=True, hepai_limit=64)
-    assert not v.blood_battle and v.hepai_limit == 0
+    assert not v.blood_battle and v.hepai_limit == 64
+    assert make_state(limit=v.hepai_limit)[0].hepai_limit == 64
     room = dict(sub_rule=v.sub_rule, seat_list=[101,102,0,0], ready_list=[102], host_user_id=101)
     assert ensure_teams(room) == [0,1,0,1]
     validate_team_start(room, 0)

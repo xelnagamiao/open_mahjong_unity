@@ -133,7 +133,7 @@ def test_invalid_kong_leaves_hand_and_record_unchanged(target):
 def test_timeout_flower_replacement_and_valid_cut():
     async def run():
         state=make_state();p=state.player_list[0]
-        p.hand_tiles=PLAIN[:-1]+[51];state.tiles_list=[21,52,41]
+        p.hand_tiles=PLAIN[:-1]+[51];state.tiles_list=[21,41,52]
         state.game_status='waiting_hand_action';state.action_dict=state.check_hand_actions(0)
         await state.wait_action()
         assert p.huapai_list==[51] and p.hand_tiles[-1]==41
@@ -220,7 +220,7 @@ def test_initial_direct_kong_replaces_flowers_before_kong_tile_and_empty_tail_ke
     async def run():
         state=make_state();p=state.player_list[0]
         p.hand_tiles=[11]*3+[12,14,16,18,21,23,25,27,29,51]
-        state.current_player_index=2;state.player_list[2].discard_tiles=[11];state.tiles_list=[22,23,24]
+        state.current_player_index=2;state.player_list[2].discard_tiles=[11];state.tiles_list=[22,24,23]
         await state.execute_claim(0,'gang');p.lajihe_passed_win=True
         await state._deal_supplement()
         assert p.lajihe_passed_win and state.action_dict[0]==['buhua']

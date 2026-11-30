@@ -182,9 +182,8 @@ def test_complete_matches_and_replay(flowers, circles, seed, caplog):
     from ..public.ai.get_action import get_ai_action
     from ..public.hand_slot_utils import infer_bot_cut_class
     async def run():
-        g = state(flowers=flowers)
+        g = state(flowers=flowers, random_seed=seed)
         g.max_round = circles
-        g.master_seed = seed
         for p in g.player_list:
             p.hand_tiles = []
         original_sleep, counts = asyncio.sleep, Counter()
@@ -212,6 +211,7 @@ def test_complete_matches_and_replay(flowers, circles, seed, caplog):
              patch("server.gamestate.game_guobiao.GuobiaoGameState.run_synced_hu_ready_phase", new=AsyncMock()), \
              patch("server.gamestate.game_guobiao.GuobiaoGameState.vote_checkpoint", new=AsyncMock()):
             await asyncio.wait_for(g.game_loop_chinese(), 240)
+        assert g.master_seed == seed
         assert len(g.game_record["game_round"]) == 4 * circles
         assert sum(counts[a] for a in ("hu_self", "hu_first", "hu_second", "hu_third")) > 0
         assert bool(counts["buhua"]) == flowers

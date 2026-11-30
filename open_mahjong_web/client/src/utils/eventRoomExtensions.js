@@ -46,6 +46,7 @@ export function loadEventRoomExtensions(form, config = {}) {
     const fallback = key === 'claim_protection' && form.room_rule === 'riichi' ? false : eventFieldDefinitions[key]?.default
     form[key] = config[key] ?? fallback
   }
+  if (form.room_rule === 'sichuan') form.custom_hepai_limit = form.hepai_limit > 0
   form.random_seed = config.random_seed ? String(config.random_seed) : ''
   form.scene_reproduction = Boolean(form.random_seed)
   if (form.sub_rule === 'guobiao/standard' && form.jinluo_mode) Object.assign(form, jinluoRequiredSettings)
@@ -62,6 +63,10 @@ export function extendEventRoomPayload(form, payload) {
   const config = payload.room_config
   for (const key of supplementFields(form.room_rule)) {
     if (key === 'password') continue
+    if (key === 'hepai_limit' && form.room_rule === 'sichuan' && !form.custom_hepai_limit) {
+      config.hepai_limit = 0
+      continue
+    }
     const definition = eventFieldDefinitions[key]
     const value = form[key] === undefined ? (key === 'claim_protection' && form.room_rule === 'riichi' ? false : definition.default) : form[key]
     if (typeof definition.default === 'boolean' && typeof value !== 'boolean') throw new Error(`${definition.label}须为开关值`)
@@ -93,7 +98,6 @@ export function extendEventRoomPayload(form, payload) {
   }
   if (duplicateRoomActive(form) && !isTrainingWall(form)) config.allow_spectator = false
   if (form.room_rule === 'sichuan' && form.sub_rule.includes('doubles')) {
-    config.hepai_limit = 0
     config.blood_battle = !form.sub_rule.includes('xueliu')
   }
   if (form.room_rule === 'guobiao') {
@@ -118,7 +122,7 @@ export function extendEventRoomPayload(form, payload) {
 export function eventExtensionRows(form) {
   const rows = supplementFields(form.room_rule).filter(key => key !== 'password' && eventFieldDefinitions[key]
     && (!['real_time', 'tactical_grace_seconds'].includes(key) || duplicateRoomActive(form))).map(key => {
-    const value = form[key]
+    const value = key === 'hepai_limit' && form.room_rule === 'sichuan' && !form.custom_hepai_limit ? 0 : form[key]
     return { label:eventFieldDefinitions[key].label, value:typeof value === 'boolean' ? value ? '开启' : '关闭' : key === 'jinluo_weather' ? jinluoWeathers.find(w=>w.value===value)?.label || value : String(value) }
   })
   if (isPairedRoom(form)) rows.push({ label:'牌山来源', value:SICHUAN_WALL_SOURCES.find(item => item.value === form.wall_source)?.label || '已有复式牌山' })

@@ -47,8 +47,8 @@ class RecordRuleFlags:
 
 
 _BY_RULE: dict[str, RecordRuleFlags] = {
-    "filipino": RecordRuleFlags(rule_id="filipino", replacement_from_tail_end=True),
-    "vietnamese": RecordRuleFlags(rule_id="vietnamese", replacement_from_tail_end=True),
+    "filipino": RecordRuleFlags(rule_id="filipino"),
+    "vietnamese": RecordRuleFlags(rule_id="vietnamese"),
     "sichuan": RecordRuleFlags(
         rule_id="sichuan",
         kong_replacement_from_front=True,
@@ -75,12 +75,12 @@ _BY_RULE: dict[str, RecordRuleFlags] = {
         hu_tick_follows_shuhewei=True,
         record_hu_tile_tick_index=7,
     ),
-    "taiwan": RecordRuleFlags(rule_id="taiwan", replacement_from_tail_end=True),
-    "shanghai": RecordRuleFlags(rule_id="shanghai", replacement_from_tail_end=True, peek_ankan=True,
+    "taiwan": RecordRuleFlags(rule_id="taiwan"),
+    "shanghai": RecordRuleFlags(rule_id="shanghai", peek_ankan=True,
                                supports_robbed_added_kong_source=True),
     "guobiao": RecordRuleFlags(rule_id="guobiao", supports_robbed_added_kong_source=True),
     "qingque": RecordRuleFlags(rule_id="qingque"),
-    "zhongyong": RecordRuleFlags(rule_id="zhongyong", replacement_from_tail_end=True),
+    "zhongyong": RecordRuleFlags(rule_id="zhongyong"),
 }
 
 
@@ -89,8 +89,6 @@ def resolve_record_flags(
     rule: Optional[str] = None,
 ) -> RecordRuleFlags:
     rid = rule_id_from_title(game_title, rule)
-    title_rule = _title_str(game_title, "rule").strip().lower().split("/", 1)[0]
-    title_sub = _title_str(game_title, "sub_rule").strip().lower().split("/", 1)[0]
     if rid in _BY_RULE:
         if rid == "sichuan" and _title_str(game_title, "sub_rule") in {"sichuan/xueliu", "sichuan/xueliu_exchange", "sichuan/xueliu_doubles", "sichuan/xueliu_doubles_duplicate"}:
             return replace(_BY_RULE[rid], infers_dingque_from_discards=False)

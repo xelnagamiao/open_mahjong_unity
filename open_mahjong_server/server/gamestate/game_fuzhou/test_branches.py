@@ -155,7 +155,7 @@ def test_gold_flip_collects_honor_and_four_equal_flowers_extend_reserve():
 def test_twentieth_flower_wins_after_replacement_and_without_standard_shape():
     s=record(state_with(WIN[:-1]+[51]))
     s.player_list[0].huapai_list=[41]*4+[42]*4+[43]*4+[44]*4+[45]*3
-    s.tiles_list.append(18)
+    s.tiles_list.insert(-1,18)
     open_turn(s)
     before=len(s.tiles_list)
     act(s,{0:dict(action_type="buhua")})
@@ -212,7 +212,7 @@ def kong_state():
     s.player_list[1].hand_tiles=[11,12,13,14,15,16,31,32,33,35,36,37,21,23,28,28]
     s.player_list[2].hand_tiles=[18]*16
     s.player_list[3].hand_tiles=[19]*16
-    s.tiles_list=[11]*45+[28]
+    s.tiles_list=[11]*44+[28,11]
     return s
 
 

@@ -1,6 +1,276 @@
 {
   "entries": [
     {
+      "key": "吃牌组",
+      "zh": "吃牌组",
+      "tw": "吃牌組",
+      "en": "Chow group"
+    },
+    {
+      "key": "碰牌组",
+      "zh": "碰牌组",
+      "tw": "碰牌組",
+      "en": "Pung group"
+    },
+    {
+      "key": "杠牌组",
+      "zh": "杠牌组",
+      "tw": "槓牌組",
+      "en": "Kong group"
+    },
+    {
+      "key": "补花组",
+      "zh": "补花组",
+      "tw": "補花組",
+      "en": "Flower replacement group"
+    },
+    {
+      "key": "报听组",
+      "zh": "报听组",
+      "tw": "報聽組",
+      "en": "Ready declaration group"
+    },
+    {
+      "key": "取消组",
+      "zh": "取消组",
+      "tw": "取消組",
+      "en": "Cancel group"
+    },
+    {
+      "key": "点和组",
+      "zh": "点和组",
+      "tw": "點和組",
+      "en": "Win on discard group"
+    },
+    {
+      "key": "自摸组",
+      "zh": "自摸组",
+      "tw": "自摸組",
+      "en": "Self-draw group"
+    },
+    {
+      "key": "放弃组",
+      "zh": "放弃组",
+      "tw": "放棄組",
+      "en": "Pass group"
+    },
+    {
+      "key": "定缺色1",
+      "zh": "定缺色1",
+      "tw": "定缺色1",
+      "en": "Missing suit color 1"
+    },
+    {
+      "key": "定缺色2",
+      "zh": "定缺色2",
+      "tw": "定缺色2",
+      "en": "Missing suit color 2"
+    },
+    {
+      "key": "定缺色3",
+      "zh": "定缺色3",
+      "tw": "定缺色3",
+      "en": "Missing suit color 3"
+    },
+    {
+      "key": "特殊组",
+      "zh": "特殊组",
+      "tw": "特殊組",
+      "en": "Special group"
+    },
+    {
+      "key": "点击按钮调整按钮颜色",
+      "zh": "点击按钮调整按钮颜色",
+      "tw": "點擊按鈕調整按鈕顏色",
+      "en": "Click a button to adjust its color."
+    },
+    {
+      "key": "样式一",
+      "zh": "样式一",
+      "tw": "樣式一",
+      "en": "Style 1"
+    },
+    {
+      "key": "样式二",
+      "zh": "样式二",
+      "tw": "樣式二",
+      "en": "Style 2"
+    },
+    {
+      "key": "样式三",
+      "zh": "样式三",
+      "tw": "樣式三",
+      "en": "Style 3"
+    },
+    {
+      "key": "样式四",
+      "zh": "样式四",
+      "tw": "樣式四",
+      "en": "Style 4"
+    },
+    {
+      "key": "样式五",
+      "zh": "样式五",
+      "tw": "樣式五",
+      "en": "Style 5"
+    },
+    {
+      "key": "样式六",
+      "zh": "样式六",
+      "tw": "樣式六",
+      "en": "Style 6"
+    },
+    {
+      "key": "预览进度",
+      "zh": "预览进度",
+      "tw": "預覽進度",
+      "en": "Preview progress"
+    },
+    {
+      "key": "按钮设置",
+      "zh": "按钮设置",
+      "tw": "按鈕設定",
+      "en": "Button settings"
+    },
+    {
+      "key": "倒计时设置",
+      "zh": "倒计时设置",
+      "tw": "倒數計時設定",
+      "en": "Countdown settings"
+    },
+    {
+      "key": "按钮样式",
+      "zh": "按钮样式",
+      "tw": "按鈕樣式",
+      "en": "Button style"
+    },
+    {
+      "key": "随机按钮",
+      "zh": "随机按钮",
+      "tw": "隨機按鈕",
+      "en": "Shuffle samples"
+    },
+    {
+      "key": "字体样式",
+      "zh": "字体样式",
+      "tw": "字體樣式",
+      "en": "Digit style"
+    },
+    {
+      "key": "颜色样式",
+      "zh": "颜色样式",
+      "tw": "顏色樣式",
+      "en": "Color style"
+    },
+    {
+      "key": "经典波纹淡光",
+      "zh": "经典波纹淡光",
+      "tw": "經典波紋淡光",
+      "en": "Classic ripple · soft light"
+    },
+    {
+      "key": "对切",
+      "zh": "对切",
+      "tw": "對切",
+      "en": "Split diagonal"
+    },
+    {
+      "key": "青海波",
+      "zh": "青海波",
+      "tw": "青海波",
+      "en": "Seigaiha"
+    },
+    {
+      "key": "更换所有对局操作按钮的样式。",
+      "zh": "更换所有对局操作按钮的样式。",
+      "tw": "更換所有對局操作按鈕的樣式。",
+      "en": "Change the style of all in-game action buttons."
+    },
+    {
+      "key": "更换步时和局时的数字字体。",
+      "zh": "更换步时和局时的数字字体。",
+      "tw": "更換步時和局時的數字字體。",
+      "en": "Change the digits for turn time and reserve time."
+    },
+    {
+      "key": "更换倒计时数字的渐变配色。",
+      "zh": "更换倒计时数字的渐变配色。",
+      "tw": "更換倒數計時數字的漸層配色。",
+      "en": "Change the gradient colors of the countdown digits."
+    },
+    {
+      "key": "银白琥珀",
+      "zh": "银白琥珀",
+      "tw": "銀白琥珀",
+      "en": "Silver & amber"
+    },
+    {
+      "key": "象牙鎏金",
+      "zh": "象牙鎏金",
+      "tw": "象牙鎏金",
+      "en": "Ivory & gold"
+    },
+    {
+      "key": "樱白玫瑰",
+      "zh": "樱白玫瑰",
+      "tw": "櫻白玫瑰",
+      "en": "Cherry blossom & rose"
+    },
+    {
+      "key": "月白藤紫",
+      "zh": "月白藤紫",
+      "tw": "月白藤紫",
+      "en": "Moonlight & wisteria"
+    },
+    {
+      "key": "霜白青瓷",
+      "zh": "霜白青瓷",
+      "tw": "霜白青瓷",
+      "en": "Frost & celadon"
+    },
+    {
+      "key": "冰白天青",
+      "zh": "冰白天青",
+      "tw": "冰白天青",
+      "en": "Ice & sky blue"
+    },
+    {
+      "key": "墨银熔金",
+      "zh": "墨银熔金",
+      "tw": "墨銀熔金",
+      "en": "Dark silver & molten gold"
+    },
+    {
+      "key": "烟金赤铜",
+      "zh": "烟金赤铜",
+      "tw": "煙金赤銅",
+      "en": "Smoky gold & copper"
+    },
+    {
+      "key": "银朱石榴",
+      "zh": "银朱石榴",
+      "tw": "銀朱石榴",
+      "en": "Vermilion & garnet"
+    },
+    {
+      "key": "月银堇紫",
+      "zh": "月银堇紫",
+      "tw": "月銀堇紫",
+      "en": "Moon silver & violet"
+    },
+    {
+      "key": "寒玉孔雀",
+      "zh": "寒玉孔雀",
+      "tw": "寒玉孔雀",
+      "en": "Jade & peacock green"
+    },
+    {
+      "key": "霜银靛蓝",
+      "zh": "霜银靛蓝",
+      "tw": "霜銀靛藍",
+      "en": "Frosted silver & indigo"
+    },
+    {
       "key": "换三张",
       "zh": "换三张",
       "tw": "換三張",
@@ -7903,6 +8173,12 @@
       "en": "In Game"
     },
     {
+      "key": "流局是否听牌",
+      "zh": "流局是否听牌",
+      "tw": "流局是否聽牌",
+      "en": "Declare tenpai at exhaustive draw?"
+    },
+    {
       "key": "是",
       "zh": "是",
       "tw": "是",
@@ -14395,10 +14671,10 @@
       "en": "Framed"
     },
     {
-      "key": "启用按钮颜色",
-      "zh": "启用按钮颜色",
-      "tw": "啟用按鈕顏色",
-      "en": "Colored action buttons"
+      "key": "修改按钮颜色",
+      "zh": "修改按钮颜色",
+      "tw": "修改按鈕顏色",
+      "en": "Edit button colors"
     },
     {
       "key": "标准",
@@ -17753,60 +18029,6 @@
       "zh": "恢复默认背景",
       "tw": "恢復默認背景",
       "en": "Restore default background"
-    },
-    {
-      "key": "靛蓝·雾白",
-      "zh": "靛蓝·雾白",
-      "tw": "靛藍·霧白",
-      "en": "Indigo · Mist"
-    },
-    {
-      "key": "靛蓝·银灰",
-      "zh": "靛蓝·银灰",
-      "tw": "靛藍·銀灰",
-      "en": "Indigo · Silver"
-    },
-    {
-      "key": "靛蓝·亚麻",
-      "zh": "靛蓝·亚麻",
-      "tw": "靛藍·亞麻",
-      "en": "Indigo · Linen"
-    },
-    {
-      "key": "靛蓝·岩灰",
-      "zh": "靛蓝·岩灰",
-      "tw": "靛藍·岩灰",
-      "en": "Indigo · Stone"
-    },
-    {
-      "key": "暖灰橙背",
-      "zh": "暖灰橙背",
-      "tw": "暖灰橙背",
-      "en": "Warm grey · Orange back"
-    },
-    {
-      "key": "冷灰蓝背",
-      "zh": "冷灰蓝背",
-      "tw": "冷灰藍背",
-      "en": "Cool grey · Blue back"
-    },
-    {
-      "key": "米灰靛背",
-      "zh": "米灰靛背",
-      "tw": "米灰靛背",
-      "en": "Beige grey · Indigo back"
-    },
-    {
-      "key": "橙背宽边",
-      "zh": "橙背宽边",
-      "tw": "橙背寬邊",
-      "en": "Wide orange rim"
-    },
-    {
-      "key": "蓝背宽边",
-      "zh": "蓝背宽边",
-      "tw": "藍背寬邊",
-      "en": "Wide blue rim"
     },
     {
       "key": "靛蓝",
@@ -22303,10 +22525,10 @@
       "en": "Choose a blank or framed White Dragon face."
     },
     {
-      "key": "设置对局操作按钮是否使用分类颜色。",
-      "zh": "设置对局操作按钮是否使用分类颜色。",
-      "tw": "設定對局操作按鈕是否使用分類顏色。",
-      "en": "Choose whether game actions use category colors."
+      "key": "展开各色组的操作示例，点击按钮调整同组颜色。",
+      "zh": "展开各色组的操作示例，点击按钮调整同组颜色。",
+      "tw": "展開各色組的操作範例，點擊按鈕調整同組顏色。",
+      "en": "Show one action per color group. Select a button to edit its group color."
     },
     {
       "key": "3D 牌描边使用标准样式。",
@@ -52787,36 +53009,6 @@
       "zh": "正在匹配队列中，请先取消匹配再进入观战",
       "tw": "正在匹配隊列中，請先取消匹配再進入觀戰",
       "en": "You are in the matchmaking queue. Cancel matchmaking before spectating."
-    },
-    {
-      "key": "白釉·瓷白",
-      "zh": "白釉·瓷白",
-      "tw": "白釉·瓷白",
-      "en": "White glaze · Porcelain white"
-    },
-    {
-      "key": "白釉·雀魂",
-      "zh": "白釉·雀魂",
-      "tw": "白釉·雀魂",
-      "en": "White glaze · Mahjong Soul"
-    },
-    {
-      "key": "白釉·一番街",
-      "zh": "白釉·一番街",
-      "tw": "白釉·一番街",
-      "en": "White glaze · Riichi City"
-    },
-    {
-      "key": "白釉·天凤",
-      "zh": "白釉·天凤",
-      "tw": "白釉·天鳳",
-      "en": "White glaze · Tenhou"
-    },
-    {
-      "key": "白釉·雾灰",
-      "zh": "白釉·雾灰",
-      "tw": "白釉·雾灰",
-      "en": "White glaze · Mist gray"
     },
     {
       "key": "卡牌预设",

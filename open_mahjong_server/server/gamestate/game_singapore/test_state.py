@@ -73,7 +73,8 @@ def test_opening_chain_bonus_identity_and_first_hand_marriage():
 def test_bonus_replacement_is_mandatory_and_original_pair_only_doubles():
     async def run():
         state=make_state();p=state.player_list[0];drawn(p,PLAIN[:-1]+(61,))
-        state.tiles_list=list(PLAIN)*2+[62]
+        state.tiles_list=list(PLAIN)*2
+        state.tiles_list.insert(-1, 62)
         assert state.check_hand_actions(0)[0]==['buhua']
         await state.execute_cut(0,{'TileId':11,'CutClass':False,'TileIndex':0})
         assert p.hand_tiles[0]==11 and not p.discard_tiles
@@ -132,7 +133,7 @@ def test_last_draw_can_win_but_never_discard(tile):
 def test_replacement_last_flower_is_published_without_drawing_dead_wall():
     async def run():
         state=make_state();p=state.player_list[0];drawn(p,PLAIN[:-1]+(61,))
-        state.tiles_list=[29]*15+[62]
+        state.tiles_list=[29]*14+[62,29]
         await state.execute_buhua(0)
         assert p.huapai_list==[61,62] and len(state.tiles_list)==15 and state.game_status=='END'
     asyncio.run(run())

@@ -9,6 +9,9 @@ from ...game_calculation import guobiao_huahun as huahun
 from .duplicate_rules import duplicate_rules_for
 import random
 import asyncio
+import time
+from ..public.ai.pacing import is_bot
+from ..public.outbound_pipe import drain_viewer
 from typing import Any, Dict, List, Optional
 import logging
 from .action_check import check_action_after_cut, check_action_buhua, check_action_hand_action, refresh_waiting_tiles
@@ -47,7 +50,7 @@ from .guobiao_debug import (
 )
 from .lanshi_scoring import calculate_lanshi_score_changes
 from .sanma import SUB_RULE as SANMA_SUB_RULE, standard_score_changes, cuohe_payments
-from .buhua_broadcast import HAND_SETTLE_GAP_SEC, perform_buhua_and_broadcast
+from .buhua_broadcast import HAND_SETTLE_GAP_SEC, OpeningFlowerTiming, perform_buhua_and_broadcast
 from ..public.game_record_manager import init_game_record, init_game_round, player_action_record_deal, player_action_record_hu, player_action_record_liuju, player_action_record_round_end, end_game_record, build_score_changes_by_seat, build_score_changes_dict, capture_player_entry_order, player_action_record_reset, remember_local_record_detail
 from ...game_calculation.game_calculation_service import GameCalculationService
 from ...database.db_manager import DatabaseManager
@@ -560,6 +563,7 @@ class GuobiaoGameState:
 
             # 遍历每个玩家,直到玩家选择pass或没有新的补花行为
             self.game_status = "waiting_buhua_round"
+            opening_timing = OpeningFlowerTiming()
             buhua_start = get_debug_buhua_start_index(self) if self.Debug else 0
             for offset in range(len(self.player_list)):
                 i = (buhua_start + offset) % len(self.player_list)
@@ -578,6 +582,7 @@ class GuobiaoGameState:
                                 refresh_waiting=False,
                                 huapai_before_draw=True,
                                 instant=True,
+                                opening_timing=opening_timing,
                             )
                         # 如果玩家选择pass 则下一轮循环
                         else:
@@ -587,10 +592,8 @@ class GuobiaoGameState:
                         action_anymore = False
 
             # 初始行为
-            self.game_status = "waiting_hand_action" # 初始行动
             self.player_index_go_to(get_debug_buhua_start_index(self) if self.Debug else self.dealer_index)
             player_action_record_reset(self, self.current_player_index)
-            self._opening_buhua_complete_pending = not self.Debug
             # 开局补花结束只清闲家临时槽。首个出牌者若补过花，保留其
             # 最后一张替代牌作为一次性摸牌槽；未补花则仍按普通首打手切。
             retain_opening_first_player_draw_slot(
@@ -601,8 +604,21 @@ class GuobiaoGameState:
 
             await evaluate_actions(self, refresh_waiting_tiles, self.current_player_index, is_first_action=True) # 检查手牌等待牌
             logger.info(f"第一位行动玩家{self.current_player_index}的手牌等待牌为{self.player_list[self.current_player_index].waiting_tiles}")
-            self.action_dict = await evaluate_actions(self, check_action_hand_action,self.current_player_index,is_first_action=True) # 允许可执行的手牌操作
+            first_actions = await evaluate_actions(self, check_action_hand_action, self.current_player_index, is_first_action=True)
+            ready_at = opening_timing.replacements_ready_at
+            pace_first_bot = ready_at is not None and is_bot(self, self.current_player_index)
+            if pace_first_bot:
+                while (remaining := ready_at - time.monotonic()) > 0:
+                    await asyncio.sleep(remaining)
+            # 等待结束才发布首问，重连也只能补发已经打开的操作窗口。
+            self.game_status = "waiting_hand_action"
+            self.action_dict = first_actions
+            self._opening_buhua_complete_pending = not self.Debug
             await self.broadcast_ask_hand_action() # 广播手牌操作
+            if pace_first_bot and self._opening_buhua_complete_pending:
+                # 闲家收到首问才开始全桌收拢。机器人此时已在思考，两段时间重叠。
+                await asyncio.gather(*(drain_viewer(self, i) for i in range(len(self.player_list))))
+                await asyncio.sleep(opening_timing.HANDOFF_SECONDS)
             await self.wait_action() # 等待手牌操作
             # 保持到首操作真正结束，确保这段时间发生重连时补发的 ask 仍会
             # 告知 2D 客户端收拢开局补花的替代牌并回到庄家 playindex。

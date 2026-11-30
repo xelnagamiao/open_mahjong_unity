@@ -36,7 +36,7 @@ def test_bot_does_not_submit_after_action_window_changes(monkeypatch,phase):
         monkeypatch.setattr(bot,'_wait_until_actionable',AsyncMock(return_value=phase!='window_closed'))
         async def worker(*args):
             state.server_action_tick+=1
-            return 11,0
+            return 11,0,None
         monkeypatch.setattr(bot,'run_room_bot_cpu',worker)
         submit=AsyncMock();monkeypatch.setattr(bot,'submit_bot_action',submit)
         await bot.singapore_bot_action(state,0,['angang' if phase=='empty_kong' else 'cut'],'waiting_hand_action')

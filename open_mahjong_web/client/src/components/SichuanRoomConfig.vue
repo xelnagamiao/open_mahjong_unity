@@ -13,6 +13,7 @@
       </el-select>
     </el-form-item>
     <RoomTimerFields :form="form" />
+    <SichuanHepaiLimitField :form="form" />
     <el-form-item v-if="isDuplicate" label="真实时间">
       <el-switch v-model="form.real_time" aria-label="真实时间" />
     </el-form-item>
@@ -40,6 +41,7 @@
   </div>
 </template>
 <script setup>
+import SichuanHepaiLimitField from '@/components/SichuanHepaiLimitField.vue'
 import { computed, watch } from 'vue'
 import RoomTimerFields from '@/components/RoomTimerFields.vue'
 import { isSichuanDuplicate } from '@/utils/sichuanDuplicate'

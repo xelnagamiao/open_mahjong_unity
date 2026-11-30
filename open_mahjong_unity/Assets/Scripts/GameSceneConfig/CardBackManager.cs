@@ -99,8 +99,6 @@ public static class CardBackManager
         mat.SetColor("_BackColor", CurrentColor);
         mat.SetColor("_SideColor", CurrentSideColor);
         mat.SetColor("_BackEdgeColor", CurrentBackEdgeColor);
-        if (mat.HasProperty("_BackLayerFraction"))
-            mat.SetFloat("_BackLayerFraction", ConfigManager.Instance != null ? ConfigManager.Instance.BackLayerFraction : 0f);
         mat.SetColor("_FrontEdgeColor", CurrentFrontEdgeColor);
         mat.SetTexture("_FrontBgTex", CurrentTableBackground);
         mat.SetFloat("_FrontBgBlend", useBg ? 1f : 0f);

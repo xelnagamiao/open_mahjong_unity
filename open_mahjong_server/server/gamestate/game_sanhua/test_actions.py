@@ -74,7 +74,7 @@ def test_only_physical_revealed_tile_chains(indicator,skin,joker):
     s=hand_state()
     s.skin,s.joker,s.indicator=skin,joker,indicator
     s.tiles_list=[11,indicator,indicator]
-    s.marker=1
+    s.marker=2
     s.draw(0,kong=True)
     assert s.player_list[0].hand_tiles==[indicator] and not s.player_list[0].specials
     s.commit_kong(0,indicator,"angang")

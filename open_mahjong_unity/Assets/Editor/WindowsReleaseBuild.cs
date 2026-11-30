@@ -117,8 +117,8 @@ public static class WindowsReleaseBuild
     private static void ConfigureWindowsMonoSettings()
     {
         var standalone = NamedBuildTarget.Standalone;
-        if (PlayerSettings.GetScriptingBackend(standalone) != ScriptingImplementation.Mono)
-            PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.Mono);
+        if (PlayerSettings.GetScriptingBackend(standalone) != ScriptingImplementation.Mono2x)
+            PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.Mono2x);
 
         // Preserve the managed assemblies and metadata expected by Mono mod loaders.
         if (PlayerSettings.GetManagedStrippingLevel(standalone) != ManagedStrippingLevel.Disabled)

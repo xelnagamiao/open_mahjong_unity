@@ -301,7 +301,7 @@ def test_flower_timeout_keeps_required_replacement_semantics(clock, monkeypatch)
         player.hand_tiles.append(51)
         player.last_drawn_tile = 51
         player.has_draw_slot = True
-        state.tiles_list = [11, 12, 13, 29, 46]
+        state.tiles_list = [11, 12, 13, 46, 29]
         monkeypatch.setattr(timing.asyncio, "wait", lambda tasks, **kw: auto_wait(clock, tasks, **kw))
         await wait_action(state)
         assert player.huapai_list == [51] and player.last_drawn_tile == 46

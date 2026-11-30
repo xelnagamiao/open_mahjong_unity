@@ -35,7 +35,7 @@ class FlowerFlow:
         self.update_reserve()
         replacement = None
         if self.opening_replacement and len(self.tiles_list) > self.dead_wall_count+4:
-            replacement = self.tiles_list.pop()
+            replacement = self._pop_tail_upper_first()
             p.hand_tiles.append(replacement)
         self._event("buhua",index,tile=tile,buhua_tile=tile,is_mo_buhua=drawn,
                     replacement_tile=replacement)
@@ -76,7 +76,7 @@ class FlowerFlow:
             return self.next_sea_draw()
         p = self.player_list[index]
         p.hand_tiles.sort()
-        tile = self.tiles_list.pop(0 if kind=="normal" else -1)
+        tile = self.tiles_list.pop(0) if kind == "normal" else self._pop_tail_upper_first()
         p.hand_tiles.append(tile)
         p.has_draw_slot = True
         p.draw_kind = kind

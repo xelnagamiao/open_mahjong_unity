@@ -17,9 +17,7 @@
     <el-form-item :label="tr('房间密码')">
       <el-input v-model="form.password" type="password" show-password autocomplete="new-password" data-room-password />
     </el-form-item>
-    <el-form-item v-if="['sichuan', 'sichuan_xueliu_exchange'].includes(mode)" :label="tr('起和番')">
-      <el-input-number v-model="form.hepai_limit" :min="0" :max="64" :precision="0" />
-    </el-form-item>
+    <SichuanHepaiLimitField v-if="form.sub_rule?.startsWith('sichuan/')" :form="form" />
     <template v-if="riichi">
       <el-form-item :label="tr('起始点数')"><el-input-number v-model="form.starting_score" :min="1000" :max="1000000" :step="100" step-strictly /></el-form-item>
       <el-form-item :label="tr('起和番')"><el-input-number v-model="form.riichi_hepai_limit" :min="1" :max="64" :precision="0" /></el-form-item>
@@ -50,6 +48,7 @@
 </template>
 
 <script setup>
+import SichuanHepaiLimitField from '@/components/SichuanHepaiLimitField.vue'
 import { computed } from 'vue'
 import { tr } from '@/i18n'
 

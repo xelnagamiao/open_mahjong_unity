@@ -8,10 +8,10 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-CALCULATION_ROOT = Path(__file__).resolve().parents[4] / "open_mahjong_server" / "server" / "game_calculation"
-sys.path.insert(0, str(CALCULATION_ROOT))
-from gb_tingpai_check import Chinese_Tingpai_Check
-from guobiao_hepai_check import Chinese_Hepai_Check
+SERVER_ROOT = Path(__file__).resolve().parents[4] / "open_mahjong_server"
+sys.path.insert(0, str(SERVER_ROOT))
+from server.game_calculation.gb_tingpai_check import Chinese_Tingpai_Check
+from server.game_calculation.guobiao_hepai_check import Chinese_Hepai_Check
 
 WAITING = Chinese_Tingpai_Check()
 SCORER = Chinese_Hepai_Check()

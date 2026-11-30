@@ -20,7 +20,7 @@ public static class NanjingValidation {
         Check("南京状态和路由",manifest?.GameStateFactory() is NanjingGameState && manifest.OutboundChannel=="nanjing");
         Check("建房及回放入口",manifest.BuildRoom!=null && manifest.ReplayFactory!=null && manifest.RulebookKey=="nanjing");
         Check("暗杠中间两张明牌",manifest.ReplayConcealedKongMask("nanjing",new[]{11,11,11,11}).SequenceEqual(new[]{2,11,0,11,0,11,2,11}));
-        Check("花牌从牌墙末端补入",manifest.HasFlowerReplacement && manifest.ReplacementFromTailEnd);
+        Check("花牌从牌墙末端补入",manifest.HasFlowerReplacement && !manifest.ReplacementFromTailEnd);
         Check("承包自动和无独立和张",manifest.SettlementHasNoWinTile(new[]{"NJ|承包自动和|0"}));
         Check("番种展示分值",manifest.FanNameText("nanjing","NJ|清一色|30")=="清一色" && manifest.FanValueText("nanjing","NJ|清一色|30")=="30分");
         var roomInput=new RoomCreationInput {RoomName="南京验收",GameRound=2,RoundTimer=20,StepTimer=5,

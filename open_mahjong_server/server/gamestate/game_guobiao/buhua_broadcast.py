@@ -1,5 +1,6 @@
 """补花广播：补花与补花摸牌拆成两条 do_action，中间固定间隔（与杠后摸牌对齐）。"""
 import asyncio
+import time
 
 from ..public.hand_slot_utils import has_draw_slot, resolve_is_mo_buhua
 from ..public.game_record_manager import player_action_record_buhua, player_action_record_deal
@@ -10,6 +11,34 @@ from ...game_calculation import guobiao_four_jokers as joker_rules
 
 # 手补/手杠后岭上摸牌的显示间隔（秒）；服务端真实等待，客户端即时处理即可
 HAND_SETTLE_GAP_SEC = 0.3
+
+
+class OpeningFlowerTiming:
+    """各座位独立播放。下一次补花可以结束上一次补摸归位，首问前只需等最后一次归位。"""
+
+    FLY_SECONDS = 0.30
+    ARRANGE_SECONDS = 0.30
+    DRAW_REFLOW_SECONDS = 0.16
+    # 给 Unity 在移牌、飞牌和收拢协程之间的逐帧切换留出余量。
+    FRAME_ALLOWANCE_SECONDS = 0.05
+    # 客户端收到首问后才开始全桌收拢，各家并行。
+    HANDOFF_SECONDS = ARRANGE_SECONDS + FRAME_ALLOWANCE_SECONDS
+
+    def __init__(self):
+        self._flower_ends: dict[int, float] = {}
+
+    def note_replacement(self, seat: int, is_drawn_flower: bool, sent_at: float) -> None:
+        start = max(sent_at, self._flower_ends.get(seat, sent_at))
+        duration = self.FLY_SECONDS + self.FRAME_ALLOWANCE_SECONDS
+        if not is_drawn_flower:
+            duration += self.ARRANGE_SECONDS
+        self._flower_ends[seat] = start + duration
+
+    @property
+    def replacements_ready_at(self) -> float | None:
+        if self._flower_ends:
+            return max(self._flower_ends.values()) + self.DRAW_REFLOW_SECONDS
+        return None
 
 
 async def broadcast_buhua_then_deal(
@@ -48,6 +77,7 @@ async def perform_buhua_and_broadcast(
     refresh_waiting: bool = False,
     huapai_before_draw: bool = True,
     instant: bool = False,
+    opening_timing: OpeningFlowerTiming | None = None,
 ) -> int:
     """
     执行补花逻辑并广播。返回补花后摸到的 deal_tile。
@@ -103,6 +133,8 @@ async def perform_buhua_and_broadcast(
             deal_tile=deal_tile,
             is_mo_buhua=is_mo_buhua,
         )
+        if opening_timing is not None:
+            opening_timing.note_replacement(player_index, is_mo_buhua, time.monotonic())
     else:
         await broadcast_buhua_then_deal(
             game_state,

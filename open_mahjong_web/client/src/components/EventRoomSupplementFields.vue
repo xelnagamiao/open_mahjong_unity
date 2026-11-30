@@ -38,7 +38,7 @@ function visible(key) {
   if (key === 'jinluo_weather') return props.form.sub_rule === 'guobiao/standard' && props.form.jinluo_mode
   if (key === 'cuohe_type') return props.form.open_cuohe
   if (key === 'blood_battle') return props.form.sub_rule === 'sichuan/standard'
-  if (key === 'hepai_limit') return !props.form.sub_rule.includes('doubles')
+  if (key === 'hepai_limit' && props.form.room_rule === 'sichuan') return false
   return true
 }
 function changed(key, value) {

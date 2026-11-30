@@ -31,7 +31,8 @@ class ChangchunLifecycle:
             player.has_draw_slot=player.player_index==0
             player.last_drawn_tile=player.hand_tiles[-1] if player.has_draw_slot else None
         self.tiles_list=wall
-        self.cc_wall_ids=list(range(len(wall)))
+        self.cc_wall_size = len(wall)
+        self.cc_wall_ids = list(range(self.cc_wall_size))
 
     def next_dealer(self):
         return 0 if not self.pending_winners or self.pending_winners[0]["index"]==0 else 1

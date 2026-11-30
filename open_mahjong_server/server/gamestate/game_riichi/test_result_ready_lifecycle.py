@@ -67,7 +67,8 @@ def test_result_identity_and_seats_survive_until_every_human_readies(monkeypatch
         state.broadcast_game_start = start
         task = asyncio.create_task(state.game_loop_riichi())
         try:
-            await until(lambda: state.game_status == "waiting_ready", task)
+            # This first wait includes game startup, dealing and settlement.
+            await until(lambda: state.game_status == "waiting_ready", task, timeout=5)
             result = restore_result(state, 0)
             assert result is not None, "ready must retain the just-presented result"
             assert state.round_index == state.current_round == 1

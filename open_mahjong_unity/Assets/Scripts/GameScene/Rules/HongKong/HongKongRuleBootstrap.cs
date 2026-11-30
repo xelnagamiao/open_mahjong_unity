@@ -36,7 +36,7 @@ internal static class HongKongRuleBootstrap {
                 : info.sub_rule==HongKongGameState.New16
                     ? info.hongkong_info?.dealer_streak>0 ? $"连庄:{info.hongkong_info.dealer_streak}" : "拉踢制"
                     : HongKong_Create_RoomConfig.IsLianhuise(info.sub_rule,info.detailed_config) ? "恋绘色" : "线性计分",
-            SupportsRobbedAddedKongSource=true, ReplacementFromTailEnd=true,
+            SupportsRobbedAddedKongSource=true,
             PublicReadyStateReplay=true, RulebookKey="hongkong", RulebookPath=HongKong_Create_RoomConfig.RulebookPath,
             RecordFlowerWin=HongKongFanText.IsFlowerTick,
             SettlementHasNoWinTile=HongKongFanText.IsFlowerWin,

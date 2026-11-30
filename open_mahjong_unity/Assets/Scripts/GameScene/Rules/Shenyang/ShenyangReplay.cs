@@ -15,13 +15,6 @@ public partial class GameRecordManager {
         AfterVisibleMutation=RefreshShenyangRecord,
         RefreshAfterSeek=()=>RefreshShenyangRecord(null),
         NextPlayer=(tick,fallback)=>tick.Count>=2 && tick[0]=="sy" && (string)JObject.Parse(tick[1])["kind"]=="tail_pass" ? ((int)JObject.Parse(tick[1])["player"]+1)%4 : fallback,
-        ConsumeWallTile=action=> {
-            if((action!="d" && action!="gd") || currentTilesList.Count==0) return false;
-            int pos=action=="d"?0:currentTilesList.Count-1;
-            int original=currentOriginalIndices[pos];currentTilesList.RemoveAt(pos);currentOriginalIndices.RemoveAt(pos);
-            if(action=="d") consumedFromFront++;else consumedBackIndices.Add(original);
-            return true;
-        },
         IsRobKongWin=_=>recordSyRobbed,
     };
     private void ResetShenyangRecord() {foreach(var h in recordSyHints) h.Reset();recordSyTail.Clear();recordSyRevealed=recordSyRobbed=false;}

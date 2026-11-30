@@ -97,13 +97,13 @@ def test_direct_kong_replacement_win_and_chained_concealed_kong_change_payer():
         state = make_state(); hand(state, 0, []).discard_tiles = [11]
         p = hand(state, 1, HAND)
         await state.execute_claim(1, "gang")
-        state.tiles_list = [12, 26, 43, 55, 45 if not chain else 22]
+        horses = [12, 26, 43, 55]
+        state.tiles_list = horses + [22, 45] if chain else horses[:3] + [45, horses[3]]
         await state._deal_supplement()
         assert state.direct_kong_payer == 0 and state.last_draw_after_kong
         if chain:
             await state.execute_angang(1, 22)
             assert state.direct_kong_payer is None
-            state.tiles_list.append(45)
             await state._deal_supplement()
         state.accept_self_draw(1)
         item = state.pending_winners[0]
@@ -133,7 +133,7 @@ def test_normal_and_supplement_draw_clear_pass_and_take_different_wall_ends():
         p.passed_base_score = 40
         state.next_supplement_kind = "angang"
         await state._deal_supplement()
-        assert p.hand_tiles[-1] == 58 and state.tiles_list == [57] and p.passed_base_score == -1
+        assert p.hand_tiles[-1] == 57 and state.tiles_list == [58] and p.passed_base_score == -1
         assert state.last_draw_after_kong and not p.huapai_list
     asyncio.run(run())
 

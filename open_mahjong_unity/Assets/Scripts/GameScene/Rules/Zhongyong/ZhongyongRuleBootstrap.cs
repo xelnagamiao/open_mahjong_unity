@@ -36,7 +36,6 @@ internal static class ZhongyongRuleBootstrap {
             },
             HasFlowerReplacement = false,
             SupportsRobbedAddedKongSource = true,
-            ReplacementFromTailEnd = true,
             DefaultHepaiLimit = 0,
             RulebookKey = "zhongyong",
         });

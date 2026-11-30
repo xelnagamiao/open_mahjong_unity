@@ -5,9 +5,16 @@ export function duocaiInfoAt(round,node){
 }
 export function duocaiWallAt(round,node){
   const info=duocaiInfoAt(round,node),initial=round?.duocai
-  const positions=(initial?.wall??[]).filter(t=>!t.removed&&!t.dead).sort((a,b)=>(a.position-initial.opening+144)%144-(b.position-initial.opening+144)%144)
+  const layout = initial ?? info
+  function ringIndex(position) {
+    if (!(layout.wall_layout_version >= 2)) return position
+    const side = Math.floor(position / 36)
+    return ((4 - side) % 4) * 36 + ((position % 36) ^ 1)
+  }
+  const order = tile => (ringIndex(tile.position) - ringIndex(layout.opening) + 144) % 144
+  const positions=(initial?.wall??[]).filter(t=>!t.removed&&!t.dead).sort((a,b)=>order(a)-order(b))
   const physical=new Map(positions.map((t,i)=>[t.position,round.tiles_list?.[i]??0]))
-  const wall=(info?.wall??[]).map(t=>({...t,tile:t.tile??physical.get(t.position)??0,consumed:t.removed||t.dead}))
+  const wall=(info?.wall??[]).map(t=>({...t,tile:t.tile??physical.get(t.position)??0,consumed:t.removed||t.dead})).sort((a,b)=>order(a)-order(b))
   return {info,wall,remaining:wall.filter(t=>!t.consumed).map(t=>t.tile),playable:wall.filter(t=>!t.consumed).length}
 }
 export function applyDuocaiAction(states,event,toTile){

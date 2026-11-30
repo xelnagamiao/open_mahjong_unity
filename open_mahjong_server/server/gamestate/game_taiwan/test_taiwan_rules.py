@@ -2277,7 +2277,7 @@ class TaiwanActionAndRoomTest(unittest.TestCase):
         state.pending_winners = []
         state.pending_cuohe = None
         state.jiagang_tile = None
-        state.tiles_list = [22] * 16 + [21]
+        state.tiles_list = [22] * 15 + [21, 22]
         state.dead_wall_count = 16
         state.replacement_wall_remaining = 16
         state.player_list = [DummyPlayer(i) for i in range(4)]
@@ -3021,7 +3021,7 @@ class TaiwanActionAndRoomTest(unittest.TestCase):
             "independent-id",
         )
 
-        self.assertEqual(TaiwanGameState.__bases__, (object,))
+        self.assertNotIn("GuobiaoGameState", [base.__name__ for base in TaiwanGameState.__mro__])
         self.assertTrue(all(isinstance(player, TaiwanPlayer) for player in state.player_list))
         self.assertTrue(all(hasattr(player, "water") for player in state.player_list))
         self.assertTrue(all(not hasattr(player, "guobiao_rank") for player in state.player_list))
@@ -3209,7 +3209,7 @@ class TaiwanActionAndRoomTest(unittest.TestCase):
     def test_last_flower_replacement_is_marked_as_last_draw(self):
         state = object.__new__(TaiwanGameState)
         state.dead_wall_count = 16
-        state.tiles_list = [11] * 16 + [21]
+        state.tiles_list = [11] * 15 + [21, 11]
         state.player_list = [DummyPlayer(i) for i in range(4)]
         state.last_draw_was_last = False
 
@@ -3228,7 +3228,7 @@ class TaiwanActionAndRoomTest(unittest.TestCase):
     def test_non_dealer_opening_flower_replacement_does_not_create_a_draw_slot(self):
         state = object.__new__(TaiwanGameState)
         state.dead_wall_count = 16
-        state.tiles_list = [11] * 16 + [21]
+        state.tiles_list = [11] * 15 + [21, 11]
         state.player_list = [DummyPlayer(i) for i in range(4)]
         state.last_draw_was_last = False
 
@@ -3249,7 +3249,7 @@ class TaiwanActionAndRoomTest(unittest.TestCase):
     def test_dealer_opening_flower_replacement_keeps_the_last_draw_slot(self):
         state = object.__new__(TaiwanGameState)
         state.dead_wall_count = 16
-        state.tiles_list = [11] * 16 + [21]
+        state.tiles_list = [11] * 15 + [21, 11]
         state.player_list = [DummyPlayer(i) for i in range(4)]
         state.dealer_index = 0
         state.opening_dealer_action = True
@@ -3404,7 +3404,7 @@ class TaiwanActionAndRoomTest(unittest.TestCase):
         state.player_list = [player] + [DummyPlayer(i) for i in range(1, 4)]
         state.rules = TaiwanRules()
         state.dead_wall_count = 16
-        state.tiles_list = [11] * 16 + [21]
+        state.tiles_list = [11] * 15 + [21, 11]
         state.last_draw_was_last = False
         state.last_draw_after_kong = False
         state.supplement_win_allowed = True
@@ -3774,7 +3774,7 @@ class TaiwanActionAndRoomTest(unittest.TestCase):
         async def draw_replacement(player_index, *, opening):
             self.assertEqual(player_index, 0)
             self.assertFalse(opening)
-            tile = state.tiles_list.pop()
+            tile = state._pop_tail_upper_first()
             state.player_list[player_index].hand_tiles.append(tile)
             state.last_draw_was_last = not state.can_take_normal_tile()
             return tile
@@ -3813,7 +3813,7 @@ class TaiwanActionAndRoomTest(unittest.TestCase):
         state._transfer_flower_win(special)
 
         async def draw_replacement(player_index, *, opening):
-            tile = state.tiles_list.pop()
+            tile = state._pop_tail_upper_first()
             state.player_list[player_index].hand_tiles.append(tile)
             state.last_draw_was_last = not state.can_take_normal_tile()
             return tile

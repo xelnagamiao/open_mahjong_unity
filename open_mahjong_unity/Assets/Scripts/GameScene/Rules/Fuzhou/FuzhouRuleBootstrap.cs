@@ -39,7 +39,7 @@ internal static class FuzhouRuleBootstrap {
             MaxRoundText=r=>$"{r*4}局",
             MaxRoundInfoText=q=>$"{q.max_round*(q.fuzhou_info?.rule_version=="fuzhou-user-20261014-v1"?6:4)}局",
             RoundIndicators=info=>FuzhouTableIndicators.FieldState(info?.fuzhou_info),
-            HasFlowerReplacement=true,ReplacementFromTailEnd=true,PeekAnkan=true,
+            HasFlowerReplacement=true,PeekAnkan=true,
             AutoBuhuaDelay=()=>FuzhouGameState.Active?.Info?.gold_tile==0 ? 0f : 0.3f,
             ReplayConcealedKongMask=(rule,tiles)=>new[]{2,tiles[0],0,tiles[1],0,tiles[2],2,tiles[3]},
             SupportsRobbedAddedKongSource=false,RonWinTileTravelsFromRiver=true,RecordDangerUsesWaitHint=true,

@@ -104,3 +104,14 @@ test('interrupted tactical applications remain silent and never move tiles, incl
   assert.equal(winner.seats[0].discard_pile.length, 0)
   assert.equal(winner.seats[3].drawn_tile, 101) // MMCR ID for physical 25 (five dots).
 })
+
+
+test('odd undealt wall keeps its original tail stacks through head draws, bao and rewind', () => {
+  const r = round([['gd', 14], ['d', 11], ['gd', 15], cc({kind:'bao_reveal',slot:1,tile:12}),
+    ['gd', 13], cc({kind:'bao_exhausted'}), ['gd', 12]])
+  r.tiles_list = [11,12,13,14,15]
+  const replay = new RecordReplay(fixture(r))
+  const positions = node => replay.wallViewAt(0,node).flatMap((t,i) => t.consumed ? [] : [i])
+  for (const [node, expected] of [[1,[0,1,2,4]], [3,[1,2]], [5,[]], [6,[1]], [7,[]], [1,[0,1,2,4]]])
+    assert.deepEqual(positions(node), expected)
+})

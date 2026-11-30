@@ -30,7 +30,10 @@ test('room requests keep sanma points, Hongque hand count, Sichuan subrules and 
   assert.equal(make('hongque', {game_round:8}).gameround, 2)
   assert.equal(make('qingque', {unlimited_rounds:true}).unlimited_rounds, true)
   assert.equal(make('sichuan_xueliu_exchange').blood_battle, false)
-  assert.equal(make('sichuan_doubles', {hepai_limit:4}).hepai_limit, 0)
+  for (const mode of customRoomModes.filter(item => item.rule === 'sichuan')) {
+    assert.equal(make(mode.key, {hepai_limit:4}).hepai_limit, 0)
+    assert.equal(make(mode.key, {custom_hepai_limit:true, hepai_limit:4}).hepai_limit, 4)
+  }
   assert.equal(make('sichuan_doubles').blood_battle, true)
   assert.equal(make('guobiao', {sub_rule:'guobiao/huahun', duplicate_key:'old', use_flowers:false}).use_flowers, true)
   assert.equal(make('guobiao', {sub_rule:'guobiao/four_jokers', joker_multi_wait:true}).joker_multi_wait, true)

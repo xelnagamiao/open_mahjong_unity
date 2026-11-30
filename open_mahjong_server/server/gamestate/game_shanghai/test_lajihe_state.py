@@ -203,7 +203,7 @@ def test_opening_flowers_precede_head_draw_then_reopen_only_upper_claim():
         state=make_state();p=state.player_list[1]
         p.hand_tiles=PLAIN[:-2]+[51]
         p.huapai_list=[52]
-        state.player_list[0].discard_tiles=[41];state.tiles_list=[22,41]
+        state.player_list[0].discard_tiles=[41];state.tiles_list=[41,22]
         await state._deal_normal()
         assert state.opening_before_draw==1 and p.normal_draw_count==0
         assert state.check_hand_actions(1)[1]==["buhua"]
@@ -222,7 +222,7 @@ def test_initial_pung_then_flowers_permits_self_draw_and_kong():
     async def run():
         state=make_state();p=state.player_list[2]
         p.hand_tiles=[11,11,21,22,23,31,32,33,17,18,19,41,51]
-        state.player_list[0].discard_tiles=[11];state.tiles_list=[22,41]
+        state.player_list[0].discard_tiles=[11];state.tiles_list=[41,22]
         await state.execute_claim(2,"peng")
         assert state.after_claim_actions()[2]==["buhua"]
         await state.execute_buhua(2)
@@ -231,7 +231,7 @@ def test_initial_pung_then_flowers_permits_self_draw_and_kong():
         assert "杠头开花" in state.result_dict["hu_self"]["fan_names"]
         state=make_state();p=state.player_list[2]
         p.hand_tiles=[11,11,21,21,21,31,32,33,17,18,19,41,51]
-        state.player_list[0].discard_tiles=[11];state.tiles_list=[22,21]
+        state.player_list[0].discard_tiles=[11];state.tiles_list=[21,22]
         await state.execute_claim(2,"peng");await state.execute_buhua(2)
         assert "angang" in state.action_dict[2]
         await state.execute_angang(2,21)
@@ -245,7 +245,7 @@ def test_all_kongs_tail_draw_and_replacement_win(kind):
         state=make_state();p=state.player_list[0]
         p.hand_tiles=[11]*4+[21,22,23,31,32,33,17,18,19,41]
         p.has_draw_slot=True;p.last_drawn_tile=11
-        state.tiles_list=[22,41]
+        state.tiles_list=[41,22]
         if kind=="concealed":
             await state.execute_angang(0,11)
         elif kind=="added":

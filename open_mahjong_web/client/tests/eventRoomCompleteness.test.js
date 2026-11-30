@@ -57,6 +57,7 @@ test('every audited supplementary field survives the real frontend-to-preset bou
   for (const [rule, keys] of Object.entries(catalog.supplementFields)) for (const key of keys) {
     if (key === 'password') continue
     const form = createEventRoomForm({room_rule:rule})
+    if (rule === 'sichuan' && key === 'hepai_limit') form.custom_hepai_limit = true
     const def = eventFieldDefinitions[key]
     form[key] = typeof def.default === 'boolean' ? !form[key] : def.max ?? 'terminal_pairs'
     const saved = save(buildEventRoomSettings(form))

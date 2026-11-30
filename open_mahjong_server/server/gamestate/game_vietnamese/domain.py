@@ -109,7 +109,7 @@ class VietnameseDomain:
             if tile in JOKERS or tile==BIG_FLOWER:
                 p.replacements.append(dict(tile=tile,batch=self.replacement_batch,opening=opening))
             self._event('buhua',index,tile=tile,is_mo_buhua=mo)
-            drawn=self.tiles_list.pop();p.hand_tiles.append(drawn);replacement_draws.append(drawn)
+            drawn=self._pop_tail_upper_first();p.hand_tiles.append(drawn);replacement_draws.append(drawn)
             p.has_draw_slot=len(p.hand_tiles)%3==2;p.last_drawn_tile=drawn;p.draw_kind='replacement'
             self._event('deal_buhua_tile',index,tile=drawn)
         if opening:
@@ -371,7 +371,7 @@ class VietnameseDomain:
     def draw_for(self,index,kind='normal'):
         if len(self.tiles_list)<=26:return self.end_hand()
         p=self.player_list[index];p.hand_tiles.sort()
-        tile=self.tiles_list.pop(0 if kind=='normal' else -1);p.hand_tiles.append(tile)
+        tile=self.tiles_list.pop(0) if kind == "normal" else self._pop_tail_upper_first();p.hand_tiles.append(tile)
         p.last_drawn_tile=tile;p.has_draw_slot=True;p.draw_kind=kind
         if kind=='normal':p.draw_count+=1
         self.current_player_index=index

@@ -8,7 +8,7 @@ namespace Salasasa.Home
         static bool SettingEditable(string key) => key != "TileOutlineStyleRow" &&
             (key != "MeldSpacingRow" || RuleRegistry.Current?.MeldSpacingEnabled != true);
 
-        static int ReadSetting(string key)
+        int ReadSetting(string key)
         {
             var config = ConfigManager.Instance;
             switch (key)
@@ -32,8 +32,10 @@ namespace Salasasa.Home
                 case "HandSortDragonRow": return config.HandSortDragonOrderMode;
                 case "HandSortRiichiDragonRow": return config.HandSortRiichiDragonOrderMode;
                 case "ConfigWhiteType": return config.WhiteDragonFaceMode;
-                case "ActionButtonColorRow": return config.ActionButtonColorEnabled ? 1 : 0;
                 case "TileCornerLabelsRow": return config.TileCornerLabelsEnabled ? 1 : 0;
+                case "ButtonStyleRow": return ActionButtonB01bVisual.StyleIndex;
+                case "CountdownFontRow": return CountdownAppearance.FontIndex;
+                case "CountdownColorRow": return CountdownAppearance.ColorIndex;
                 case "DoraHintsRow": return config.DoraHintsEnabled ? 1 : 0;
                 case "VsyncRow": return config.VsyncEnabled ? 1 : 0;
                 case "TileOutlineStyleRow": return 0;
@@ -70,8 +72,10 @@ namespace Salasasa.Home
                 case "HandSortDragonRow": config.SetHandSortDragonOrderMode(value); break;
                 case "HandSortRiichiDragonRow": config.SetHandSortRiichiDragonOrderMode(value); break;
                 case "ConfigWhiteType": config.SetWhiteDragonFaceMode(value); break;
-                case "ActionButtonColorRow": config.SetActionButtonColorEnabled(value == 1); break;
                 case "TileCornerLabelsRow": config.SetTileCornerLabelsEnabled(value == 1); break;
+                case "ButtonStyleRow": ActionButtonB01bVisual.SetStyle(value); break;
+                case "CountdownFontRow": CountdownAppearance.SetFont(value); break;
+                case "CountdownColorRow": CountdownAppearance.SetColor(value); break;
                 case "DoraHintsRow": config.SetDoraHintsEnabled(value == 1); break;
                 case "VsyncRow": config.SetVsyncEnabled(value == 1); break;
                 case "MeldSpacingRow": config.SetMeldSpacingEnabled(value == 1); break;

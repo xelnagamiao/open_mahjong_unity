@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 from ..public.lifecycle import start_owned_task
+from ..public.tactical_claim import TACTICAL_PRE_GRACE_DELAY
 import time
 from dataclasses import dataclass, field
 from typing import Optional
@@ -52,6 +53,7 @@ class ClaimWindow:
     accepted_ticks: dict[int, set[int]] = field(default_factory=dict)
     force_passed: set[int] = field(default_factory=set)
     deadline: Optional[float] = None
+    last_chi_broadcast_at: Optional[float] = None
 
     def submit(self, player_index: int, candidate: dict) -> ClaimSubmission:
         submission = ClaimSubmission(player_index, dict(candidate))
@@ -636,12 +638,19 @@ async def handle_claim_action(game_state, player, action: str,
 
     if window.stage == "initial":
         game_state._consume_time_bank(player, game_state.claim_started_at)
+    if candidate.get("kind") == "sequence" and window.last_chi_broadcast_at is not None:
+        # 已收到合法抢吃；仅补足上次广播后尚未经过的展示时间。
+        earliest = window.last_chi_broadcast_at + TACTICAL_PRE_GRACE_DELAY
+        while (remaining := earliest - time.monotonic()) > 0:
+            await asyncio.sleep(remaining)
     submission = window.submit(player.index, candidate)
     game_state.claim_responses[player.index] = {
         "action": "claim",
         "candidate": submission.candidate,
     }
     await broadcast_claim_application(game_state, player.index, submission.candidate)
+    if candidate.get("kind") == "sequence":
+        window.last_chi_broadcast_at = time.monotonic()
     await _open_tactical_recheck(game_state)
 
 

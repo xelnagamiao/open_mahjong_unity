@@ -22,7 +22,7 @@ export function customRoomDefaults(modeKey) {
   if (mode.rule === 'riichi') loadRiichiForm(form, { sub_rule: mode.subRule })
   if (mode.rule === 'hongque') loadHongqueForm(form, { sub_rule: mode.subRule, game_round: 8 })
   if (mode.rule === 'qingque') form.unlimited_rounds = false
-  if (mode.rule === 'sichuan') Object.assign(form, { blood_battle: mode.key !== 'sichuan_xueliu_exchange', hepai_limit: 0 })
+  if (mode.rule === 'sichuan') Object.assign(form, { blood_battle: mode.key !== 'sichuan_xueliu_exchange', hepai_limit: 0, custom_hepai_limit: false })
   return form
 }
 
@@ -45,7 +45,11 @@ export function customRoomRequest(modeKey, form) {
     config = { ...form }
     if (mode.rule === 'sichuan') {
       config.blood_battle = mode.key !== 'sichuan_xueliu_exchange'
-      if (mode.key === 'sichuan_doubles') config.hepai_limit = 0
+      config.hepai_limit = form.custom_hepai_limit ? form.hepai_limit : 0
+      delete config.custom_hepai_limit
+      if (!Number.isInteger(config.hepai_limit) || config.hepai_limit < 0 || config.hepai_limit > 64) {
+        throw new Error('起和番须为 0–64 的整数')
+      }
     }
   }
   const { room_name, game_round, round_timer, step_timer, password, ...settings } = config

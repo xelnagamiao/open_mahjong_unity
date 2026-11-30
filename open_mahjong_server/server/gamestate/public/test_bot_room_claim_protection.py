@@ -4,7 +4,7 @@ import importlib
 from itertools import combinations
 import time
 from types import SimpleNamespace as NS
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -23,7 +23,7 @@ def test_two_humans_receive_bot_cut_together_before_any_response(monkeypatch, ru
     async def run():
         b = importlib.import_module(f"server.gamestate.{module}.broadcast")
         bot_seats = [i for i in range(4) if i not in humans]
-        actor, claimant, observer = bot_seats[0], humans[0], humans[1]
+        actor, claimant = bot_seats[0], humans[0]
         wire = {i: [] for i in range(4)}
         players, connections = [], {}
         for seat in range(4):
@@ -41,10 +41,12 @@ def test_two_humans_receive_bot_cut_together_before_any_response(monkeypatch, ru
         init_claim_protection_state(state)
         delay = .04
         monkeypatch.setitem(pacing.BOT_SPEEDS, "fast", delay)
+        delivery_sleep = AsyncMock(wraps=asyncio.sleep)
         async def submitted(gs, seat, action, *args, **kwargs):
             assert action == "cut"
             begin_claim_protection_interval(gs, {claimant: ["peng", "pass"]}, seat)
-            await b.broadcast_do_action(gs, ["cut"], seat, cut_tile=12)
+            with patch.object(asyncio, "sleep", delivery_sleep):
+                await b.broadcast_do_action(gs, ["cut"], seat, cut_tile=12)
         monkeypatch.setattr("server.gamestate.public.ai.auto_cut_ai.get_ai_action", submitted)
         started = time.monotonic()
         try:
@@ -53,12 +55,13 @@ def test_two_humans_receive_bot_cut_together_before_any_response(monkeypatch, ru
             assert not state._cp_pending_cut
             assert state._cp_timer_task is None
             assert state._cp_discard_delivery is None
+            tolerance = max(.01, time.get_clock_info("monotonic").resolution)
             for viewer in humans:
                 assert len(wire[viewer]) == 1  # No human has replied, yet both already see the cut.
                 assert wire[viewer][0][1]["do_action_info"]["cut_tile"] == 12
-            tolerance = max(.01, time.get_clock_info("monotonic").resolution)
-            assert wire[claimant][0][0] - started >= delay - tolerance
-            assert abs(wire[claimant][0][0] - wire[observer][0][0]) < .025
+                assert wire[viewer][0][0] - started >= delay - tolerance
+            # Both sockets have received the cut before any reply, with no scheduled reveal delay.
+            assert all(call.args[0] == 0 for call in delivery_sleep.await_args_list)
             await b.broadcast_do_action(state, ["peng"], claimant, cut_tile=12)
             await asyncio.gather(*(drain_viewer(state, i) for i in humans))
             for viewer in humans:

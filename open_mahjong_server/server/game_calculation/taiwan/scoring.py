@@ -493,7 +493,12 @@ class TaiwanScorer:
             context.meld_codes,
             winning_tile,
         )
-        if not decompositions:
+        eight_pairs_half = context.rules.eight_and_a_half_pairs_enabled and is_eight_pairs_half(
+            context.hand_tiles, context.meld_codes
+        )
+        if not decompositions and not eight_pairs_half:
+            if compound_eight_flowers:
+                return self._special_result(context, "eight_flowers_and_seasons")
             return ScoreResult(False, reason="手牌不构成台湾麻将和牌形")
         pre_win = (
             list(context.pre_win_tiles)
@@ -528,7 +533,7 @@ class TaiwanScorer:
             tai = _score_tai(fans)
             candidates.append((tai, len(fans), decomposition.stable_key(), fans, decomposition))
 
-        if context.rules.eight_and_a_half_pairs_enabled and is_eight_pairs_half(context.hand_tiles, context.meld_codes):
+        if eight_pairs_half:
             fans = _score_eight_pairs_half(context)
             decomposition = Decomposition(
                 pair=0,
@@ -537,12 +542,6 @@ class TaiwanScorer:
                 special="eight_and_a_half_pairs",
             )
             candidates.append((_score_tai(fans), len(fans), decomposition.stable_key(), fans, decomposition))
-
-        if not candidates and compound_eight_flowers:
-            # 复合模式在补齐八花时强制结束；当时没有普通牌形也仍按固定花胡结算。
-            return self._special_result(context, "eight_flowers_and_seasons")
-        if not candidates:
-            return ScoreResult(False, waits=waits, reason="不满足标准面子加一将结构")
 
         selection_pool = candidates
         if (

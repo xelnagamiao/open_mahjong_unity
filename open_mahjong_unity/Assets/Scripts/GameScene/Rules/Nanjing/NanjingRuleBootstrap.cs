@@ -30,7 +30,7 @@ internal static class NanjingRuleBootstrap {
             SettlementTotal=q=>new SettlementTotalDisplay {FanText=$"和牌点数 {q.HuScore}分",ScoreText=q.WinnerPointDelta.HasValue?$"{q.WinnerPointDelta.Value:+#;-#;0}分":""},
             ScoreboardFanText=q=>$"{q.HuScore}分",
             RoundName=r=>$"第{r}副",RoundStatusText=q=>$"第{q.current_round}副",MaxRoundText=r=>$"{r*4}副",
-            HasFlowerReplacement=true,ReplacementFromTailEnd=true,PeekAnkan=true,
+            HasFlowerReplacement=true,PeekAnkan=true,
             ReplayConcealedKongMask=(rule,tiles)=>new[]{2,tiles[0],0,tiles[1],0,tiles[2],2,tiles[3]},
             SupportsRobbedAddedKongSource=true,RonWinTileTravelsFromRiver=true,RecordDangerUsesWaitHint=true,
             RecordFlowerWin=tick=>tick!=null && tick.Count>3 && tick[3].Contains("承包自动和"),

@@ -13,6 +13,13 @@ from ...game_calculation.hongkong.models import PROFILES,TILES,FLOWERS,ORPHANS
 from ...game_calculation.hongkong.solver import parse_meld
 
 
+def stack_replacements(wall, draws, upper_first=True):
+    """Place scripted replacement draws in physical wall order."""
+    for index in reversed(range(len(draws))):
+        upper = (index % 2 == 0) == upper_first
+        wall.insert(len(wall) - int(upper and bool(wall)), draws[index])
+
+
 def table(profile=PROFILES[0], *, hands=None, melds=None, flowers=None, actor=0, tail=None, opening=False,detailed_config=None):
     """A legal partial table; unspecified seats/wall are filled from remaining copies."""
     hands,melds,flowers = hands or {},melds or {},flowers or {}
@@ -43,7 +50,8 @@ def table(profile=PROFILES[0], *, hands=None, melds=None, flowers=None, actor=0,
                     p.hand_tiles.append(t)
                     available[t]-=1
         assert len(p.hand_tiles)==expected,(i,p.hand_tiles,expected)
-    state.tiles_list = sorted(available.elements())+reserved
+    state.tiles_list = sorted(available.elements())
+    stack_replacements(state.tiles_list, reserved)
     state.opening_flow_interrupted = not opening
     state.opening_flower_stage = False
     state.current_player_index = actor
@@ -257,7 +265,8 @@ def opening_flow(profile,initial_hands,*,tail=(),detailed_config=None):
         for i in range(4): wall.extend(hands[i][packet*4:packet*4+4])
     if count==13:
         wall.extend([hands[0][12],hands[1][12],hands[2][12],hands[3][12],hands[0][13]])
-    wall.extend(sorted(available.elements()));wall.extend(tail)
+    wall.extend(sorted(available.elements()))
+    stack_replacements(wall, list(reversed(tail)))
     state.start_game_recording();state.initialize_round(wall=wall);state.start_round_recording()
     window=state.open_action_window(state.opening_window())
     assert_conservation(state)

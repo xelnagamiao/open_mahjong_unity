@@ -66,7 +66,7 @@ public static class TileSurfaceBaker {
         field.key = root.name;
         field.label.text = "宝牌提示";
         field.label.GetComponent<LocalizedPlatformLabel>()?.SetSource("宝牌提示");
-        root.anchoredPosition = new Vector2(page.controls.Single(f => f.key == "ActionButtonColorRow").root.anchoredPosition.x,
+        root.anchoredPosition = new Vector2(source.root.anchoredPosition.x,
             source.root.anchoredPosition.y);
         page.controls = page.controls.Concat(new[] { field }).ToArray();
         var presentation = page.GetComponent<SettingsPagePresentation>();

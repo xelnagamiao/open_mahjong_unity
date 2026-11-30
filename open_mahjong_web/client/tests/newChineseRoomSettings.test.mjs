@@ -106,7 +106,7 @@ test('散花建房与赛事使用副数、固定起和番，说明书保留红�
     const config = normalizeNewChineseRoomConfig(payload.room_config, SettingsError)
     assert.equal(config.sub_rule, 'new_chinese/sanhua')
     assert.equal(config.hepai_limit, 4)
-    assert.deepEqual(config.detailed_config, {rule_version:'sanhua-2026-11'})
+    assert.deepEqual(config.detailed_config, {rule_version:'sanhua-2026-11-wall2'})
     assert.equal(eventRoomSettingsRows(payload).find(row=>row.label==='副数').value, rounds+'副')
   }
   const docs = customRulebooks.find(entry=>entry.subRule==='new_chinese/sanhua').docs

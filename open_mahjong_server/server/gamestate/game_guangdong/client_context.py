@@ -15,7 +15,7 @@ class GuangdongClientContextMixin:
         return {"detailed_config": dict(self.rules_dict), "guangdong_state": self.public_guangdong_state()}
 
     def build_record_title_fields(self):
-        return {"detailed_config": dict(self.rules_dict),
+        return {"detailed_config": dict(self.rules_dict), "tail_draw_order": "upper_first",
                 "tactical_call": self.tactical_call, "tactical_grace_seconds": self.tactical_grace_seconds,
                 "round_timer": self.round_time, "step_timer": self.step_time}
 

@@ -5,7 +5,7 @@ from .client_context import local_context
 class Recording:
     def start_game_recording(self):
         record.init_game_record(self)
-        self.game_record["game_title"].update(sub_rule=self.sub_rule,rule_version=self.rule_version,
+        self.game_record["game_title"].update(sub_rule=self.sub_rule,tail_draw_order="upper_first",rule_version=self.rule_version,
                                              detailed_config=dict(self.detailed_config))
         self.spectator_manager.record_game_title()
 

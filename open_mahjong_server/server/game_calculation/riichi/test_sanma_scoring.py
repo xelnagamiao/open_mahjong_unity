@@ -37,6 +37,8 @@ def test_north_bonus_and_indicator_dora_stack_without_opening_hand(nuki,riichi,u
     result = calc(is_riichi=riichi,is_tsumo=True,nuki_count=nuki,dora_indicators=[43],ura_dora_indicators=[43],ura_dora=ura)
     assert result['is_valid'] and result['han']==base['han']+nuki*(2+int(riichi and ura))
     assert ('拔北宝牌*'+str(nuki) in result['yaku']) is bool(nuki)
+    visible = calc(is_riichi=riichi, is_tsumo=True, nuki_count=nuki, dora_indicators=[43])
+    assert result['standard_ron_score'] == visible['standard_ron_score']
     assert '门前清自摸和' in result['yaku']
 
 

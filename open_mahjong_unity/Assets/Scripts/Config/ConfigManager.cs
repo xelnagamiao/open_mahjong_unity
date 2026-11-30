@@ -97,7 +97,6 @@ public partial class ConfigManager : MonoBehaviour {
     private const string KEY_HAND_SORT_DRAGON_ORDER = "HandSortDragonOrderMode";
     private const string KEY_HAND_SORT_RIICHI_DRAGON_ORDER = "HandSortRiichiDragonOrderMode";
     private const string KEY_LANGUAGE = "AppLanguage";
-    private const string KEY_ACTION_BUTTON_COLOR_ENABLED = "ActionButtonColorEnabled";
     private const string KEY_GONG_HU_SOUND_ENABLED = "GongHuSoundEnabled";
     private const string KEY_MATCH_SUCCESS_SOUND_ENABLED = "MatchSuccessSoundEnabled";
     private const string KEY_OPENING_AUTO_BUHUA_ENABLED = "OpeningAutoBuhuaEnabled";
@@ -185,7 +184,6 @@ public partial class ConfigManager : MonoBehaviour {
     /// <summary>日麻三元牌排序：2 白发中(46→47→45，默认)，索引对应 TileIdOrder.RiichiDragonOrderOptions（日麻对局使用）</summary>
     public int HandSortRiichiDragonOrderMode { get; private set; }
     /// <summary>操作按钮分色：关时全部使用 GameCanvas 的 fallback 配色</summary>
-    public bool ActionButtonColorEnabled { get; private set; }
     /// <summary>高番敲锣音效：默认开启</summary>
     public bool GongHuSoundEnabled { get; private set; }
     /// <summary>匹配成功音效：默认开启</summary>
@@ -296,7 +294,6 @@ public partial class ConfigManager : MonoBehaviour {
         PlatformTypography.Refresh();
         TileCornerLabelsEnabled = PlayerPrefs.GetInt(TileCornerLabelsKey, 0) == 1;
         DoraHintsEnabled = PlayerPrefs.GetInt(DoraHintsKey, 0) == 1;
-        ActionButtonColorEnabled = PlayerPrefs.GetInt(KEY_ACTION_BUTTON_COLOR_ENABLED, 0) == 1;
         GongHuSoundEnabled = PlayerPrefs.GetInt(KEY_GONG_HU_SOUND_ENABLED, 1) == 1;
         MatchSuccessSoundEnabled = PlayerPrefs.GetInt(KEY_MATCH_SUCCESS_SOUND_ENABLED, 1) == 1;
         OpeningAutoBuhuaEnabled = PlayerPrefs.GetInt(KEY_OPENING_AUTO_BUHUA_ENABLED, 1) == 1;
@@ -309,7 +306,6 @@ public partial class ConfigManager : MonoBehaviour {
         }
         CardBackColor = LoadCardBackColor();
         SideColor = LoadSideColor();
-        BackLayerFraction = Mathf.Clamp01(PlayerPrefs.GetFloat(BackLayerFractionKey, 0f));
         BackEdgeColor = LoadBackEdgeColor();
         BackEdgeSyncEnabled = PlayerPrefs.GetInt(KEY_BACK_EDGE_SYNC, 1) == 1;
         BackEdgeMode = (CardEdgePanel.BackEdgeMode)Mathf.Clamp(
@@ -767,6 +763,10 @@ public partial class ConfigManager : MonoBehaviour {
     public (string path, bool isCustom) GetSelectedHandBack() {
         string path = PlayerPrefs.GetString(KEY_HAND_BACK_PATH, HandSurfaceStyles.ResourcePath(HandSurfaceStyles.DefaultIndex, true));
         bool isCustom = PlayerPrefs.GetInt(KEY_HAND_BACK_IS_CUSTOM, 0) == 1;
+        if (!isCustom && HandSurfaceStyles.FindIndex(path, true) < 0) {
+            path = HandSurfaceStyles.ResourcePath(HandSurfaceStyles.DefaultIndex, true);
+            SetSelectedHandBack(path, false);
+        }
         return (path, isCustom);
     }
 
@@ -958,16 +958,6 @@ public partial class ConfigManager : MonoBehaviour {
         _languageMode = language;
         PlatformTypography.Refresh();
         OnLanguageChanged?.Invoke();
-        GameplaySettingsChanged?.Invoke();
-    }
-
-    public void SetActionButtonColorEnabled(bool enabled) {
-        ActionButtonColorEnabled = enabled;
-        PlayerPrefs.SetInt(KEY_ACTION_BUTTON_COLOR_ENABLED, enabled ? 1 : 0);
-        PlayerPrefs.Save();
-        if (GameCanvas.Instance != null) {
-            GameCanvas.Instance.RefreshActionButtonColors();
-        }
         GameplaySettingsChanged?.Invoke();
     }
 

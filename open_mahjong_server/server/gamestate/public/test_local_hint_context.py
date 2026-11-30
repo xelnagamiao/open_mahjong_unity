@@ -30,7 +30,8 @@ def test_guobiao_preview_does_not_enqueue_server_cpu(sub_rule, monkeypatch):
     from ..game_guobiao.test_sanma import sanma
     from ..game_guobiao.broadcast import _build_game_start_payload_for_viewer
     cpu = AsyncMock(side_effect=AssertionError('UI preview must be computed by the client'))
-    monkeypatch.setattr(runtime, 'run_room_bot_cpu', cpu)
+    from .ai import bot_executor
+    monkeypatch.setattr(bot_executor, 'run_room_bot_cpu', cpu)
     state = sanma(sub_rule=sub_rule)
     state.tips = state.count_tips = True
     assert not hasattr(runtime, 'prepare_hints')

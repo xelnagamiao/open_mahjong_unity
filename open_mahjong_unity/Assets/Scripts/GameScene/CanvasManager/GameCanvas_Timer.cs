@@ -2,6 +2,8 @@ using System.Collections;
 using UnityEngine;
 
 public partial class GameCanvas : MonoBehaviour {
+    CountdownDigits _decisionDigits;
+    int _decisionStepLimit, _decisionBankLimit;
     private double _timerStepDeadline;
     private double _timerDeadline;
     private bool _retainClaimActionsAtZero;
@@ -20,7 +22,9 @@ public partial class GameCanvas : MonoBehaviour {
         _timerDeadline = _timerStepDeadline + System.Math.Max(0, remainingTime);
         _currentRemainingTime = (int)System.Math.Ceiling(System.Math.Max(0, remainingTime));
         _currentCutTime = (int)System.Math.Ceiling(System.Math.Max(0, stepTime));
-        if (remianTimeText != null) RefreshRemainTimeDisplay();
+        _decisionBankLimit = Mathf.Max(_decisionBankLimit, _currentRemainingTime);
+        _decisionStepLimit = Mathf.Max(_decisionStepLimit, _currentCutTime);
+        if (remianTimeText != null && !IsWaitingForDraw) RefreshRemainTimeDisplay();
     }
     // 显示倒计时
     public void LoadingRemianTime(int remainingTime, int cuttime) => LoadingRemianTime((double)remainingTime, cuttime);
@@ -43,6 +47,8 @@ public partial class GameCanvas : MonoBehaviour {
         // 保存初始时间值
         _currentRemainingTime = (int)System.Math.Ceiling(System.Math.Max(0, remainingTime));
         _currentCutTime = (int)System.Math.Ceiling(System.Math.Max(0, cuttime));
+        _decisionStepLimit = _currentCutTime;
+        _decisionBankLimit = _currentRemainingTime;
         double now = Time.realtimeSinceStartupAsDouble;
         _timerStepDeadline = now + System.Math.Max(0, cuttime);
         _timerDeadline = _timerStepDeadline + System.Math.Max(0, remainingTime);
@@ -104,6 +110,8 @@ public partial class GameCanvas : MonoBehaviour {
 
     private IEnumerator WaitingForDraw() {
         IsWaitingForDraw = true;
+        if (_decisionDigits) _decisionDigits.gameObject.SetActive(false);
+        remianTimeText.enabled = true;
         _timerFontStyleBeforeWait = remianTimeText.fontStyle;
         _timerFontWeightBeforeWait = remianTimeText.fontWeight;
         _timerAutoSizeBeforeWait = remianTimeText.enableAutoSizing;
@@ -169,6 +177,8 @@ public partial class GameCanvas : MonoBehaviour {
         }
         IsWaitingForDraw = false;
         if (remianTimeText == null) return;
+        if (_decisionDigits) _decisionDigits.gameObject.SetActive(false);
+        remianTimeText.enabled = true;
         remianTimeText.text = "";
         remianTimeText.color = Color.white;
     }
@@ -177,13 +187,19 @@ public partial class GameCanvas : MonoBehaviour {
         _timerDeadline - Time.realtimeSinceStartupAsDouble));
 
     private void RefreshRemainTimeDisplay() {
-        if (_currentCutTime > 0){
-            remianTimeText.text = $"{_currentRemainingTime}+{_currentCutTime}";
-        } else {
-            remianTimeText.text = $"{_currentRemainingTime}";
+        if (!_decisionDigits) {
+            var clock = remianTimeText.rectTransform;
+            _decisionDigits = CountdownDigits.Create(clock);
+            // Same left-anchored drawing rectangle as the approved table sample.
+            float height = clock.rect.height;
+            var drawing = _decisionDigits.rectTransform;
+            drawing.anchorMin = drawing.anchorMax = drawing.pivot = new Vector2(0f,.5f);
+            drawing.sizeDelta = new Vector2(height * 300f / 84f, height);
+            drawing.anchoredPosition = new Vector2(height * (196f - 300f) / 168f, 0);
         }
-        // 本巡总剩余 ≤5 秒变红（含仍在扣步时、储备不足的情况）
-        remianTimeText.color = TotalRemainSeconds <= 5 ? Color.red : Color.white;
+        if (!_decisionDigits.gameObject.activeSelf) _decisionDigits.gameObject.SetActive(true);
+        remianTimeText.enabled = false;
+        _decisionDigits.Show(_currentCutTime, _currentRemainingTime, _decisionStepLimit, _decisionBankLimit);
     }
 
     /// <summary>本巡总剩余为 3/2/1 秒时各播一次提示音。</summary>

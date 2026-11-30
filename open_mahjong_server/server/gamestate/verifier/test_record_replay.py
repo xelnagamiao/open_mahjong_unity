@@ -14,6 +14,7 @@ if _SERVER_ROOT not in sys.path:
     sys.path.insert(0, _SERVER_ROOT)
 
 from server.gamestate.public.game_record_manager import jsonable_game_record
+from server.gamestate.public.tail_wall import PREVIOUSLY_LAST_TILE
 from server.gamestate.verifier.record_sim import (
     RecordSim,
     load_jsonc,
@@ -36,6 +37,32 @@ _STATE_FILES = {
     "hongque": "game_hongque/record.py",
     "zhongyong": "game_zhongyong/ZhongyongGameState.py",
 }
+
+
+@pytest.mark.parametrize("sub_rule", PREVIOUSLY_LAST_TILE)
+def test_regional_replay_uses_each_tail_stack_before_the_next(sub_rule):
+    rule = sub_rule.split("/")[0]
+    tiles = [11, 12, 13, 14, 15]
+    ticks = [["gd", 14], ["d", 11], ["gd", 15], ["gd", 12], ["gd", 13]]
+    if rule in {"taiwan", "shanghai", "singapore", "malaysia", "nanjing", "filipino", "vietnamese", "yixing"}:
+        ticks[2] = ["bd", 15, 0]
+    sim = RecordSim({"game_title": {"rule": rule, "sub_rule": sub_rule, "player_count": 3 if rule == "malaysia" else 4},
+                     "game_round": {"round_index_1": {"tiles_list": tiles, "action_ticks": ticks}}})
+    for node, remaining in [(3, [12, 13]), (1, [11, 12, 13, 15]), (5, []),
+                            (2, [12, 13, 15]), (0, tiles), (4, [13]), (5, [])]:
+        sim.goto_action("round_index_1", node)
+        assert sim.current_tiles_list == remaining
+
+
+def test_duplicate_kong_and_flower_share_each_original_seats_tail():
+    walls = [[11, 12, 13], [21, 22, 23], [31], [41]]
+    ticks = [["gd", 22], ["bd", 12, 1], ["gd", 13], ["bd", 23, 0], ["gd", 21]]
+    sim = RecordSim({"game_title": {"rule": "guobiao", "duplicate_rules_version": 2},
+                     "game_round": {"round_index_1": {"seats": [1, 0, 2, 3], "duplicate_walls": walls,
+                         "tiles_list": sum(walls, []), "action_ticks": ticks}}})
+    for node, expected in [(5, [11, 31, 41]), (2, [11, 13, 21, 23, 31, 41]), (0, sum(walls, []))]:
+        sim.goto_action("round_index_1", node)
+        assert sim.current_tiles_list == expected
 
 
 def _replay(record: dict) -> list[dict]:
@@ -415,12 +442,12 @@ def test_consistent_minigames_for_all_rules():
 def test_taiwan_bd_consumes_wall_from_back():
     record = _round(
         "taiwan",
-        "taiwan/16",
+        "taiwan/standard",
         p0=[11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 51],
         p1=[11] * 13,
         p2=[12] * 13,
         p3=[13] * 13,
-        tiles_list=[32, 33, 99],
+        tiles_list=[32, 31, 33],
         ticks=[["bh", 51, 0, "F"], ["bd", 31, 0]],
     )
     sim = RecordSim(record)
@@ -446,7 +473,7 @@ def test_hongque_w_kong_extends_the_named_meld_with_every_tile():
     assert player["combination_masks"][0] == [0, 1001, 0, 1001, 0, 1002, 0, 1002, 0, 1003, 0, 1003]
     assert player["combination_masks"][1] == frames[-2]["players"]["0"]["combination_masks"][1]
     assert sim.goto_action("round_index_1", 3) == frames[-1]
-    with pytest.raises(ValueError, match="迁移"):
+    with pytest.raises(ValueError, match="缺少杠牌目标组"):
         sim.apply_tick(["jg", "1001", "F"])
 
 
@@ -570,3 +597,25 @@ def test_sichuan_score_changes_accumulate_gang_and_settle_hu():
     # liuju final 是绝对分，不能当 delta 累加
     acc = accumulate_score_changes_from_tick(acc, ["liuju", "final", [2, 0, 2, 2]], seats)
     assert acc == [5, -3, -1, -1]
+
+
+def test_changchun_indicator_and_draws_replay_the_same_original_slots_on_seek():
+    record = _round("changchun", "changchun/mil2024", [], [], [], [], [11,12,13,14,15], [
+        ["gd",14], ["d",11], ["gd",15], ["cc",{"kind":"bao_reveal","slot":1,"tile":12}],
+        ["gd",13], ["cc",{"kind":"bao_exhausted"}], ["gd",12]])
+    sim = RecordSim(record)
+    for node, wall in [(1,[11,12,13,15]), (3,[12,13]), (5,[]), (6,[12]), (7,[]), (1,[11,12,13,15])]:
+        sim.goto_action("round_index_1", node)
+        assert sim.current_tiles_list == wall
+
+
+def test_fuzhou_gold_and_flower_draws_use_opposite_ends_on_seek():
+    info = {"rule_version":"fuzhou-user-20261015-v2", "reserved_tiles":18}
+    wall = [41, 39] + [11] * 18 + [21,22]
+    record = _round("fuzhou", "fuzhou/standard", [], [], [], [], wall, [
+        ["fuzhou","kaijin_flower",0,41,info], ["fuzhou","kaijin",0,39,info], ["bd",21], ["gd",22]])
+    sim = RecordSim(record)
+    for node, expected in [(2, wall[2:]), (3, wall[2:-2] + [22]), (4, wall[2:-2]), (0, wall)]:
+        frame = sim.goto_action("round_index_1", node)
+        assert sim.current_tiles_list == expected
+        assert frame["remain_tiles"] == len(expected) - 18

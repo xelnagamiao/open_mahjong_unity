@@ -7,6 +7,14 @@ test('Sichuan variants and generic editors preserve custom timers in presets and
     const form = createEventRoomForm({ room_rule: 'sichuan', room_config: { sub_rule: `sichuan/${sub_rule}`, round_timer: 127, step_timer: 17 } })
     const saved = buildEventRoomSettings(form)
     const reloaded = createEventRoomForm(saved)
+    assert.equal(reloaded.custom_hepai_limit, false)
+    form.custom_hepai_limit = true
+    form.hepai_limit = 3
+    const custom = createEventRoomForm(buildEventRoomSettings(form))
+    assert.equal(custom.custom_hepai_limit, true)
+    assert.equal(custom.hepai_limit, 3)
+    form.custom_hepai_limit = false
+    assert.equal(buildEventRoomSettings(form).room_config.hepai_limit, 0)
     assert.equal(reloaded.round_timer, 127)
     assert.equal(reloaded.step_timer, 17)
     form.round_timer = 0

@@ -6,7 +6,7 @@ from ..public import game_record_manager as record
 class HongKongRecording:
     def start_game_recording(self):
         record.init_game_record(self)
-        self.game_record["game_title"].update(sub_rule=self.sub_rule,rule_version=self.rules.version,
+        self.game_record["game_title"].update(sub_rule=self.sub_rule,tail_draw_order="upper_first",rule_version=self.rules.version,
                                               starting_score=self.rules.starting_score,
                                               detailed_config=dict(self.detailed_config),hepai_limit=self.rules.minimum_fan)
         self.spectator_manager.record_game_title()

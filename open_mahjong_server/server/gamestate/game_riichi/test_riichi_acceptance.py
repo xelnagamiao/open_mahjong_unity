@@ -1,11 +1,12 @@
 """Declaration responses must finish before the deposit reaches any table viewer."""
 import asyncio
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, create_autospec
 
 import pytest
 
 from .broadcast import broadcast_game_start
+from .action_check import check_action_after_cut
 from .test_double_riichi import make_game
 from .test_execution_paths import result
 from .wait_action import _execute_cut, wait_action
@@ -42,11 +43,12 @@ def test_accepted_deposit_follows_discard_and_responses_for_every_viewer(monkeyp
         if outcome == "multi_ron":
             actions[2] = ["hu_second", "pass"]
         game.result_dict = {"hu_first": result(8000), "hu_second": result(8000)}
-        monkeypatch.setattr("server.gamestate.game_riichi.wait_action.check_action_after_cut",
-                            lambda *_: {seat: list(acts) for seat, acts in actions.items()})
+        check_after_cut = create_autospec(check_action_after_cut, return_value=actions)
+        monkeypatch.setattr("server.gamestate.game_riichi.wait_action.check_action_after_cut", check_after_cut)
         response_task = None
         try:
             assert await _execute_cut(game, 0, tile, True, None, True)
+            check_after_cut.assert_called_once_with(game, tile, is_riichi_declaration=True, is_post_kan_discard=False)
             if outcome != "none":
                 assert game.player_list[0].score == 25000
                 assert game.riichi_sticks == 0

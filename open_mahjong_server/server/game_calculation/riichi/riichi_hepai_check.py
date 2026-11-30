@@ -33,7 +33,7 @@
     "is_valid": bool,
     "han": int,
     "yaku_han": int,     # 起和番使用的实际役番，不含任何宝牌
-    "standard_ron_score": int,  # 含宝牌的闲家荣和等值，用于起和线
+    "standard_ron_score": int,  # 排除里宝牌的闲家荣和等值，用于起和线
     "fu": int,
     "score": int,        # 和牌者从敌方总收分（不含本场/供托）
     "yaku": [str, ...],  # 役名（中文）
@@ -358,7 +358,7 @@ class Riichi_Hepai_Check:
             config=config,
             minimum_yaku_han=int(context.get('hepai_limit', 1)),
             minimum_win_score=int(context.get('minimum_win_score', 0)),
-            extra_bonus_han=nuki_count + nuki_dora + nuki_ura,
+            extra_bonus_han=nuki_count + nuki_dora,
             local_rules=context,
             local_events=context,
         )
@@ -452,7 +452,7 @@ class Riichi_Hepai_Check:
             "is_valid": True,
             "han": int(han),
             "yaku_han": int(result.han) - lib_dora_han - lib_aka_han - lib_ura_han,
-            "standard_ron_score": standard_ron_score(han, fu, config_rules, is_yakuman),
+            "standard_ron_score": standard_ron_score(han - ura_count, fu, config_rules, is_yakuman),
             "fu": int(fu),
             "score": score,
             "yaku": yaku_names,

@@ -1,4 +1,5 @@
 import asyncio
+import time
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -107,6 +108,10 @@ def test_chi_claim_winner_discards_then_next_seat_draws() -> None:
 
 def test_chi_priority_by_discarder_relative_seat_flows_to_next_seat() -> None:
     asyncio.run(_exercise_chi_priority_by_discarder_relative_seat())
+
+
+def test_competing_chi_broadcasts_are_half_a_second_apart() -> None:
+    asyncio.run(_exercise_closer_chi_interrupts_farther())
 
 
 def test_two_smart_bots_competing_for_chi_draw_after_actual_winner() -> None:
@@ -635,6 +640,16 @@ async def _exercise_closer_chi_interrupts_farther() -> None:
     """
     room = {"room_id": "995", "game_round": 1, "player_list": [101, 102, 103, 104]}
     state = HongqueGameState(None, room, gamestate_id="closer-chi-test")
+    broadcasts = []
+    broadcast_state = state.broadcast_state
+
+    async def observe_broadcast(**kwargs):
+        for event in state.events:
+            if event["type"] == "claim_apply":
+                broadcasts.append((event["player"], time.monotonic()))
+        await broadcast_state(**kwargs)
+
+    state.broadcast_state = observe_broadcast
     state.tactical_grace_seconds = 0.05
     state.players[0].discards = ["AX1"]
     state.players[1].hand = ["AX2", "AX3", "BX9"]  # 距离 1，更近
@@ -667,6 +682,8 @@ async def _exercise_closer_chi_interrupts_farther() -> None:
     # 下家改选吃，替换上家申请并执行
     await state._handle_claim_action(state.players[1], "claim", "call-1")
 
+    assert [seat for seat, _ in broadcasts] == [3, 1]
+    assert broadcasts[1][1] - broadcasts[0][1] >= 0.5
     assert state.phase == "turn"
     assert state.players[1].melds[0]["tiles"] == ["AX1", "AX2", "AX3"]
     assert state.players[1].hand == ["BX9"]

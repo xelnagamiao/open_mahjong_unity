@@ -46,7 +46,7 @@ public partial class Game3DManager {
         var starts = new Dictionary<Transform, Vector3>();
         foreach (var pair in reflow.Targets) starts[pair.Key] = pair.Key.position;
         float elapsed = 0f;
-        const float duration = 0.16f;
+        const float duration = 0.16f; // 调整补摸归位时长时，同步服务端 OpeningFlowerTiming.DRAW_REFLOW_SECONDS。
         while (elapsed < duration && generation == _handAnimationGeneration) {
             elapsed += Time.deltaTime;
             float t = 1f - Mathf.Pow(1f - Mathf.Clamp01(elapsed / duration), 3f);

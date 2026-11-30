@@ -37,6 +37,7 @@ from .broadcast import (
 from ..game_guobiao.combination_mask_view import (
     build_revealed_angang_masks,
 )
+from ..public.tail_wall import UpperFirstTail
 from ..public.game_record_manager import (
     append_action_tick,
     build_score_changes_by_seat,
@@ -162,7 +163,7 @@ class TaiwanPlayer:
         return tile
 
 
-class TaiwanGameState:
+class TaiwanGameState(UpperFirstTail):
     """台湾麻将标准规则状态机。"""
 
     flower_tiles = FLOWER_TILES
@@ -417,6 +418,7 @@ class TaiwanGameState:
     # ------------------------------------------------------------------
 
     def _reset_taiwan_players(self) -> None:
+        self.tail_upper_next = True
         for player in self.player_list:
             player.water = False
             player.kuikae_forbidden_tiles = set()
@@ -491,7 +493,7 @@ class TaiwanGameState:
         return max(0, len(self.tiles_list) - self.dead_wall_count)
 
     def _take_supplement_tile(self) -> int:
-        tile = self.tiles_list.pop(-1)
+        tile = self._pop_tail_upper_first()
         mode = getattr(getattr(self, "rules", None), "dead_wall_mode", "fixed_tail_16")
         if mode == "fixed_replacement_wall_16":
             remaining = getattr(self, "replacement_wall_remaining", self.dead_wall_count)
@@ -1643,7 +1645,7 @@ class TaiwanGameState:
     ) -> Optional[dict]:
         if not self.can_take_supplement_tile() or not self.tiles_list:
             return None
-        replacement_tile = self.tiles_list[-1]
+        replacement_tile = self.tiles_list[self._tail_position()]
         if replacement_tile in self.flower_tiles:
             return None
         _, _, detail = self._seven_flowers_steal_eighth_details(
@@ -3043,6 +3045,7 @@ class TaiwanGameState:
     async def _run_hand(self) -> None:
         self.game_status = "playing"
         self.opening_dealer_action = True
+        self._last_opening_replacement_at = None
         await self._opening_flower_replacement()
         if self.game_status == "END":
             return

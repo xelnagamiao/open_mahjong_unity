@@ -511,6 +511,7 @@ public partial class GameCanvas{
     }
 
     // 卡牌移动动画协程
+    // 国标首问会等待本家 2D 手牌收拢，调整默认时长时同步服务端 OpeningFlowerTiming。
     public System.Collections.IEnumerator AnimateCardsToPositions(List<RectTransform> cards, List<Vector2> targetPositions, float animationDuration = 0.3f){
         int epoch = _handLayoutAnimEpoch;
         float elapsedTime = 0f;

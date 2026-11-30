@@ -36,7 +36,7 @@ internal static class SingaporeRuleBootstrap {
             ActionCaption=a=>a=="buhua" ? "补花" : null,
             ActionVoice=a=>a=="hu_self" ? "hu" : null,
             VisibleMeldTiles=(code,self)=>!self && code?.StartsWith("G")==true ? Array.Empty<int>() : null,
-            HasFlowerReplacement=true,PeekAnkan=false,ReplacementFromTailEnd=true,
+            HasFlowerReplacement=true,PeekAnkan=false,
             SupportsRobbedAddedKongSource=true,RonWinTileTravelsFromRiver=true,RecordDangerUsesWaitHint=true,
             RecordFlowerWin=tick=>tick!=null && tick.Count>3 && (tick[3].Contains("自动和") || tick[3].Contains("八花和")),
             SettlementHasNoWinTile=NoWinTile,

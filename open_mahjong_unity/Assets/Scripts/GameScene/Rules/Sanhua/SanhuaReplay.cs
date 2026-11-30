@@ -13,17 +13,7 @@ public partial class GameRecordManager {
         },
         RefreshPlayerTags=RefreshSanhua,
         RefreshAfterAction=RefreshSanhua,RefreshAfterSeek=RefreshSanhua,AfterSilentMutation=_=>RefreshSanhua(),
-        ApplyBeforeMutation=ApplySanhua,
-        ConsumeWallTile=action=>{
-            if(action!="gd") return false;
-            int i=currentTilesList.Count-1;
-            if(i>=0) {
-                consumedBackIndices.Add(currentOriginalIndices[i]);
-                currentTilesList.RemoveAt(i);
-                currentOriginalIndices.RemoveAt(i);
-            }
-            return true;
-        }
+        ApplyBeforeMutation=ApplySanhua
     };
     private void RefreshSanhua() {
         SanhuaGameState.ShowFans(GameCanvas.Instance, SanhuaRecordInfo, indexToPosition);

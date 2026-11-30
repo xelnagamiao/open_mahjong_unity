@@ -944,25 +944,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
 
             if (RecordReplay.TryHandleCustomDraw?.Invoke(tick, currentRecordPlayer, currentPlayerPosition) != true) {
                 if (!TryConsumeDuplicateWallTile(actingPlayerIndex, action, tick) && !TryConsumeRecordRuleWallTile(action) && currentTilesList.Count > 0) {
-                    // 川麻杠后补牌与普通摸牌同向从头取；其他规则 gd/bd 走倒序岭上
-                    bool drawFromFront = action == "d" || (action == "gd" && RecordRuleManifest?.KongReplacementFromFront == true);
-                    if (!drawFromFront && (action == "gd" || action == "bd")) {
-                        int removePos;
-                        if (backwardTilesType == "double" && currentTilesList.Count > 1) {
-                            removePos = currentTilesList.Count - 2;
-                        } else {
-                            removePos = currentTilesList.Count - 1;
-                        }
-                        int origIdx = currentOriginalIndices[removePos];
-                        currentTilesList.RemoveAt(removePos);
-                        currentOriginalIndices.RemoveAt(removePos);
-                        consumedBackIndices.Add(origIdx);
-                        backwardTilesType = backwardTilesType == "double" ? "single" : "double";
-                    } else {
-                        currentTilesList.RemoveAt(0);
-                        currentOriginalIndices.RemoveAt(0);
-                        consumedFromFront++;
-                    }
+                    ConsumeStandardRecordWallTile(action);
                 }
                 if (currentPlayerPosition == "self") {
                     GameCanvas.Instance.ChangeHandCards("GetCard", dealTile, null, null);

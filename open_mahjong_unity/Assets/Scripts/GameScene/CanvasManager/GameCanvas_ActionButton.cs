@@ -98,6 +98,7 @@ public partial class GameCanvas : MonoBehaviour {
             panelRect.pivot = actionRect.pivot;
             panelRect.anchoredPosition = actionRect.anchoredPosition;
             panelRect.sizeDelta = actionRect.sizeDelta;
+            panelRect.localScale = actionRect.localScale;
         }
         RectTransform buttonRect = button.transform as RectTransform;
         buttonRect.anchorMin = buttonRect.anchorMax = Vector2.one;
@@ -127,6 +128,7 @@ public partial class GameCanvas : MonoBehaviour {
             Button button = actionButton.GetComponent<Button>();
             ActionButtonColorPreset preset = GetActionButtonColorPreset(persistentWord);
             if (button != null && preset != null) button.colors = preset.ToColorBlock();
+            ActionButtonB01bVisual.Apply(button, actionButton.TextObject, persistentWord, actionButton.TextObject.text);
         }
         ExtraActionButton.gameObject.SetActive(visible);
     }
@@ -144,48 +146,23 @@ public partial class GameCanvas : MonoBehaviour {
         text.alignment = TextAlignmentOptions.Center;
     }
 
+    internal ActionButtonColorPresets GetActionButtonColorPresetsForVisuals() => actionButtonColorPresets;
+
     private ActionButtonColorPreset GetActionButtonColorPreset(string action) {
-        if (!GameSettings.Current.ActionButtonColorEnabled) {
-            return actionButtonColorPresets.fallback;
-        }
-        switch (action) {
-            case "chi_left":
-            case "chi_mid":
-            case "chi_right":
-                return actionButtonColorPresets.chi;
-            case "peng":
-                return actionButtonColorPresets.peng;
-            case "gang":
-                return actionButtonColorPresets.gang;
-            case "buzhang":
-                return actionButtonColorPresets.buzhang;
-            case "angang":
-                return actionButtonColorPresets.angang;
-            case "jiagang":
-                return actionButtonColorPresets.jiagang;
-            case "hu":
-            case "hu_first":
-            case "hu_second":
-            case "hu_third":
-                return actionButtonColorPresets.hu;
-            case "hu_self":
-            case "hu_flower":
-            case "initial_hu":
-                return actionButtonColorPresets.huSelf;
-            case "buhua":
-                return actionButtonColorPresets.buhua;
-            case "jiuzhongjiupai":
-                return actionButtonColorPresets.jiuzhongjiupai;
-            case "riichi_cut":
-                return actionButtonColorPresets.riichi;
-            case "pass":
-            case "force_pass":
-                return actionButtonColorPresets.pass;
-            default:
-                return GetActionButtonColorPresetByKind(ActionWords.KindOf(action));
+        var caption = StandardActionCaptions.Resolve(RuleRegistry.Current, action);
+        switch (ActionButtonVisualRegistry.Resolve(action, caption).group) {
+            case ActionButtonVisualRegistry.Group.Chi: return actionButtonColorPresets.chi;
+            case ActionButtonVisualRegistry.Group.Peng: return actionButtonColorPresets.peng;
+            case ActionButtonVisualRegistry.Group.Gang: return actionButtonColorPresets.gang;
+            case ActionButtonVisualRegistry.Group.Flower: return actionButtonColorPresets.buhua;
+            case ActionButtonVisualRegistry.Group.Ready: return actionButtonColorPresets.riichi;
+            case ActionButtonVisualRegistry.Group.Cancel: return actionButtonColorPresets.pass;
+            case ActionButtonVisualRegistry.Group.Win: return actionButtonColorPresets.hu;
+            case ActionButtonVisualRegistry.Group.Tsumo: return actionButtonColorPresets.huSelf;
+            case ActionButtonVisualRegistry.Group.Pass: return actionButtonColorPresets.pass;
+            default: return actionButtonColorPresets.fallback;
         }
     }
-
     /// <summary>规则模块登记的词按词表类别配色，未归类的词用默认色。</summary>
     private ActionButtonColorPreset GetActionButtonColorPresetByKind(ActionWordKind kind) {
         switch (kind) {
@@ -230,7 +207,7 @@ public partial class GameCanvas : MonoBehaviour {
         ActionButtonColorPreset preset = GetActionButtonColorPreset(actionButton.actionTypeList[0]);
         Button button = actionButton.GetComponent<Button>();
         if (button != null && preset != null) {
-            button.colors = preset.ToColorBlock();
+            if (!button.TryGetComponent<ActionButtonB01bVisual>(out _)) button.colors = preset.ToColorBlock();
         }
     }
 
@@ -427,9 +404,12 @@ public partial class GameCanvas : MonoBehaviour {
             }
         }
 
+        ApplyActionButtonVisuals();
+
         // 播放操作按钮出现音效：只数本次新建的询问按钮。
         // 单独出现常驻槽位按钮时保持安静；被 Destroy 的旧按钮本帧仍在 childCount 里，不能拿它判断。
         if (createdRegularButtonCount > 0 && !freeMode) {
+            ActionButtonHost.GetComponent<DecisionHudLayout>()?.SlideIn();
             SoundManager.Instance.PlayActionButtonAppearSound();
         }
 
@@ -437,6 +417,20 @@ public partial class GameCanvas : MonoBehaviour {
         GameCanvas.Instance.RefreshHandTileSelectability();
     }
 
+    private void ApplyActionButtonVisuals() {
+        ApplyActionButtonVisualsIn(ActionButtonContainer);
+        ApplyActionButtonVisualsIn(DedicatedActionButtonContainer);
+        ApplyActionButtonVisualsIn(ExtraActionButton);
+    }
+    private void ApplyActionButtonVisualsIn(Transform root) {
+        if (root==null) return;
+        for (int i=0;i<root.childCount;i++) {
+            var action=root.GetChild(i).GetComponent<ActionButton>();
+            if (action==null || action.actionTypeList==null || action.actionTypeList.Count==0 || action.TextObject==null) continue;
+            var button=action.GetComponent<Button>();
+            if (button!=null) ActionButtonB01bVisual.Apply(button,action.TextObject,action.actionTypeList[0],action.TextObject.text);
+        }
+    }
     // 选择行动
     public void ChooseAction(string actionType, int targetTile, int chiComboIndex = -1){
         if (NormalGameStateManager.Instance.IsRealtimeSpectator) return;

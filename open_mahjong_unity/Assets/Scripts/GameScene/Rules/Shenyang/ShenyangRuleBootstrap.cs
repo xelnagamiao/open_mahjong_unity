@@ -36,7 +36,7 @@ internal static class ShenyangRuleBootstrap {
             ActionCaption=a=>a=="riichi" || a=="riichi_cut" ? "报听" : a=="riichi_cut_cancel" ? "取消报听" : null,
             ActionVoice=a=>a=="riichi" || a=="riichi_cut" ? "ting" : a=="hu_self" ? "hu" : a=="sy_xi" || a=="sy_wind" ? "gang" : null,
             HasFlowerReplacement=false, FaceDownAnkan=true, PublicReadyStateReplay=true,
-            RonWinTileTravelsFromRiver=true, ReplacementFromTailEnd=true, DefaultHepaiLimit=0, RecordDangerUsesWaitHint=true
+            RonWinTileTravelsFromRiver=true, DefaultHepaiLimit=0, RecordDangerUsesWaitHint=true
         });
         ActionWords.Register(new ActionWordSpec{Word="sy_xi",BlocksAutoCut=true,Label=_=>"喜杠"});
         ActionWords.Register(new ActionWordSpec{Word="sy_wind",BlocksAutoCut=true,Label=_=>"旋风杠"});

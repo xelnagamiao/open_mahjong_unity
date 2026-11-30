@@ -15,7 +15,7 @@ def settled_record(rotation, win):
     for p in s.player_list:p.original_player_index=(p.player_index+rotation)%4
     before={p.original_player_index:p.score for p in s.player_list}
     hand(s,0,[41,42,43,44,11,12,13,21,22,23,31,32,33,19],drawn=19)
-    s.tiles_list=[19]+[18]*10+[21]
+    s.tiles_list=[19]+[18]*9+[21,18]
     init_game_record(s);init_game_round(s)
     async def run():
         assert await s.execute_special(0,'Ywind')

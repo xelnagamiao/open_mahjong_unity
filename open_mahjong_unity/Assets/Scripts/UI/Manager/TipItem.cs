@@ -37,6 +37,11 @@ public class TipItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
     private Coroutine _hoverTween;
     private Coroutine _moveTween;
     private string _sizedMessage;
+    private RectTransform _stackRect;
+    private float _sizedWidth, _sizedFontSize, _sizedMinSize;
+    private TMP_FontAsset _sizedFont;
+    private FontStyles _sizedStyle;
+    private bool _sizedAuto;
 
     public event Action<TipItem> OnDismissed; // TipStackController 订阅
     public event Action OnHeightChanged;
@@ -59,22 +64,32 @@ public class TipItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
         messageText.textWrappingMode = TextWrappingModes.Normal;
         messageText.alignment = TextAlignmentOptions.Center;
         messageText.color = Color.white;
+        _stackRect = transform.parent as RectTransform;
         ResizeToMessage();
     }
 
+    private float MaximumWidth => Mathf.Clamp(_stackRect ? _stackRect.rect.width : 560f, 80f, 560f);
+    private float LayoutFontSize => messageText.enableAutoSizing ? messageText.fontSizeMax : messageText.fontSize;
+
     private void LateUpdate() {
-        if (messageText != null && messageText.text != _sizedMessage) ResizeToMessage();
+        if (messageText && (messageText.text != _sizedMessage || messageText.font != _sizedFont
+            || messageText.fontStyle != _sizedStyle || messageText.enableAutoSizing != _sizedAuto
+            || LayoutFontSize != _sizedFontSize || messageText.fontSizeMin != _sizedMinSize
+            || !Mathf.Approximately(MaximumWidth, _sizedWidth))) ResizeToMessage();
     }
 
     private void ResizeToMessage() {
+        messageText.GetComponent<PlatformFontBinding>()?.ApplyIfNeeded();
         string message = messageText.text;
         _sizedMessage = message;
-        messageText.GetComponent<PlatformFontBinding>()?.Apply();
+        _sizedFont = messageText.font;
+        _sizedStyle = messageText.fontStyle;
+        _sizedFontSize = LayoutFontSize;
+        _sizedAuto = messageText.enableAutoSizing;
+        _sizedMinSize = messageText.fontSizeMin;
+        _sizedWidth = MaximumWidth;
         var rect = (RectTransform)transform;
-        var canvas = GetComponentInParent<Canvas>();
-        float availableWidth = canvas ? ((RectTransform)canvas.rootCanvas.transform).rect.width : 560;
-        float maximumWidth = Mathf.Max(80, Mathf.Min(560, availableWidth - 32));
-        float width = Mathf.Min(maximumWidth, Mathf.Max(180, Mathf.Ceil(messageText.GetPreferredValues(message, 2000, 2000).x) + 30));
+        float width = Mathf.Min(_sizedWidth, Mathf.Max(180, Mathf.Ceil(messageText.GetPreferredValues(message, 2000, 2000).x) + 30));
         float height = Mathf.Max(44, Mathf.Ceil(messageText.GetPreferredValues(message, width - 28, 2000).y) + 16);
         bool heightChanged = !Mathf.Approximately(rect.rect.height, height);
         rect.sizeDelta = new Vector2(width, height);

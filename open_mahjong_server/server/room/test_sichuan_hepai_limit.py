@@ -14,7 +14,8 @@ from ..match.rating_rules import QUEUES
 
 
 BASE = dict(room_name="起和番测试", game_round=1, round_timer=20, step_timer=5)
-SUB_RULES = ("sichuan/standard", "sichuan/xueliu", "sichuan/xueliu_exchange")
+SUB_RULES = ("sichuan/standard", "sichuan/xuezhan_exchange", "sichuan/xueliu",
+             "sichuan/xueliu_exchange", "sichuan/doubles", "sichuan/xueliu_doubles")
 
 
 def manager():

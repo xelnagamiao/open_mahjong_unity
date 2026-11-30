@@ -83,7 +83,11 @@ class WenzhouFactoryRouterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.server.room_manager.active_game_room_ids, {})
         self.server.room_manager.finish_custom_game_room.assert_awaited_once_with(
             state.room_id, expected_gamestate_id=state.gamestate_id,
-            expected_instance_id="factory-room-instance", departed_users=set())
+            expected_instance_id="factory-room-instance", departed_users=set(),
+            reattach_players={uid: {"seat_index": i, "settings": {
+                "user_id": uid, "username": f"用户{uid}", "title_id": 1,
+                "profile_image_id": 1, "character_id": 1, "voice_id": 1,
+            }} for i, uid in enumerate(self.room["player_list"])})
 
     async def test_cut_route_commits_real_physical_transition(self):
         self.open_turn()

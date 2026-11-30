@@ -70,6 +70,7 @@ class ExchangeSixFlow:
         self.exchange_round = 0
         self.completed_exchange_rounds = 0
         self.exchange_closed = False
+        self.bot_exchange_memory = {}
         self.exchange_choice = None
         self.submissions = {}
         self.disqualified = set()
@@ -236,6 +237,7 @@ class ExchangeSixFlow:
                 if tile_id not in self.legal_cut_tiles(seat):
                     return False
             data = {"action_type": action, "target_tile": target_tile, "TileId": tile_id, "_action_tick": action_tick}
+        data["_received_elapsed"] = get_ask_elapsed(state, seat)
         await state.action_queues[seat].put(data)
         state.action_events[seat].set()
         return True
@@ -340,6 +342,12 @@ class ExchangeSixFlow:
         state = self.state
         player = state.player_list[seat]
         actions = tuple(state.action_dict[seat])
+        if player.user_id == 3:
+            from .heuristic_bot import decide
+            cuts = self.legal_cut_tiles(seat) if "cut" in actions else ()
+            if self.phase == "declarations" and seat == 0:
+                cuts = self.report_discards(seat)
+            return await decide(state, seat, self.phase, actions, cuts, self.targets[seat], default_action(seat), self)
         if self.phase in ("exchange", "blind_kong_view"):
             return default_action(seat)
         forced_cut = (self.legal_cut_tiles(seat)[-1] if seat == 0 and self.dealer_report_pending and "cut" in actions
@@ -410,17 +418,24 @@ class ExchangeSixFlow:
                         expired = time.time() >= self.recheck_deadline
                     if player.is_bot and not expired and elapsed < bot_delay(state):
                         continue
-                    if (player.is_bot or "offline" in player.tag_list or expired) and not (
-                            phase == "claims_recheck" and not state.action_queues[seat].empty()):
-                        if expired:
-                            # 预算耗尽时先丢弃排队的晚到动作，不能让它抢在服务器超时决策之前。
-                            while not state.action_queues[seat].empty():
-                                state.action_queues[seat].get_nowait()
+                    queue = state.action_queues[seat]
+                    if expired and phase not in ("exchange", "claims_recheck"):
+                        # 同桌机器人在计算时，以真人动作到达时刻判定时限。
+                        for _ in range(queue.qsize()):
+                            entry = queue.get_nowait()
+                            if entry.get("_received_elapsed", budget) < budget:
+                                queue.put_nowait(entry)
+                    if queue.empty() and (player.is_bot or "offline" in player.tag_list or expired):
                         tick = state.server_action_tick
                         data = ({"action_type": "pass"} if phase == "claims_recheck" and expired else
-                                await self.bot_action(seat, default_action) if player.is_bot else default_action(seat))
+                                await self.bot_action(seat, default_action) if player.is_bot and not expired else default_action(seat))
                         if tick != state.server_action_tick or seat not in state.waiting_players_list:
                             continue
+                        if player.user_id == 3 and not expired:
+                            expired = (time.time() >= self.recheck_deadline if phase == "claims_recheck"
+                                       else get_ask_elapsed(state, seat) >= budget)
+                            if expired:
+                                data = {"action_type": "pass"} if phase == "claims_recheck" else default_action(seat)
                         if expired and phase == "exchange":
                             # 晚到客户端请求被拒绝；服务器默认选牌仍走下方的牌归属校验。
                             await state.action_queues[seat].put({**data, "_action_tick": state.server_action_tick})
@@ -450,7 +465,8 @@ class ExchangeSixFlow:
                             append_action_tick(state, ["changsha_declaration", seat, data["action_type"], data.get("target_tile")])
                         answers[seat] = data
                         if phase not in ("exchange", "claims_recheck"):
-                            player.remaining_time = max(0, player.remaining_time - max(0, int(elapsed - state.step_time)))
+                            spent = data.get("_received_elapsed", elapsed)
+                            player.remaining_time = max(0, player.remaining_time - max(0, int(spent - state.step_time)))
                         state.waiting_players_list.remove(seat)
                         state.action_dict[seat] = []
                         state.action_events[seat].clear()
@@ -495,6 +511,10 @@ class ExchangeSixFlow:
             hand.extend(outgoing[(seat + self.source_offset) % 4])
             new_hands.append(hand)
         # 全部算好后才更新手牌，禁止出现仅一两家已经换完的中间状态。
+        self.bot_exchange_memory = {
+            seat: ((seat - self.source_offset) % 4, tuple(tiles))
+            for seat, tiles in outgoing.items() if self.state.player_list[seat].user_id == 3
+        }
         for seat, hand in enumerate(new_hands):
             self.state.player_list[seat].hand_tiles = hand
             if len({tile // 10 for tile in outgoing[seat]}) == 3:

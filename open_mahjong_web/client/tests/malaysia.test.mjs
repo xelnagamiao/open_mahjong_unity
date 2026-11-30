@@ -59,7 +59,7 @@ test('Wild pung and redemption preserve the physical fly and newly drawn replace
 })
 
 test('Robbed kong consumes only the fourth held tile; flowers use the tail wall',()=>{
-  const replay=record({p0_tiles:[45],p1_tiles:[21,21,22,22,23,23,24,24,25,25,26,26,45],tiles_list:[21,22,61],action_ticks:[
+  const replay=record({p0_tiles:[45],p1_tiles:[21,21,22,22,23,23,24,24,25,25,26,26,45],tiles_list:[21,61,22],action_ticks:[
     ['malaysia','win_source',1,0,'rob_kong',45,false],['hu_first',1,200,[],[-400,600,-200],45],['bd',61,2],
   ]})
   const snap=replay.build(0,2).snapshot

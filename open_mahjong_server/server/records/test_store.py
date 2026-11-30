@@ -83,6 +83,63 @@ def test_single_stored_compact_reads_as_public_v2_with_original_cursor_map(db, m
     assert read_record(db, "solo") == result
 
 
+def test_sanhua_startup_migration_only_removes_affected_archives(db):
+    from ..database.sanhua_wall_migration import remove_incorrect_sanhua_replays
+    from ..game_calculation.sanhua.rules import VERSION
+    old = "sanhua-2026-11"
+    sub = "new_chinese/sanhua"
+    for gid, sub_rule, version, ticks in (
+        ("bad", sub, old, [["gd", 13]]),
+        ("last", sub, old, [["d", 11], ["d", 12], ["gd", 13]]),
+        ("normal", sub, old, [["d", 11]]),
+        ("fixed", sub, VERSION, [["gd", 12]]),
+        ("other", "new_chinese/standard", old, [["gd", 13]]),
+    ):
+        payload = {"game_title": {"rule": "new_chinese", "sub_rule": sub_rule, "rule_version": version},
+                   "game_round": {"round_index_1": {"tiles_list": [11, 12, 13], "action_ticks": ticks}}}
+        publish(db, "main", {"game_id": gid, "record": payload})
+        query(db, "INSERT INTO game_player_records(game_id,user_id) VALUES(%s,101)", (gid,))
+    conn = db._get_connection()
+    try:
+        with conn.cursor() as cur:
+            assert remove_incorrect_sanhua_replays(cur) == 1
+            conn.rollback()
+            assert remove_incorrect_sanhua_replays(cur) == 1
+            conn.commit()
+            assert remove_incorrect_sanhua_replays(cur) == 0
+            conn.commit()
+    finally:
+        db._put_connection(conn)
+    for table in ("game_replays", "game_record_tables", "game_player_records"):
+        assert query(db, f"SELECT game_id FROM {table} ORDER BY game_id") == [
+            ("fixed",), ("last",), ("normal",), ("other",)]
+
+
+def test_guangdong_migration_keeps_unaffected_tables(db):
+    from ..database.sanhua_wall_migration import remove_incorrect_guangdong_replays
+    for gid, sub, order, ticks in (
+        ("single", "mil2023", None, [["gd", 13]]),
+        ("double", "mil2023-doubles", None, [["gd", 13]]),
+        ("new", "mil2023", "upper_first", [["gd", 12]]),
+        ("tuidao", "tuidao_mil2024", None, [["gd", 13]]),
+        ("last", "mil2023", None, [["d", 11], ["d", 12], ["gd", 13]]),
+    ):
+        title = {"rule": "guangdong", "sub_rule": "guangdong/" + sub}
+        if order:
+            title["tail_draw_order"] = order
+        publish(db, "main", {"game_id": gid, "record": {"game_title": title, "game_round": {
+            "round_index_1": {"tiles_list": [11, 12, 13], "action_ticks": ticks}}}})
+    conn = db._get_connection()
+    try:
+        with conn, conn.cursor() as cur:
+            assert remove_incorrect_guangdong_replays(cur) == 2
+            assert remove_incorrect_guangdong_replays(cur) == 0
+    finally:
+        db._put_connection(conn)
+    assert query(db, "SELECT game_id FROM game_record_tables ORDER BY game_id") == [
+        ("last",), ("new",), ("tuidao",)]
+
+
 def test_concurrent_tables_and_retries_publish_one_body(db, monkeypatch):
     from ..database.duplicate_walls import DuplicateRecordLockedError
     source = records()
@@ -260,3 +317,64 @@ def test_concurrent_favorites_share_one_limit(db):
         results = list(workers.map(lambda gid: DatabaseManager.set_record_favorite(db,user,gid,True), ids))
     assert sum(r["success"] for r in results) == 1
     assert query(db,"SELECT count(*) FROM game_player_records WHERE is_favorite",one=True) == (1,)
+
+
+def test_regional_tail_migrations_only_remove_wrong_positions(db):
+    from ..database.sanhua_wall_migration import remove_incorrect_changchun_replays, remove_incorrect_regional_replays
+
+    cc = "changchun/mil2024"
+    for gid, sub, order, ticks in [
+        ("cc-bad", cc, None, [["gd", 15]]),
+        ("cc-good", cc, None, [["d", 11], ["gd", 14]]),
+        ("bao-bad", cc, None, [["cc", {"kind":"bao_reveal", "dice":1, "slot":2}]]),
+        ("bao-good", cc, None, [["cc", {"kind":"bao_reveal", "dice":1, "slot":3}]]),
+        ("hk", "hongkong/qingzhang_lianhuise", None, [["bd",15]]),
+        ("fz", "fuzhou/standard", None, [["gd",15]]),
+        ("std", "zhongyong/standard", None, [["gd",15]]),
+        ("new", "fuzhou/standard", "upper_first", [["gd",14]]),
+        ("other", "zhongyong/nanque", None, [["gd",15]]),
+    ]:
+        title = {"sub_rule":sub, "rule":sub.split("/")[0]}
+        if order:
+            title["tail_draw_order"] = order
+        publish(db, "main", {"game_id":gid, "record":{"game_title":title, "game_round":{
+            "round_index_1":{"tiles_list":[11,12,13,14,15], "action_ticks":ticks}}}})
+    conn = db._get_connection()
+    try:
+        with conn, conn.cursor() as cursor:
+            for migrate, count in [(remove_incorrect_changchun_replays,2), (remove_incorrect_regional_replays,3)]:
+                assert migrate(cursor) == count
+                assert migrate(cursor) == 0
+    finally:
+        db._put_connection(conn)
+    assert query(db,"SELECT game_id FROM game_replays ORDER BY game_id") == [
+        ("bao-good",),("cc-good",),("new",),("other",)]
+
+
+def test_remaining_rules_migration_claims_once_and_only_removes_incompatible_rounds(db):
+    from ..database.sanhua_wall_migration import remove_incorrect_last_tile_replays
+    from ..gamestate.public.tail_wall import PREVIOUSLY_LAST_TILE
+
+    def save(gid, sub_rule, ticks, *, updated=False):
+        title = {"rule":sub_rule.split("/")[0], "sub_rule":sub_rule}
+        if updated:
+            title["tail_draw_order"] = "upper_first"
+        publish(db, "main", {"game_id":gid, "record":{"game_title":title, "game_round":{
+            "round_index_1":{"tiles_list":[11,12,13], "action_ticks":ticks}}}})
+
+    for i, sub in enumerate(PREVIOUSLY_LAST_TILE):
+        save(f"old-{i}", sub, [["gd" if i % 2 else "bd",13]])
+    save("old-taiwan-alias", "taiwan/16", [["bd",13]])
+    save("single", "taiwan/standard", [["d",11],["d",12],["gd",13]])
+    save("untouched", "yixing/standard", [["d",11]])
+    save("fixed", "singapore/spgg2024", [["bd",12]], updated=True)
+    save("other", "riichi/standard", [["gd",13]])
+    conn = db._get_connection()
+    try:
+        with conn, conn.cursor() as cur:
+            assert remove_incorrect_last_tile_replays(cur) == len(PREVIOUSLY_LAST_TILE) + 1
+            assert remove_incorrect_last_tile_replays(cur) == 0
+    finally:
+        db._put_connection(conn)
+    assert query(db,"SELECT game_id FROM game_replays ORDER BY game_id") == [
+        ("fixed",),("other",),("single",),("untouched",)]

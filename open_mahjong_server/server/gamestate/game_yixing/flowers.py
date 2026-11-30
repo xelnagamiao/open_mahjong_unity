@@ -39,7 +39,7 @@ class FlowerFlow:
         if not discard_only:
             p.forbidden_discards.clear()
         p.hand_tiles.sort()
-        tile = self.tiles_list.pop(0) if kind == "normal" else self.tiles_list.pop()
+        tile = self.tiles_list.pop(0) if kind == "normal" else self._pop_tail_upper_first()
         p.hand_tiles.append(tile)
         p.has_draw_slot = True
         p.after_kong = kind == "kong"

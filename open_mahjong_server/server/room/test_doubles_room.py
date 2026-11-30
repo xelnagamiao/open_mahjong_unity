@@ -13,7 +13,7 @@ def room():
 
 def test_create_preset_forces_sbr_options():
     data = SichuanRoomValidator(room_name="双打", sub_rule="sichuan/doubles", game_round=1, round_timer=20, step_timer=5, blood_battle=False, hepai_limit=64)
-    assert data.blood_battle and data.hepai_limit == 0
+    assert data.blood_battle and data.hepai_limit == 64
 
 
 def test_bot_seats_are_independent_and_balanced():

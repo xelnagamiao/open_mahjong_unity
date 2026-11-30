@@ -64,7 +64,7 @@ class HongKongFlowers:
 
     def _draw_opening_replacement(self,index):
         p = self.player_list[index]
-        tile = self.tiles_list.pop()
+        tile = self._pop_tail_upper_first()
         p.hand_tiles.append(tile)
         p.tail_draws += 1
         p.has_draw_slot = True
@@ -116,7 +116,7 @@ class HongKongFlowers:
         if kind == "flower":
             p.kong_liability_payer = None
         if self.tiles_list:
-            tile = self.tiles_list.pop(0) if normal else self.tiles_list.pop()
+            tile = self.tiles_list.pop(0) if normal else self._pop_tail_upper_first()
             p.hand_tiles.append(tile)
             p.has_draw_slot = True
             if not normal:

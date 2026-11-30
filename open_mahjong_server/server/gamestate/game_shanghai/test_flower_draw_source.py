@@ -38,7 +38,7 @@ def test_flower_draw_is_not_a_kong_decision_and_locked_draw_can_be_discarded(dec
         player.hand_tiles.append(51)
         player.last_drawn_tile = 51
         player.has_draw_slot = True
-        state.tiles_list = [11, 12, 13, 29]
+        state.tiles_list = [11, 12, 29, 13]
 
         await state.execute_buhua(0)
         assert player.has_draw_slot and player.last_drawn_tile == 29
@@ -65,7 +65,7 @@ def test_consecutive_flower_draws_keep_auto_buhua_source(declared):
         player.hand_tiles.append(51)
         player.last_drawn_tile = 51
         player.has_draw_slot = True
-        state.tiles_list = [11, 12, 13, 29, 47, 46]
+        state.tiles_list = [11, 12, 29, 13, 46, 47]
 
         final_actions = ["cut"] if declared else ["riichi_cut", "cut"]
         for replacement, expected_actions in ((46, ["buhua"]), (47, ["buhua"]), (29, final_actions)):
@@ -89,7 +89,7 @@ def test_flower_replacement_win_is_offered_before_any_discard():
         player.hand_tiles.append(51)
         player.last_drawn_tile = 51
         player.has_draw_slot = True
-        state.tiles_list = [11, 12, 13, 44]
+        state.tiles_list = [11, 12, 44, 13]
 
         await state.execute_buhua(0)
         ask = await ask_current_player(state, socket)
@@ -109,7 +109,7 @@ def test_reconnect_preserves_flower_draw_source_for_pending_discard():
         player.hand_tiles.append(51)
         player.last_drawn_tile = 51
         player.has_draw_slot = True
-        state.tiles_list = [11, 12, 13, 29]
+        state.tiles_list = [11, 12, 29, 13]
 
         await state.execute_buhua(0)
         await send_reconnect_game_state(state, player)

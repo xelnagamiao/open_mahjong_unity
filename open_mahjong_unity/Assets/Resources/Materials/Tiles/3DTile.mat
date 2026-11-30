@@ -113,7 +113,6 @@ Material:
     m_Floats:
     - _AlphaClip: 0
     - _AlphaToMask: 0
-    - _BackLayerFraction: 0
     - _BackTexBlend: 0
     - _BackTexExtendEdge: 0
     - _Blend: 0

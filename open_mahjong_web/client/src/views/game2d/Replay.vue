@@ -519,7 +519,7 @@ import { changshaWaits, changshaMeldTiles, buildChangshaWaitData, exchangeSixWai
 import { exchangeSixResultTick } from '@/utils/changshaExchangeSixReplay.js'
 import HongzhongReplayDetail from '@/components/HongzhongReplayDetail.vue'
 import ChangchunReplayDetail from '@/components/ChangchunReplayDetail.vue'
-import { changchunInfoAt, isChangchunRecord, CHANGCHUN_FANS } from '@/utils/changchunReplay.js'
+import { changchunInfoAt, changchunWallAt, isChangchunRecord, CHANGCHUN_FANS } from '@/utils/changchunReplay.js'
 import { buildChangchunWaitData, qualifiedWaits as changchunQualifiedWaits } from '@/game2d/calc/changchun'
 import { jiujiangWaitDataAt, jiujiangHintsAt, jiujiangKnownTiles, parseJiujiangFan } from '@/utils/jiujiangReplay.js'
 import { parseShanxiFan } from '@/utils/shanxiPresentation.js'
@@ -1075,7 +1075,8 @@ const predictedWallIndices = computed(() => {
     ? Number(snapshot.state.last_actor)
     : currentPlayer
   const viewerSeat = Number(snapshot.viewer.seat_index)
-  const offset = (viewerSeat - anchor + 4) % 4
+  const seatCount = snapshot.seats.length
+  const offset = (viewerSeat - anchor + seatCount) % seatCount
 
   if (detail.value?.rule === 'shangrao') {
     shangraoWallAt(currentRound.value, node.value).normalIndices.forEach((index: number, order: number) => {
@@ -1086,9 +1087,15 @@ const predictedWallIndices = computed(() => {
 
   const hangzhouDrawable = detail.value?.rule === 'hangzhou' || detail.value?.record.game_title?.rule === 'hangzhou'
     ? hangzhouNormalDrawableWallIndices(tiles) : null
-  for (let index = front + offset - 1; index < tiles.length; index += 4) {
-    if (index < front) continue
-    if (!tiles[index].consumed && (!hangzhouDrawable || hangzhouDrawable.has(index))) predicted.add(index)
+  const title = detail.value?.record.game_title
+  const drawLimit = isChangchunRecord(detail.value) ? changchunWallAt(currentRound.value, node.value).forecast
+    : title?.sub_rule === 'zhongyong/standard' || ['fuzhou','guangdong','taiwan','singapore','vietnamese','wenzhou'].includes(title?.rule || detail.value?.rule || '')
+      ? snapshot.state.remaining_tile_count : tiles.length
+  let drawableOrder = 0
+  for (let index = front; index < tiles.length && drawableOrder < drawLimit; index++) {
+    if (tiles[index].consumed || (hangzhouDrawable && !hangzhouDrawable.has(index))) continue
+    if ((drawableOrder + 1) % seatCount === offset) predicted.add(index)
+    drawableOrder++
   }
   return predicted
 })

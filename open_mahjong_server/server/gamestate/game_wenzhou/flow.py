@@ -34,7 +34,7 @@ class HandFlow:
         if not self.can_draw():
             return self.end_draw()
         p = self.player_list[index]
-        tile = self.tiles_list.pop(-1 if kind == "kong" else 0)
+        tile = self._pop_tail_upper_first() if kind == "kong" else self.tiles_list.pop(0)
         p.hand_tiles.sort()
         p.hand_tiles.append(tile)
         p.has_draw_slot, p.draw_kind, p.passed_win_multiplier = True, kind, 0

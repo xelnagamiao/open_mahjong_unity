@@ -257,11 +257,9 @@ class SichuanRoomValidator(BaseModel):
 
     @field_validator('hepai_limit', mode="before")
     @classmethod
-    def validate_hepai_limit(cls, v, info: ValidationInfo):
+    def validate_hepai_limit(cls, v):
         if type(v) is not int or not 0 <= v <= 64:
             raise ValueError('起和番数必须是 0-64 之间的整数')
-        if info.data.get('sub_rule') in ('sichuan/doubles', 'sichuan/xueliu_doubles', 'sichuan/doubles_duplicate', 'sichuan/xueliu_doubles_duplicate'):
-            return 0
         return v
 
     @field_validator('blood_battle')

@@ -2,7 +2,8 @@
   "game_title": {
     "rule": "taiwan",
     "room_type": "custom",
-    "sub_rule": "taiwan/16",
+    "sub_rule": "taiwan/standard",
+    "tail_draw_order": "upper_first",
     "commitment_hex": "00",
     "salt": "11",
     "max_round": 1,
@@ -25,10 +26,10 @@
       "p1_tiles": [11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24],
       "p2_tiles": [11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24],
       "p3_tiles": [11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24],
-      "tiles_list": [32, 33, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "tiles_list": [32, 33, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 0],
       "action_ticks": [
         ["bh", 51, 0, "F"], // 手补花
-        ["bd", 31, 0], // 台湾补牌从牌山尾取
+        ["bd", 31, 0], // 首次补花取尾墩上张
         ["state", "ready", 0, "earthly", "F"],
         ["c", 31, "T"],
         ["d", 32],

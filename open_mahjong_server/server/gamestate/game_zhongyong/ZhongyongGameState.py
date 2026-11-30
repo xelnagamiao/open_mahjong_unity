@@ -4,6 +4,8 @@ from ..public.action_window import claim_result_decided
 
 import asyncio
 import logging
+import time
+from ..public.ai.pacing import wait_opening_flower_settle
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -176,6 +178,7 @@ class ZhongyongGameState(HandFlow, RoundRecording):
         self.realtime_spectators = []
 
         self.tiles_list: list[int] = []
+        self.tail_upper_next = True
         self.current_player_index = 0
         self.dealer_index = 0
         self.current_round = 1
@@ -720,6 +723,8 @@ class ZhongyongGameState(HandFlow, RoundRecording):
         return game_start_payload(self, player_index, reveal_final=self.game_status in {"END", "waiting_ready"})
 
     def emit_game_start_payloads(self) -> list[dict]:
+        self._watch_opening_flowers = any(player.is_bot for player in self.player_list)
+        self._last_opening_replacement_at = None
         payloads = [self.build_game_start_payload(idx) for idx in range(len(self.player_list))]
         self.outbound_payloads.extend(payloads)
         return payloads
@@ -781,9 +786,29 @@ class ZhongyongGameState(HandFlow, RoundRecording):
     async def flush_outbound_payloads(self) -> None:
         """Send newly recorded payloads to connected players where possible."""
         pending_deliveries = []
+        sending_opening_flowers = False
         while self.outbound_send_cursor < len(self.outbound_payloads):
             payload = self.outbound_payloads[self.outbound_send_cursor]
             self.outbound_send_cursor += 1
+            if getattr(self, "_watch_opening_flowers", False):
+                actions = (payload.get("do_action_info") or {}).get("action_list") or ()
+                # 南京等规则凑成花杠时，最后一张补牌用杠摸广播。
+                is_flower = ("buhua" in actions or "deal_buhua_tile" in actions
+                             or (sending_opening_flowers and "deal_gang_tile" in actions))
+                if sending_opening_flowers and not is_flower:
+                    # 从前面各视角的补牌实际发完计时，而不是从生成载荷计时。
+                    await asyncio.gather(*pending_deliveries)
+                    pending_deliveries.clear()
+                    self._last_opening_replacement_at = time.monotonic()
+                sending_opening_flowers = is_flower
+                if "cut" in actions:
+                    self._watch_opening_flowers = False
+                ask = payload.get("ask_hand_action_info")
+                if ask and self._last_opening_replacement_at is not None:
+                    actor = ask.get("player_index")
+                    if "cut" in self.action_dict.get(actor, ()) and self.player_list[actor].is_bot:
+                        await wait_opening_flower_settle(self._last_opening_replacement_at)
+                        self._last_opening_replacement_at = None
             if "_pause" in payload:
                 await asyncio.gather(*pending_deliveries)
                 pending_deliveries.clear()
@@ -876,6 +901,8 @@ class ZhongyongGameState(HandFlow, RoundRecording):
                     mark_post_meld_gap(self, player_index)
 
         await asyncio.gather(*pending_deliveries)
+        if sending_opening_flowers:
+            self._last_opening_replacement_at = time.monotonic()
         if self._final_result_pending:
             self._final_result_pending = False
             await self.present_final_settlements()
@@ -1144,6 +1171,7 @@ class ZhongyongGameState(HandFlow, RoundRecording):
         for player in self.player_list:
             player.reset_for_round(self.round_time)
         self.tiles_list = []
+        self.tail_upper_next = True
         self.current_player_index = self.dealer_index
         self.hu_order_counter = 0
         self.deferred_hu_settlements = []

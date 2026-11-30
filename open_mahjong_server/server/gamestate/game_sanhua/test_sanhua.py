@@ -34,6 +34,18 @@ def test_opening_stack_and_indicator_identity():
                     assert hands[(seat+offset) % 4] == [opened[i] for i in indices]
 
 
+def test_paired_tail_interleaved_with_front_draws_until_empty():
+    s = state()
+    s.tiles_list = [11, 12, 13, 14, 15]
+    s.marker = -1
+    for kong, expected in [(True, 14), (False, 11), (True, 15), (True, 12), (True, 13)]:
+        s.draw(0, kong=kong)
+        assert s.player_list[0].hand_tiles[-1] == expected
+    assert not s.tiles_list
+    s.draw(0, kong=True)
+    assert s.ended_by == "wall"
+
+
 def test_wall_ends_in_actions_records_and_reconnects():
     s = SanhuaGameState()
     deck = sorted(TILES) * 4
@@ -53,14 +65,14 @@ def test_wall_ends_in_actions_records_and_reconnects():
 
     assert ends(public_header["sanhua"]) == (0, 0)
     s.draw(0)
-    s.draw(0, kong=True)
-    window = s.draw(0, kong=True)  # The exposed red is automatically konged and replaced.
+    s.draw(0, kong=True)  # The first supplement automatically kongs the exposed red.
+    window = s.draw(0, kong=True)
     s.open_action_window(window)
     assert s.marker == -1 and s.player_list[0].specials == [45]
     observed = [(p["action"], ends(p["game_info"]["sanhua"])) for p in s.outbound_payloads
                 if p["player_index"] == 1 and "do_action_info" in p]
     assert observed == [("deal_tile", (1, 0)), ("deal_gang_tile", (1, 1)),
-                        ("deal_gang_tile", (1, 2)), ("buhua", (1, 2)), ("deal_gang_tile", (1, 3))]
+                        ("buhua", (1, 1)), ("deal_gang_tile", (1, 2)), ("deal_gang_tile", (1, 3))]
     assert len(s.tiles_list) == 83 - 1 - 3
     for seat in range(4):
         assert ends(s.restore_payloads(seat)[0]["game_info"]["sanhua"]) == (1, 3)

@@ -119,7 +119,7 @@ def test_kong_commits_once_after_pass(kind):
         p.melds=[R.Meld('triplet',(21,)*3,(21,)*3,1)];p.combination_tiles=['k21'];p.combination_mask=[[1,21,0,21,0,21]]
     s.open_action_window(s.begin_turn(0));apply(s,**{'0':{'action_type':kind,'target_tile':21}})
     apply(s)
-    assert p.melds[0].kind=='kong' and p.hand_tiles[-1]==29
+    assert p.melds[0].kind=='kong' and p.hand_tiles[-1]==28
     assert [p.score for p in s.player_list]==([200,-100,-100] if kind=='angang' else [100,-50,-50])
     assert not A.kongs(s,0,'jiagang')
 

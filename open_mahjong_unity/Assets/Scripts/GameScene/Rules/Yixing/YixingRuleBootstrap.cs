@@ -37,7 +37,7 @@ internal static class YixingRuleBootstrap {
             ScoreboardFanText = q => $"{q.HuScore}分",
             RoundName = round => RoundTextDictionary.WindSeatRoundName(round),
             RoundSupplementText = info => info.yixing_info?.phase == "waiting_last_tile" ? "海底选择" : $"连庄{info.yixing_info?.dealer_streak ?? 0}次",
-            DefaultHepaiLimit = 0, HasFlowerReplacement = true, ReplacementFromTailEnd = true,
+            DefaultHepaiLimit = 0, HasFlowerReplacement = true,
             SupportsRobbedAddedKongSource = true,
             ReplayConcealedKongMask = (rule, tiles) => new[] {2,tiles[0],0,tiles[1],2,tiles[2],2,tiles[3]},
             RulebookKey = "yixing",

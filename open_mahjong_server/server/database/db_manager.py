@@ -1209,7 +1209,20 @@ class DatabaseManager:
             ensure_statistics_schema(cursor)
             cursor.execute(Path(__file__).with_name('application_mail.sql').read_text(encoding='utf-8'))
             cursor.execute(Path(__file__).with_name('record_indexes.sql').read_text(encoding='utf-8'))
+            from .sanhua_wall_migration import (remove_incorrect_changchun_replays, remove_incorrect_guangdong_replays,
+                                                remove_incorrect_regional_replays, remove_incorrect_sanhua_replays,
+                                                remove_incorrect_last_tile_replays)
+            removed_sanhua = remove_incorrect_sanhua_replays(cursor)
+            removed_guangdong = remove_incorrect_guangdong_replays(cursor)
+            removed_regional = remove_incorrect_regional_replays(cursor) + remove_incorrect_changchun_replays(cursor)
+            removed_regional += remove_incorrect_last_tile_replays(cursor)
             conn.commit() # 提交
+            if removed_regional:
+                logger.info('已移除 %s 份补牌或翻宝位置错误的地方规则牌谱', removed_regional)
+            if removed_sanhua:
+                logger.info('已移除 %s 份旧杠补顺序的散花牌谱', removed_sanhua)
+            if removed_guangdong:
+                logger.info('已移除 %s 份旧杠补顺序的广东花鬼牌谱', removed_guangdong)
             logger.info('数据表初始化成功')
             print('数据表初始化成功')
             self._get_pool()

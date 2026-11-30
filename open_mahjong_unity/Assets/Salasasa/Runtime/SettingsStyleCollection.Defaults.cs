@@ -28,12 +28,14 @@ namespace Salasasa.Home
                     config.SetRealtimeSpectateMode(0);
                     break;
                 case 2:
+                    ActionButtonB01bVisual.SetStyle(0);
+                    CountdownAppearance.SetFont(0);
+                    CountdownAppearance.SetColor(0);
                     config.SetHandSortSuitOrderMode(0);
                     config.SetHandSortHonorOrderMode(0);
                     config.SetHandSortDragonOrderMode(0);
                     config.SetHandSortRiichiDragonOrderMode(2);
                     config.SetWhiteDragonFaceMode(1);
-                    config.SetActionButtonColorEnabled(false);
                     config.SetTileCornerLabelsEnabled(false);
                     config.SetDoraHintsEnabled(false);
                     config.ApplyTileOutlineStyle();
@@ -48,6 +50,7 @@ namespace Salasasa.Home
                     return;
             }
 
+            lastValues.Clear();
             RefreshLayout();
         }
     }

@@ -64,7 +64,6 @@ internal static class ShanghaiRuleBootstrap {
             PeekAnkan = true,
             ReplayConcealedKongMask = (rule, tiles) => new[] {2,tiles[0],0,tiles[1],0,tiles[2],2,tiles[3]},
             SupportsRobbedAddedKongSource = true,
-            ReplacementFromTailEnd = true,
             PublicReadyStateReplay = true,
             DefaultHepaiLimit = 0,
         });

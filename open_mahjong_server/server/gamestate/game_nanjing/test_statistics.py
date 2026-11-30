@@ -33,7 +33,7 @@ def test_record_multiron_actual_payments_and_discarder_count():
 
 def test_record_three_concealed_kongs_split_ron_remainder_to_actual_discarder():
     s=turn([11]*4+[22]*4+[33]*4+[44,44])
-    s.tiles_list=[17,18,41,41,41]
+    s.tiles_list=[17,41,18,41,41]
     record(s)
     for tile in (11,22,33):
         act(s,action_type='angang',target_tile=tile);act(s)

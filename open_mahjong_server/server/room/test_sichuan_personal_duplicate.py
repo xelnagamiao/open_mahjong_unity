@@ -29,7 +29,7 @@ async def create(rooms, sub=SBR_DUPLICATE, **options):
 @run_async
 async def test_personal_create_enters_existing_eight_player_waiting_area(rooms, sub, count, sync):
     player = login(rooms)
-    result = await create(rooms, sub, duplicate_round_count=count, duplicate_sync_mode=sync)
+    result = await create(rooms, sub, duplicate_round_count=count, duplicate_sync_mode=sync, hepai_limit=3)
     assert result.success, result.message
     info = result.room_info
     assert result.type == "room/create_room_done"
@@ -39,6 +39,7 @@ async def test_personal_create_enters_existing_eight_player_waiting_area(rooms, 
     assert player.current_room_id == info["room_id"]
     assert "duplicate_key" not in info
     assert len(rooms.rooms) == 2
+    assert all(r["hepai_limit"] == 3 for r in rooms.rooms.values())
     assert all(r["duplicate_round_count"] == count and r["duplicate_sync_mode"] == sync
                and r["round_timer"] == 127 and r["step_timer"] == 17
                and r["persist_empty"] and not r["allow_spectator"] for r in rooms.rooms.values())

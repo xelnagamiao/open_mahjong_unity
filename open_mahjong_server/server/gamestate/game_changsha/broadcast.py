@@ -232,7 +232,7 @@ async def broadcast_ask_hand_action(self):
                 if self.action_dict.get(i, []):
                     start_owned_task(self, auto_cut_action(self, i, self.action_dict[i], bot_status))
                 continue
-            elif current_player.user_id == 2:
+            elif current_player.user_id in (2, 3):
                 if self.action_dict.get(i, []):
                     start_owned_task(self, smart_bot_action(self, i, self.action_dict[i], bot_status))
                 continue
@@ -316,7 +316,7 @@ async def broadcast_ask_other_action(self, remaining_time_override: Optional[int
                 if self.action_dict.get(i, []):
                     start_owned_task(self, auto_cut_action(self, i, self.action_dict[i], bot_game_status))
                 continue
-            elif current_player.user_id == 2:
+            elif current_player.user_id in (2, 3):
                 if self.action_dict.get(i, []):
                     start_owned_task(self, smart_bot_action(self, i, self.action_dict[i], bot_game_status))
                 continue

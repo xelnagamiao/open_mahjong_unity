@@ -6,7 +6,7 @@ from ..wuhan.rules import meld_tiles
 from .wall import RED, special_tiles
 
 SUB_RULE = "new_chinese/sanhua"
-VERSION = "sanhua-2026-11"
+VERSION = "sanhua-2026-11-wall2"
 PAIRS = ("七对", "豪华七对", "双豪华七对", "三豪华七对")
 JIANG = frozenset(t for t in TILES if t < 40 and t % 10 in (2, 5, 8))
 VALUES = {"小屁和": 0, "杠上开花": 1, "硬和": 1, **dict(zip(PAIRS, range(3, 7))),

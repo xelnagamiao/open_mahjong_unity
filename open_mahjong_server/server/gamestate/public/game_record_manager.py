@@ -136,6 +136,9 @@ def build_game_title_data(gs) -> Dict[str, Any]:
     for i, player in enumerate(gs.player_list):
         title[f"p{i}_uid"] = player.user_id
         title[f"p{i}_name"] = player.username
+    from .tail_wall import PREVIOUSLY_LAST_TILE
+    if title.get("sub_rule") in PREVIOUSLY_LAST_TILE:
+        title["tail_draw_order"] = "upper_first"
     from .duplicate_wall import duplicate_fields
     title.update(duplicate_fields(gs))
     if getattr(gs, "room_rule", None) == "guobiao":

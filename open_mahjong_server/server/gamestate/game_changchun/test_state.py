@@ -378,3 +378,24 @@ def test_result_reveal_timing_excludes_dealer_display_row():
     asyncio.run(state._settle_hand({i:0 for i in range(4)}))
     state.run_hu_result_ready_phase.assert_awaited_once_with(2)
     assert state._terminal_result["show_result_info"]["hu_fan"]==["门清","夹/单吊/单和"]
+
+
+def test_odd_wall_head_draw_and_indicator_do_not_move_the_supplement_stack():
+    state = make_state()
+    state.tiles_list = list(range(83))
+    assert state._take_supplement_tile() == 81
+    assert state._pop_wall(0) == 0
+    assert state._take_supplement_tile() == 82
+    state.cc_bao_used_slots = {69, 71, 73, 75, 77}  # Leave only the last full stack eligible.
+    asyncio.run(state.change_bao(initial=True))
+    assert state.cc_bao_slot == 79
+    assert state._take_supplement_tile() == 80
+    state.cc_window = "before_draw"
+    state.player_list[0].declared_ready = True
+    state.player_list[1].discard_tiles = [state.cc_bao_tile] * 3
+    asyncio.run(state.change_bao())
+    assert state.cc_bao_slot != 79
+    assert state._take_supplement_tile() == 79
+    while len(state.tiles_list) > 1:
+        state._pop_wall(0)
+    assert state._take_supplement_tile() == 78

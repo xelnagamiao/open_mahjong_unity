@@ -144,6 +144,9 @@ async def changsha_smart_bot_action(game_state, player_index: int, action_list: 
     if not bot_action_is_current(game_state, player_index, expected_tick):
         return
     player = game_state.player_list[player_index]
+    if player.user_id == 3:
+        from .heuristic_bot import classic_action
+        return await classic_action(game_state, player_index, action_list, game_status)
 
     if game_status in ("waiting_initial_hu", "waiting_sea_bottom"):
         action = next((a for a in ("initial_hu", "sea_bottom", "hu_self", "pass") if a in action_list), None)

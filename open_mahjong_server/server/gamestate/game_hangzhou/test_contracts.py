@@ -248,7 +248,7 @@ def fake_room_manager():
     return manager, connection
 
 
-def test_room_creation_and_all_guard_failures_are_non_destructive():
+def test_room_creation_and_all_guard_failures_are_non_destructive(monkeypatch):
     async def run():
         manager, connection = fake_room_manager()
         assert not (await create_hangzhou_room(manager, "missing", room_name="x")).success
@@ -272,9 +272,11 @@ def test_room_creation_and_all_guard_failures_are_non_destructive():
         assert manager.rooms[123456]["sub_rule"] == SUB_RULE
         assert manager.room_passwords[123456] == "test"
         ws = SimpleNamespace(send_json=AsyncMock())
-        server = SimpleNamespace(room_manager=SimpleNamespace(create_Hangzhou_room=AsyncMock(return_value=result)))
+        call = AsyncMock(return_value=result)
+        server = SimpleNamespace(room_manager=SimpleNamespace())
+        monkeypatch.setattr("server.room.hangzhou_room.create_hangzhou_room", call)
         await handle_create_hangzhou_room(server, "c", dict(roomname="x", use_flowers=False), ws)
-        assert server.room_manager.create_Hangzhou_room.call_args.kwargs["gameround"] == 4
+        assert call.call_args.kwargs["gameround"] == 4
         assert ws.send_json.call_args.args[0]["success"]
         manager, connection = fake_room_manager()
         result = await create_hangzhou_room(manager,"c",room_name="no-password",use_flowers=False,

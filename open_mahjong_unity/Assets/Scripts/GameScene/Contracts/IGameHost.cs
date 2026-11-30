@@ -37,7 +37,6 @@ public interface IGameSettings {
     bool ForcePassEnabled { get; }
     bool GuobiaoHintsDisabled { get; }
     bool OpeningAutoBuhuaEnabled { get; }
-    bool ActionButtonColorEnabled { get; }
     bool MeldSpacingEnabled { get; }
     bool IsEnglish { get; }
     bool UseBlankWhiteDragonFace(int tileId);
@@ -65,7 +64,6 @@ public static class GameSettings {
         public bool ForcePassEnabled => false;
         public bool GuobiaoHintsDisabled => false;
         public bool OpeningAutoBuhuaEnabled => true;
-        public bool ActionButtonColorEnabled => false;
         public bool MeldSpacingEnabled => false;
         public bool IsEnglish => false;
         public bool UseBlankWhiteDragonFace(int tileId) => false;

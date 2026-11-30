@@ -124,7 +124,11 @@ public partial class GameRecordManager {
     private bool ConsumeChangchunRecordWall(string action) {
         if(!IsChangchunRecord() || (action!="d" && action!="gd") || currentTilesList.Count==0) return false;
         if(action=="d" && !recordCcTailRemaining.HasValue && currentTilesList.Count/2<=9) recordCcTailRemaining=4;
-        int pos=action=="d" ? 0 : currentTilesList.Count-(currentTilesList.Count%2==0?2:1);
+        int end = currentOriginalIndices.Count - 1;
+        int last = currentOriginalIndices[end];
+        bool fullStack = end > 0 && (originalTilesList.Count - 1 - last) % 2 == 0
+            && currentOriginalIndices[end - 1] == last - 1;
+        int pos = action == "d" ? 0 : fullStack ? end - 1 : end;
         int original=currentOriginalIndices[pos];currentTilesList.RemoveAt(pos);currentOriginalIndices.RemoveAt(pos);
         if(action=="d") {consumedFromFront++;if(recordCcTailRemaining.HasValue) recordCcTailRemaining--;}
         else consumedBackIndices.Add(original);

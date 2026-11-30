@@ -58,6 +58,23 @@ def test_physical_wall_140_and_zero_dead_wall():
     assert state.can_take_normal_tile() and state.can_take_supplement_tile()
 
 
+def test_kong_tail_order_and_next_round_reset():
+    state = make_state()
+    state.tiles_list = [11, 12, 13, 14, 15]
+    assert state._take_supplement_tile() == 14
+    assert state.tiles_list.pop(0) == 11
+    assert [state._take_supplement_tile() for _ in range(3)] == [15, 12, 13]
+    state.tiles_list = [21, 22]
+    assert state._take_supplement_tile() == 21
+    state._reset_hand_runtime()
+    state.tiles_list = [31, 32]
+    assert state._take_supplement_tile() == 31
+    state._reset_hand_runtime()
+    state.tiles_list = [41]
+    assert state._take_supplement_tile() == 41
+    assert not state.can_take_supplement_tile()
+
+
 @pytest.mark.parametrize("ghost", GHOSTS)
 def test_ghost_is_kept_and_can_be_discarded_but_never_claimed(ghost):
     state = make_state(); player = hand(state, 0, HAND); draw(player, ghost)

@@ -51,7 +51,7 @@ internal static class WenzhouRuleBootstrap {
             DefaultHepaiLimit = 0, HasFlowerReplacement = false,
             RonWinTileTravelsFromRiver = true, SupportsRobbedAddedKongSource = false,
             AdjustHepaiPresentation = AdjustPendingKongWinPresentation,
-            ReplacementFromTailEnd = true, RecordUsesInlineKongScores = true,
+ RecordUsesInlineKongScores = true,
             ReplayConcealedKongMask = (rule, tiles) => new[] { 2, tiles[0], 2, tiles[1], 2, tiles[2], 2, tiles[3] },
             RulebookKey = "wenzhou",
         });

@@ -22,7 +22,7 @@ def opening_fixture(actor=0, replacement=25, *, drawn=False):
         p.has_draw_slot = i == actor
     s.player_list[actor].hand_tiles.insert(16 if drawn else 0, 41)
     s.player_list[(actor+1)%4].hand_tiles[0] = 42
-    s.tiles_list = [21]*45+[replacement]
+    s.tiles_list = [21]*44+[replacement,21]
     s.start_game_recording(); s.start_round_recording()
     s.open_action_window(s.opening_window())
     s.outbound_payloads.clear()
@@ -98,7 +98,7 @@ def test_every_opening_replacement_preserves_tail_order_seat_cycle_and_inventory
     replacements = 0
     while s.opening_replacement:
         actor, flower = s.replacement_pending
-        tail = s.tiles_list[-1]
+        tail = s.tiles_list[-2 if replacements % 2 == 0 else -1]
         old_count = len(s.player_list[actor].hand_tiles)
         s.outbound_payloads.clear()
         act(s, {actor: dict(action_type='buhua')})

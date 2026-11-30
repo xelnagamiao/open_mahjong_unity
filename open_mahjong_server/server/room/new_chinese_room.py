@@ -46,7 +46,8 @@ class NewChineseRoomValidator(GBRoomValidator):
     @classmethod
     def fixed_sanhua_settings(cls, data):
         if isinstance(data, dict) and data.get("sub_rule") == sanhua.SUB_RULE:
-            if data.get("hepai_limit", 4) != 4 or data.get("detailed_config") not in (None, {}, {"rule_version": sanhua.VERSION}):
+            if data.get("hepai_limit", 4) != 4 or data.get("detailed_config") not in (
+                    None, {}, {"rule_version": sanhua.VERSION}, {"rule_version": "sanhua-2026-11"}):
                 raise ValueError("散花天才麻将固定四番起和")
             return {**data, "hepai_limit": 4, "detailed_config": {"rule_version": sanhua.VERSION}}
         return data

@@ -270,12 +270,12 @@ def test_first_turn_flower_replacement_can_then_ron_upper_discard():
         player = state.player_list[1]
         player.hand_tiles = [11,12,13,14,15,16,17,18,19,45,45,41,51]
         state.player_list[0].discard_tiles = [41]
-        state.tiles_list = [22,45]
+        state.tiles_list = [45,22]
         await state._opening_flower_replacement()
         assert 51 in player.hand_tiles
         await state._deal_normal()
         assert state.game_status == "waiting_hand_action" and state.action_dict[1] == ["buhua"]
-        assert state.tiles_list == [22,45]
+        assert state.tiles_list == [45,22]
         await state.execute_buhua(1)
         assert state.game_status == "waiting_action_after_cut"
         assert state.action_dict[1] == ["hu_first","pass"]
@@ -309,10 +309,10 @@ def test_opening_direct_kong_replaces_flowers_before_kong_draw():
         player = state.player_list[2]
         player.hand_tiles = [11,11,11,12,13,14,15,16,17,41,41,45,51]
         state.player_list[0].discard_tiles = [11]
-        state.tiles_list = [22,45,46]
+        state.tiles_list = [22,46,45]
         await state.execute_claim(2,"gang")
         await state._deal_supplement()
-        assert state.action_dict[2] == ["buhua"] and state.tiles_list == [22,45,46]
+        assert state.action_dict[2] == ["buhua"] and state.tiles_list == [22,46,45]
         await state.execute_buhua(2)
         assert state.game_status == "deal_card_after_gang" and state.tiles_list == [22,45]
         await state._deal_supplement()

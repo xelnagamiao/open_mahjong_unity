@@ -82,7 +82,7 @@ async def exercise(ws, report):
     assert p.discard_tiles == [11] and ANY in p.hand_tiles
 
     s = turn(list(NORMAL[:-1]) + [51])
-    s.tiles_list[-1] = 29
+    s.tiles_list[-2] = 29
     await exchange('replace-drawn-flower', s, packets(s), 'wait', 'buhua', auto_flower=True)
     response = await exchange('draw-slot-after-replacement', s, packets(s, False), 'draw', 'cut', hand=list(s.player_list[0].hand_tiles))
     assert response['cutClass'] is True and response['cutIndex'] >= 0

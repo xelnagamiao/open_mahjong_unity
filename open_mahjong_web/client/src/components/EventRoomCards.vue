@@ -119,6 +119,7 @@ function botsDisabled(group) {
     (room.duplicate_match_id && !['waiting', 'ready'].includes(room.duplicate_status)))
 }
 function supportsHeuristic(room) {
+  if (room.room_rule === 'changsha') return ['', 'changsha/classic_double_bird', 'changsha/exchange_six'].includes(room.sub_rule || '')
   return ['qingque', 'sichuan', 'riichi'].includes(room.room_rule) || (room.room_rule === 'hongque' && room.sub_rule !== 'hongque/w-v1.0') || (room.room_rule === 'guobiao' &&
     ['guobiao/standard', 'guobiao/blood_battle', 'guobiao/four_jokers', 'guobiao/huahun', 'guobiao/sixteen'].includes(room.sub_rule))
 }

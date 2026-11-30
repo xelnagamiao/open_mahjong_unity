@@ -79,12 +79,12 @@ test('existing duplicate v2 wall retains its own physical layout', () => {
 })
 
 test('other rules retain their existing replacement direction', () => {
-  for (const rule of ['guobiao', 'riichi', 'hongzhong']) {
+  for (const rule of ['guobiao', 'riichi', 'hongzhong', 'guangdong', 'yixing', 'wenzhou']) {
     const r = new RecordReplay(detail(round([11, 22, 33, 19], [['gd', 33], ['gd', 19]]), {}, rule))
     assert.deepEqual(r.remainingWallAt(0, 1), [11, 22, 19].map(mm))
     assert.deepEqual(r.remainingWallAt(0, 2), [11, 22].map(mm))
   }
-  for (const rule of ['guangdong', 'hangzhou', 'yixing', 'wenzhou']) {
+  for (const rule of ['hangzhou']) {
     const r = new RecordReplay(detail(round([11, 22, 33, 19], [['gd', 19]]), {}, rule))
     assert.deepEqual(r.remainingWallAt(0, 1), [11, 22, 33].map(mm))
   }

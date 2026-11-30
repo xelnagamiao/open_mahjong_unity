@@ -35,7 +35,7 @@ public static class TileCornerLabelsBaker {
 
     private static void AddSetting(SettingsBakedPage page) {
         if (page.controls.Any(f => f.key == "TileCornerLabelsRow")) return;
-        var source = page.controls.Single(f => f.key == "ActionButtonColorRow");
+        var source = page.controls.Single(f => f.key == "DoraHintsRow");
         var root = Object.Instantiate(source.root, source.root.parent);
         root.name = "TileCornerLabelsRow";
         Undo.RegisterCreatedObjectUndo(root.gameObject, "Add tile labels setting");

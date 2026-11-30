@@ -65,7 +65,7 @@ def test_pdf25_26_opening_flower_replacement_cycles_do_not_take_retained_jokers(
     for p in s.player_list: p.hand_tiles = list(NORMAL[:-1])
     s.player_list[0].hand_tiles = list(NORMAL[:-2]) + [51, ANY]
     s.player_list[1].hand_tiles[-1] = 52
-    s.tiles_list[-2:] = [11,53]
+    s.tiles_list[-2:] = [53,11]
     s.opening_queue = [0,1]
     s.open_action_window(s.opening_window())
     act(s, {0: dict(action_type='buhua')})
