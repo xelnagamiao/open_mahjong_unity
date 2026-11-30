@@ -200,9 +200,12 @@ class HandFlow:
         if not self.tiles_list:
             return self.end_draw()
         p = self.player_list[index]
-        position = -1 if kind == "kong" else 0
-        tile = self.tiles_list.pop(position)
-        self.wall_positions.pop(position)
+        if kind == "kong":
+            self.wall_positions.pop(self._tail_position())
+            tile = self._pop_tail_upper_first()
+        else:
+            self.wall_positions.pop(0)
+            tile = self.tiles_list.pop(0)
         p.hand_tiles.sort()
         p.hand_tiles.append(tile)
         p.has_draw_slot, p.after_kong, p.draw_kind = True, kind == "kong", kind

@@ -384,7 +384,9 @@ class HandCalculator:
             if minimum_win_score <= 0:
                 return True
             yakuman = any(y.is_yakuman for y in hand['hand_yaku'])
-            han = hand['han'] + (0 if yakuman else extra_bonus_han)
+            han = hand['han']
+            if not yakuman:
+                han += extra_bonus_han - precomputed_ura_dora
             return standard_ron_score(han, hand['fu'], config.options, yakuman) >= minimum_win_score
 
         # A higher-paying decomposition must not hide another legal interpretation.

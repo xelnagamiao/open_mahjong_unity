@@ -21,7 +21,7 @@ internal static class FilipinoRuleBootstrap {
             ReplayFactory=record=>record.CreateFilipinoReplayModule(),
             Tingpai=FilipinoShape.Waiting, DescribeWaitingTile=FilipinoTips.Describe,
             OpeningHandHasDrawSlot=info=>info.filipino_info?.self_has_draw_slot==true,
-            HasFlowerReplacement=true, ReplacementFromTailEnd=true, PublicReadyStateReplay=true,
+            HasFlowerReplacement=true, PublicReadyStateReplay=true,
             RoundName=n=>$"第{n}局", RoundStatusText=info=>$"第{info.current_round}局",
             MaxRoundText=n=>$"{n*4}局", RoundSupplementText=info=>"16张",
             FanNameText=(rule,label)=>FilipinoScoreText.Name(label), FanValueText=(rule,label)=>FilipinoScoreText.Value(label),

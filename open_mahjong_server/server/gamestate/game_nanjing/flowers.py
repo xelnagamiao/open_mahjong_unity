@@ -41,7 +41,7 @@ class FlowerFlow:
         if not self.tiles_list:
             return self.end_draw()
         if opening:
-            supplement = self.tiles_list.pop()
+            supplement = self._pop_tail_upper_first()
             p.hand_tiles.append(supplement)
             p.draw_kind = "kong" if new_kong else "flower"
             p.after_kong = new_kong
@@ -65,7 +65,7 @@ class FlowerFlow:
         p.passed_pungs.clear()
         p.passed_win_value = None
         p.hand_tiles.sort()
-        tile = self.tiles_list.pop(0 if kind == "normal" else -1)
+        tile = self.tiles_list.pop(0) if kind == "normal" else self._pop_tail_upper_first()
         p.hand_tiles.append(tile)
         p.has_draw_slot = True
         p.after_kong = kind == "kong"

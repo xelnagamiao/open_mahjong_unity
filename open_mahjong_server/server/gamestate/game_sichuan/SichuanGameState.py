@@ -264,7 +264,6 @@ class SichuanGameState(RealTimeClaimMixin):
             if sorted(p.team_id for p in self.player_list) != [0, 0, 1, 1]:
                 raise ValueError("双打需要 A、B 两队各两名玩家")
             self.blood_battle = not self.is_xueliu
-            self.hepai_limit = 0
         self.team_round_history = []
         self.settled_team_scores = {0: 0, 1: 0}
         self.team_result = None

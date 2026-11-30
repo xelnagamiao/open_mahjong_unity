@@ -100,8 +100,16 @@ def test_room_cpu_work_is_serial_and_event_loop_keeps_running():
     assert elapsed >= 0.07
 
 
-def test_parallel_rooms_do_not_starve_main_event_loop():
+def test_parallel_rooms_do_not_starve_main_event_loop(monkeypatch):
+    # Eight rooms contend for two workers regardless of the test host's core count.
+    monkeypatch.setenv("BOT_CPU_WORKERS", "2")
+    monkeypatch.setattr(bot_executor, "_EXECUTOR", None)
+    monkeypatch.setattr(bot_executor, "_ALLOCATION", None)
+    monkeypatch.setattr(bot_executor, "_USE_THREAD_FALLBACK", False)
+
     async def scenario():
+        # Live rooms share the pool warmed during server startup.
+        await bot_executor.warm_bot_executor()
         rooms = [SimpleNamespace() for _ in range(8)]
         stamps = []
 
@@ -111,10 +119,13 @@ def test_parallel_rooms_do_not_starve_main_event_loop():
                 stamps.append(time.perf_counter())
                 await asyncio.sleep(0.005)
 
-        await asyncio.gather(
-            heartbeat(),
-            *(run_room_bot_cpu(room, _busy_cpu, 0.15) for room in rooms),
-        )
+        try:
+            await asyncio.gather(
+                heartbeat(),
+                *(run_room_bot_cpu(room, _busy_cpu, 0.15) for room in rooms),
+            )
+        finally:
+            await bot_executor.shutdown_bot_executor()
         return [later - earlier for earlier, later in zip(stamps, stamps[1:])]
 
     gaps = asyncio.run(scenario())

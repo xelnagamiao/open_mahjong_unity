@@ -21,7 +21,7 @@ public static class VietnameseValidation {
         Check("readable settlement units",VietnameseScoreText.Amount(7)=="1满 + 1番" && VietnameseScoreText.Name("VN|seat_flowers|1")=="正花");
         Check("state/channel",manifest.GameStateFactory() is VietnameseGameState && manifest.OutboundChannel=="vietnamese");
         Check("13 tile base hand",HandStructures.Resolve("vietnamese").BaseHandTileCount==13);
-        Check("robbed kong and tail replacement",manifest.SupportsRobbedAddedKongSource && manifest.ReplacementFromTailEnd);
+        Check("robbed kong and tail replacement",manifest.SupportsRobbedAddedKongSource && !manifest.ReplacementFromTailEnd);
         Check("special declaration has no win tile",manifest.SettlementHasNoWinTile(new[]{"VN|safe_discard_declaration|0"}));
         Check("normal NFNL keeps win tile",!manifest.SettlementHasNoWinTile(new[]{"VN|discarding_flowers_jokers|6"}));
         for(int i=0;i<7;i++)foreach(int tile in VietnameseShape.Tiles) {

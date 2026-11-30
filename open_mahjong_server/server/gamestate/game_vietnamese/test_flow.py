@@ -114,7 +114,7 @@ def test_only_a_pass_received_before_the_winning_pung_counts_as_a_missed_pung(pa
 def test_bounce_swaps_physical_joker_to_bonus_and_draws_from_tail():
     s=turn([11,12,13,21,22,23,31,32,33,45,25]);p=s.player_list[0]
     p.combination_tiles=['k25'];p.combination_mask=[[1,25,0,25,0,ANY]]
-    s.tiles_list[-1]=46;s.open_action_window(s.begin_turn(0))
+    s.tiles_list[-2]=46;s.open_action_window(s.begin_turn(0))
     act(s,{0:dict(action_type='vn_bounce',target_tile=ANY)})
     assert p.combination_mask[0][1::2]==[25,25,25]
     assert p.huapai_list==[ANY] and p.hand_tiles[-1]==46 and len(s.tiles_list)==39

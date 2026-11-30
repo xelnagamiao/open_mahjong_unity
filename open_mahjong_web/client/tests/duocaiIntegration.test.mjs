@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import {fileURLToPath} from 'node:url'
-import {applyDuocaiAction} from '../src/utils/duocaiReplay.js'
+import {applyDuocaiAction, duocaiWallAt} from '../src/utils/duocaiReplay.js'
 async function moduleAt(relative){
   const result=await build({entryPoints:[fileURLToPath(new URL(relative,import.meta.url))],bundle:true,platform:'node',format:'esm',write:false,logLevel:'silent'})
   return import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'))
@@ -47,4 +47,19 @@ test('Duocai calls stay individually navigable while state and hints remain sile
   assert.equal(isRecordSilentTick(['duocai','action',{action:'peng',player:1}]),false)
   assert.equal(isRecordSilentTick(['duocai','state',{}]),true)
   assert.equal(isRecordSilentTick(['duocai','waits',0,{}]),true)
+})
+
+test('牌山阅览按开门位置、绕桌方向及同墩上下层映射实体牌', () => {
+  const slots = [0, 1, 34, 35, 36, 37, 108, 109]
+  const tiles = [11, 12, 13, 14, 15, 16, 17, 18]
+  const wall = slots.map(position => ({position, removed: false, dead: false}))
+  const info = {opening: 35, wall_layout_version: 2, wall}
+  const round = {tiles_list: tiles, duocai: info, action_ticks: [['duocai', 'state', {
+    ...info, wall: wall.map(tile => ({...tile, removed: tile.position === 1})),
+  }]]}
+  for (const node of [0, 1, 0]) {
+    const shown = duocaiWallAt(round, node)
+    assert.deepEqual(shown.wall.map(t => t.position), [35, 34, 109, 108, 37, 36, 1, 0])
+    assert.deepEqual(shown.remaining, tiles.filter((_, i) => node === 0 || i !== 6))
+  }
 })

@@ -15,13 +15,18 @@ def reduce_round(round_data):
     rivers, melds, won = [[] for _ in range(4)], [[] for _ in range(4)], [[] for _ in range(4)]
     actor = round_data.get("start_player_index", 0)
     scores = list(round_data["wenzhou"]["start_scores"])
+    upper_next = True
     final_meta = None
     for tick in round_data["action_ticks"]:
         kind = tick[0]
         if kind == "reset":
             actor = tick[1]
         elif kind in ("d", "gd"):
-            tile = wall.pop(0 if kind == "d" else -1)
+            if kind == "d":
+                tile = wall.pop(0)
+            else:
+                tile = wall.pop(-2 if upper_next and len(wall) > 1 else -1)
+                upper_next = not upper_next
             assert tile == tick[1], ("wall order", kind, tile, tick)
             hands[actor].append(tile)
         elif kind == "c":

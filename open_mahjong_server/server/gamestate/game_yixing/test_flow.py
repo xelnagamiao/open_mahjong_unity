@@ -105,7 +105,7 @@ def test_no_global_flower_round_only_acting_player_replaces_one_flower_per_click
         p.hand_tiles=list(OTHER)
     s.player_list[0].hand_tiles += [51]
     s.player_list[1].hand_tiles[-1]=52
-    s.tiles_list=[19,18,17,53]
+    s.tiles_list=[19,18,53,17]
     s.open_action_window(s.opening_window())
     assert s.replacement_pending==(0,51,False)
     assert all(not p.huapai_list for p in s.player_list)
@@ -144,7 +144,7 @@ def test_early_peng_with_unreplaced_flowers_forces_buhua_before_discard():
 
 def test_kong_flower_replacement_never_retains_kong_open_factor():
     s=turn([11]*4+[21,22,23,34,35,36,28,28,41,41])
-    s.tiles_list=[19,45,51]
+    s.tiles_list=[19,51,45]
     act(s,0,"angang",target_tile=11)
     assert not any(s.action_dict.values())
     act(s)
@@ -252,7 +252,7 @@ def test_kongs_commit_only_after_window_and_take_from_tail(action):
         set_melds(s,0,["k11"])
         s.open_action_window(s.begin_turn(0))
     old=list(s.player_list[0].hand_tiles)
-    s.tiles_list=[18,17,16]
+    s.tiles_list=[18,16,17]
     act(s,0,action,target_tile=11)
     assert s.machine.phase==P.KONG and s.player_list[0].hand_tiles==old
     act(s)

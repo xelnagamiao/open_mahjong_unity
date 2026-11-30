@@ -1,12 +1,14 @@
 """The real opening loop must expose one unambiguous boundary to every viewer."""
 import asyncio
 import importlib
+import time
 from unittest.mock import patch
 
 import pytest
 
 from .test_sanma import sanma
 from .broadcast import _build_game_start_payload_for_viewer, reconnected_send_pending_ask_for_viewer
+from .buhua_broadcast import OpeningFlowerTiming
 from ..public.outbound_pipe import drain_viewer
 from ..public.hand_slot_utils import resolve_timeout_cut
 
@@ -16,6 +18,73 @@ SUB_RULES = ['standard', 'sixteen', 'sanma', 'four_jokers', 'huahun',
 
 class OpeningReached(Exception):
     pass
+
+
+def test_opening_flower_animation_deadlines_are_per_seat():
+    timing = OpeningFlowerTiming()
+    assert timing.replacements_ready_at is None
+    timing.note_replacement(0, False, 10.0)
+    assert timing.replacements_ready_at == pytest.approx(10.81)
+    timing.note_replacement(1, False, 10.1)  # The two hands animate in parallel.
+    assert timing.replacements_ready_at == pytest.approx(10.91)
+    timing.note_replacement(1, False, 10.6)
+    assert timing.replacements_ready_at == pytest.approx(11.56)
+    timing.note_replacement(1, True, 11.1)  # A drawn flower skips the hand arrangement.
+    assert timing.replacements_ready_at == pytest.approx(11.91)
+    timing.note_replacement(1, True, 13.0)  # Earlier work has already finished.
+    assert timing.replacements_ready_at == pytest.approx(13.51)
+
+
+@pytest.mark.parametrize("bot,mode", [(True, "chain"), (False, "chain"), (True, "pass"), (True, "none")])
+def test_bot_first_prompt_waits_for_last_opening_replacement(bot, mode):
+    async def run():
+        game = sanma(sub_rule="guobiao/standard", bot_speed="instant")
+        module = importlib.import_module(".GuobiaoGameState", __package__)
+        replacements = []
+        prompted_at = None
+        perform = module.perform_buhua_and_broadcast
+
+        def initialize(state):
+            for seat, player in enumerate(state.player_list):
+                player.hand_tiles = [11, 12, 13, 21, 22, 23, 31, 32, 33, 41, 42, 43, 44]
+                if seat == state.dealer_index:
+                    player.hand_tiles.append(19)
+                    if bot:
+                        player.user_id = 2
+            if mode != "none":
+                state.player_list[-1].hand_tiles[-1] = 58
+            state.tiles_list = [11, 12, 13, 14, 57, 15]
+            state.backward_tiles_list_type = "double"
+
+        async def replace_and_time(*args, **kwargs):
+            result = await perform(*args, **kwargs)
+            replacements.append(time.monotonic())
+            return result
+
+        async def prompt():
+            nonlocal prompted_at
+            if game.game_status == "waiting_hand_action":
+                prompted_at = time.monotonic()
+                assert len(replacements) == (2 if mode == "chain" else 0)
+                if bot and replacements:
+                    assert prompted_at - replacements[0] >= 1.15
+
+        async def respond():
+            if game.game_status == "waiting_hand_action":
+                if bot and replacements:
+                    assert time.monotonic() - prompted_at >= OpeningFlowerTiming.HANDOFF_SECONDS - 0.001
+                raise OpeningReached
+            return mode != "pass"
+
+        game.broadcast_ask_hand_action = prompt
+        game.wait_action = respond
+        with patch.object(module, "init_guobiao_tiles", initialize), patch.object(
+            module, "perform_buhua_and_broadcast", replace_and_time
+        ), patch.object(module, "drain_viewer", wraps=drain_viewer) as delivered:
+            with pytest.raises(OpeningReached):
+                await game.game_loop_chinese()
+            assert delivered.await_count == (len(game.player_list) if bot and mode == "chain" else 0)
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize('sub_rule', SUB_RULES)

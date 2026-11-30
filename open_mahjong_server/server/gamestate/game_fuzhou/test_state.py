@@ -76,7 +76,7 @@ def test_opening_replacement_alternates_after_every_tile_including_a_new_flower(
         p.hand_tiles = [11,12,13]*5+[29]
     s.player_list[0].hand_tiles += [41,42]
     s.player_list[1].hand_tiles += [43]
-    s.tiles_list = [11]*45+[26,25,44]
+    s.tiles_list = [11]*44+[26,11,44,25]
     w = s.open_action_window(s.opening_window())
     assert w["player"]==0
     act(s,{0:dict(action_type="buhua")})

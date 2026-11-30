@@ -146,7 +146,7 @@ class FilipinoGameState(Protocol, Recording, ZhongyongGameState):
                 self.award(index, 1, f"{len(p.huapai_list)}花")
             if not self.tiles_list:
                 return self.end_hand()
-            drawn = self.tiles_list.pop()
+            drawn = self._pop_tail_upper_first()
             p.hand_tiles.append(drawn)
             p.last_drawn_tile = drawn
             p.has_draw_slot = len(p.hand_tiles) % 3 == 2
@@ -356,7 +356,7 @@ class FilipinoGameState(Protocol, Recording, ZhongyongGameState):
             return self.end_hand()
         p = self.player_list[index]
         p.hand_tiles.sort()
-        tile = self.tiles_list.pop(0 if kind == "normal" else -1)
+        tile = self.tiles_list.pop(0) if kind == "normal" else self._pop_tail_upper_first()
         p.hand_tiles.append(tile)
         p.last_drawn_tile = tile
         p.has_draw_slot = True

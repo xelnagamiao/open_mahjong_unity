@@ -473,7 +473,7 @@ async def create_sichuan_room(
             from .sichuan_duplicate import create_pair
             config = dict(
                 room_name=room_name, sub_rule=sub_rule, round_timer=roundTimerValue,
-                step_timer=stepTimerValue, random_seed=random_seed, tips=tips,
+                step_timer=stepTimerValue, random_seed=random_seed, tips=tips, hepai_limit=hepai_limit,
                 count_tips=count_tips, pointer_tips=pointer_tips, tourist_limit=tourist_limit,
                 tactical_call=tactical_call, claim_protection=claim_protection,
                 allow_spectator=allow_spectator, duplicate_key=duplicate_key,

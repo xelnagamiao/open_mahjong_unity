@@ -136,7 +136,7 @@ def test_flower_replacement_does_not_interrupt_first_discard():
     async def run():
         state = state_for()
         state.player_list[0].hand_tiles[-1] = 45
-        state.tiles_list = [11,29,52]
+        state.tiles_list = [11,52,29]
         with patch('server.gamestate.game_shanghai.ShanghaiGameState.broadcast_do_action',new=AsyncMock()):
             await state._complete_opening_flowers(0)
         assert not state.table_claim_or_kong

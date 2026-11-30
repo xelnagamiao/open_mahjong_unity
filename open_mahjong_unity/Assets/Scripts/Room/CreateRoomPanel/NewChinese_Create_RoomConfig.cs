@@ -9,7 +9,7 @@ public sealed class NewChinese_Create_RoomConfig : Qingque_Create_RoomConfig {
         config != null && config.TryGetValue(CreateRoomKeys.ExchangeThree, out var raw) && raw is bool enabled && enabled;
 
     public Dictionary<string,object> NormalizedConfig() {
-        if (SubRule == SanhuaGameState.SubRule) return new Dictionary<string,object>{{"rule_version","sanhua-2026-11"}};
+        if (SubRule == SanhuaGameState.SubRule) return new Dictionary<string,object>{{"rule_version","sanhua-2026-11-wall2"}};
         bool showdown = DetailedConfig != null && DetailedConfig.TryGetValue(CreateRoomKeys.Showdown, out var raw)
             && raw is bool enabled && enabled;
         return new Dictionary<string,object> {

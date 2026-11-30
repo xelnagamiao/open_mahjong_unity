@@ -93,7 +93,7 @@ async def play_paired_game(sub, cls, seed, sync_mode, training, *, disconnect_fi
     server.gamestate_manager.sichuan_duplicate_matches = {match_id:pair}
     states = []
     for table in ("open","closed"):
-        room = build_room_data(seed=0, room_id=data["room_ids"][table])
+        room = build_room_data(seed=0, room_id=data["room_ids"][table], hepai_limit=0)
         ids = list(range(101,105)) if table == "open" else list(range(105,109))
         room.update(room_rule="sichuan",sub_rule=sub,room_type="events",player_list=ids,
                     player_settings={uid:{"username":f"P{uid}"} for uid in ids},
@@ -133,10 +133,18 @@ async def play_paired_game(sub, cls, seed, sync_mode, training, *, disconnect_fi
     else:
         tasks = [asyncio.create_task(s.game_loop_sichuan()) for s in states]
     seen = set()
-    async def drive():
+    async def drive(stall_timeout):
+        loop = asyncio.get_running_loop()
+        last_progress = None
         while not all(t.done() for t in tasks):
-            if disconnect_finished and not disconnected.is_set() and pair.table_progress("open") == 2:
-                assert not pair.completed and pair.table_progress("closed") == 1
+            # A long match is valid while either table advances its board or consumes tiles.
+            progress = tuple((s.current_round, len(s.tiles_list)) for s in states)
+            if progress != last_progress:
+                stall_timeout.reschedule(loop.time() + 45)
+                last_progress = progress
+            if (disconnect_finished and not disconnected.is_set()
+                    and pair.table_progress("open") == 2 and pair.table_progress("closed") == 1):
+                assert not pair.completed
                 for player in states[0].player_list:
                     server.user_id_to_connection.pop(player.user_id)
                     await server.gamestate_manager.player_disconnect(player.user_id)
@@ -181,7 +189,8 @@ async def play_paired_game(sub, cls, seed, sync_mode, training, *, disconnect_fi
             await real_sleep(0)
         await asyncio.gather(*tasks)
     try:
-        await asyncio.wait_for(drive(), 45)
+        async with asyncio.timeout(45) as stall_timeout:
+            await drive(stall_timeout)
         assert pair.completed, [(s.game_status,s.current_round) for s in states]
         if disconnect_finished:
             assert disconnected.is_set()

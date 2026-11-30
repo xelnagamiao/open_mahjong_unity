@@ -17,9 +17,9 @@ public sealed class RuntimeColorPicker : MonoBehaviour
 
     void Awake()
     {
-        close.onClick.AddListener(Close);
-        backdrop.onClick.AddListener(Close);
-        hex.onEndEdit.AddListener(ApplyHex);
+        if (close) close.onClick.AddListener(Close);
+        if (backdrop) backdrop.onClick.AddListener(Close);
+        if (hex) hex.onEndEdit.AddListener(ApplyHex);
     }
 
     public void Show(string caption, Color color, Action<Color> onChanged)
@@ -35,7 +35,7 @@ public sealed class RuntimeColorPicker : MonoBehaviour
     public void Close()
     {
         // Commit a still-focused HEX field before closing by mouse.
-        if (hex.isFocused) ApplyHex(hex.text);
+        if (hex && hex.isFocused) ApplyHex(hex.text);
         gameObject.SetActive(false);
     }
 
@@ -73,12 +73,18 @@ public sealed class RuntimeColorPicker : MonoBehaviour
     void Refresh()
     {
         var color = Color.HSVToRGB(hue, saturation, value);
-        saturationValue.SetHue(hue);
-        colorPreview.color = color;
-        hex.SetTextWithoutNotify("#" + ColorUtility.ToHtmlStringRGB(color));
-        saturationCursor.anchorMin = saturationCursor.anchorMax = new Vector2(saturation, value);
-        saturationCursor.anchoredPosition = Vector2.zero;
-        hueCursor.anchorMin = hueCursor.anchorMax = new Vector2(hue, .5f);
-        hueCursor.anchoredPosition = Vector2.zero;
+        if (saturationValue) saturationValue.SetHue(hue);
+        if (colorPreview) colorPreview.color = color;
+        if (hex) hex.SetTextWithoutNotify("#" + ColorUtility.ToHtmlStringRGB(color));
+        if (saturationCursor)
+        {
+            saturationCursor.anchorMin = saturationCursor.anchorMax = new Vector2(saturation, value);
+            saturationCursor.anchoredPosition = Vector2.zero;
+        }
+        if (hueCursor)
+        {
+            hueCursor.anchorMin = hueCursor.anchorMax = new Vector2(hue, .5f);
+            hueCursor.anchoredPosition = Vector2.zero;
+        }
     }
 }

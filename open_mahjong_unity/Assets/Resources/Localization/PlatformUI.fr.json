@@ -1,6 +1,186 @@
 {
   "entries": [
     {
+      "key": "吃牌组",
+      "text": "Groupe des chows"
+    },
+    {
+      "key": "碰牌组",
+      "text": "Groupe des pungs"
+    },
+    {
+      "key": "杠牌组",
+      "text": "Groupe des kongs"
+    },
+    {
+      "key": "补花组",
+      "text": "Remplacement de fleurs"
+    },
+    {
+      "key": "报听组",
+      "text": "Déclaration d’écoute"
+    },
+    {
+      "key": "取消组",
+      "text": "Annulation"
+    },
+    {
+      "key": "点和组",
+      "text": "Victoire sur défausse"
+    },
+    {
+      "key": "自摸组",
+      "text": "Victoire sur pioche"
+    },
+    {
+      "key": "放弃组",
+      "text": "Passer"
+    },
+    {
+      "key": "定缺色1",
+      "text": "Couleur de famille écartée 1"
+    },
+    {
+      "key": "定缺色2",
+      "text": "Couleur de famille écartée 2"
+    },
+    {
+      "key": "定缺色3",
+      "text": "Couleur de famille écartée 3"
+    },
+    {
+      "key": "特殊组",
+      "text": "Actions spéciales"
+    },
+    {
+      "key": "点击按钮调整按钮颜色",
+      "text": "Cliquez sur un bouton pour modifier sa couleur."
+    },
+    {
+      "key": "样式一",
+      "text": "Style 1"
+    },
+    {
+      "key": "样式二",
+      "text": "Style 2"
+    },
+    {
+      "key": "样式三",
+      "text": "Style 3"
+    },
+    {
+      "key": "样式四",
+      "text": "Style 4"
+    },
+    {
+      "key": "样式五",
+      "text": "Style 5"
+    },
+    {
+      "key": "样式六",
+      "text": "Style 6"
+    },
+    {
+      "key": "预览进度",
+      "text": "Progression de l’aperçu"
+    },
+    {
+      "key": "按钮设置",
+      "text": "Réglages des boutons"
+    },
+    {
+      "key": "倒计时设置",
+      "text": "Réglages du compte à rebours"
+    },
+    {
+      "key": "按钮样式",
+      "text": "Style des boutons"
+    },
+    {
+      "key": "随机按钮",
+      "text": "Changer les exemples"
+    },
+    {
+      "key": "字体样式",
+      "text": "Style des chiffres"
+    },
+    {
+      "key": "颜色样式",
+      "text": "Palette de couleurs"
+    },
+    {
+      "key": "经典波纹淡光",
+      "text": "Ondes classiques · lueur douce"
+    },
+    {
+      "key": "对切",
+      "text": "Diagonale bicolore"
+    },
+    {
+      "key": "青海波",
+      "text": "Seigaiha"
+    },
+    {
+      "key": "更换所有对局操作按钮的样式。",
+      "text": "Change le style de tous les boutons d’action en partie."
+    },
+    {
+      "key": "更换步时和局时的数字字体。",
+      "text": "Change la police du temps de tour et de la réserve."
+    },
+    {
+      "key": "更换倒计时数字的渐变配色。",
+      "text": "Change le dégradé des chiffres du compte à rebours."
+    },
+    {
+      "key": "银白琥珀",
+      "text": "Argent et ambre"
+    },
+    {
+      "key": "象牙鎏金",
+      "text": "Ivoire et or"
+    },
+    {
+      "key": "樱白玫瑰",
+      "text": "Fleur de cerisier et rose"
+    },
+    {
+      "key": "月白藤紫",
+      "text": "Clair de lune et glycine"
+    },
+    {
+      "key": "霜白青瓷",
+      "text": "Givre et céladon"
+    },
+    {
+      "key": "冰白天青",
+      "text": "Glace et bleu ciel"
+    },
+    {
+      "key": "墨银熔金",
+      "text": "Argent sombre et or fondu"
+    },
+    {
+      "key": "烟金赤铜",
+      "text": "Or fumé et cuivre"
+    },
+    {
+      "key": "银朱石榴",
+      "text": "Vermillon et grenat"
+    },
+    {
+      "key": "月银堇紫",
+      "text": "Argent lunaire et violet"
+    },
+    {
+      "key": "寒玉孔雀",
+      "text": "Jade et vert paon"
+    },
+    {
+      "key": "霜银靛蓝",
+      "text": "Argent givré et indigo"
+    },
+    {
       "key": "连接本地测试服务",
       "text": "Se connecter au serveur de test local"
     },
@@ -5093,6 +5273,10 @@
       "text": "En jeu"
     },
     {
+      "key": "流局是否听牌",
+      "text": "Déclarer tenpai à la fin du mur ?"
+    },
+    {
       "key": "是",
       "text": "Oui"
     },
@@ -9421,8 +9605,8 @@
       "text": "Cadre"
     },
     {
-      "key": "启用按钮颜色",
-      "text": "Activer les couleurs des boutons"
+      "key": "修改按钮颜色",
+      "text": "Couleurs des boutons"
     },
     {
       "key": "标准",
@@ -11659,42 +11843,6 @@
     {
       "key": "恢复默认背景",
       "text": "Rétablir le fond par défaut"
-    },
-    {
-      "key": "靛蓝·雾白",
-      "text": "Indigo · Brume"
-    },
-    {
-      "key": "靛蓝·银灰",
-      "text": "Indigo · Argent"
-    },
-    {
-      "key": "靛蓝·亚麻",
-      "text": "Indigo · Lin"
-    },
-    {
-      "key": "靛蓝·岩灰",
-      "text": "Indigo · Pierre"
-    },
-    {
-      "key": "暖灰橙背",
-      "text": "Gris chaud · Dos orange"
-    },
-    {
-      "key": "冷灰蓝背",
-      "text": "Gris froid · Dos bleu"
-    },
-    {
-      "key": "米灰靛背",
-      "text": "Grège · Dos indigo"
-    },
-    {
-      "key": "橙背宽边",
-      "text": "Large bord orange"
-    },
-    {
-      "key": "蓝背宽边",
-      "text": "Large bord bleu"
     },
     {
       "key": "靛蓝",
@@ -14685,8 +14833,8 @@
       "text": "Choisir un dragon blanc uni ou encadré."
     },
     {
-      "key": "设置对局操作按钮是否使用分类颜色。",
-      "text": "Utiliser ou non des couleurs par catégorie pour les boutons d'action."
+      "key": "展开各色组的操作示例，点击按钮调整同组颜色。",
+      "text": "Affiche une action par groupe de couleurs. Sélectionnez un bouton pour modifier la couleur du groupe."
     },
     {
       "key": "3D 牌描边使用标准样式。",
@@ -31415,26 +31563,6 @@
     {
       "key": "牌谱数据无法读取",
       "text": "Données de replay illisibles"
-    },
-    {
-      "key": "白釉·瓷白",
-      "text": "Glaçure blanche · porcelaine"
-    },
-    {
-      "key": "白釉·雀魂",
-      "text": "Glaçure blanche · Mahjong Soul"
-    },
-    {
-      "key": "白釉·一番街",
-      "text": "Glaçure blanche · Riichi City"
-    },
-    {
-      "key": "白釉·天凤",
-      "text": "Glaçure blanche · Tenhou"
-    },
-    {
-      "key": "白釉·雾灰",
-      "text": "Glaçure blanche · gris brume"
     },
     {
       "key": "卡牌预设",

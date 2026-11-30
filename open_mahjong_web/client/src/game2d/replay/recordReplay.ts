@@ -200,7 +200,7 @@ function sceneKindForAction(action: string): string {
   return kinds[action] || action
 }
 
-export const RECORD_SILENT_ACTIONS = new Set(['sanhua', 'new_chinese', 'beijing', 'duocai', 'fuzhou', 'malaysia', 'reset', 'ask_hand', 'ask_other', 'ca', 'tuidao', 'state', 'guizhou', 'yixing', 'wenzhou', 'nanchang', 'shangrao', 'hangzhou', 'hongzhong', 'guangdong', 'jiujiang'])
+export const RECORD_SILENT_ACTIONS = new Set(['wuhan', 'sanhua', 'new_chinese', 'beijing', 'duocai', 'fuzhou', 'malaysia', 'reset', 'ask_hand', 'ask_other', 'ca', 'tuidao', 'state', 'guizhou', 'yixing', 'wenzhou', 'nanchang', 'shangrao', 'hangzhou', 'hongzhong', 'guangdong', 'jiujiang'])
 
 export function isRecordSilentTick(tick?: RecordTick): boolean {
   const action = String(tick?.[0] ?? '')
@@ -589,6 +589,7 @@ export class RecordReplay {
     let lastWinnableTile: number | null = null
     let remaining = Array.isArray(round.duplicate_walls) ? round.duplicate_walls.flat().length + (round.duplicate_common_wall?.length || 0) : (round.tiles_list || []).length
     const changchun = isChangchunRecord(this.detail)
+    const standardZhongyong = this.detail.record.game_title?.sub_rule === 'zhongyong/standard'
     const changsha = isChangshaRecord(this.detail)
     const exchangeSix = isExchangeSix(this.detail.record.game_title)
     const exchangeContext = { hidden: null, settled: false }
@@ -621,12 +622,20 @@ export class RecordReplay {
       const hand = [...state.hand, ...(state.drawn == null ? [] : [state.drawn])]
       return new Set(hand.filter((tile) => hand.filter((t) => t === tile).length === 4))
     })
+    const wuhan = this.detail.rule === 'wuhan' || this.detail.record.game_title?.rule === 'wuhan'
+    let wuhanReserve = 10
     let shanxiTailSingle = false
     let seenReset = false
     const guangdongMil = isGuangdongMilRecord(this.detail)
     const isGuangdong = this.detail.rule === 'guangdong' || this.detail.record.game_title?.rule === 'guangdong'
     const isTuidao = isGuangdong && !guangdongMil
     if (isTuidao) remaining = Math.max(0, remaining - 13)
+    const title = this.detail.record.game_title
+    const ruleId = title?.rule || this.detail.rule
+    const taiwanConfig = ruleId === 'taiwan' ? title?.detailed_config : undefined
+    let regionalReserve = ruleId === 'taiwan' ? int(taiwanConfig?.dead_wall_count, 16)
+      : ruleId === 'singapore' ? 15 : ruleId === 'vietnamese' ? 26 : 0
+    let pendingTaiwanAddedKong = false
     let addedKongSeat = -1
 
     for (let tickIndex = 0; tickIndex < node; tickIndex++) {
@@ -642,6 +651,16 @@ export class RecordReplay {
       if (exchangeSix && exchangeContext.settled && action.startsWith('hu_')) continue
       if ((action === 'd' || action === 'gd') && tick[2] === 'dw' && tick.length >= 6) currentPlayer = int(tick[5], currentPlayer)
       if (!action || ['ask_hand', 'ask_other', 'ca', 'tuidao', 'state'].includes(action)) continue
+      if (taiwanConfig?.dead_wall_mode === 'kong_expands_tail') {
+        if (action === 'ag' || action === 'g') {
+          const kongs = states.reduce((count, seat) => count + seat.melds.filter(meld => meld.type === 'kong').length, 0)
+          if (!taiwanConfig.four_kongs_abort || kongs < 3) regionalReserve++
+        } else if (action === 'jg') pendingTaiwanAddedKong = true
+        else if (action === 'gd' && pendingTaiwanAddedKong) {
+          regionalReserve++
+          pendingTaiwanAddedKong = false
+        } else if (action.startsWith('hu')) pendingTaiwanAddedKong = false
+      }
       if (action === 'cc' && changchun) {
         const event = tick[1] as any
         if (event && typeof event === 'object') {
@@ -663,6 +682,11 @@ export class RecordReplay {
           states[seat].drawn = null
           states[seat].flowers = []
         }
+        continue
+      }
+      if (wuhan && action === 'wuhan') {
+        if (tick[1] === 'indicator') remaining = Math.max(0, remaining - 1)
+        if (tick[1] === 'sea') wuhanReserve = Math.max(0, Number(tick[2]) - 4)
         continue
       }
       if (action === 'guangdong') {
@@ -899,6 +923,7 @@ export class RecordReplay {
           state.drawn = drawnTile
         }
         if (sanhua || !newChinese || action !== 'gd') remaining = Math.max(0, remaining - 1)
+        if (wuhan && action === 'gd') wuhanReserve = wuhanReserve === 10 ? 9 : 10
         if (shanxi && action === 'gd') shanxiTailSingle = !shanxiTailSingle
         currentPlayer = actor
       } else if (action === 'c') {
@@ -1190,7 +1215,7 @@ export class RecordReplay {
         state: {
           round_counter: int(round.current_round, safeRoundIndex + 1),
           stage_counter: node,
-          remaining_tile_count: duocai ? duocaiWallAt(round,node).playable : shangrao ? shangraoWallAt(round,node).playable : changsha ? changshaWallAt(round, node).remaining.length : changchun ? changchunWallAt(round, node).playable : Math.max(0, remaining - (shanxi ? 14 + Number(shanxiTailSingle) : wenzhou ? 4 : hangzhou ? 20 : fuzhou ? fuzhouReserve(states, fuzhouInfoAt(round, node)?.rule_version ?? this.detail.record.game_title?.rule_version) : 0)),
+          remaining_tile_count: duocai ? duocaiWallAt(round,node).playable : shangrao ? shangraoWallAt(round,node).playable : changsha ? changshaWallAt(round, node).remaining.length : changchun ? changchunWallAt(round, node).playable : Math.max(0, remaining - (standardZhongyong ? 14 : wuhan ? wuhanReserve : shanxi ? 14 + Number(shanxiTailSingle) : wenzhou ? 4 : hangzhou ? 20 : fuzhou ? fuzhouReserve(states, fuzhouInfoAt(round, node)?.rule_version ?? this.detail.record.game_title?.rule_version) : regionalReserve)),
           current_player: currentPlayer,
           last_actor: lastActor,
           last_discarder: lastDiscardPlayer >= 0 ? lastDiscardPlayer : null,
@@ -1210,12 +1235,6 @@ export class RecordReplay {
   }
 
   private replacementTileIndex(length: number, secondFromBack: boolean): number {
-    if (this.playerCount === 3) return length - 1
-    // MIL 推倒和的杠后补牌取墙尾，必须与服务端及 Unity 清单一致。
-    if (this.detail.rule === 'guangdong' || this.detail.record.game_title?.rule === 'guangdong') return length - 1
-    if (this.detail.rule === 'fuzhou' || this.detail.record.game_title?.rule === 'fuzhou') return length - 1
-    if (this.detail.rule === 'yixing' || this.detail.record.game_title?.rule === 'yixing') return length - 1
-    if (this.detail.rule === 'wenzhou' || this.detail.record.game_title?.rule === 'wenzhou') return length - 1
     if (this.detail.rule === 'hangzhou' || this.detail.record.game_title?.rule === 'hangzhou') return length - 1
     return secondFromBack && length > 1 ? length - 2 : length - 1
   }
@@ -1232,48 +1251,7 @@ export class RecordReplay {
   }
 
   remainingWallAt(roundIndex: number, requestedNode: number): number[] {
-    const safeRoundIndex = Math.max(0, Math.min(this.rounds.length - 1, roundIndex))
-    const round = this.rounds[safeRoundIndex]
-    const duplicate = duplicateReplayWall(round, requestedNode, this.detail.record.game_title?.duplicate_rules_version)
-    if (duplicate) return duplicate.filter(item => !item.consumed).map(item => this.tileToMmcr(item.tile))
-    const ticks = round.action_ticks || []
-    const node = Math.max(0, Math.min(ticks.length, requestedNode))
-    if (isChangchunRecord(this.detail)) return changchunWallAt(round, node).remaining.map(this.tileToMmcr)
-    if (isChangshaRecord(this.detail)) return changshaWallAt(round, node).remaining.map(this.tileToMmcr)
-    if(this.detail.rule==='duocai')return duocaiWallAt(round,node).remaining.map(this.tileToMmcr)
-    if (this.detail.rule === 'shangrao' || this.detail.record.game_title?.rule === 'shangrao') return shangraoWallAt(round, node).remaining.map(this.tileToMmcr)
-    const sichuan = isSichuanRecord(this.detail)
-    const wall = [...(round.tiles_list || [])]
-    let useSecondFromBack = true
-    for (const tick of ticks.slice(0, node)) {
-      const action = String(tick?.[0] ?? '')
-      if (action === 'd') {
-        if (wall.length) wall.shift()
-      } else if (action === 'guangdong' && tick[1] === 'horses' && isGuangdongMilRecord(this.detail)) {
-        const horses = tick[2] as { tiles?: unknown[] } | null
-        if (Array.isArray(horses?.tiles)) wall.splice(0, horses.tiles.length)
-      } else if (action === 'hongzhong' && tick[1] === 'birds' && (this.detail.rule === 'hongzhong' || this.detail.record.game_title?.rule === 'hongzhong')) {
-        const birds = tick[2] as { tiles?: unknown[] } | null
-        if (Array.isArray(birds?.tiles)) wall.splice(0, birds.tiles.length)
-      } else if (action === 'hangzhou' && tick[1] === 'tail_burn' && (this.detail.rule === 'hangzhou' || this.detail.record.game_title?.rule === 'hangzhou')) {
-        if (wall.length > 1) wall.splice(wall.length - 2, 1)
-      } else if (action === 'fuzhou' && ['kaijin','kaijin_flower'].includes(String(tick[1]))) {
-        if (isFuzhouV2(tick[4]?.rule_version ?? round.fuzhou?.rule_version ?? this.detail.record.game_title?.rule_version)) wall.shift()
-        else wall.pop()
-      } else if (action === 'gd' || action === 'bd') {
-        if (action === 'gd' && this.detail.rule === 'new_chinese') {
-          if (this.detail.record.game_title?.sub_rule === 'new_chinese/sanhua') wall.pop()
-          continue
-        }
-        if (wall.length) {
-          const index = action === 'gd' && sichuan ? 0
-            : this.replacementTileIndex(wall.length, useSecondFromBack)
-          wall.splice(index, 1)
-          useSecondFromBack = !useSecondFromBack
-        }
-      }
-    }
-    return wall.map(this.tileToMmcr)
+    return this.wallViewAt(roundIndex, requestedNode).filter(tile => !tile.consumed).map(tile => tile.tile)
   }
 
   wallViewAt(roundIndex: number, requestedNode: number): ReplayWallTile[] {
@@ -1294,7 +1272,8 @@ export class RecordReplay {
     let useSecondFromBack = true
     for (const tick of ticks.slice(0, node)) {
       const action = String(tick?.[0] ?? '')
-      if (action === 'd' && remainingIndices.length) {
+      const frontDraw = action === 'd' || (action === 'wuhan' && tick[1] === 'indicator')
+      if (frontDraw && remainingIndices.length) {
         consumed.add(remainingIndices.shift()!)
       } else if (action === 'guangdong' && tick[1] === 'horses' && isGuangdongMilRecord(this.detail)) {
         const horses = tick[2] as { tiles?: unknown[] } | null
@@ -1308,10 +1287,7 @@ export class RecordReplay {
         consumed.add(isFuzhouV2(tick[4]?.rule_version ?? round.fuzhou?.rule_version ?? this.detail.record.game_title?.rule_version)
           ? remainingIndices.shift()! : remainingIndices.pop()!)
       } else if ((action === 'gd' || action === 'bd') && remainingIndices.length) {
-        if (action === 'gd' && this.detail.rule === 'new_chinese') {
-          if (this.detail.record.game_title?.sub_rule === 'new_chinese/sanhua') consumed.add(remainingIndices.pop()!)
-          continue
-        }
+        if (action === 'gd' && this.detail.rule === 'new_chinese' && this.detail.record.game_title?.sub_rule !== 'new_chinese/sanhua') continue
         const index = action === 'gd' && sichuan ? 0
           : this.replacementTileIndex(remainingIndices.length, useSecondFromBack)
         consumed.add(remainingIndices.splice(index, 1)[0])

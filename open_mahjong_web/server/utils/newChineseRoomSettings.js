@@ -31,8 +31,8 @@ function normalizeNewChineseRoomConfig(raw, SettingsError) {
     if (Object.hasOwn(raw, 'hepai_limit') && raw.hepai_limit !== 4) invalid('散花天才麻将固定四番起和');
     const detail = config.detailed_config;
     if (!object(detail) || Object.keys(detail).some(k => k !== 'rule_version') ||
-        (detail.rule_version !== undefined && detail.rule_version !== 'sanhua-2026-11')) invalid('无效的散花天才麻将配置');
-    return { ...config, hepai_limit: 4, detailed_config: { rule_version: 'sanhua-2026-11' } };
+        ![undefined, 'sanhua-2026-11', 'sanhua-2026-11-wall2'].includes(detail.rule_version)) invalid('无效的散花天才麻将配置');
+    return { ...config, hepai_limit: 4, detailed_config: { rule_version: 'sanhua-2026-11-wall2' } };
   }
   const detail = { rule_version: 'new-chinese-2026-11', exchange_three: false, showdown: false };
   if (!object(config.detailed_config) || Object.keys(config.detailed_config).some(key => !Object.hasOwn(detail, key))) invalid('不支持的新中式麻将选项');

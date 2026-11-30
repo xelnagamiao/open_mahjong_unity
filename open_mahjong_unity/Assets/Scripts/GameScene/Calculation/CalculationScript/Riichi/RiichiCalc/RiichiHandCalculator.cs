@@ -83,7 +83,7 @@ namespace Riichi {
             int YakuHan(RiichiYakuDetector.DetectResult det) => det.YakumanMultiplier > 0
                 ? det.YakumanMultiplier * 13 : det.Yaku.Where(y => !y.IsBonus).Sum(y => y.Han);
             int StandardScore(RiichiYakuDetector.DetectResult det, int han, int fu) =>
-                RiichiScoreCalc.CalculateTotalScore(han, fu, false, false, det.YakumanMultiplier,
+                RiichiScoreCalc.CalculateTotalScore(han - det.Yaku.Where(y => y.Name == "里宝牌").Sum(y => y.Han), fu, false, false, det.YakumanMultiplier,
                     context.KiriageMangan, context.KazoeLimit);
             bool Qualifies(RiichiYakuDetector.DetectResult det, int han, int fu) => det != null
                 && YakuHan(det) >= System.Math.Max(1, context.MinimumYakuHan)

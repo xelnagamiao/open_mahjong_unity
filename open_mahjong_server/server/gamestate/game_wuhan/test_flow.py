@@ -218,7 +218,8 @@ def test_bonus_once_and_settlement_statistics(kind):
 
 
 def test_claim_room_clock_revision_late_and_reconnect():
-    s=make_state();indicator(s);s.game_status='waiting_action_after_cut';s.action_dict={0:[],1:['peng','pass'],2:[],3:[]}
+    s=make_state();indicator(s);s.game_status='waiting_action_after_cut'
+    s.action_dict={0:[],1:['peng','pass'],2:['hu_left','pass'],3:[]}
     clock=s.action_clock;now=[1.0];clock.now=lambda:now[0]
     s.prepare_action_window();s.on_action_window_broadcast();s.on_action_window_delivered(1)
     assert s.claim_clock(s.player_list[1])==(20,5)
@@ -226,9 +227,10 @@ def test_claim_room_clock_revision_late_and_reconnect():
     now[0]=3;s.action_queues[1].put_nowait({'action_type':'pass'})
     assert s.claim_clock(s.player_list[1],True)==(20,3)
     s.on_action_window_delivered(1);s.prepare_action_window()
+    now[0]=4;s.action_queues[2].put_nowait({'action_type':'pass'})
     now[0]=26;s.action_queues[1].put_nowait({'action_type':'peng'})
     responses,_=asyncio.run(s.collect_action_responses())
-    assert responses=={1:{'action_type':'pass'}} and s.player_list[1].remaining_time==20
+    assert responses=={1:{'action_type':'pass'},2:{'action_type':'pass'}} and s.player_list[1].remaining_time==20
 
 
 def test_robbing_window_and_hand_budget():

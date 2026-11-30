@@ -24,15 +24,15 @@ const physical=(r,n,seat)=>{const p=r.build(0,n).snapshot.seats[seat];return [..
 const full=(r,n)=>r.build(0,n).snapshot
 const mm=t=>t>=11&&t<=19?0x40+t%10:t>=21&&t<=29?0x60+t%10:t>=31&&t<=39?0xc0+t%10:(0xa0+t%10)
 
-test('十七张开局独立摸牌位，活墙扣除四张且杠尾取末张',()=>{
+test('十七张开局独立摸牌位，活墙扣除四张且杠补取尾墩上张',()=>{
  const hand=[11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,46]
- const {r}=record([['c',46,'F'],['gd',16]], [hand,[],[],[]])
+ const {r}=record([['c',46,'F'],['gd',15]], [hand,[],[],[]])
  assert.equal(full(r,0).seats[0].hand_tiles.length,16)
  assert.equal(full(r,0).seats[0].drawn_tile,mm(46))
  assert.equal(physical(r,1,0).length,16)
  assert.equal(full(r,0).state.remaining_tile_count,2)
  assert.equal(full(r,2).state.remaining_tile_count,1)
- const wall=r.wallViewAt(0,2);assert.equal(wall.at(-1).consumed,true)
+ const wall=r.wallViewAt(0,2);assert.equal(wall.at(-2).consumed,true);assert.equal(wall.at(-1).consumed,false)
 })
 
 test('白板吃牌的逻辑副露与实体牌面独立，拖动回放重复稳定',()=>{

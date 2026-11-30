@@ -60,7 +60,8 @@ def test_multiple_added_kongs_restore_menqing_only_after_last_pung_is_upgraded()
     state, window = table(PROFILE, hands={1: [*hand[:-1], 37]},
                           melds={1: ["k37", "k41"]}, actor=1, tail=25)
     state.tiles_list.remove(41)
-    state.tiles_list.append(41)
+    state.tiles_list[-2], state.tiles_list[-1] = state.tiles_list[-1], state.tiles_list[-2]
+    state.tiles_list.insert(-1, 41)
     window = act(state, window, **{"1": dict(action_type="jiagang", target_tile=37)})
     window = act(state, window)
     assert state.player_list[1].combination_tiles == ["g37", "k41"]

@@ -78,6 +78,22 @@ public partial class GameRecordManager {
     private int ResolveRecordRuleNextPlayer(IReadOnlyList<string> tick, int fallback) =>
         RecordReplay.NextPlayer?.Invoke(tick, fallback) ?? fallback;
 
+    private void ConsumeStandardRecordWallTile(string action) {
+        if (currentTilesList.Count == 0) return;
+        bool tail = action == "bd" || (action == "gd" && RecordRuleManifest?.KongReplacementFromFront != true);
+        int position = 0;
+        if (tail) {
+            int depth = backwardTilesType == "double" && currentTilesList.Count > 1 ? 2 : 1;
+            position = currentTilesList.Count - depth;
+            consumedBackIndices.Add(currentOriginalIndices[position]);
+            backwardTilesType = backwardTilesType == "double" ? "single" : "double";
+        } else {
+            consumedFromFront++;
+        }
+        currentTilesList.RemoveAt(position);
+        currentOriginalIndices.RemoveAt(position);
+    }
+
     private bool TryConsumeRecordRuleWallTile(string action) {
         if (RecordReplay.ConsumeWallTile?.Invoke(action) == true) return true;
         if (RecordRuleManifest?.ReplacementFromTailEnd != true) return false;

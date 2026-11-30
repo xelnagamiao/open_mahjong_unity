@@ -493,7 +493,7 @@ public partial class CreatePanel : MonoBehaviour {
         CuoHeheToggle.gameObject.SetActive(showCuohe);
 
         // 蓝十仍隐藏起和番自定义；标准/小林/K神均可改
-        bool showHepaiLimit = GetSelectedSubRule() != SanhuaGameState.SubRule && visible.ContainsKey(CreateRoomKeys.HepaiLimit) && !IsJinluoEnabled && !isLanshi && !isBloodBattle && !isSichuanDoubles
+        bool showHepaiLimit = GetSelectedSubRule() != SanhuaGameState.SubRule && visible.ContainsKey(CreateRoomKeys.HepaiLimit) && !IsJinluoEnabled && !isLanshi && !isBloodBattle
             && (_ruleState != "shanghai" || IsShanghaiQiaoma);
         RefreshHepaiLimitCaption();
         InputHepaiLimitToggle.gameObject.SetActive(showHepaiLimit);

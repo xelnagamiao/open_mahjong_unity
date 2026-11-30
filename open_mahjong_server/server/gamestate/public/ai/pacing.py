@@ -13,6 +13,15 @@ import time
 BOT_SPEEDS = {"instant": 0.0, "fast": 0.5, "medium": 1.0, "slow": 1.5}
 DEFAULT_BOT_SPEED = "fast"
 DEFAULT_BOT_DELAY = BOT_SPEEDS[DEFAULT_BOT_SPEED]
+OPENING_FLOWER_SETTLE_SECONDS = 0.5
+
+
+async def wait_opening_flower_settle(last_replacement_at: float | None) -> None:
+    """Leave the last opening replacement visible before starting the bot's normal clock."""
+    if last_replacement_at is not None:
+        deadline = last_replacement_at + OPENING_FLOWER_SETTLE_SECONDS
+        while (remaining := deadline - time.monotonic()) > 0:
+            await asyncio.sleep(remaining)
 
 
 def normalize_bot_speed(speed) -> str:

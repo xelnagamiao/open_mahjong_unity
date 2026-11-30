@@ -21,7 +21,7 @@ public static class FilipinoValidation {
         Check("readable settlement labels",FilipinoScoreText.Name("PH|和牌|4")=="和牌" && FilipinoScoreText.Value("PH|和牌|4")=="4点");
         Check("authoritative state/channel",manifest.GameStateFactory() is FilipinoGameState && manifest.OutboundChannel=="filipino");
         Check("17 tile complete hand",HandStructures.Resolve("filipino",null).CompleteHandTileCount==17);
-        Check("flower replacement/replay",manifest.HasFlowerReplacement && manifest.ReplacementFromTailEnd && manifest.ReplayFactory!=null);
+        Check("flower replacement/replay",manifest.HasFlowerReplacement && !manifest.ReplacementFromTailEnd && manifest.ReplayFactory!=null);
         var room=manifest.BuildRoom(new RoomCreationInput {RoomName="菲律宾验证",SubRule="filipino/classic16",GameRound=1,RoundTimer=20,StepTimer=5});
         Check("room builder",room.IsValid && room.Configuration is Filipino_Create_RoomConfig);
         var config=(Filipino_Create_RoomConfig)room.Configuration;

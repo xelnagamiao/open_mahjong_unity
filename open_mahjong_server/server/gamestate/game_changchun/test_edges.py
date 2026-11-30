@@ -9,11 +9,11 @@ from ...game_calculation.changchun.test_rules import READY
 from ...game_calculation.changchun import rules as book
 
 
-def run_bot(state,available,status='waiting_hand_action',current=True,wait=True):
+def run_bot(state,available,status='waiting_hand_action',current=True,wait=True,cpu_result=(28,13)):
     with patch.object(bot,'_wait_until_actionable',new=AsyncMock(return_value=wait)), \
          patch.object(bot,'bot_action_is_current',return_value=current), \
          patch.object(bot,'submit_bot_action',new=AsyncMock()) as submit, \
-         patch.object(bot,'run_room_bot_cpu',new=AsyncMock(return_value=(28,13))):
+         patch.object(bot,'run_room_bot_cpu',new=AsyncMock(return_value=cpu_result)):
         asyncio.run(bot.changchun_bot_action(state,0,available,status))
         return submit.call_args.args[3:] if submit.called else None
 
@@ -26,7 +26,11 @@ def test_bot_prioritizes_win_and_special_windows(action):
 
 @pytest.mark.parametrize('available,expected',[(['gang','peng','pass'],'gang'),(['peng','pass'],'peng'),(['pass'],'pass')])
 def test_bot_claim_responses(available,expected):
-    assert run_bot(make_state(bot_speed='instant'),available,'waiting_action')[0]==expected
+    state = make_state(bot_speed='instant')
+    hand(state, 0, [11,11,11,13,14,16,17,21,26,31,32,35,41])
+    state.current_player_index = 3
+    state.player_list[3].discard_tiles.append(11)
+    assert run_bot(state, available, 'waiting_action', cpu_result=expected)[0] == expected
 
 
 @pytest.mark.parametrize('wait,current',[(False,True),(True,False)])

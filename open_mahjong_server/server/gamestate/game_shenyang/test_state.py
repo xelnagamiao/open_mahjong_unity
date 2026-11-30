@@ -75,7 +75,7 @@ def test_declared_ready_lock_and_kong_wait_change_allowed():
     s=make_state();p=hand(s,0,[15,15,15,15,16,11,12,13,21,22,23,31,32,33],drawn=15,ready=True)
     assert s.kong_allowed(0,15,'concealed')
     asyncio.run(s.execute_angang(0,15));assert p.combination_tiles==['G15']
-    s.tiles_list[-1]=16;asyncio.run(s._deal_supplement())
+    s.tiles_list[-2]=16;asyncio.run(s._deal_supplement())
     before=list(p.hand_tiles);asyncio.run(s.execute_cut(0,{'TileId':11}))
     assert p.hand_tiles==before and p.declared_ready
 
@@ -186,7 +186,7 @@ def test_ready_direct_kong_preserves_closed_and_can_change_wait():
     assert 'gang' in s.check_discard_actions(15)[1]
     asyncio.run(s.execute_claim(1,'gang'))
     assert p.combination_tiles==['g15'] and not p.opened and p.ready_locked
-    s.tiles_list[-1]=16;asyncio.run(s._deal_supplement())
+    s.tiles_list[-2]=16;asyncio.run(s._deal_supplement())
     assert s.score_candidate(1,'self_draw') is not None
 
 

@@ -116,6 +116,9 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
             return;
         }
         Instance = this;
+        DecisionHudLayout.Apply(remianTimeText ? remianTimeText.rectTransform : null, ActionButtonContainer, DedicatedActionButtonContainer);
+        ActionButtonVisualRegistry.Initialize(actionButtonColorPresets);
+        ApplyFixedActionVisualButtons();
         if (handCardDragController == null) {
             handCardDragController = GetComponent<HandCardDragController>();
         }

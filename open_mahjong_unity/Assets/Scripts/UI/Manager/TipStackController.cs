@@ -13,7 +13,6 @@ public class TipStackController : MonoBehaviour {
     [SerializeField] private float repositionDuration = 0.2f;
 
     private readonly List<TipItem> _activeTips = new List<TipItem>(); // 索引 0 = 最老（最上），末尾 = 最新（最下）
-    private readonly Vector3[] _headerCorners = new Vector3[4];
     private RectTransform _anchor;
     private Vector2 _initialPosition;
     private bool _needsReflow;
@@ -23,16 +22,18 @@ public class TipStackController : MonoBehaviour {
         _initialPosition = _anchor.anchoredPosition;
     }
 
-    private void LateUpdate() {
-        if (_activeTips.Count == 0) return;
+    private void PlaceNewStack() {
         Vector2 position = _initialPosition;
         var header = WindowsManager.Instance?.VisibleTopLobbyHeader;
         if (header && _anchor.parent is RectTransform parent) {
-            header.GetWorldCorners(_headerCorners);
-            float bottom = parent.InverseTransformPoint(_headerCorners[0]).y;
-            position.y += Mathf.Min(0f, bottom - parent.rect.yMax);
+            // Reserve the fully expanded bar once, independently of its slide animation.
+            Vector3 height = header.TransformVector(Vector3.up * header.rect.height);
+            position.y -= Mathf.Abs(parent.InverseTransformVector(height).y);
         }
         if (_anchor.anchoredPosition != position) _anchor.anchoredPosition = position;
+    }
+
+    private void LateUpdate() {
         if (_needsReflow) {
             _needsReflow = false;
             RepositionAll();
@@ -43,6 +44,7 @@ public class TipStackController : MonoBehaviour {
     /// 将新 tip 加入堆栈底部，并设置初始 anchoredPosition。
     /// </summary>
     public void Push(TipItem tip) {
+        if (_activeTips.Count == 0) PlaceNewStack();
         _activeTips.Add(tip);
         tip.OnDismissed += OnTipDismissed;
         tip.OnHeightChanged += RequestReflow;

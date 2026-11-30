@@ -9,7 +9,7 @@ namespace Riichi {
         public int Han;
         /// <summary>实际役番，不含宝牌、赤宝、里宝及拔北宝牌；用于起和番。</summary>
         public int YakuHan;
-        /// <summary>包含宝牌的闲家荣和等值，不含本场、供托及浪涌倍率；用于起和线。</summary>
+        /// <summary>排除里宝牌的闲家荣和等值，不含本场、供托及浪涌倍率；用于起和线。</summary>
         public int StandardRonScore;
         public int Fu;
         /// <summary>

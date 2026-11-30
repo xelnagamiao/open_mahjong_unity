@@ -168,7 +168,7 @@ def test_white_pung_uses_called_orientation_and_cannot_immediately_kong(owner):
 def test_direct_white_kong_collects_from_all_and_draws_wall_tail():
     state = fixture_state({1: [46] * 3 + JUNK[:13]}, caishen=12, actor=0,
                           phase=P.RESPONSE, drawn=False, river={0: [46]})
-    tail, front, before_len = state.tiles_list[-1], state.tiles_list[0], len(state.tiles_list)
+    tail, front, before_len = state.tiles_list[-2], state.tiles_list[0], len(state.tiles_list)
     window = open_claim(state, 0, 46)
     assert "gang" in window["actions"][1]
     state.apply_action_results(window, response_map(window, **{"1": "gang"}))
@@ -182,7 +182,7 @@ def test_direct_white_kong_collects_from_all_and_draws_wall_tail():
 
 def test_concealed_white_kong_waits_for_empty_commit_window_then_scores():
     state = fixture_state({0: [46] * 4 + JUNK[:13]}, caishen=12)
-    tail = state.tiles_list[-1]
+    tail = state.tiles_list[-2]
     before = snapshot(state)
     window = open_turn(state)
     assert "angang" in window["actions"][0]

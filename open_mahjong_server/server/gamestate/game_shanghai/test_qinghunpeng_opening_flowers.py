@@ -140,7 +140,7 @@ def test_all_other_responses_finish_before_next_player_is_asked_to_replace_flowe
 ])
 def test_flower_replacement_can_create_new_claim_or_ron_on_same_upper_discard(action, tile, hand, replacement):
     async def run():
-        state = opening_state(hand, tile=tile, wall=(22,23,24,replacement))
+        state = opening_state(hand, tile=tile, wall=(22,23,replacement,24))
         assert state.action_dict[1] == []
         await finish_other_responses(state)
         assert state.action_dict[1] == ["buhua"]
@@ -193,7 +193,7 @@ def test_passing_reopened_response_draws_normally_once_and_does_not_repeat_flowe
 def test_opposite_and_lower_discard_still_allows_claim_before_initial_flowers(index, action):
     async def run():
         hand = FLOWER_CLAIM if action == "peng" else [11,11,11,12,13,14,15,16,41,41,45,51,52]
-        state = opening_state((), wall=(21,22,23,24,25))
+        state = opening_state((), wall=(21,23,22,25,24))
         state.player_list[index].hand_tiles = list(hand)
         state.action_dict = state.check_discard_actions(11)
         assert action in state.action_dict[index]
@@ -233,7 +233,7 @@ def test_shared_defer_helper_only_applies_to_unprocessed_first_upper_response(mo
 
 
 @pytest.mark.parametrize("wall,expected_flowers,ended", [
-    ((22,45,52), [51,52], False),
+    ((22,52,45), [51,52], False),
     ((), [51], True),
     ((52,), [51,52], True),
 ])
@@ -326,7 +326,7 @@ def test_reconnect_and_spectator_follow_deferred_flower_and_reopened_asks_with_p
 
 def test_real_bot_submits_flower_before_newly_available_ron():
     async def run():
-        state = opening_state(FLOWER_RON, tile=41, wall=(22,45))
+        state = opening_state(FLOWER_RON, tile=41, wall=(45,22))
         await finish_other_responses(state)
         state.waiting_players_list = [1]
         with patch('server.gamestate.game_shanghai.bot._wait_until_actionable', new=AsyncMock(return_value=True)), \
@@ -342,7 +342,7 @@ def test_real_bot_submits_flower_before_newly_available_ron():
 
 def test_no_post_flower_response_proceeds_to_normal_draw_without_empty_ask():
     async def run():
-        state = opening_state(FLOWER_RON, tile=41, wall=(22,46))
+        state = opening_state(FLOWER_RON, tile=41, wall=(46,22))
         await finish_other_responses(state)
         await finish_flowers(state)
         assert state.game_status == "deal_card"
@@ -356,7 +356,7 @@ def test_no_post_flower_response_proceeds_to_normal_draw_without_empty_ask():
 
 def test_bot_is_not_launched_for_deferred_ask_but_gets_flower_then_reopened_ask():
     async def run():
-        state = opening_state(FLOWER_RON, tile=41, wall=(22,45))
+        state = opening_state(FLOWER_RON, tile=41, wall=(45,22))
         state.player_list[1].user_id = 2
         state.smart_bot_action = AsyncMock()
         await broadcast_ask_other_action(state)
@@ -404,7 +404,10 @@ def test_actual_record_replays_deferred_flowers_then_response_or_normal_draw(act
             player.hand_tiles = [t for t in remaining if t // 10 in (2,3)][:13]
             for used in player.hand_tiles:
                 remaining.remove(used)
-        state.tiles_list = remaining + ([24] if action == "gang" else []) + [replacement]
+        state.tiles_list = remaining
+        if action == "gang":
+            state.tiles_list.append(24)
+        state.tiles_list.insert(-1, replacement)
         assert Counter(state.tiles_list + [t for p in state.player_list for t in p.hand_tiles]) == Counter(complete_wall)
         state.current_player_index = 0
         state.opening_dealer_action = True

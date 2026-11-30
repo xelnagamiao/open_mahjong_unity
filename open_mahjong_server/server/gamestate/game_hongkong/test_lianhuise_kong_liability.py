@@ -1,7 +1,7 @@
 """First-kong liability follows uninterrupted chains, including replay payments."""
 import pytest
 
-from .test_branches import act, table
+from .test_branches import act, table, stack_replacements
 from .test_flow import assert_conservation
 from .state_machine import HongKongPhase as P
 from ...game_calculation.hongkong.test_hongkong_calculation import tiles
@@ -15,7 +15,7 @@ def arrange_wall(state, *, tail=(), head=()):
     for tile in (*head, *tail):
         state.tiles_list.remove(tile)
     state.tiles_list[:0] = head
-    state.tiles_list.extend(reversed(tail))
+    stack_replacements(state.tiles_list, tail, state.tail_upper_next)
     assert_conservation(state)
 
 

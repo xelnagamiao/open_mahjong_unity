@@ -366,11 +366,12 @@ def test_create_room_validates_before_mutation_and_emits_canonical_profile():
     asyncio.run(run())
 
 
-def test_room_wire_handler_forwards_fixed_flags_for_validation():
+def test_room_wire_handler_forwards_fixed_flags_for_validation(monkeypatch):
     async def run():
         result = SimpleNamespace(model_dump=lambda **_: {"success": False})
         call = AsyncMock(return_value=result)
-        server = SimpleNamespace(room_manager=SimpleNamespace(create_Guizhou_room=call))
+        server = SimpleNamespace(room_manager=SimpleNamespace())
+        monkeypatch.setattr("server.room.guizhou_room.create_guizhou_room", call)
         ws = SimpleNamespace(send_json=AsyncMock())
         await handle_create_guizhou_room(server, "c", {"roomname": "x", "use_flowers": True}, ws)
         assert call.call_args.kwargs["use_flowers"] is True

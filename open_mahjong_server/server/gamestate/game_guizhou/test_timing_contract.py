@@ -744,12 +744,13 @@ def test_creation_saves_timers_and_game_initialization_uses_them(options, expect
 @pytest.mark.parametrize("fields,expected", [
     ({}, (20, 5)), ({"roundTimerValue": 0, "stepTimerValue": 11}, (0, 11)),
 ])
-def test_creation_request_handler_preserves_defaults_and_explicit_zero(fields, expected):
+def test_creation_request_handler_preserves_defaults_and_explicit_zero(fields, expected, monkeypatch):
     from unittest.mock import AsyncMock
     from ...room.guizhou_room import handle_create_guizhou_room
     async def run():
         create = AsyncMock(return_value=SimpleNamespace(model_dump=lambda **_: {"success": True}))
-        server = SimpleNamespace(room_manager=SimpleNamespace(create_Guizhou_room=create))
+        server = SimpleNamespace(room_manager=SimpleNamespace())
+        monkeypatch.setattr("server.room.guizhou_room.create_guizhou_room", create)
         await handle_create_guizhou_room(server, "c", {"roomname": "timing", **fields},
                                         SimpleNamespace(send_json=AsyncMock()))
         assert (create.call_args.kwargs["roundTimerValue"], create.call_args.kwargs["stepTimerValue"]) == expected

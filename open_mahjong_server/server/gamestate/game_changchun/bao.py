@@ -1,6 +1,7 @@
 """Private indicator lifecycle and the final four no-discard draws."""
 import random
 
+from ...game_calculation.changchun.wall import bao_candidates, supplement_position
 from ..game_taiwan.broadcast import broadcast_do_action
 from ..game_guobiao.combination_mask_view import get_combination_fields_for_viewer
 from ..public.game_record_manager import player_action_record_deal
@@ -28,7 +29,8 @@ class BaoFlow:
         if len(self.cc_wall_ids) != len(self.tiles_list):
             if self.cc_bao_slot is not None:
                 raise RuntimeError("宝牌已建立后牌墙位置不能被外部改写")
-            self.cc_wall_ids = list(range(len(self.tiles_list)))
+            self.cc_wall_size = len(self.tiles_list)
+            self.cc_wall_ids = list(range(self.cc_wall_size))
 
     def _pop_wall(self,index):
         self._sync_wall_ids()
@@ -36,8 +38,8 @@ class BaoFlow:
         return self.tiles_list.pop(index)
 
     def _take_supplement_tile(self):
-        # Tail upper tile first; when one lower tile remains take that tile.
-        return self._pop_wall(-1 if len(self.tiles_list)%2 else -2)
+        self._sync_wall_ids()
+        return self._pop_wall(supplement_position(self.cc_wall_ids, self.cc_wall_size))
 
     def bao_visible(self,index):
         player = self.player_list[index]
@@ -98,9 +100,7 @@ class BaoFlow:
             insert = next((i for i,x in enumerate(self.cc_wall_ids) if x > old_slot),len(self.cc_wall_ids))
             self.cc_wall_ids.insert(insert,old_slot)
             self.tiles_list.insert(insert,old_tile)
-        even = len(self.tiles_list)-len(self.tiles_list)%2
-        candidates = [(die,even-2*die) for die in range(1,7)
-                      if even-2*die >= 0 and self.cc_wall_ids[even-2*die] not in self.cc_bao_used_slots]
+        candidates = bao_candidates(self.cc_wall_ids, self.cc_wall_size, self.cc_bao_used_slots)
         self.cc_bao_revision += 1
         self.cc_bao_tile = self.cc_bao_slot = None
         if candidates:

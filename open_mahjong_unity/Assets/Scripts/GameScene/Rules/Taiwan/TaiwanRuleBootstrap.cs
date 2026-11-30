@@ -24,7 +24,6 @@ internal static class TaiwanRuleBootstrap {
             SettlementTotal = TaiwanFanText.SettlementTotal,
             MidGameCuoheContinues = true,
             SupportsRobbedAddedKongSource = true,
-            ReplacementFromTailEnd = true,
             PublicReadyStateReplay = true,
             HuPresentationAction = TaiwanExternal.ResolveHuPresentationAction,
             ActionCaption = TaiwanActionCaption,

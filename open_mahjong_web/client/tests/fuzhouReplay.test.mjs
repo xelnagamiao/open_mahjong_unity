@@ -54,12 +54,12 @@ test('v2 reveals the indicator at the front while flower replacements still use 
  const info={rule_version:'fuzhou-user-20261015-v2',gold_tile:0}
  const r=replay({p0_tiles:[11],tiles_list:[41,39,21,22],fuzhou:info,action_ticks:[
   ['fuzhou','kaijin_flower',0,41,info],['fuzhou','kaijin',0,39,{...info,gold_tile:39}],
-  ['reset',0],['bd',22],
+  ['reset',0],['bd',21],
  ]})
  assert.deepEqual(r.remainingWallAt(0,1).map(decode),[39,21,22])
  assert.deepEqual(r.remainingWallAt(0,2).map(decode),[21,22])
- assert.deepEqual(r.remainingWallAt(0,4).map(decode),[21])
- assert.deepEqual(r.wallViewAt(0,4).map(t=>t.consumed),[true,true,false,true])
+ assert.deepEqual(r.remainingWallAt(0,4).map(decode),[22])
+ assert.deepEqual(r.wallViewAt(0,4).map(t=>t.consumed),[true,true,true,false])
  assert.deepEqual(r.wallViewAt(0,0).map(t=>t.consumed),[false,false,false,false])
  assert.deepEqual(r.build(0,2).snapshot.seats[0].flower_tiles.map(decode),[41])
 })

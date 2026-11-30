@@ -160,7 +160,8 @@ public sealed class PlatformTextBaseline : MonoBehaviour
         else
         {
             if (mode != LayoutMode.SingleLine || label.GetComponentInParent<Selectable>(true)) return;
-            float size = DesignSize;
+            // TMP has resolved auto-sizing by the time OnPreRenderText runs.
+            float size = label.enableAutoSizing && designSize <= 0 ? label.fontSize : DesignSize;
             float marginOffset = (label.margin.w - label.margin.y) * .5f;
             target = label.rectTransform.rect.center.y + marginOffset + PlatformTypography.BaselineReferenceOffset(size)
                 + PlatformTypography.BaselineFontOffset(label.font) * size;

@@ -13,6 +13,8 @@ class RoundRecording:
         self.game_record["game_title"]["hepai_limit"] = self.hepai_limit
         self.game_record["game_title"]["blood_battle"] = self.is_nanque
         self.game_record["game_title"]["rule_version"] = "nanque-blood-v1" if self.is_nanque else "zungjung-3.3"
+        if self.sub_rule == "zhongyong/standard":
+            self.game_record["game_title"]["tail_draw_order"] = "upper_first"
         self.spectator_manager.record_game_title()
 
 

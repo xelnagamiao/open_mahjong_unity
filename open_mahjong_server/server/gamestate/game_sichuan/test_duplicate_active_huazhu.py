@@ -25,7 +25,7 @@ def make_state(table):
     server = build_game_server(db, messages=messages)
     match = pair()
     server.gamestate_manager.sichuan_duplicate_matches = {"id": match}
-    room = build_room_data(seed=0, room_id=match.data["room_ids"][table])
+    room = build_room_data(seed=0, room_id=match.data["room_ids"][table], hepai_limit=0)
     room.update(room_rule="sichuan", sub_rule=SBR_DUPLICATE, room_type="events",
                 team_by_seat=team_by_seat(table), duplicate_match_id="id",
                 duplicate_table=table, duplicate_key="test-key", duplicate_game_id="test-game")

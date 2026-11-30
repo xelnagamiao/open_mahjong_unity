@@ -45,8 +45,8 @@ public static class RiichiWinRequirementsValidation {
         var closed=new List<int>{12,13,14}; closed.AddRange(hand);
         result=calc.Calculate(closed,new List<string>(),38,new RiichiHandContext {
             PlayerWind=42,IsRiichi=true,UraDoraIndicators=new List<int>{27}});
-        Check(result.YakuHan==3 && result.Han==5 && result.MeetsWinRequirements(3,8000)
-            && !result.MeetsWinRequirements(4),"ura dora only helps score gate");
+        Check(result.YakuHan==3 && result.Han==5 && result.Score==8000 && result.StandardRonScore==3900
+            && !result.MeetsWinRequirements(3,8000) && !result.MeetsWinRequirements(4),"ura dora counts only in settlement");
         result=calc.Calculate(hand,new List<string>{"k45"},38,new RiichiHandContext {
             IsSanma=true,PlayerWind=42,IsTsumo=true,NukiCount=4});
         Check(result.YakuHan==1 && result.Han==5 && result.Score==6000 && result.StandardRonScore==8000,

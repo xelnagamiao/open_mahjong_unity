@@ -1,6 +1,9 @@
 """复刻 Unity GameRecordManager.ApplyActionToRecordState（跳转推演，无动画）。"""
 from __future__ import annotations
+from bisect import bisect_left
+from ....game_calculation.changchun.wall import supplement_position
 from ....game_calculation.riichi.washizu_tiles import SUB_RULES as WASHIZU_SUB_RULES
+from ...public.tail_wall import tail_index
 
 import json
 import re
@@ -185,7 +188,13 @@ class RecordSim:
         self.last_winnable_tile_id = -1
         self.last_jiagang_player_index = -1
         self.current_tiles_list = list(round_data.get("tiles_list") or [])
+        if self.flags.rule_id == "changchun":
+            self.cc_wall_size = len(self.current_tiles_list)
+            self.cc_slots = list(range(self.cc_wall_size))
+            self.cc_indicator = None
+            self.cc_final_draws = None
         self.duplicate_walls = [list(part) for part in round_data.get("duplicate_walls", [])]
+        self.duplicate_tail_draws = [0] * len(self.duplicate_walls)
         if round_data.get("duplicate_wall_layout") == "xueliu":
             self.duplicate_walls.append(list(round_data.get("duplicate_common_wall", [])))
         self.backward_tiles_type = "double"
@@ -197,12 +206,26 @@ class RecordSim:
                 self.record_dead_wall_count = int((round_data.get("washizu") or {}).get("dead_wall_count", 13))
         if title_str(self.game_title, "sub_rule") == "zhongyong/standard":
             self.record_dead_wall_count = 14
-        self.record_dead_wall_mode = "fixed_tail_16" if self.is_taiwan() else ""
+        if self.flags.rule_id == "fuzhou":
+            self.record_dead_wall_count = int((round_data.get("fuzhou") or {}).get("reserved_tiles", 18))
+        if self.flags.rule_id == "changchun":
+            self.record_dead_wall_count = 14 + len(self.cc_slots) % 2
+        if self.flags.rule_id == "wuhan":
+            self.record_dead_wall_count = 10
+        self.record_dead_wall_mode = ""
+        if self.is_taiwan():
+            config = self.game_title.get("detailed_config") or {}
+            self.record_dead_wall_count = int(config.get("dead_wall_count", 16))
+            self.record_dead_wall_mode = config.get("dead_wall_mode", "fixed_tail_16")
         self.record_taiwan_ron_blocked = set()
         riichi = round_data.get("riichi") or {}
         self.record_riichi_sticks = int(riichi.get("riichi_sticks") or 0)
-        if self.flags.rule_id == "filipino":
-            self.record_dead_wall_count = 0
+        if self.flags.rule_id == "singapore":
+            self.record_dead_wall_count = 15
+        if self.flags.rule_id == "wenzhou":
+            self.record_dead_wall_count = 4
+        if title_str(self.game_title, "sub_rule") == "guangdong/tuidao_mil2024":
+            self.record_dead_wall_count = 13
         if self.flags.rule_id == "vietnamese":
             self.record_dead_wall_count = 26
         self.players = {}
@@ -305,17 +328,33 @@ class RecordSim:
                     self.last_discard_player_index = payer
                     self._remove_claimed_discard(tile)
 
-    def _consume_wall(self, action: str, tick=None) -> None:
-        if tick and len(tick) >= 6 and tick[2] == "dw":
-            seat = int(tick[3])
+    def _consume_wall(self, action: str, tick, acting: int) -> None:
+        if self.flags.rule_id == "changchun" and self.cc_slots:
+            if action == "d" and self.cc_final_draws is None and len(self.cc_slots) // 2 <= 9:
+                self.cc_final_draws = 4
+            position = 0 if action == "d" else supplement_position(self.cc_slots, self.cc_wall_size)
+            self.cc_slots.pop(position)
+            self.current_tiles_list.pop(position)
+            if self.cc_final_draws is not None and action == "d":
+                self.cc_final_draws -= 1
+            self._update_cc_reserve()
+            return
+        if self.duplicate_walls:
+            explicit_source = len(tick) >= 6 and tick[2] == "dw"
+            seat = int(tick[3]) if explicit_source else self.players[acting].original_player_index
             if seat == -1 and len(self.duplicate_walls) == 5:
                 seat = 4
             wall = self.duplicate_walls[seat]
-            if not wall or wall[0] != int(tick[1]):
+            position = 0
+            if (not explicit_source and self.flags.rule_id == "guobiao" and action in ("gd", "bd")
+                    and int(self.game_title.get("duplicate_rules_version") or 1) >= 2):
+                position = len(wall) - min(2 - self.duplicate_tail_draws[seat] % 2, len(wall))
+                self.duplicate_tail_draws[seat] += 1
+            if not wall or wall[position] != int(tick[1]):
                 raise ValueError("复式牌谱摸牌与来源牌墙不一致")
             offset = sum(len(part) for part in self.duplicate_walls[:seat])
-            wall.pop(0)
-            self.current_tiles_list.pop(offset)
+            wall.pop(position)
+            self.current_tiles_list.pop(offset + position)
             return
         if title_str(self.game_title, "sub_rule") in WASHIZU_SUB_RULES:
             if self.current_tiles_list:
@@ -331,11 +370,6 @@ class RecordSim:
                 from ....game_calculation.riichi.sanma import replacement_index
                 self.current_tiles_list.pop(replacement_index(self.replacement_draw_count, self.player_count == 3))
                 self.replacement_draw_count += 1
-                if self.record_dead_wall_mode == "fixed_replacement_wall_16":
-                    remaining = max(0, self.record_dead_wall_count - 1)
-                    if len(self.current_tiles_list) > remaining:
-                        remaining += 1
-                    self.record_dead_wall_count = remaining
             return
         if not self.current_tiles_list:
             return
@@ -343,14 +377,31 @@ class RecordSim:
             action == "gd" and self.flags.kong_replacement_from_front
         )
         if not draw_from_front and action in ("gd", "bd"):
-            if self.backward_tiles_type == "double" and len(self.current_tiles_list) > 1:
-                remove_pos = len(self.current_tiles_list) - 2
-            else:
-                remove_pos = len(self.current_tiles_list) - 1
+            remove_pos = tail_index(len(self.current_tiles_list), self.backward_tiles_type == "double")
             self.current_tiles_list.pop(remove_pos)
+            if self.record_dead_wall_mode == "fixed_replacement_wall_16":
+                self.record_dead_wall_count = min(self.record_dead_wall_count, len(self.current_tiles_list))
             self.backward_tiles_type = "single" if self.backward_tiles_type == "double" else "double"
         else:
             self.current_tiles_list.pop(0)
+
+    def _update_cc_reserve(self):
+        count = len(self.cc_slots)
+        self.record_dead_wall_count = 14 + count % 2 if self.cc_final_draws is None else count - self.cc_final_draws
+
+    def _apply_cc_indicator(self, event):
+        if event.get("kind") not in {"bao_reveal", "bao_change", "bao_exhausted"}:
+            return
+        if self.cc_indicator is not None:
+            slot, tile = self.cc_indicator
+            position = bisect_left(self.cc_slots, slot)
+            self.cc_slots.insert(position, slot)
+            self.current_tiles_list.insert(position, tile)
+            self.cc_indicator = None
+        if event.get("slot") in self.cc_slots:
+            position = self.cc_slots.index(event["slot"])
+            self.cc_indicator = self.cc_slots.pop(position), self.current_tiles_list.pop(position)
+        self._update_cc_reserve()
 
     def _apply_score_array(self, changes: Optional[List[int]]) -> None:
         if not changes or len(changes) < self.player_count:
@@ -449,7 +500,28 @@ class RecordSim:
                 for seat, player in self.players.items():
                     player.show_hand_draw_slot_active &= seat == self.current_player_index
             return
+        if self.flags.rule_id == "changchun" and action == "cc":
+            self._apply_cc_indicator(json.loads(tick[1]))
+            return
+        if self.flags.rule_id == "fuzhou" and action == "fuzhou":
+            if tick[1] == "state" and len(tick) >= 3:
+                info = json.loads(tick[2])
+                self.record_dead_wall_count = int(info.get("reserved_tiles", self.record_dead_wall_count))
+            elif tick[1] in {"kaijin", "kaijin_flower"} and self.current_tiles_list:
+                from ....game_calculation.fuzhou.rules import VERSION
+                info = json.loads(tick[4]) if len(tick) > 4 and tick[4] else {}
+                round_info = self.round_data.get("fuzhou") or {}
+                version = info.get("rule_version") or round_info.get("rule_version") or self.game_title.get("rule_version")
+                self.current_tiles_list.pop(0 if version == VERSION else -1)
+                self.record_dead_wall_count = int(info.get("reserved_tiles", self.record_dead_wall_count))
+            return
         if action in SKIP_ACTIONS:
+            return
+        if action == "wuhan" and self.flags.rule_id == "wuhan" and len(tick) >= 3:
+            if tick[1] == "indicator" and self.current_tiles_list:
+                self.current_tiles_list.pop(0)
+            elif tick[1] == "sea":
+                self.record_dead_wall_count = max(0, int(tick[2]) - 4)
             return
         if self.is_taiwan():
             self._apply_taiwan_wall_action(action)
@@ -489,7 +561,9 @@ class RecordSim:
         if action in ("d", "gd", "bd", "nd"):
             player.tile_list.append(codec.parse_tick_int(tick, 1))
             player.show_hand_draw_slot_active = len(player.tile_list) % 3 == 2 if self.flags.rule_id in {"filipino", "vietnamese", "shanghai"} else True
-            self._consume_wall(action, tick)
+            self._consume_wall(action, tick, acting)
+            if self.flags.rule_id == "wuhan" and action == "gd":
+                self.record_dead_wall_count = 9 if self.backward_tiles_type == "single" else 10
             next_player = acting
         elif action == "c":
             cut_tile = codec.parse_tick_int(tick, 1)
@@ -660,6 +734,9 @@ class RecordSim:
             if len(tick) >= 6 and tick[1] == "gs":
                 arr = [codec.parse_tick_int(tick, 2 + i) for i in range(4)]
                 self._apply_score_array(arr)
+        elif action == "guangdong" and len(tick) > 2 and tick[1] == "horses":
+            horses = json.loads(tick[2]).get("tiles", [])
+            del self.current_tiles_list[:len(horses)]
         elif action == "guangdong" and title_str(self.game_title, "sub_rule") == "guangdong/mil2023-doubles":
             if len(tick) > 2 and tick[1] in ("kong_score", "penalty"):
                 self._apply_score_array(parse_score_changes(tick, 2))
@@ -737,7 +814,7 @@ class RecordSim:
             for code in player.combination_tiles
             if code and code[0] in ("g", "G")
         )
-        if established >= 3:
+        if (self.game_title.get("detailed_config") or {}).get("four_kongs_abort") and established >= 3:
             return
         self.record_dead_wall_count += 1
 

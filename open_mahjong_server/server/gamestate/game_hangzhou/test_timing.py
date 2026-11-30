@@ -389,13 +389,11 @@ def test_reconnect_of_already_answered_responder_only_restores_table():
 def test_request_room_persistence_and_initialization_preserve_time_contract(timers):
     from .test_contracts import fake_room_manager
     from .HangzhouGameState import HangzhouGameState
-    from ...room.hangzhou_room import create_hangzhou_room, handle_create_hangzhou_room
+    from ...room.hangzhou_room import handle_create_hangzhou_room
     from ...response import Response
     async def run():
         manager, _ = fake_room_manager()
-        async def create(connection, **kwargs):
-            return await create_hangzhou_room(manager, connection, **kwargs)
-        server = SimpleNamespace(room_manager=SimpleNamespace(create_Hangzhou_room=create))
+        server = SimpleNamespace(room_manager=manager)
         socket = SimpleNamespace(send_json=AsyncMock())
         message = {"roomname": "timing contract"}
         expected = timers or (20, 5)

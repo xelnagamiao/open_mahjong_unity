@@ -13,7 +13,7 @@ public partial class GameRecordManager {
     private readonly Dictionary<int,BeijingHintsCache> recordBeijingHints=new Dictionary<int,BeijingHintsCache>();
     internal RuleReplayModule CreateBeijingReplayModule()=>new RuleReplayModule("beijing") {
         Reset=ResetBeijingRecord,Clear=()=>{recordBeijingInfo=null;recordBeijingRobbed=recordBeijingRecycle=recordBeijingMulti=recordBeijingEnded=false;recordBeijingHints.Clear();BeijingTableIndicators.Refresh(null);},
-        ApplyBeforeMutation=ApplyBeijingTick,ConsumeWallTile=ConsumeBeijingWall,
+        ApplyBeforeMutation=ApplyBeijingTick,
         IsSilentTick=tick=>tick.Count>1&&tick[0]=="beijing"&&tick[1]!="action",
         NextPlayer=(tick,current)=>tick.Count>2&&tick[0]=="beijing"&&tick[1]=="action"?(int)JObject.Parse(tick[2])["player"]:current,
         RefreshAfterAction=RefreshBeijingRecord,RefreshAfterSeek=RefreshBeijingRecord,
@@ -44,13 +44,6 @@ public partial class GameRecordManager {
             }
             if(indexToPosition.TryGetValue(player.playerIndex,out string seat))Game3DManager.Instance.RebuildPlayerMelds(seat);
         }
-    }
-    private bool ConsumeBeijingWall(string action) {
-        if(currentTilesList.Count==0)return true;
-        int position=action=="d"?0:currentTilesList.Count-1,original=currentOriginalIndices[position];
-        currentTilesList.RemoveAt(position);currentOriginalIndices.RemoveAt(position);
-        if(original==consumedFromFront)consumedFromFront++;else consumedBackIndices.Add(original);
-        return true;
     }
     private BeijingHintsCache BeijingCache(int? index) {
         int seat=index??(recordPlayer_to_info.TryGetValue("self",out var p)?p.playerIndex:-1);

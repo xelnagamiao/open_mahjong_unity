@@ -35,7 +35,7 @@ internal static class MalaysiaRuleBootstrap {
             ScoreboardFanText=q=>$"{q.HuScore}分",
             RoundName=round=>$"第{round}局", MaxRoundText=rounds=>$"{rounds*3}局",
             RoundSupplementText=info=>info.detailed_config?.TryGetValue("multiple_max",out object multiple)==true && multiple is bool enabled && enabled ? "叠满:开" : "叠满:关",
-            DefaultHepaiLimit=5, HasFlowerReplacement=true, ReplacementFromTailEnd=true,
+            DefaultHepaiLimit=5, HasFlowerReplacement=true,
             SupportsRobbedAddedKongSource=true, RulebookKey="malaysia",
         });
         ActionWords.Register(new ActionWordSpec { Word="malaysia_peng:", Kind=ActionWordKind.Peng, Label=w=>w.EndsWith(":0")?"碰":$"碰（{w.Split(':')[1]}飞）" });

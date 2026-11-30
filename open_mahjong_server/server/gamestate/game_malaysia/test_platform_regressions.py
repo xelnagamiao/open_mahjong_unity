@@ -65,7 +65,7 @@ def test_deadline_is_checked_at_ingress_before_the_waiter_runs():
 def test_automatic_flower_replacement_keeps_held_and_replacement_flies(flower):
     s = state()
     arrange(s, [NORMAL[:-2] + [81, flower], [21], [22]])
-    s.tiles_list[-1] = 81
+    s.tiles_list[-2] = 81
     s.open_action_window(s.begin_turn(0))
     assert s.automatic_action(0)['action_type'] == 'buhua'
     apply(s, **{'0': s.automatic_action(0)})

@@ -34,7 +34,7 @@ def test_wall_draw_uses_documented_classic16_dealer_policy(dealer_mode):
 def test_classic16_replaces_honors_and_flowers_but_preserves_suited_tiles(bonus):
     hand = [11,12,13,14,15,16,21,22,23,31,32,33,25,25,26,27,bonus]
     s = turn(hand)
-    s.tiles_list[-1] = 29
+    s.tiles_list[-2] = 29
     assert s.action_dict[0] == ['buhua']
     act(s, {0: dict(action_type='buhua')})
     assert s.player_list[0].huapai_list == [bonus]

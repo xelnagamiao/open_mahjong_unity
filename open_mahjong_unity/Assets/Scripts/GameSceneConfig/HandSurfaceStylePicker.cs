@@ -45,7 +45,7 @@ public sealed class HandSurfaceStylePicker : MonoBehaviour
             names.Add(PlatformText.Get(HandSurfaceStyles.DisplayName(builtin)));
             builtinIndices.Add(builtin);
         }
-        foreach (int i in HandSurfaceStyles.DisplayOrder(back))
+        for (int i = 0; i < HandSurfaceStyles.Count; i++)
             if (i != HandSurfaceStyles.ClassicIndex) AddBuiltin(i);
         foreach (var entry in HandSurfaceLibrary.GetEntries(back)) { ids.Add(entry.id); names.Add(entry.name); builtinIndices.Add(-1); }
         // 经典始终放在列表末尾；旧上传图片的临时选项也排在经典之前。

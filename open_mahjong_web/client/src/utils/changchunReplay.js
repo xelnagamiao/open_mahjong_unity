@@ -40,10 +40,15 @@ export function changchunWallAt(round, node) {
       if (tailRemaining === null && Math.floor(ids.length / 2) <= 9) tailRemaining = 4
       ids.shift()
       if (tailRemaining !== null) tailRemaining--
-    } else if (action === 'gd' && ids.length) ids.splice(ids.length - (ids.length % 2 ? 1 : 2), 1)
+    } else if (action === 'gd' && ids.length) {
+      const end = ids.length - 1, last = ids[end]
+      const both = end > 0 && (tiles.length - 1 - last) % 2 === 0 && ids[end - 1] === last - 1
+      ids.splice(both ? end - 1 : end, 1)
+    }
   }
   const remaining = new Set(ids)
-  return { wall: tiles.map((tile, i) => ({ tile, consumed: !remaining.has(i) })), remaining: ids.map(i => tiles[i]), playable: tailRemaining ?? Math.max(0, ids.length - 14 - ids.length % 2) }
+  const forecast = tailRemaining ?? (ids.length >= 16 ? Math.max(0, ids.length - 19) + 4 : 0)
+  return { forecast, wall: tiles.map((tile, i) => ({ tile, consumed: !remaining.has(i) })), remaining: ids.map(i => tiles[i]), playable: tailRemaining ?? Math.max(0, ids.length - 14 - ids.length % 2) }
 }
 
 /** Mutates only the explicitly recorded action. Scoring is applied by RecordReplay. */

@@ -47,11 +47,14 @@ public class RiichiCutSelectionController : MonoBehaviour {
         if (riichiCutPanelRoot != null) riichiCutPanelRoot.SetActive(true);
         // 族改了报听用语（台麻"报听"）时同步改返回按钮；缺省"取消立直"由场景文案决定。
         string cancelText = RuleRegistry.Current?.ActionCaption?.Invoke("riichi_cut_cancel");
-        if (cancelText != null && backButton != null) {
+        if (backButton != null) {
             TMP_Text label = backButton.GetComponentInChildren<TMP_Text>(true);
             if (label != null) {
-                backButtonOriginalText = label.text;
-                label.text = cancelText;
+                if (cancelText != null) {
+                    backButtonOriginalText = label.text;
+                    label.text = cancelText;
+                }
+                ActionButtonB01bVisual.Apply(backButton, label, "riichi_cut_cancel", label.text);
             }
         }
         GameCanvas.Instance.RefreshHandTileSelectability();

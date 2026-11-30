@@ -69,9 +69,12 @@ public sealed class Card3DPresetLibrary : MonoBehaviour
                     Data = JsonUtility.FromJson<Card3DPresetData>(json);
                     if (Data == null || Data.version < 1 || Data.version > 2) throw new InvalidDataException("卡牌预设存档版本无法读取");
                 }
+                string savedSelection = Data.selectedId;
+                string beforeNormalization = JsonUtility.ToJson(Data);
                 Data.Normalize(); Ready = true;
+                if (Data.selectedId != savedSelection) Apply(Data.selectedId);
                 config.Card3DAppearanceChanged += OnAppearanceEdited;
-                if (SynchronizeRotation()) MarkDirty();
+                if (SynchronizeRotation() || JsonUtility.ToJson(Data) != beforeNormalization) MarkDirty();
                 WarmTextures(); Changed?.Invoke();
                 if (pendingRound != null) { var round = pendingRound; pendingRound = null; BeginRound(round); }
                 else if (pendingReplay != null) { var record = pendingReplay; pendingReplay = null; BeginReplayRound(record, pendingReplayOrdinal); }

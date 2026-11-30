@@ -19,11 +19,11 @@ WIN = [11, 12, 13, 14, 15, 16, 21, 22, 23, 26, 27, 28, 25, 25]
 THREE = [11, 12, 13, 14, 15, 16, 21, 22, 23, 31, 31, 31, 29, 29]
 
 
-def make_state():
+def make_state(limit=0):
     messages = []
     db = build_db_manager()
     server = build_game_server(db, messages=messages)
-    room = build_room_data(seed=20261009, room_id="900009", hepai_limit=64)
+    room = build_room_data(seed=20261009, room_id="900009", hepai_limit=limit)
     room.update(room_rule="sichuan", sub_rule="sichuan/doubles", team_by_seat=[0, 1, 0, 1], blood_battle=False)
     state = SichuanGameState(server, room, server.calculation_service, db, "doubles")
     for i, player in enumerate(state.player_list):
@@ -47,11 +47,11 @@ def settle(state, winners, *, zimo=False, discarder=1):
         asyncio.run(state._settle_win())
 
 
-def test_profile_skips_opening_and_forces_blood_battle_zero_fan():
-    state, _ = make_state()
+def test_profile_skips_opening_and_preserves_custom_limit():
+    state, _ = make_state(limit=64)
     state._dingque_phase = AsyncMock(side_effect=AssertionError("double must not ask dingque"))
     asyncio.run(state._opening_phase())
-    assert state.blood_battle and state.hepai_limit == 0
+    assert state.blood_battle and state.hepai_limit == 64
     assert all(p.dingque_suit == 0 for p in state.player_list)
     assert state.game_record["game_title"]["doubles_rule_profile"]["version"] == "sbr2025-doubles-v3"
     assert state.game_record["game_title"]["doubles_rule_profile"]["dealer_rotation"] == "each_board"

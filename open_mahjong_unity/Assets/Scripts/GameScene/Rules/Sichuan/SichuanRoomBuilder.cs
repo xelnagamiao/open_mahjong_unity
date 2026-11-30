@@ -25,7 +25,7 @@ internal static class SichuanRoomBuilder {
             hepaiLimit = parsed;
         }
         bool bloodBattle = SichuanLobby.IsXueliu(subRule) ? false : subRule == SichuanLobby.SbrExchange || input.BloodBattle;
-        if (SichuanLobby.IsTeamMode(subRule)) { bloodBattle = !SichuanLobby.IsXueliu(subRule); hepaiLimit = 0; }
+        if (SichuanLobby.IsTeamMode(subRule)) bloodBattle = !SichuanLobby.IsXueliu(subRule);
 
         bool hideMoqie = subRule == SichuanLobby.DoublesDuplicateSubRule && input.HideMoqie;
         var config = new Sichuan_Create_RoomConfig {

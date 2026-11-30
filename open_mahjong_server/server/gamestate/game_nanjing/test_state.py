@@ -77,7 +77,7 @@ def test_initial_flowers_use_second_pass_for_new_flowers():
     s.machine.phase=P.START
     s.player_list[0].hand_tiles[0]=45
     s.player_list[1].hand_tiles[0]=46
-    s.tiles_list=[19,18,47]
+    s.tiles_list=[19,47,18]
     s.open_action_window(s.opening_window())
     act(s,action_type="buhua")
     assert s.current_player_index==1

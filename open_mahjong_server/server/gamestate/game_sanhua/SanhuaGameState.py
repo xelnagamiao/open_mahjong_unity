@@ -271,9 +271,12 @@ class SanhuaGameState(Protocol, Runtime, ZhongyongGameState):
     def draw(self, seat, kong=False):
         if not self.tiles_list:
             return self.finish()
-        pos = len(self.tiles_list) - 1 if kong else 0
+        pos = 0
+        if kong:
+            full_stack = self.wall_back_draws % 2 == 0 and len(self.tiles_list) > 1
+            pos = len(self.tiles_list) - (2 if full_stack else 1)
         revealed = self.marker == pos
-        self.marker = -1 if revealed else self.marker - int(pos == 0 and self.marker >= 0)
+        self.marker = -1 if revealed else self.marker - int(pos < self.marker)
         tile = self.tiles_list.pop(pos)
         if kong:
             self.wall_back_draws += 1

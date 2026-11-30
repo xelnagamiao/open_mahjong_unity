@@ -41,7 +41,7 @@ def test_held_tile_can_have_last_visual_index_after_draw_is_arranged():
 
 def test_sorted_or_manually_arranged_hand_after_replacement():
     s = turn([21,22,23,31,32,33,41,41,41,45,45,51,52,29])
-    s.tiles_list[-2:] = [19,11]
+    s.tiles_list[-2:] = [11,19]
     act(s, {0: dict(action_type='buhua')})
     p = s.player_list[0]
     assert p.hand_tiles[-2:] == [11,19]

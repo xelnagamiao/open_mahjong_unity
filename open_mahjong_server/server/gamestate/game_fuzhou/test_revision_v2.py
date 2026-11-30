@@ -175,7 +175,7 @@ def test_twentieth_flower_waits_for_the_first_nonflower_and_keeps_the_whole_chai
     p = state.player_list[0]
     p.huapai_list = [t for t in range(41,45) for _ in range(4)]+[45]*3
     state.update_reserve()
-    state.tiles_list = [45]+[11]*50+[29,46]
+    state.tiles_list = [45]+[11]*50+[46,29]
     state.machine.transition(P.RESPONSE)
     state.open_action_window(state.draw_for(0))
     assert state.machine.phase == P.REPLACEMENT and state.round_settlement is None

@@ -37,8 +37,12 @@ public partial class Game3DManager {
             sanhuaWallStart = start;
             sanhuaWallIndicator = info.indicator;
         }
+        int tailBoundary = SanhuaRemaining - backDraws;
+        bool halfStack = backDraws % 2 == 1;
         for (int i = 0; i < SanhuaRemaining; i++) {
-            bool present = i >= frontDraws && i < SanhuaRemaining - backDraws;
+            // With an odd supplement count the boundary stack retains only its lower tile.
+            bool present = frontDraws < tailBoundary && i >= frontDraws &&
+                (halfStack ? i < tailBoundary - 1 || i == tailBoundary : i < tailBoundary);
             GameObject tile = sanhuaWallTiles[i];
             if (tile == null && present) {
                 int slot = (start + SanhuaDealt + i) % SanhuaWallSize;

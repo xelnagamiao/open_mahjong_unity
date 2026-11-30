@@ -15,7 +15,7 @@ public partial class Game3DManager : MonoBehaviour {
         cardObj.transform.position = startPosition;
         yield return null;
 
-        float duration = 0.3f;
+        float duration = 0.3f; // 调整补花飞牌时长时，同步服务端 OpeningFlowerTiming.FLY_SECONDS。
         float elapsed = 0f;
         while (elapsed < duration) {
             elapsed += Time.deltaTime;
@@ -61,7 +61,7 @@ public partial class Game3DManager : MonoBehaviour {
     /// </summary>
     private IEnumerator Animate3DCardsToPositions(List<Transform> cards, List<Vector3> targetPositions, Transform expectedParent = null) {
         int generation = _handAnimationGeneration;
-        float animationDuration = 0.3f;
+        float animationDuration = 0.3f; // 调整手牌收拢时长时，同步服务端 OpeningFlowerTiming.ARRANGE_SECONDS。
         float elapsedTime = 0f;
 
         List<Vector3> startPositions = new List<Vector3>();

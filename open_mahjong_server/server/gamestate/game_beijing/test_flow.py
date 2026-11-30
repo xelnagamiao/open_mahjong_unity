@@ -111,7 +111,7 @@ def test_ming_kong_beats_nearer_peng_and_draws_from_tail():
     g.player_list[1].hand_tiles = [11,11]+WAIT[2:]
     g.player_list[2].hand_tiles = [11,11,11]+WAIT[3:]
     response(g,0,11)
-    tail = g.tiles_list[-1]
+    tail = g.tiles_list[-2]
     results = {i:dict(action_type='pass') for i,a in g.action_dict.items() if a}
     results[1] = dict(action_type='peng')
     results[2] = dict(action_type='gang')
@@ -198,7 +198,7 @@ def test_added_kong_commits_after_everyone_passes():
     p = g.player_list[0]
     p.combination_tiles, p.combination_mask = ['k42'], [[1,42,0,42,0,42]]
     turn(g,0,[11,12,13,21,22,23,31,32,33,41,42])
-    tail = g.tiles_list[-1]
+    tail = g.tiles_list[-2]
     apply(g,0,'jiagang',target_tile=42)
     apply(g)
     assert p.combination_tiles == ['g42'] and p.hand_tiles[-1] == tail

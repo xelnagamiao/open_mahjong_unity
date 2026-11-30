@@ -161,7 +161,7 @@ def test_next_seat_replaces_initial_flowers_before_claims_at_every_rotation(disc
         player.hand_tiles = hand.copy()
         player.huapai_list = flowers.copy()
         state.player_list[discarder].discard_tiles = [tile]
-        state.tiles_list = [25, 26, tail]
+        state.tiles_list = [25, tail, 26]
         state.game_status = "waiting_action_after_cut"
         allowed = state.check_discard_actions(tile)
         assert allowed[index] == []
@@ -232,7 +232,10 @@ async def opening_record_case(action, tile, hand, replacement):
         p.hand_tiles = [t for t in remaining if t // 10 in (2,3)][:13]
         for used in p.hand_tiles:
             remaining.remove(used)
-    state.tiles_list = remaining + ([24] if action == "gang" else []) + [replacement]
+    state.tiles_list = remaining
+    if action == "gang":
+        state.tiles_list.append(24)
+    state.tiles_list.insert(-1, replacement)
     assert Counter(state.tiles_list + [t for p in state.player_list for t in p.hand_tiles]) == Counter(complete)
     state.opening_dealer_action = True
     state.player_list[0].has_draw_slot = True

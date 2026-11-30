@@ -1,6 +1,186 @@
 {
   "entries": [
     {
+      "key": "吃牌组",
+      "text": "Grupo de chow"
+    },
+    {
+      "key": "碰牌组",
+      "text": "Grupo de pung"
+    },
+    {
+      "key": "杠牌组",
+      "text": "Grupo de kong"
+    },
+    {
+      "key": "补花组",
+      "text": "Reemplazo de flores"
+    },
+    {
+      "key": "报听组",
+      "text": "Declaración de espera"
+    },
+    {
+      "key": "取消组",
+      "text": "Cancelar"
+    },
+    {
+      "key": "点和组",
+      "text": "Victoria por descarte"
+    },
+    {
+      "key": "自摸组",
+      "text": "Victoria por robo"
+    },
+    {
+      "key": "放弃组",
+      "text": "Pasar"
+    },
+    {
+      "key": "定缺色1",
+      "text": "Color del palo descartado 1"
+    },
+    {
+      "key": "定缺色2",
+      "text": "Color del palo descartado 2"
+    },
+    {
+      "key": "定缺色3",
+      "text": "Color del palo descartado 3"
+    },
+    {
+      "key": "特殊组",
+      "text": "Acciones especiales"
+    },
+    {
+      "key": "点击按钮调整按钮颜色",
+      "text": "Haz clic en un botón para cambiar su color."
+    },
+    {
+      "key": "样式一",
+      "text": "Estilo 1"
+    },
+    {
+      "key": "样式二",
+      "text": "Estilo 2"
+    },
+    {
+      "key": "样式三",
+      "text": "Estilo 3"
+    },
+    {
+      "key": "样式四",
+      "text": "Estilo 4"
+    },
+    {
+      "key": "样式五",
+      "text": "Estilo 5"
+    },
+    {
+      "key": "样式六",
+      "text": "Estilo 6"
+    },
+    {
+      "key": "预览进度",
+      "text": "Progreso de la vista previa"
+    },
+    {
+      "key": "按钮设置",
+      "text": "Ajustes de botones"
+    },
+    {
+      "key": "倒计时设置",
+      "text": "Ajustes de la cuenta atrás"
+    },
+    {
+      "key": "按钮样式",
+      "text": "Estilo de los botones"
+    },
+    {
+      "key": "随机按钮",
+      "text": "Variar ejemplos"
+    },
+    {
+      "key": "字体样式",
+      "text": "Estilo de los dígitos"
+    },
+    {
+      "key": "颜色样式",
+      "text": "Paleta de color"
+    },
+    {
+      "key": "经典波纹淡光",
+      "text": "Ondas clásicas · luz suave"
+    },
+    {
+      "key": "对切",
+      "text": "Corte diagonal"
+    },
+    {
+      "key": "青海波",
+      "text": "Seigaiha"
+    },
+    {
+      "key": "更换所有对局操作按钮的样式。",
+      "text": "Cambia el estilo de todos los botones de acción de la partida."
+    },
+    {
+      "key": "更换步时和局时的数字字体。",
+      "text": "Cambia los dígitos del tiempo de turno y de reserva."
+    },
+    {
+      "key": "更换倒计时数字的渐变配色。",
+      "text": "Cambia el degradado de los dígitos de la cuenta atrás."
+    },
+    {
+      "key": "银白琥珀",
+      "text": "Plata y ámbar"
+    },
+    {
+      "key": "象牙鎏金",
+      "text": "Marfil y oro"
+    },
+    {
+      "key": "樱白玫瑰",
+      "text": "Flor de cerezo y rosa"
+    },
+    {
+      "key": "月白藤紫",
+      "text": "Luz de luna y glicinia"
+    },
+    {
+      "key": "霜白青瓷",
+      "text": "Escarcha y celadón"
+    },
+    {
+      "key": "冰白天青",
+      "text": "Hielo y celeste"
+    },
+    {
+      "key": "墨银熔金",
+      "text": "Plata oscura y oro fundido"
+    },
+    {
+      "key": "烟金赤铜",
+      "text": "Oro ahumado y cobre"
+    },
+    {
+      "key": "银朱石榴",
+      "text": "Bermellón y granate"
+    },
+    {
+      "key": "月银堇紫",
+      "text": "Plata lunar y violeta"
+    },
+    {
+      "key": "寒玉孔雀",
+      "text": "Jade y verde pavo real"
+    },
+    {
+      "key": "霜银靛蓝",
+      "text": "Plata escarchada e índigo"
+    },
+    {
       "key": "连接本地测试服务",
       "text": "Conectar al servidor de pruebas local"
     },
@@ -5125,6 +5305,10 @@
       "text": "En partida"
     },
     {
+      "key": "流局是否听牌",
+      "text": "¿Declarar tenpai al agotarse el muro?"
+    },
+    {
       "key": "是",
       "text": "Sí"
     },
@@ -9445,8 +9629,8 @@
       "text": "Con marco"
     },
     {
-      "key": "启用按钮颜色",
-      "text": "Colorear botones"
+      "key": "修改按钮颜色",
+      "text": "Editar colores de botones"
     },
     {
       "key": "标准",
@@ -11683,42 +11867,6 @@
     {
       "key": "恢复默认背景",
       "text": "Restablecer fondo"
-    },
-    {
-      "key": "靛蓝·雾白",
-      "text": "Índigo · Niebla"
-    },
-    {
-      "key": "靛蓝·银灰",
-      "text": "Índigo · Plata"
-    },
-    {
-      "key": "靛蓝·亚麻",
-      "text": "Índigo · Lino"
-    },
-    {
-      "key": "靛蓝·岩灰",
-      "text": "Índigo · Piedra"
-    },
-    {
-      "key": "暖灰橙背",
-      "text": "Gris cálido · Dorso naranja"
-    },
-    {
-      "key": "冷灰蓝背",
-      "text": "Gris frío · Dorso azul"
-    },
-    {
-      "key": "米灰靛背",
-      "text": "Gris beige · Dorso índigo"
-    },
-    {
-      "key": "橙背宽边",
-      "text": "Borde naranja ancho"
-    },
-    {
-      "key": "蓝背宽边",
-      "text": "Borde azul ancho"
     },
     {
       "key": "靛蓝",
@@ -14709,8 +14857,8 @@
       "text": "Alterna entre dragón blanco liso y con marco."
     },
     {
-      "key": "设置对局操作按钮是否使用分类颜色。",
-      "text": "Elige si los botones de acción usan colores por categoría."
+      "key": "展开各色组的操作示例，点击按钮调整同组颜色。",
+      "text": "Muestra una acción por grupo de color. Selecciona un botón para cambiar el color del grupo."
     },
     {
       "key": "3D 牌描边使用标准样式。",
@@ -35251,26 +35399,6 @@
     {
       "key": "正在匹配队列中，请先取消匹配再进入观战",
       "text": "Estás en cola. Cancela la búsqueda antes de observar"
-    },
-    {
-      "key": "白釉·瓷白",
-      "text": "Esmalte blanco · Blanco porcelana"
-    },
-    {
-      "key": "白釉·雀魂",
-      "text": "Esmalte blanco · Mahjong Soul"
-    },
-    {
-      "key": "白釉·一番街",
-      "text": "Esmalte blanco · Riichi City"
-    },
-    {
-      "key": "白釉·天凤",
-      "text": "Esmalte blanco · Tenhou"
-    },
-    {
-      "key": "白釉·雾灰",
-      "text": "Esmalte blanco · Gris niebla"
     },
     {
       "key": "卡牌预设",

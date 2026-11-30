@@ -29,7 +29,9 @@ def test_red_and_ura_bonus_do_not_satisfy_yaku_minimum():
     closed = Riichi_Hepai_Check().hepai_check([12,13,14] + HAND, [], [], 38,
         dict(player_wind=1, is_riichi=True, ura_dora_indicators=[27]))
     assert (closed['yaku_han'], closed['han']) == (3, 5)
-    assert meets_win_requirements(closed, 3, 8000)
+    assert (closed["standard_ron_score"], closed["score"]) == (3900, 8000)
+    assert meets_win_requirements(closed, 3, 2000)
+    assert not meets_win_requirements(closed, 3, 8000)
     assert not meets_win_requirements(closed, 4)
 
 

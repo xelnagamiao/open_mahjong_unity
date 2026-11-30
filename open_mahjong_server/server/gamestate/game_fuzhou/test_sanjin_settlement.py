@@ -47,11 +47,11 @@ def test_sanjin_request_keeps_forty_points_in_all_settlement_channels(base, stre
             tile = 47 if case == 'last_four_flower_choice' else 39
             state.tiles_list = [tile, 21, 22, 23] + [11] * state.dead_wall_count
         elif case == 'flower_replacement':
-            state.tiles_list = [44] + [11] * 50 + [39]
+            state.tiles_list = [44] + [11] * 49 + [39, 11]
         else:
             state.tiles_list = [39] + [11] * 50
             if case == 'kong_replacement':
-                state.tiles_list.reverse()
+                state.tiles_list = [11] * 49 + [39, 11]
         state.open_action_window(state.draw_for(0, 'kong' if case == 'kong_replacement' else 'normal'))
         if case == 'flower_replacement':
             assert state.machine.phase == P.REPLACEMENT

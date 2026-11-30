@@ -7,7 +7,7 @@ GUOBIAO_HEURISTIC_ALLOWED_SUB_RULES = frozenset(("guobiao/standard", "guobiao/bl
 HONGQUE_HEURISTIC_ALLOWED_SUB_RULES = frozenset(("", "hongque/v1.6"))
 GUOBIAO_HEURISTIC_UNSUPPORTED_MSG = "高性能罗伯特暂未支持该国标变种规则"
 HONGQUE_W_HEURISTIC_UNSUPPORTED_MSG = "高性能罗伯特暂未支持虹雀W变种规则"
-GUOBIAO_HEURISTIC_NON_GUOBIAO_MSG = "高性能罗伯特仅可加入国标、虹雀、青雀、川麻或立直房间"
+GUOBIAO_HEURISTIC_NON_GUOBIAO_MSG = "高性能罗伯特暂未支持此玩法"
 
 
 def guobiao_heuristic_bot_reject_reason(room_data: Dict[str, Any]) -> Optional[str]:
@@ -17,6 +17,10 @@ def guobiao_heuristic_bot_reject_reason(room_data: Dict[str, Any]) -> Optional[s
     或国标标准、血战到底等受支持变种（国标缺省子规则视为 standard）。
     """
     room_rule = room_data.get("room_rule")
+    if room_rule == "changsha" and (room_data.get("sub_rule") or "changsha/classic_double_bird") in (
+        "changsha/classic_double_bird", "changsha/exchange_six"
+    ):
+        return None
     if room_rule in ("qingque", "sichuan", "riichi"):
         return None
     if room_rule == "hongque":

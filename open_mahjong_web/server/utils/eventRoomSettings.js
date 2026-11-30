@@ -241,7 +241,7 @@ function normalizeBaseRoomConfig(rule, raw) {
     if (duplicate && config.reuse_training_room !== undefined && typeof config.reuse_training_room !== 'boolean') throw new SettingsError(400, '重复使用必须是布尔值');
     if (duplicate && config.duplicate_sync_mode !== undefined && typeof config.duplicate_sync_mode !== 'boolean') throw new SettingsError(400, '复式同步模式必须是布尔值');
     if (duplicate && config.duplicate_round_count !== undefined && ![1, 4, 8, 12, 16].includes(config.duplicate_round_count)) throw new SettingsError(400, '复式副数必须为 1、4、8、12 或 16');
-    if (config.sub_rule.includes('doubles')) { config.hepai_limit = 0; config.blood_battle = !config.sub_rule.includes('xueliu'); }
+    if (config.sub_rule.includes('doubles')) config.blood_battle = !config.sub_rule.includes('xueliu');
     if (config.sub_rule === 'sichuan/xuezhan_exchange') config.blood_battle = true;
   }
   if (rule === 'shanxi') {

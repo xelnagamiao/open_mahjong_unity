@@ -13,14 +13,14 @@ from .lifecycle import cancel_auxiliary_tasks
 from ..verifier.host import build_db_manager, build_game_server, build_room_data
 
 
-async def until(predicate, task=None):
+async def until(predicate, task=None, *, timeout=.5):
     async def poll():
         while not predicate():
             if task is not None and task.done():
                 await task
                 pytest.fail("ready phase ended while other humans were still pending")
             await asyncio.sleep(0)
-    await asyncio.wait_for(poll(), .5)
+    await asyncio.wait_for(poll(), timeout)
 
 
 @pytest.mark.parametrize("adapter", [ADAPTERS[1], ADAPTERS[2], ADAPTERS[5]],

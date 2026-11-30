@@ -51,6 +51,27 @@ def test_failed_gate_uses_chombo_only_when_enabled(minimum_han, score):
     g._settle_hu.assert_not_awaited()
 
 
+@pytest.mark.parametrize('ura_field', ['ura_dora_indicators', 'ura_kan_dora_indicators'])
+def test_hidden_dora_only_increases_settlement(ura_field):
+    g = ready()
+    p = g.player_list[1]
+    p.hand_tiles = [12,13,14] + p.hand_tiles
+    p.combination_tiles = []
+    p.tag_list = ['riichi']
+    g.dora_indicators = []
+    g.ura_dora_indicators = []
+    g.ura_kan_dora_indicators = []
+    setattr(g, ura_field, [27])
+    actions = {1: []}
+    check_hepai(g, actions, 38, 1, 'ron')
+    assert actions[1] == []
+    g.detailed_config['minimum_win_score'] = 2000
+    check_hepai(g, actions, 38, 1, 'ron')
+    assert actions[1] == ['hu_first']
+    result = g.result_dict['hu_first']
+    assert (result['standard_ron_score'], result['score']) == (3900, 8000)
+
+
 def test_score_gate_also_blocks_tsumo():
     g = ready(minimum_score=12000)
     g.current_player_index = 1

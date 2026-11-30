@@ -56,7 +56,7 @@ class HandFlow:
         self.flower_pending = None
         if not self.tiles_list:
             return self.end_draw()
-        tile = self.tiles_list.pop()
+        tile = self._pop_tail_upper_first()
         p.hand_tiles.append(tile)
         p.has_draw_slot = not pending["opening"] or i == 0
         p.last_drawn_tile, p.draw_kind = tile, "flower"
@@ -70,7 +70,7 @@ class HandFlow:
         if not self.tiles_list:
             return self.end_draw()
         p = self.player_list[i]
-        tile = self.tiles_list.pop(0 if kind == "normal" else -1)
+        tile = self.tiles_list.pop(0) if kind == "normal" else self._pop_tail_upper_first()
         p.hand_tiles.append(tile)
         p.has_draw_slot, p.last_drawn_tile, p.draw_kind = True, tile, kind
         p.last_wall = not self.tiles_list

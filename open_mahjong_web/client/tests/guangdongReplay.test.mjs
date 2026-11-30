@@ -19,7 +19,7 @@ test('花鬼留手及打鬼不转入花牌区；所有metadata可安全跳过', 
 })
 
 test('花鬼版无死墙，尾补与前翻四马在逐步、跳转及墙染色一致', () => {
-  const r = new RecordReplay(fixture([['gd', 47], ['guangdong', 'horses', { tiles: [11, 12, 13, 55], hits: [1, 1, 1, 0], changes: [0, 0, 0, 0] }]]))
+  const r = new RecordReplay(fixture([['gd', 56], ['guangdong', 'horses', { tiles: [11, 12, 13, 55], hits: [1, 1, 1, 0], changes: [0, 0, 0, 0] }]]))
   for (const node of [0, 2, 1, 2, 0]) {
     const expected = [6, 5, 1][node]
     assert.equal(r.remainingWallAt(0, node).length, expected)
@@ -31,6 +31,20 @@ test('花鬼版无死墙，尾补与前翻四马在逐步、跳转及墙染色�
   delete old.detail.record.game_title.sub_rule
   assert.equal(old.build(0, 0).snapshot.state.remaining_tile_count, 7)
 })
+
+for (const sub_rule of ['guangdong/mil2023', 'guangdong/mil2023-doubles']) {
+  test(sub_rule + ' 逐张核对杠补、尾墩半空和最后一张', () => {
+    const wall = [11, 12, 13, 14, 15]
+    const order = [3, 0, 4, 1, 2]
+    const ticks = order.map((slot, i) => [i === 1 ? 'd' : 'gd', wall[slot]])
+    const r = new RecordReplay(fixture(ticks, { sub_rule, wall }))
+    for (const node of [0, 1, 4, 3, 2, 5, 1]) {
+      const mask = wall.map((_, i) => order.indexOf(i) < node)
+      assert.deepEqual(r.wallViewAt(0, node).map(t => t.consumed), mask)
+      assert.deepEqual(r.remainingWallAt(0, node), r.remainingWallAt(0, 0).filter((_, i) => !mask[i]))
+    }
+  })
+}
 
 test('不足四马只扣实际翻开张数，鬼马不改变物理花鬼身份', () => {
   const r = new RecordReplay(fixture([['guangdong', 'horses', { tiles: [55, 12], hits: [0, 1, 0, 0], changes: [2, -2, 0, 0] }]], { wall: [55, 12] }))

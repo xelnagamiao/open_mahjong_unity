@@ -86,7 +86,7 @@ def test_flower_replacement_goes_to_next_player_before_replacing_new_flowers():
     s = state()
     s.player_list[0].hand_tiles = [41] + [11] * 16
     s.player_list[1].hand_tiles = [42] + [12] * 15
-    s.tiles_list = [19, 18, 43]
+    s.tiles_list = [19, 43, 18]
     s.opening_queue = [0, 1, 2, 3]
     s.open_action_window(s.opening_window())
     act(s)
