@@ -369,7 +369,8 @@ class Changsha_Hepai_Check:
         elif seven_pairs == "triple_luxury":
             big_names.append("三豪华七小对")
 
-        _append_context_fans(big_names, has_shape, ways)
+        # 先用二五八将或手牌大胡确定胡牌资格，再叠加胡牌方式的番。
+        _append_context_fans(big_names, small_hu or bool(big_names), ways)
 
         if big_names:
             return changsha_base_from_fans(big_names), big_names

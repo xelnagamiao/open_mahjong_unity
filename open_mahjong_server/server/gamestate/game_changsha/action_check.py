@@ -124,13 +124,14 @@ def check_action_after_cut(self, cut_tile, *, allow_discard_buzhang=True):
     return add_tactical_force_pass_options(self, temp_action_dict)
 
 # 加杠检查操作 存储 抢杠
-def check_action_jiagang(self,jiagang_tile):
+def check_action_jiagang(self, jiagang_tile, *, single_replacement=False):
     # 如果该牌是任意家的等待牌，则可以抢杠和
     temp_action_dict:Dict[int,list] = {0:[],1:[],2:[],3:[]}
     # 如果该牌是任意家的等待牌 且不是自己
     for item in self.player_list:
         if jiagang_tile in item.waiting_tiles and item.player_index != self.current_player_index:
-            check_hepai(self,temp_action_dict,jiagang_tile,item.player_index,"qianggang")
+            check_hepai(self, temp_action_dict, jiagang_tile, item.player_index, "qianggang",
+                        single_replacement=single_replacement)
 
     # 如果玩家有操作 则添加pass
     for i in temp_action_dict:
@@ -356,7 +357,8 @@ async def async_refresh_waiting_tiles(self, player_index, is_first_action=False)
         logger.info(f"玩家{player_index}的等待牌更新为{waiting}")
 
 # 检查和牌操作
-def check_hepai(self,temp_action_dict,hepai_tile,player_index,hepai_type,is_first_action=False,is_get_gang_tile=False):
+def check_hepai(self,temp_action_dict,hepai_tile,player_index,hepai_type,is_first_action=False,is_get_gang_tile=False,
+                *, single_replacement=False):
     # 构建手牌列表：自摸时手牌已包含和牌；点和/抢杠时需添加
     if hepai_type == "handgot":
         tiles_list = self.player_list[player_index].hand_tiles.copy()
@@ -367,7 +369,7 @@ def check_hepai(self,temp_action_dict,hepai_tile,player_index,hepai_type,is_firs
     way_to_hepai = []
 
     # 抢杠和
-    if hepai_type == "qianggang":
+    if hepai_type == "qianggang" and not single_replacement:
         way_to_hepai.append("抢杠")
 
     # 荣和 / 地和 / 河底捞鱼

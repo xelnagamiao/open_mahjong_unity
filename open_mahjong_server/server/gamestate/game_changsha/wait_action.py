@@ -174,7 +174,7 @@ async def _execute_jiagang_replacement(self, player_index: int, target_tile: int
 
     self.jiagang_tile = normal_jia
     self.prepare_gang_replacement(replacement_count, forced_discard)
-    self.action_dict = check_action_jiagang(self, normal_jia)
+    self.action_dict = check_action_jiagang(self, normal_jia, single_replacement=broadcast_action == "buzhang")
     if any(self.action_dict[i] for i in self.action_dict):
         self.game_status = "waiting_action_qianggang"
     else:
