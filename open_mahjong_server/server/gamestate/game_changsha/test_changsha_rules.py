@@ -1415,9 +1415,12 @@ class ChangshaRulesTest(unittest.TestCase):
             action_dict={0: [], 1: [], 2: [], 3: []},
             calculation_service=FixedCalculationAndTingpai((0, []), [24]),
             player_action_tick=0,
+            round_index=1,
+            game_record={"game_round": {"round_index_1": {"action_ticks": []}}},
         )
         state._player_by_index = lambda index: ChangshaGameState._player_by_index(state, index)
         state._filter_sea_bottom_ron_actions = lambda actions: ChangshaGameState._filter_sea_bottom_ron_actions(state, actions)
+        state._offer_sea_bottom_ron = lambda: ChangshaGameState._offer_sea_bottom_ron(state)
         state.refresh_waiting_tiles = lambda index: None
         attach_hu_pass_lifecycle(state)
         payloads = []
@@ -1438,33 +1441,6 @@ class ChangshaRulesTest(unittest.TestCase):
         self.assertEqual(state.game_status, "END")
         self.assertEqual(payloads[0]["action_list"], ["cut"])
         self.assertEqual(payloads[0]["cut_tile"], 25)
-        self.assertTrue(payloads[0]["sea_bottom_discard"])
-
-    def test_sea_bottom_take_self_win_ends_as_self_draw(self):
-        player = DummyPlayer(1, [11, 12, 13], waiting_tiles=[25])
-        state = SimpleNamespace(
-            player_list=[DummyPlayer(0), player, DummyPlayer(2), DummyPlayer(3)],
-            tiles_list=[25],
-            current_player_index=0,
-            action_dict={0: [], 1: [], 2: [], 3: []},
-            calculation_service=FixedCalculationAndTingpai((6, ["海底"]), [25]),
-        )
-        state._player_by_index = lambda index: ChangshaGameState._player_by_index(state, index)
-        attach_hu_pass_lifecycle(state)
-        payloads = []
-
-        async def capture_broadcast(**kwargs):
-            payloads.append(kwargs)
-
-        state.broadcast_do_action = capture_broadcast
-        with patch.object(changsha_state_module, "player_action_record_cut", lambda *args, **kwargs: None):
-            asyncio.run(ChangshaGameState._take_sea_bottom_tile(state, 1))
-
-        self.assertEqual(state.hu_class, "hu_self")
-        self.assertEqual(state.game_status, "END")
-        self.assertEqual(state.result_dict["hu_self"], (6, ["海底"]))
-        self.assertEqual(player.hand_tiles, [11, 12, 13, 25])
-        self.assertEqual(player.discard_tiles, [25])
         self.assertTrue(payloads[0]["sea_bottom_discard"])
 
     def test_sea_bottom_discard_allows_only_other_players_to_ron(self):
@@ -2296,6 +2272,8 @@ class ChangshaRulesTest(unittest.TestCase):
 
         state._draw_changsha_birds = draw_birds
         state._score_changsha_win = score_win
+        state._settle_changsha_ron_events = lambda *args, **kwargs: ChangshaGameState._settle_changsha_ron_events(
+            state, *args, **kwargs)
 
         with patch.object(changsha_state_module, "player_action_record_hu", lambda *args, **kwargs: None), \
             patch.object(changsha_state_module, "broadcast_result", capture_result), \

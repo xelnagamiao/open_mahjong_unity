@@ -6,6 +6,7 @@ from ..public.logic_common import get_index_relative_position, next_current_num
 logger = logging.getLogger(__name__)
 
 DISCARD_BUZHANG = "changsha_discard_buzhang"
+RON_ACTIONS = ("hu_first", "hu_second", "hu_third")
 
 DEFAULT_ACTION_PRIORITY = {
     "hu_self": 6, "hu_first": 5, "hu_second": 4, "hu_third": 3,
