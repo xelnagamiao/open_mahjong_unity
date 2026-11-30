@@ -146,7 +146,7 @@ async def changsha_smart_bot_action(game_state, player_index: int, action_list: 
     player = game_state.player_list[player_index]
 
     if game_status in ("waiting_initial_hu", "waiting_sea_bottom"):
-        action = next((a for a in ("initial_hu", "sea_bottom", "pass") if a in action_list), None)
+        action = next((a for a in ("initial_hu", "sea_bottom", "hu_self", "pass") if a in action_list), None)
         if action:
             await submit_bot_action(get_ai_action, game_state, player_index, action, None, None, None, None)
         return

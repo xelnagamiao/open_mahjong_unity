@@ -6,6 +6,8 @@ from ...response import Response,GameInfo,Ask_hand_action_info,Ask_other_action_
 from typing import List, Dict, Optional
 import logging
 import asyncio
+import math
+import time
 from ..public.lifecycle import start_owned_task
 from ..public.ai.auto_cut_ai import auto_cut_action
 from .bot import changsha_smart_bot_action as smart_bot_action
@@ -293,6 +295,9 @@ async def broadcast_ask_other_action(self, remaining_time_override: Optional[int
     self.server_action_tick += 1
     prepare_action_window(self, new_ask=True, is_tactical_recheck=is_tactical_recheck)
     begin_ask_round(self)
+    track_discard_recheck = is_tactical_recheck and getattr(self, "_discard_tactical_responses", None) is not None
+    if track_discard_recheck:
+        self._discard_tactical_recheck = (self.server_action_tick, None)
     # 遍历列表时获取索引
     for i, current_player in enumerate(self.player_list):
         try:
@@ -350,6 +355,10 @@ async def broadcast_ask_other_action(self, remaining_time_override: Optional[int
             logger.error(f"向玩家 {current_player.username} (user_id={current_player.user_id}) 广播询问操作信息失败: {e}")
             # 允许广播出错，继续向其他玩家广播
 
+    # 与战术等待循环一致，从再问全部发出后开始计时。
+    if track_discard_recheck:
+        self._discard_tactical_recheck = (self.server_action_tick, time.monotonic() + float(self.tactical_grace_seconds))
+
     # 为观战系统记录 ask_other tick；战术鸣牌再询问不影响观战录制
     if hasattr(self, 'spectator_manager') and not is_tactical_recheck:
         player_action_map = {}
@@ -383,7 +392,7 @@ async def reconnected_send_pending_ask_for_viewer(
         if self.game_status == "waiting_changsha_exchange_six":
             return
     remaining_sent, step_sent = _reconnect_clock(self, player)
-    if self.game_status in ("waiting_hand_action", "waiting_gang_replacement_self_hu", "waiting_initial_hu"):
+    if self.game_status in ("waiting_hand_action", "waiting_gang_replacement_self_hu", "waiting_initial_hu", "waiting_sea_bottom"):
         if view_player_index == self.current_player_index:
             response = Response(
                 type="gamestate/changsha/broadcast_hand_action",
@@ -412,6 +421,12 @@ async def reconnected_send_pending_ask_for_viewer(
                     logger.error("长沙开杠批次重连缺少当前响应牌")
                     return
                 cut_tile = self.player_list[self.current_player_index].discard_tiles[-1]
+            recheck = getattr(self, "_discard_tactical_recheck", None)
+            is_tactical_recheck = recheck is not None and recheck[0] == self.server_action_tick
+            if is_tactical_recheck:
+                deadline = recheck[1]
+                seconds = float(self.tactical_grace_seconds) if deadline is None else deadline - time.monotonic()
+                remaining_sent, step_sent = max(0, math.ceil(seconds)), 0
             response = Response(
                 type="gamestate/changsha/ask_other_action",
                 success=True,
@@ -422,6 +437,7 @@ async def reconnected_send_pending_ask_for_viewer(
                     action_list=self.action_dict[view_player_index],
                     cut_tile=cut_tile,
                     action_tick=self.server_action_tick,
+                    is_tactical_recheck=True if is_tactical_recheck else None,
                 ),
             )
             await send_game_packet(self, player_conn.websocket, response.model_dump(exclude_none=True))
