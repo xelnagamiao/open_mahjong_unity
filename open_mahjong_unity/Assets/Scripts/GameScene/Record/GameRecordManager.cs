@@ -1513,6 +1513,9 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             maxRound = Mathf.Max(1, record.gameRound.rounds?.Count ?? 0);
         }
         if (ReadGameTitleBool(gt, "unlimited_rounds", false)) sb.AppendLine("局数: 无固定时限");
+        else if (ReadGameTitleString(gt, "sub_rule", "") == ChangshaGameState.ExchangeSixSubRule
+            && ReadGameTitleInt(gt, "exchange_round_count", 0) > 0)
+            sb.AppendLine($"局制: {ReadGameTitleInt(gt, "exchange_round_count", 0)}局");
         else if (maxRound > 0) sb.AppendLine(ruleKey == "sichuan"
             ? $"局制: {ReadGameTitleInt(gt, "duplicate_round_count", maxRound * 4)} 副"
             : "局制: " + RoundTextDictionary.GetMaxRoundText(ruleKey, maxRound));

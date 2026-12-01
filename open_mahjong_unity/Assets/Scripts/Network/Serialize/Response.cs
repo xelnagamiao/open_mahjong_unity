@@ -135,6 +135,7 @@ public class RoomInfo {
     public bool small_hu_self_draw_only;
     public string score_cap_type = "none";
     public int score_cap_value;
+    public int? exchange_round_count;
     public bool wall_wan;
     public bool wall_tong;
     public bool wall_suo;
@@ -153,6 +154,7 @@ public class ChangshaRuleSettings {
     public int[] open_kong_wall_positions;
     public int? open_kong_player;
     public int[] open_kong_tiles;
+    public int? exchange_round_count;
 
     public static ChangshaRuleSettings FromGameInfo(GameInfo info) {
         return info?.detailed_config == null ? new ChangshaRuleSettings()

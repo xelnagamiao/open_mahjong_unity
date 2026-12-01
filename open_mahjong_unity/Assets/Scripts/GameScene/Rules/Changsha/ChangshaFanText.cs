@@ -161,4 +161,24 @@ internal static class ChangshaFanText {
             default: return $"未知({gameRound})";
         }
     }
+
+    /// <summary>换六张携带自定义局数时直接展示实际局数，否则沿用风圈换算。</summary>
+    public static string MaxRoundText(RoomInfo room) {
+        if (room != null && room.sub_rule == ChangshaGameState.ExchangeSixSubRule
+            && room.exchange_round_count.HasValue && room.exchange_round_count.Value > 0) {
+            return $"{room.exchange_round_count.Value}局";
+        }
+        return MaxRoundText(room != null ? room.game_round : 0);
+    }
+
+    /// <summary>局内与回放统一从 GameInfo.detailed_config 读取换六张自定义局数。</summary>
+    public static string MaxRoundInfoText(GameInfo info) {
+        if (info != null && info.sub_rule == ChangshaGameState.ExchangeSixSubRule) {
+            var settings = ChangshaRuleSettings.FromGameInfo(info);
+            if (settings.exchange_round_count.HasValue && settings.exchange_round_count.Value > 0) {
+                return $"{settings.exchange_round_count.Value}局";
+            }
+        }
+        return MaxRoundText(info != null ? info.max_round : 0);
+    }
 }

@@ -25,7 +25,7 @@ import { buildGuangdongRoomPayload, loadGuangdongForm, guangdongRows, guangdongP
 import { loadHongKongForm, hongKongDetail, hongKongRows, hkProfiles, hkProfileLabel } from './hongKongRoomConfig.js'
 import { riichiWinLineLabel } from './riichiWinRequirements.js'
 import { loadRiichiForm, buildRiichiRoomPayload, selectedRiichiPreset, riichiModes } from './riichiRoomConfig.js'
-import { loadChangshaForm, buildChangshaRoomPayload, changshaRows } from './changshaRoomConfig.js'
+import { loadChangshaForm, buildChangshaRoomPayload, changshaRows, changshaRoundText } from './changshaRoomConfig.js'
 import { loadEventRoomExtensions, extendEventRoomPayload, eventExtensionRows, duplicateRoomActive } from './eventRoomExtensions.js'
 
 export function clearUnsupportedDuplicateRoom(form) {
@@ -197,7 +197,7 @@ export function eventRoomSettingsSummary(settings, ruleLabels = {}) {
   if (form.room_rule === 'hongque') return `${hongqueProfiles.find(p => p.value === form.sub_rule)?.label || rule} · ${form.game_round}局`
   if (form.room_rule === 'riichi') return `${selectedRiichiPreset(form)?.label || rule + ' · 自定义'} · 起始 ${form.starting_score} 点 · ${form.riichi_hepai_limit} 番起和（不含宝牌） · 起和线：${riichiWinLineLabel(form.minimum_win_score)}${duplicate}`
   if (form.room_rule === 'hongkong') return `${rule} · ${hkProfileLabel(form)}`
-  if (form.room_rule === 'changsha') return `${rule} · ${form.game_round * 4}局 · 开杠${form.open_kong_replacement_count}张 · ${form.small_hu_self_draw_only ? '卡摸' : '小胡可点和'}`
+  if (form.room_rule === 'changsha') return `${rule} · ${changshaRoundText(form)} · 开杠${form.open_kong_replacement_count}张 · ${form.small_hu_self_draw_only ? '卡摸' : '小胡可点和'}`
   if (form.room_rule === 'guangdong') return `${guangdongProfiles.find(p => p.value === form.sub_rule)?.label || form.sub_rule} · ${form.game_round * 4}局`
   if (form.room_rule === 'guizhou') return `${rule} · MIL 2023 · ${form.game_round * 4}局`
   if (form.room_rule === 'hangzhou') return `${rule} · MIL 2025 · ${form.game_round * 4}局`
@@ -303,7 +303,7 @@ export function eventRoomSettingsRows(settings, ruleLabels = {}) {
   }
   if (form.room_rule === 'changsha') {
     const row = rows.find(item => item.label === '圈数')
-    if (row) { row.label = '局数'; row.value = `${form.game_round * 4}局` }
+    if (row) { row.label = '局数'; row.value = changshaRoundText(form) }
     rows.push(...changshaRows(form))
   }
   if (form.room_rule === 'shenyang') {

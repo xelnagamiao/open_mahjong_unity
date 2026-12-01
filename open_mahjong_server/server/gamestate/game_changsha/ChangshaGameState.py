@@ -119,10 +119,21 @@ class ChangshaPlayer:
 class ChangshaGameState:
     # ChangshaGameState负责一个长沙麻将对局进程，init属性包含游戏房间状态 player_list 包含玩家数据
     def __init__(self, game_server, room_data: dict, calculation_service: GameCalculationService, db_manager: DatabaseManager, gamestate_id: str):
-        from .exchange_six_config import SUB_RULE, normalize_config
+        from .exchange_six_config import (
+            MAX_EXCHANGE_ROUND_COUNT,
+            MIN_EXCHANGE_ROUND_COUNT,
+            SUB_RULE,
+            normalize_config,
+        )
         room_data = normalize_config(room_data, room_data.get("sub_rule"))
         self.exchange_selection_seconds = room_data.get("exchange_selection_seconds", 30)
         self.first_exchange_wait_seconds = room_data.get("first_exchange_wait_seconds", 2)
+        raw_exchange_rounds = room_data.get("exchange_round_count") if room_data.get("sub_rule") == SUB_RULE else None
+        self.exchange_round_count = (
+            raw_exchange_rounds
+            if type(raw_exchange_rounds) is int and MIN_EXCHANGE_ROUND_COUNT <= raw_exchange_rounds <= MAX_EXCHANGE_ROUND_COUNT
+            else None
+        )
         # 传入游戏服务器
         self.game_server = game_server # 游戏服务器
         # 传入全局计算服务
@@ -203,6 +214,7 @@ class ChangshaGameState:
             "base_score_no_dealer": self.base_score_no_dealer,
             "small_hu_score": self.small_hu_score, "big_hu_score": self.big_hu_score,
             "bird_count": self.bird_count, "dealer_bird": self.dealer_bird,
+            **({"exchange_round_count": self.exchange_round_count} if self.exchange_round_count is not None else {}),
         }
         self.initial_hu_enabled = {
             INITIAL_HU_NAMES["siXi"]: room_data.get("initial_hu_si_xi", True),
@@ -370,6 +382,7 @@ class ChangshaGameState:
                             'open_kong_wall_positions': list(getattr(self, 'open_kong_wall_positions', [])),
                             'open_kong_player': self.current_player_index if getattr(self, 'forced_cut_tiles', []) else None,
                             'open_kong_tiles': list(getattr(self, 'forced_cut_tiles', [])),
+                            **({'exchange_round_count': self.exchange_round_count} if getattr(self, 'exchange_round_count', None) is not None else {}),
                         },
                         'isPlayerSetRandomSeed': self.isPlayerSetRandomSeed,
                         'players_info': []
@@ -1473,7 +1486,7 @@ class ChangshaGameState:
                 silent=event.get("silent", False),
                 next_status=(
                     "round_continue" if event_index < len(events) - 1
-                    else "match_end" if self.current_round >= self.max_round * 4
+                    else "match_end" if self.current_round >= ChangshaGameState._total_hands(self)
                     else "round_end_by_ready"
                 ),
             )
@@ -1488,6 +1501,11 @@ class ChangshaGameState:
             "result_count": len(events),
             "single_winner": events[0]["winner"] if len(events) == 1 else None,
         }
+
+    def _total_hands(self):
+        """返回本场目标总局数；换六张设置自定义局数时按实际局数结算。"""
+        from .exchange_six_config import state_total_hands
+        return state_total_hands(self)
 
     def _advance_after_gang_replacement_ron(self, settlement: Dict[str, Any]) -> None:
         """单个补牌荣和由赢家坐庄；批次存在多个结果时保留原庄。"""
@@ -1536,13 +1554,15 @@ class ChangshaGameState:
             self.game_record["game_title"]["changsha_exchange_six_rule_version"] = RULE_VERSION
             self.game_record["game_title"]["exchange_selection_seconds"] = self.exchange_selection_seconds
             self.game_record["game_title"]["first_exchange_wait_seconds"] = self.first_exchange_wait_seconds
+            if self.exchange_round_count is not None:
+                self.game_record["game_title"]["exchange_round_count"] = self.exchange_round_count
         self.game_record["game_title"]["hepai_limit"] = self.hepai_limit
         if self.match_tier is not None:
             self.game_record["game_title"]["match_tier"] = self.match_tier
         if self.event_id is not None:
             self.game_record["game_title"]["event_id"] = self.event_id
         # 游戏主循环
-        while self.current_round <= self.max_round * 4:
+        while self.current_round <= self._total_hands():
 
             self._reset_changsha_round_state()
             init_changsha_tiles(self)  # 初始化牌山和手牌
@@ -1778,7 +1798,7 @@ class ChangshaGameState:
                                        bird_tiles = bird_tiles,
                                        next_status = (
                                            "match_end"
-                                           if self.current_round >= self.max_round * 4
+                                           if self.current_round >= self._total_hands()
                                            else "round_end_by_ready"
                                        ),
                                        )
@@ -1800,7 +1820,7 @@ class ChangshaGameState:
                                        score_changes = liuju_score_changes,
                                        next_status = (
                                            "match_end"
-                                           if self.current_round >= self.max_round * 4
+                                           if self.current_round >= self._total_hands()
                                            else "round_end_by_ready"
                                        ),
                                        )
@@ -1843,7 +1863,7 @@ class ChangshaGameState:
             # 根据和牌类型处理等待逻辑（整场最后一局跳过 waiting_ready，由客户端 match_end 收尾）
             self.next_status = (
                 "match_end"
-                if self.current_round >= self.max_round * 4
+                if self.current_round >= self._total_hands()
                 else "round_end_by_ready"
             )
             if self.next_status != "match_end":
@@ -1854,7 +1874,7 @@ class ChangshaGameState:
                     wait_time = hu_result_ready_wait_seconds(fan_count)
                     await run_result_ready_phase(self, wait_time, broadcast_ready_status)
 
-            if self.current_round < self.max_round * 4:
+            if self.current_round < self._total_hands():
                 # 开启下一局的准备工作
                 if gang_replacement_multi_ron:
                     self._advance_after_gang_replacement_ron(gang_replacement_settlement)
@@ -1883,7 +1903,8 @@ class ChangshaGameState:
         assign_strict_final_ranks(self.player_list)
 
         # 存储游戏牌谱（先于 game_end，以便附带完整牌谱）
-        match_type = f"{self.max_round}/4"
+        from .exchange_six_config import match_type_for_changsha
+        match_type = match_type_for_changsha(self.sub_rule, self.max_round, self.exchange_round_count)
         game_id = None
         try:
             game_id = self.db_manager.store_changsha_game_record(

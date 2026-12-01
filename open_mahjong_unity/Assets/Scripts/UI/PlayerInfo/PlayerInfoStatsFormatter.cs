@@ -32,18 +32,29 @@ public static class PlayerInfoStatsFormatter {
             string mode = NormalizeMode(row.mode, PlayerInfoRuleCatalog.PlayerCount(rule) == 3);
             if (mode.EndsWith("_rank") == ranked && !modes.Contains(mode)) modes.Add(mode);
         }
-        // 展示时按局制长度降序：全庄、东西、半庄（东南）、东风，历史局制也参与排序。
-        modes.Sort((left, right) => {
-            int.TryParse(left.Split('/')[0], out int leftLength);
-            int.TryParse(right.Split('/')[0], out int rightLength);
-            return rightLength.CompareTo(leftLength);
-        });
+        // 展示时按局制长度降序：全庄、东西、半庄（东南）、东风，历史局制及换六张自定义局数也参与排序。
+        string sourceRule = PlayerInfoRuleCatalog.SourceRule(rule);
+        modes.Sort((left, right) => ModeSortLength(sourceRule, right).CompareTo(ModeSortLength(sourceRule, left)));
         return modes.ToArray();
+    }
+
+    static int ModeSortLength(string sourceRule, string mode) {
+        if (string.IsNullOrEmpty(mode)) return 0;
+        string prefix = mode.Split('/')[0];
+        if (prefix.EndsWith("h") && int.TryParse(prefix.Substring(0, prefix.Length - 1), out int hands) && hands > 0) {
+            return hands;
+        }
+        if (!int.TryParse(prefix, out int rounds) || rounds <= 0) return 0;
+        return sourceRule == "changsha" ? rounds * 4 : rounds;
     }
 
     public static string ModeCaption(string rule, string mode, bool ranked) {
         if (string.IsNullOrEmpty(mode)) return "总计";
-        if (!int.TryParse(mode.Split('/')[0], out int rounds) || rounds <= 0) return "无固定时限";
+        string prefix = mode.Split('/')[0];
+        if (prefix.EndsWith("h") && int.TryParse(prefix.Substring(0, prefix.Length - 1), out int customHands) && customHands > 0) {
+            return customHands + "局";
+        }
+        if (!int.TryParse(prefix, out int rounds) || rounds <= 0) return "无固定时限";
         string source = PlayerInfoRuleCatalog.SourceRule(rule);
         if (source == "sichuan") return (rounds * PlayerInfoRuleCatalog.PlayerCount(rule)) + "副";
         if (rule == "sanhua") return rounds + "副";
