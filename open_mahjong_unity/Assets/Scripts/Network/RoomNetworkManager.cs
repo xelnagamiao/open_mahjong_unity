@@ -789,6 +789,7 @@ public partial class RoomNetworkManager : MonoBehaviour {
                 sub_rule = config.SubRule ?? "changsha/classic_double_bird",
                 exchange_selection_seconds = config.ExchangeSelectionSeconds,
                 first_exchange_wait_seconds = config.FirstExchangeWaitSeconds,
+                exchange_round_count = config.SubRule == ChangshaGameState.ExchangeSixSubRule ? config.ExchangeRoundCount : null,
                 roomname = config.RoomName,
                 gameround = config.GameRound,
                 roundTimerValue = config.RoundTimer,

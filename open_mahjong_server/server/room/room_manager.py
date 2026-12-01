@@ -1399,10 +1399,13 @@ class RoomManager:
                 )
                 hepai_limit = validated.detailed_config["minimum_tai"]
             else:
-                from ..gamestate.game_changsha.exchange_six_config import normalize_config
+                from ..gamestate.game_changsha.exchange_six_config import SUB_RULE, normalize_config
                 room_config = normalize_config(room_config, sub_rule)
+                changsha_base = dict(base_config)
+                if sub_rule == SUB_RULE and "game_round" in room_config:
+                    changsha_base["game_round"] = room_config["game_round"]
                 validated = self.room_validators["changsha"](
-                    **base_config,
+                    **changsha_base,
                     open_cuohe=False,
                     show_moqie_hint=room_config.get("show_moqie_hint", False),
                     count_tips=room_config.get("count_tips", False),
@@ -1425,6 +1428,7 @@ class RoomManager:
                     score_cap_value=room_config.get("score_cap_value", 0),
                     exchange_selection_seconds=room_config.get("exchange_selection_seconds", 30),
                     first_exchange_wait_seconds=room_config.get("first_exchange_wait_seconds", 2),
+                    exchange_round_count=room_config.get("exchange_round_count") if sub_rule == SUB_RULE else None,
                 )
                 hepai_limit = 1
         except Exception as e:

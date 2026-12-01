@@ -12,6 +12,7 @@ public class Changsha_Create_RoomConfig {
     public int StepTimer { get; set; }
     public int ExchangeSelectionSeconds { get; set; } = 30;
     public int FirstExchangeWaitSeconds { get; set; } = 2;
+    public int? ExchangeRoundCount { get; set; }
     public bool Tips { get; set; }
     public bool CountTips { get; set; }
     public string RandomSeed { get; set; }
@@ -44,6 +45,13 @@ public class Changsha_Create_RoomConfig {
                 error = "选六张时间必须在10到60秒之间";
                 return false;
             }
+            if (ExchangeRoundCount.HasValue) {
+                if (ExchangeRoundCount.Value < 1 || ExchangeRoundCount.Value > 99) {
+                    error = "换六张局数必须在1到99之间";
+                    return false;
+                }
+                GameRound = ExchangeRoundCount.Value == 4 ? 1 : ExchangeRoundCount.Value == 8 ? 2 : 4;
+            }
             // 固定子规则忽略隐藏的普通设置，控件原值保留供切回经典双鸟时恢复。
             TacticalCall = true;
             OpenKongReplacementCount = 4;
@@ -57,6 +65,9 @@ public class Changsha_Create_RoomConfig {
             ScoreCapValue = 0;
             InitialHuSiXi = true;
             InitialHuBanBanHu = InitialHuQueYiSe = InitialHuLiuLiuShun = InitialHuSanTong = false;
+        }
+        else {
+            ExchangeRoundCount = null;
         }
         if (string.IsNullOrEmpty(RoomName)) {
             error = "房间名不能为空";

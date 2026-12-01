@@ -26,6 +26,7 @@ public sealed class RoomCreationInput {
     public int OpenKongCount, BirdCount, SmallHuScore, BigHuScore;
     public int ExchangeSelectionSeconds = 30;
     public int FirstExchangeWaitSeconds = 2;
+    public int? ExchangeRoundCount;
     public bool SmallHuSelfDrawOnly;
     public string ScoreCapType = "none";
     public int ScoreCapValue;

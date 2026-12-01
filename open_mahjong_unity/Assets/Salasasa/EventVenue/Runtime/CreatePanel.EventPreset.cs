@@ -58,6 +58,11 @@ public partial class CreatePanel
         if(config["hepai_limit"]!=null){InputHepaiLimitToggle.SetIsOnWithoutNotify(true);HepaiLimitInput.SetTextWithoutNotify((string)config["hepai_limit"]);}
         if(config["hepai_way"]!=null){string way=(string)config["hepai_way"];HepaiWayDropdown.SetValueWithoutNotify(way=="head_bump"?(_ruleState=="hongque"?1:2):way=="three_ron_abort"?1:0);}
         if(config["exchange_selection_seconds"]!=null&&exchangeSixSelectionTime)exchangeSixSelectionTime.SetValueWithoutNotify((int)config["exchange_selection_seconds"]-10);
+        if(IsChangshaExchangeSix)
+        {
+            if(config["exchange_round_count"]!=null&&config["exchange_round_count"].Type!=JTokenType.Null)SetExchangeSixRoundCount((int)config["exchange_round_count"]);
+            else if(config["game_round"]!=null&&config["game_round"].Type!=JTokenType.Null)SetExchangeSixRoundCount((int)config["game_round"]*4);
+        }
         if(config["duplicate_key"]!=null&&DuplicateKeyInput){DuplicateKeyInput.SetTextWithoutNotify((string)config["duplicate_key"]);DuplicateWallToggle.SetIsOnWithoutNotify(!string.IsNullOrEmpty((string)config["duplicate_key"]));}
         var detailed=config["detailed_config"] as JObject;var state=GetDetailedConfigState(_ruleState);
         if (_ruleState == NewChineseGameState.RuleId)
@@ -99,6 +104,9 @@ public partial class CreatePanel
         var result=new JObject();
         foreach(var key in schema.Properties())if(raw[key.Name]!=null)result[key.Name]=raw[key.Name].DeepClone();
         foreach(string key in new[]{"duplicate_key","exchange_selection_seconds"})if(raw[key]!=null&&(key!="exchange_selection_seconds"||rule=="changsha"))result[key]=raw[key].DeepClone();
+        if (rule == "changsha" && (string)raw["sub_rule"] == ChangshaGameState.ExchangeSixSubRule
+            && raw["exchange_round_count"] != null && raw["exchange_round_count"].Type != JTokenType.Null)
+            result["exchange_round_count"] = raw["exchange_round_count"].DeepClone();
         if (rule == "sichuan" && SichuanLobby.IsDuplicate((string)raw["sub_rule"]))
             foreach (string key in new[] { "real_time", "tactical_grace_seconds" })
                 if (raw[key] != null) result[key] = raw[key].DeepClone();
@@ -122,6 +130,8 @@ public partial class CreatePanel
         var current=EventPresetConfig(request.Configuration,_ruleState);
         if(current==null){NotificationManager.Instance?.ShowTip("event",false,"当前管理服务暂不支持此规则的对局预设");return true;}
         if(_ruleState==eventPresetRule&&eventPresetBaseline!=null)current=MergePresetDelta(eventPresetSource,current,eventPresetBaseline);
+        if (_ruleState == "changsha" && (string)current["sub_rule"] != ChangshaGameState.ExchangeSixSubRule)
+            current.Remove("exchange_round_count");
         if (request.Configuration is NewChinese_Create_RoomConfig newChinese) current["hepai_limit"] = newChinese.HepaiLimit;
         string rule=_ruleState;var submit=eventPresetSubmit;CloseEventPreset();submit?.Invoke(rule,current);return true;
     }

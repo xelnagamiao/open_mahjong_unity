@@ -8,7 +8,7 @@ import time
 
 from pydantic import BaseModel
 
-from .exchange_six_config import RULE_VERSION
+from .exchange_six_config import RULE_VERSION, state_total_hands
 from ...game_calculation.changsha.exchange_six import (
     VALID_TILES, evaluate, waiting_tiles, hand_fans, WAY_FANS,
     base_score, big_weight, group_kong_wins,
@@ -1291,7 +1291,7 @@ class ExchangeSixFlow:
             ron_discarder_index=self.payer,
             # 接炮已在战术申请阶段逐家报胡，结算不重复播放；自摸仍正常演出。
             silent=self.payer is not None,
-            next_status="match_end" if state.current_round >= state.max_round * 4 else "round_end_by_ready")
+            next_status="match_end" if state.current_round >= state_total_hands(state) else "round_end_by_ready")
         self.phase = "settlement"
         self.settlements = settlements
         await self.broadcast()

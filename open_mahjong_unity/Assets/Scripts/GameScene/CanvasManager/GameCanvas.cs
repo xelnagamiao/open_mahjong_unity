@@ -406,6 +406,17 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
             }
         }
 
+        Dictionary<string, object> detailedConfig = roundData?.detailedConfig;
+        if (subRule == ChangshaGameState.ExchangeSixSubRule) {
+            int exchangeRoundCount = ReadIntValue(gameRecord.gameTitle, "exchange_round_count", 0);
+            if (exchangeRoundCount > 0) {
+                detailedConfig = detailedConfig != null
+                    ? new Dictionary<string, object>(detailedConfig)
+                    : new Dictionary<string, object>();
+                detailedConfig["exchange_round_count"] = exchangeRoundCount;
+            }
+        }
+
         GameInfo gameInfo = new GameInfo {
             unlimited_rounds = ReadBoolValue(gameRecord.gameTitle, "unlimited_rounds", false),
             is_duplicate = ReadBoolValue(gameRecord.gameTitle, "is_duplicate", false),
@@ -419,7 +430,7 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
             hepai_limit = ReadIntValue(gameRecord.gameTitle, "hepai_limit", 0),
             max_round = maxRound,
             current_round = currentRound,
-            detailed_config = roundData?.detailedConfig,
+            detailed_config = detailedConfig,
             fuzhou_info = roundData?.fuzhou,
             beijing_info = roundData?.beijing,
             nanchang_info = roundData?.nanchang,

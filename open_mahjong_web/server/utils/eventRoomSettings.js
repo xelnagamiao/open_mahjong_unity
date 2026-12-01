@@ -187,7 +187,7 @@ function normalizeBaseRoomConfig(rule, raw) {
   if (!isObject(raw)) throw new SettingsError(400, '对局设置必须是对象');
   // Keep the accepted fields and switch validation in sync with each rule's defaults.
   const defaults = defaultConfig(rule);
-  const allowed = [...Object.keys(defaults), 'duplicate_key', ...(rule === 'sichuan' ? ['wall_source', 'reuse_training_room', 'duplicate_round_count', 'duplicate_sync_mode', 'random_seed'] : []), ...(rule === 'changsha' ? ['exchange_selection_seconds'] : [])];
+  const allowed = [...Object.keys(defaults), 'duplicate_key', ...(rule === 'sichuan' ? ['wall_source', 'reuse_training_room', 'duplicate_round_count', 'duplicate_sync_mode', 'random_seed'] : []), ...(rule === 'changsha' ? ['exchange_selection_seconds', 'exchange_round_count'] : [])];
   for (const key of Object.keys(raw)) {
     if (!allowed.includes(key)) throw new SettingsError(400, `不支持的对局设置字段：${key}`);
   }
@@ -196,6 +196,12 @@ function normalizeBaseRoomConfig(rule, raw) {
     Object.assign(config, exchangeOptions);
     if (!has(raw, 'exchange_selection_seconds')) config.exchange_selection_seconds = 30;
     integerField(config, 'exchange_selection_seconds', 10, 60, '换牌时间');
+    if (has(raw, 'exchange_round_count')) {
+      integerField(config, 'exchange_round_count', 1, 99, '换六张局数');
+      config.game_round = [4, 8, 16].includes(config.exchange_round_count) ? config.exchange_round_count / 4 : 4;
+    }
+  } else if (rule === 'changsha' && has(raw, 'exchange_round_count')) {
+    throw new SettingsError(400, '自定义局数仅支持换六张');
   }
   if (typeof config.room_name !== 'string' || config.room_name.trim().length > 128) {
     throw new SettingsError(400, '房间名必须是最多 128 字的文本');
