@@ -212,7 +212,7 @@ export function eventRoomSettingsSummary(settings, ruleLabels = {}) {
   if (form.room_rule === 'yixing') return `${rule} · ${form.game_round}圈 · 七小对${form.seven_pairs ? '开启' : '关闭'}`
   if (form.room_rule === 'malaysia') return `${rule} · ${form.game_round * 3}局 · 满番叠加${form.multiple_max ? '开启' : '关闭'}`
   if (form.room_rule === 'wenzhou') return `${rule} · MIL 2024 · ${form.game_round}圈`
-  if (form.room_rule === 'nanchang') return `${rule} · MIL 2026 · ${form.game_round * 4}副`
+  if (form.room_rule === 'nanchang') return form.sub_rule === 'nanchang/standard' ? '南昌麻将（标准） · 四圈' : `${rule} · MIL 2026 · ${form.game_round * 4}副`
   if (form.room_rule === 'shangrao') return `${rule} · ${form.game_round * 4}副`
   if (form.sub_rule === 'new_chinese/sanhua') return `散花天才麻将 · ${form.game_round}副 · 4番起和`
   if (form.room_rule === 'new_chinese') return `${eventRoomSubRuleLabel(form)} · ${form.game_round}圈 · ${form.exchange_three ? '换三张' : '不换牌'}${form.showdown ? ' · 摊牌' : ''} · ${newChineseWinLimit(form)}番起和`
@@ -236,6 +236,7 @@ const subRuleLabels = {
   'nanjing/mil2024': '南京 MIL 2024',
   'fuzhou/standard': '福州十六张',
   'wenzhou/mil2024': '温州 MIL 2024',
+  'nanchang/standard': '南昌麻将（标准）',
   'nanchang/mil2026': '南昌 MIL 2026',
   'shangrao/standard': '上饶麻将',
   'new_chinese/standard': '新中式麻将',
@@ -374,7 +375,7 @@ export function eventRoomSettingsRows(settings, ruleLabels = {}) {
   if (form.room_rule === 'yixing') rows.push({ label: '七小对', value: enabled(form.seven_pairs) }, { label: '花牌', value: '固定八花' }, { label: '剩余张数提示', value: enabled(form.count_tips) }, { label: '指针提示', value: enabled(form.pointer_tips) })
   if (form.room_rule === 'malaysia') rows.push({ label: '满番叠加', value: enabled(form.multiple_max) }, { label: '花牌', value: '16花与4飞' }, { label: '剩余张数提示', value: enabled(form.count_tips) }, { label: '指针提示', value: enabled(form.pointer_tips) })
   if (form.room_rule === 'wenzhou') rows.push({ label: '规则版本', value: 'MIL 2024' }, { label: '财神', value: '每局翻财，非财神白板固定代本牌' }, { label: '剩余张数提示', value: enabled(form.count_tips) }, { label: '指针提示', value: enabled(form.pointer_tips) })
-  if (form.room_rule === 'nanchang') rows.push({ label: '规则版本', value: 'MIL 2026 四人单打' }, { label: '精牌', value: '正副精，翻精牌仍可摸取' }, { label: '剩余张数提示', value: enabled(form.count_tips) }, { label: '指针提示', value: enabled(form.pointer_tips) })
+  if (form.room_rule === 'nanchang') rows.push({ label: '规则版本', value: form.sub_rule === 'nanchang/standard' ? '南昌麻将（标准）' : 'MIL 2026 四人单打' }, { label: '精牌', value: '正副精，翻精牌仍可摸取' }, { label: '剩余张数提示', value: enabled(form.count_tips) }, { label: '指针提示', value: enabled(form.pointer_tips) })
   if (form.room_rule === 'shangrao') {
     const row = rows.find(item => item.label === '圈数'); if (row) { row.label='副数'; row.value=`${form.game_round * 4}副` }
     rows.push({label:'和牌',value:'仅自摸'}, ...Object.entries(SHANGRAO_OPTIONS).map(([key,label])=>({label,value:enabled(form['shangrao_'+key])})))
@@ -419,7 +420,7 @@ export function eventRoomSettingsRows(settings, ruleLabels = {}) {
     if (form.open_cuohe) rows.push({ label: '错和形式', value: Number(form.cuohe_type) === 1 ? '错和 -40，其余不加分' : '错和 -30，其余各 +10' })
   }
   rows.push({ label: '限制游客', value: enabled(form.tourist_limit) }, { label: '允许观战', value: enabled(form.allow_spectator) })
-  if (form.room_rule === 'sichuan') rows.push({ label: '战术鸣牌', value: enabled(form.tactical_call) })
+  if (form.room_rule === 'sichuan' || form.room_rule === 'nanchang') rows.push({ label: '战术鸣牌', value: enabled(form.tactical_call) })
   if (form.room_rule === 'guobiao') rows.push({ label: '战术鸣牌', value: enabled(form.tactical_call) }, { label: '鸣牌保护', value: enabled(form.claim_protection) })
   const shown = new Set(rows.map(row => row.label))
   rows.push(...eventExtensionRows(form).filter(row => !shown.has(row.label)))

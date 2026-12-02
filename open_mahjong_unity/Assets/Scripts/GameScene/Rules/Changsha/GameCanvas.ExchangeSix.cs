@@ -294,10 +294,10 @@ public partial class GameCanvas {
         return label;
     }
 
-    private static void ExchangeSixButton(Button button, string caption, UnityEngine.Events.UnityAction clicked) {
+    private static void ExchangeSixButton(Button button, string action, string caption, UnityEngine.Events.UnityAction clicked) {
         button.gameObject.SetActive(clicked != null);
         if (clicked == null) return;
-        SetDingqueButtonLabel(button, caption);
+        SetDingqueButtonLabel(button, caption, action);
         button.onClick.RemoveAllListeners();
         button.onClick.AddListener(clicked);
     }
@@ -326,9 +326,9 @@ public partial class GameCanvas {
         bool submit = !waiting && selecting && exchangeSixSelection.Count == 6;
         bool again = !waiting && actions.Contains("changsha_exchange_again");
         bool pass = !waiting && actions.Contains("changsha_no_exchange");
-        ExchangeSixButton(dingqueWanButton, selecting ? "确认" : "再换一轮", submit ? SubmitExchangeSixSelection
+        ExchangeSixButton(dingqueWanButton, selecting ? "changsha_exchange_six" : "changsha_exchange_again", selecting ? "确认" : "再换一轮", submit ? SubmitExchangeSixSelection
             : again ? () => SendChangshaExchangeChoice("changsha_exchange_again") : (UnityEngine.Events.UnityAction)null);
-        ExchangeSixButton(dingqueBingButton, repeat ? "不换了" : "不换", pass
+        ExchangeSixButton(dingqueBingButton, "changsha_no_exchange", repeat ? "不换了" : "不换", pass
             ? () => SendChangshaExchangeChoice("changsha_no_exchange") : (UnityEngine.Events.UnityAction)null);
         dingqueTiaoButton.gameObject.SetActive(false);
         dingqueSelectionPanel.SetActive(submit || again || pass);
@@ -610,18 +610,12 @@ public partial class GameCanvas {
         exchangeSixAnimatedRound = exchangeSixLiftedRound = 0;
         exchangeSixSubmittedTick = -1;
         if (exchangeSixPanel != null) exchangeSixPanel.SetActive(false);
-        foreach (var panel in new[] {PlayerSelfPanel, PlayerLeftPanel, PlayerTopPanel, PlayerRightPanel}) panel?.ShowExchangeSixDeclaration("");
+        foreach (var panel in new[] {PlayerSelfPanel, PlayerLeftPanel, PlayerTopPanel, PlayerRightPanel}) panel?.SetChangshaDeclarations(null, -1, false);
     }
 
     private void ShowExchangeSixDeclarations(ChangshaExchangeSixPublic data, Dictionary<int, string> positions) {
         foreach (var entry in positions) {
-            var labels = new List<string>();
-            if ((data.reported_ready_seats ?? new int[0]).Contains(entry.Key)) labels.Add("报听");
-            if ((data.open_hand_seats ?? new int[0]).Contains(entry.Key)) labels.Add("明牌");
-            if ((data.disqualified_seats ?? new int[0]).Contains(entry.Key)) labels.Add("相公");
-            if (!exchangeSixDealDicePlaying && data.small_hu_forbidden_seat == entry.Key) labels.Add("禁小胡");
-            var panel = entry.Value == "self" ? PlayerSelfPanel : entry.Value == "left" ? PlayerLeftPanel : entry.Value == "top" ? PlayerTopPanel : PlayerRightPanel;
-            panel?.ShowExchangeSixDeclaration(string.Join(" / ", labels));
+            GetPlayerPanel(entry.Value)?.SetChangshaDeclarations(data, entry.Key, !exchangeSixDealDicePlaying);
         }
     }
 }

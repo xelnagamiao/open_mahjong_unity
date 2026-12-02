@@ -1497,6 +1497,28 @@
       "deal_in_stat_unit": "base_points"
     },
     {
+      "key": "nanchang_standard",
+      "rule": "nanchang",
+      "sub_rule": "nanchang/standard",
+      "family_name": "南昌",
+      "sub_rule_name": "南昌麻将（标准）",
+      "stats_name": "南昌麻将（标准）",
+      "standard": true,
+      "basic_stats": true,
+      "fan_stats": true,
+      "fan_key": "nanchang_standard",
+      "player_count": 4,
+      "home_header": false,
+      "home_label": "",
+      "custom_modes": [
+        "4/4"
+      ],
+      "ranked_modes": [],
+      "matchmaking": false,
+      "win_stat_unit": "fan",
+      "deal_in_stat_unit": "fan"
+    },
+    {
       "key": "malaysia",
       "rule": "malaysia",
       "sub_rule": "malaysia/traditional84",

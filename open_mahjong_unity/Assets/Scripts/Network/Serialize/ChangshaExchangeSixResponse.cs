@@ -7,13 +7,15 @@ public sealed class ChangshaExchangeSixResponse : Response {
         DateParseHandling = Newtonsoft.Json.DateParseHandling.None
     };
 
-    public static string ReadMessageType(string json) {
+    public static string ReadMessageType(string json) => ReadEnvelopeString(json, "type");
+
+    public static string ReadEnvelopeString(string json, string property) {
         using (var reader = new Newtonsoft.Json.JsonTextReader(new System.IO.StringReader(json))) {
             while (reader.Read()) {
                 if (reader.TokenType != Newtonsoft.Json.JsonToken.PropertyName || reader.Depth != 1) continue;
-                bool isType = (string)reader.Value == "type";
+                bool matches = (string)reader.Value == property;
                 if (!reader.Read()) break;
-                if (isType) return reader.Value as string;
+                if (matches) return reader.Value as string;
                 reader.Skip();
             }
         }

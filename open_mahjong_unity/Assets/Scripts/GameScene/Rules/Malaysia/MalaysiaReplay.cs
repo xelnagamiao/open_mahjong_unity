@@ -13,6 +13,7 @@ public partial class GameRecordManager {
         },
         Clear=()=>{recordMalaysiaInfo=null;recordMalaysiaSource=null;recordMalaysiaRecycled=false;EndResultPanel.Instance?.SetOccupiedSeats(null);},
         ApplyBeforeMutation=ApplyMalaysiaRecordAction,
+        AnnounceAfterSilentAction=tick=>ShowRecordedSeatEvent(tick,"malaysia","redeem","malaysia_redeem"),
         RefreshAfterAction=RefreshMalaysiaFlowers,
         RefreshAfterSeek=RefreshMalaysiaFlowers,
         AfterSilentMutation=tick=> {

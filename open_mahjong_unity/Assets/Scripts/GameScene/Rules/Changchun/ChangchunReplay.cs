@@ -26,7 +26,8 @@ public partial class GameRecordManager {
     private readonly Dictionary<int,int> recordCcTailTiles=new Dictionary<int,int>();
     private bool recordCcNoBao,recordCcRevealed;
     private string recordCcWinSource;
-    private bool IsChangchunRecordRobWin=>IsChangchunRecord() && recordCcWinSource=="robbing_kong";
+    private bool IsChangchunRecordWinWithoutRiver => IsChangchunRecord()
+        && (recordCcWinSource == "robbing_kong" || recordCcWinSource == "bao_indicator");
     private int? recordCcTailRemaining;
     private Dictionary<int,int[]> recordCcHands;
     private bool IsChangchunRecord()=>RecordRuleManifest?.RuleId=="changchun";
@@ -109,7 +110,11 @@ public partial class GameRecordManager {
             if(recordCcHands!=null) foreach(var item in recordCcHands) {var rp=CcPlayer(item.Key);if(rp!=null) rp.tileList=new List<int>(item.Value);}
         } else if(kind=="settlement") {
             recordCcWinSource=(string)e["source"];
-            if(recordCcWinSource=="bao_indicator") {var winner=CcPlayer((int)e["winner"]);winner.tileList.Add((int)e["tile"]);winner.showHandDrawSlotActive=true;}
+            // 冲宝发生在摸牌前。指示牌一直在宝牌位，和牌面板单独引用它。
+            if (recordCcWinSource == "bao_indicator") {
+                lastWinnableTileId = (int?)e["tile"] ?? recordCcBaoTile;
+                CcPlayer((int)e["winner"]).showHandDrawSlotActive = false;
+            }
         }
         return true;
     }
@@ -138,7 +143,10 @@ public partial class GameRecordManager {
     private void RefreshChangchunRecordBadge() {
         if(!IsChangchunRecord()) return;
         bool visible=recordCcRevealed || recordCcSeen.TryGetValue(selectedPlayerIndex,out int revision) && revision==recordCcBaoRevision;
-        GameCanvas.Instance?.SetSelfBaoIndicator(visible, recordCcBaoTile, recordCcNoBao, recordCcTailRemaining.HasValue);
+        var publicIndicator = recordCcRevealed && recordCcWinSource == "bao_indicator"
+            ? ChangchunRuleBootstrap.PublicWinningIndicator(recordCcBaoTile) : null;
+        RoundPanel.Instance?.RefreshIndicators(ChangchunRuleBootstrap.RuleId, publicIndicator);
+        GameCanvas.Instance?.SetSelfBaoIndicator(visible && publicIndicator == null, recordCcBaoTile, recordCcNoBao, recordCcTailRemaining.HasValue);
         int self=recordPlayer_to_info.TryGetValue("self",out var player) ? player.playerIndex : -1;
         ChangchunTailTiles.Render(recordCcTailTiles.ToDictionary(t=>t.Key,t=>recordCcRevealed || t.Key==self ? t.Value : 0),indexToPosition,recordCcRevealed);
     }
@@ -158,11 +166,14 @@ public partial class GameRecordManager {
         if(!IsChangchunRecord() || tick==null) return;
         if(tick.Count>=5 && tick[0]=="state" && tick[1]=="ready" && tick[4]=="T") {
             int index=int.Parse(tick[2]);var player=CcPlayer(index);
-            SoundManager.Instance?.PlayActionSound(indexToPosition[index],"riichi",player.voice_used);
+            GameCanvas.AnnounceReady(indexToPosition[index], "changchun", player.voice_used);
         } else if(tick.Count>=2 && tick[0]=="cc") {
             var e=JObject.Parse(tick[1]);string kind=(string)e["kind"];
             if(kind=="special" || kind=="added_commit") {
-                int index=(int)e["player"];SoundManager.Instance?.PlayActionSound(indexToPosition[index],"gang",CcPlayer(index).voice_used);
+                int index=(int)e["player"];
+                string seat=indexToPosition[index];
+                SoundManager.Instance?.PlayActionSound(seat,"gang",CcPlayer(index).voice_used);
+                GameCanvas.Instance?.ShowActionDisplay(seat,kind=="special"?"cc_special":"cc_added","changchun");
             }
         }
     }

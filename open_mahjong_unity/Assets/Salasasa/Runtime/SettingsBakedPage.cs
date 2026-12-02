@@ -17,7 +17,7 @@ namespace Salasasa.Home
         public SettingsStyleField[] controls;
         public SettingsStyleSection[] sections;
         public Button randomizeButtonSamples;
-        public RectTransform buttonSamples, countdownSample;
+        public RectTransform buttonSamples, countdownSample, actionEffectsSection;
         public Slider countdownProgress;
     }
 }

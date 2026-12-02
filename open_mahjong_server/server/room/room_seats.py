@@ -50,9 +50,15 @@ def unseat_player(room: dict, user_id: int, seat_index=None) -> None:
 
 def move_duplicate_seat(room, actor, source, target, revision):
     """Keep fixed compass teams; only the host may swap occupied seats."""
-    from .room_teams import invalidate_ready, validate_revision
     if not room.get("duplicate_table"):
         raise ValueError("该房间不支持选择复式座位")
+    move_waiting_seat(room, actor, source, target, revision)
+
+
+def move_waiting_seat(room, actor, source, target, revision):
+    from .room_teams import invalidate_ready, validate_revision
+    if actor not in room.get("player_list", []):
+        raise ValueError("玩家不在房间中")
     if room.get("is_game_running") or room.get("event_seating_pending"):
         raise ValueError("对局进行中，座位已锁定")
     validate_revision(room, revision)

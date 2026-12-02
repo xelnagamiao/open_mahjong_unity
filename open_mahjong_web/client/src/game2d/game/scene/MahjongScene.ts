@@ -1675,10 +1675,15 @@ export class MahjongScene {
 
       // Hand tiles
       if (localDir === 0 || ((revealAllHands || (this.presentationMode === 'replay' && seat.hand_revealed)) && Array.isArray(seat.hand_tiles))) {
+        let reserved = seat.reserved_hand_tile
         for (const tid of seat.hand_tiles ?? []) {
           const tile = Tile.newInvisible(tid)
           tile.updateTid(tid)
           tile.show()
+          if (reserved === tid) {
+            tile.setConcealedFaceDown(true)
+            reserved = undefined
+          }
           this.hands[localDir].addRightList(tile)
         }
         if (seat.drawn_tile != null && seat.drawn_tile !== undefined) {

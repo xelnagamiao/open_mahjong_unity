@@ -1251,7 +1251,7 @@ public partial class EndResultPanel : MonoBehaviour {
     }
 
     private void ConfigureNanchangSettlement(string rule, NanchangInfo info, int winner) {
-        if ((rule == NanchangGameState.RuleId || rule == NanchangGameState.SubRule) && winner >= 0 && winner < 4)
+        if ((rule == NanchangGameState.RuleId || rule == NanchangGameState.SubRule || rule == NanchangGameState.StandardSubRule) && winner >= 0 && winner < 4)
             nanchangSettlementTotal = NanchangSettlementDisplay.Build(info)?.TotalDisplay(winner);
     }
 

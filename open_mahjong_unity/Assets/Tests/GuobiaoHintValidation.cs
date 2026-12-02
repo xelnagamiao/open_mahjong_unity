@@ -109,6 +109,14 @@ public static class GuobiaoHintValidation {
         Check(actual.GuobiaoTiming != null && preview.GuobiaoTiming == null, "切牌预览清除当前真实时机");
         Check(GuobiaoTips.Describe(actual).Label.StartsWith("天和") && GuobiaoTips.Describe(preview).Kind == WaitTileHint.KindNone,
             "同牌现手与切牌预测不会互串缓存");
+        record.SelfTags = new List<string> { "peida" };
+        var blocked = RecordWaitHintCalculator.BuildQueries(record, hand13, new List<int> { 28 })[0];
+        foreach (string subRule in new[] { "guobiao/standard", GuobiaoGameState.FourJokersSubRule, GuobiaoGameState.SixteenSubRule }) {
+            blocked.SubRule = subRule;
+            Check(GuobiaoTips.TryDescribeCached(blocked, out WaitTileHint hint) && hint.Kind == WaitTileHint.KindNone
+                && GuobiaoTips.Describe(blocked).Label == "不能和牌", subRule + "陪打优先于缓存和异步计番");
+        }
+        Check(GuobiaoTips.Describe(actual).Label.StartsWith("天和"), "回看错和之前仍可复用原听牌结果");
         Check(GuobiaoHintTiming.Create("guobiao/standard", true, 0, -1, 0, 0, 0, false, 28, 0, -1, false, false, false, false).DrawOpening == null,
             "缺少旧牌谱庄家信息时保守不加开局番");
         return JsonConvert.SerializeObject(new { passed = checks.Count, checks });
@@ -186,6 +194,14 @@ public static class GuobiaoHintValidation {
             manager.currentNode = 0; manager.currentPlayerIndex = 0; players[0].discardTiles.Clear(); players[0].tileList.Add(28);
             Set("waitingForDrawAfterCut", false);
             Check(TimingFor(0).DrawOpening == "天和" && TimingFor(1).RonOpening == null, "牌谱跳回开局清除旧地和窗口");
+            var module = manager.CreateGuobiaoReplayModule();
+            var wrongRon = new[] { "hu_third", "3", "5", "[\"平和\",\"错和\"]" };
+            module.ApplyBeforeMutation(wrongRon);
+            module.ApplyBeforeMutation(wrongRon);
+            module.ApplyBeforeMutation(new[] { "hu_self", "1", "4", "自摸,错和" });
+            module.ApplyBeforeMutation(new[] { "hu_first", "2", "12", "[\"清龙\"]" });
+            Check(players[3].tagList.Count(tag => tag == "peida") == 1 && players[1].IsPeida
+                && !players[0].IsPeida && !players[2].IsPeida, "同局多次错和按各自座位记录陪打");
             return JsonConvert.SerializeObject(new { passed = checks.Count, checks });
         } finally {
             UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);

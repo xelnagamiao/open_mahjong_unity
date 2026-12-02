@@ -75,6 +75,8 @@ def test_start_and_reconnect_restore_snapshot_and_preserve_fractional_fan(suffix
 
 @pytest.mark.parametrize("kind,actions,labels", [
     ("hand", ["nuki"], ["拔北"]),
+    ("hand", ["nc_jingdiao", "nc_draw"], ["精吊", "摸牌"]),
+    ("other", ["nc_jingdiao", "pass"], ["精吊", "取消"]),
     ("hand", ["lajihe_flower_end", "lajihe_flower_continue"], ["八花收分·流局", "八花收分·继续"]),
     ("other", ["lajihe_flower_end", "lajihe_flower_continue"], ["八花收分·流局", "八花收分·继续"]),
 ])

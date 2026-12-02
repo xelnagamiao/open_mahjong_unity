@@ -65,6 +65,10 @@ public sealed class FuzhouGameState : TurnBasedGameState {
             }
         RefreshFlowers();RefreshWaitingTips();
     }
+    protected override void OnBeforeActionPlayed(TableAction action) {
+        if (action.HasWord("youjin") && FuzhouRuleBootstrap.ConfirmedYoujin(Info, action.PlayerIndex) == "second_youjin")
+            action.Words = action.Words.Select(word => word == "youjin" ? "second_youjin" : word).ToArray();
+    }
     protected override bool TryApplyFamilyWord(TableAction action,string word) {
         if(word=="deal_buhua_tile" && action.Seat=="self") {
             int[] tiles=action.ResolveDealTiles();
@@ -78,7 +82,7 @@ public sealed class FuzhouGameState : TurnBasedGameState {
                 return true;
             }
         }
-        return word=="youjin"||word=="tingjin"||word=="kaijin"||word=="kaijin_flower";
+        return word=="youjin"||word=="second_youjin"||word=="tingjin"||word=="kaijin"||word=="kaijin_flower";
     }
     private void RefreshFlowers() {
         GameCanvas.Instance?.SetPlayerFlowerCounts(Mirror.IndexToPosition.ToDictionary(x=>x.Key,x=>Mirror.Info(x.Value)?.huapai_list?.Count??0),Mirror.IndexToPosition);

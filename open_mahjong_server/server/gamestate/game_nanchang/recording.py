@@ -18,7 +18,7 @@ class Recording:
     def start_game_recording(self):
         record.init_game_record(self)
         self.game_record["game_title"].update(sub_rule=self.sub_rule,rule_version=self.rule_version,
-                                            detailed_config=dict(self.detailed_config))
+                                            detailed_config=dict(self.detailed_config),tactical_call=self.tactical_call)
         self.spectator_manager.record_game_title()
 
     def build_record_round_fields(self):
@@ -34,7 +34,7 @@ class Recording:
             record.append_action_tick(self,["reset",index])
             record.player_action_record_cut(self,tile,bool(event.get("cutClass")),tile in book.jing_tiles(self.indicator))
         elif action == "nc_jingdiao":
-            record.append_action_tick(self,["nanchang","jingdiao",index])
+            record.append_action_tick(self,["nanchang","jingdiao",index,"",self.player_list[index].reserved_jing])
         else:
             if action.startswith("hu"):
                 entry = self._latest_hu_settlement_for(index)

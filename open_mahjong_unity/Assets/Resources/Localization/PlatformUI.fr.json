@@ -1,5 +1,10 @@
 {
   "entries": [
+    {"key": "点击样例调整动作字色", "text": "Cliquez sur un exemple pour changer la couleur du texte du groupe"},
+    {"key": "动作设置", "text": "Effets des actions"},
+    {"key": "随机动作", "text": "Changer les exemples"},
+    {"key": "衬底色", "text": "Couleur de fond"},
+    {"key": "通用", "text": "Général"},
     {
       "key": "吃牌组",
       "text": "Groupe des chows"
@@ -27681,26 +27686,6 @@
       "text": "Pièces Sala"
     },
     {
-      "key": "萨拉币图标",
-      "text": "Icône des pièces Sala"
-    },
-    {
-      "key": "双环铜钱",
-      "text": "Or uni"
-    },
-    {
-      "key": "平涂方孔",
-      "text": "Cuivre plat"
-    },
-    {
-      "key": "浅金线描",
-      "text": "Contour doré"
-    },
-    {
-      "key": "双枚叠币",
-      "text": "Deux pièces"
-    },
-    {
       "key": "牌局校验",
       "text": "Vérification"
     },
@@ -27823,18 +27808,6 @@
     {
       "key": "当前视角尚无可验证的摸牌位置",
       "text": "Aucune position de pioche vérifiable pour le joueur affiché pour le moment"
-    },
-    {
-      "key": "经典刻纹",
-      "text": "Gravure classique"
-    },
-    {
-      "key": "樱花浮雕",
-      "text": "Fleurs de cerisier en relief"
-    },
-    {
-      "key": "和风波纹",
-      "text": "Vagues japonaises en relief"
     },
     {
       "key": "邀请好友",

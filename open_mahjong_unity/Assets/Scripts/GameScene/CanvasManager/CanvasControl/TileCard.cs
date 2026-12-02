@@ -31,6 +31,12 @@ public class TileCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     public int handSortIndex;   // 手牌排序位置，数值越大越靠右
     /// <summary>本地已发出切牌请求的实例标记；回包删牌优先认它，避免 sibling 收拢后误删。</summary>
     public bool pendingLocalCut;
+    private bool handFaceDown;
+    public void SetHandFaceDown(bool faceDown) {
+        if (handFaceDown == faceDown) return;
+        handFaceDown = faceDown;
+        RefreshVisual();
+    }
 
     private bool isHovering = false; // 是否正在悬停
     private bool isSelectable = true;
@@ -335,7 +341,8 @@ public class TileCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     public void RefreshVisual() {
         RectTransform cardRect = transform as RectTransform;
         Vector2 previousSize = cardRect.rect.size;
-        if (!TileFaceFit.ApplyHandLayers(cardRect, tileImage, ref faceBackground, tileId)) {
+        int displayId = handFaceDown ? ConfigManager.HandBackImageId : tileId;
+        if (!TileFaceFit.ApplyHandLayers(cardRect, tileImage, ref faceBackground, displayId)) {
             Debug.LogError($"找不到牌面图片: {tileId}");
         }
         if (GameCanvas.Instance != null && transform.parent == GameCanvas.Instance.HandCardsContainer) {
@@ -344,10 +351,10 @@ public class TileCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         }
         ApplyDisplayColor();
         GuangdongMilTileVisual.Refresh(transform, tileId);
-        RuleTileBadge.Apply(this, tileId);
+        RuleTileBadge.Apply(this, displayId);
         WenzhouJokerBadge.Refresh(this);
-        TileCornerLabel.Apply(transform, tileId);
-        DoraTileSheen.Apply(transform, tileId);
+        TileCornerLabel.Apply(transform, displayId);
+        DoraTileSheen.Apply(transform, displayId);
     }
 
     public void RefreshRuleBack() => DuocaiTileVisual.ApplyHandBack(tileId, faceBackground);
@@ -355,6 +362,7 @@ public class TileCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     /// OntileClick 是出牌方法 如果牌属性currentGetTile为flase则为手切，如果为true则为摸切
     private void OnTileClick()
     {
+        if (NetworkManager.Instance?.TableInputHeld == true) return;
         Debug.Log($"点击了牌: {tileId},{currentGetTile}");
         if (!IsSelectableForCut()) {
             Debug.Log("该牌不可出（定缺/食替/立直限制）");

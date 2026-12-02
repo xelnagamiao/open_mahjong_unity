@@ -44,6 +44,7 @@ export interface SeatSnapshot {
   /** Explicit open hand, independent of the replay viewer reveal toggle. */
   hand_revealed?: boolean
   hand_tiles?: number[]
+  reserved_hand_tile?: number
   drawn_tile?: number | null
 }
 

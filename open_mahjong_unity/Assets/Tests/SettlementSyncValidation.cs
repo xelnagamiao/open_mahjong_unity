@@ -32,9 +32,11 @@ public static class SettlementSyncValidation {
             now += 3;
             Check(SettlementSync.RemainingSeconds == 0, "expired countdown clamps to zero");
             Check(SettlementSync.Accept(Info(sequence: 2)), "next settlement step accepted");
+            Check(!SettlementSync.Accept(Info(revision: 99), true), "old snapshot cannot rewind the same table");
             Check(!SettlementSync.Accept(Info(revision: 99)), "late previous step is rejected");
             Check(SettlementSync.Accept(Info(sequence: 2, revision: 0, round: "g:2", remaining: null), true), "next hand snapshot accepted");
             Check(!SettlementSync.Accept(Info(sequence: 2, revision: 99)), "late ready cannot cross hand boundary");
+            Check(!SettlementSync.Accept(Info(sequence: 2, revision: 99), true), "late snapshot cannot reopen previous hand");
             Check(SettlementSync.RemainingSeconds == null, "next hand clears old countdown");
             var response = JsonConvert.DeserializeObject<Response>("{\"type\":\"gamestate/guobiao/game_start\",\"settlement_restore\":[{\"type\":\"gamestate/guobiao/show_result\",\"settlement_sync\":{\"restore\":true,\"player_to_ready\":{\"0\":true}}}]}");
             Check(response.settlement_restore[0].settlement_sync.player_to_ready[0], "wire restores typed seat acknowledgements");

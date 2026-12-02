@@ -4,6 +4,11 @@ from ...game_calculation.nanchang import rules as book
 CHOWS = ("chi_left", "chi_mid", "chi_right")
 
 
+def declaration_actions(state, player):
+    eligible = book.is_jingdiao(player.hand_tiles, player.combination_tiles, indicator=state.indicator)
+    return ["nc_jingdiao"] if eligible else []
+
+
 def empty_actions():
     return {i:[] for i in range(4)}
 
@@ -32,7 +37,7 @@ def legal_cuts(state, index):
 
 def kong_tiles(state, index, kind):
     p = state.player_list[index]
-    if not p.has_draw_slot or not state.tiles_list:
+    if not p.has_draw_slot or not state.tiles_list or p.win_on_kong_supplement:
         return set()
     choices = ({t for t,n in Counter(p.hand_tiles).items() if n == 4} if kind == "angang"
                else {t for t in p.hand_tiles if f"k{t}" in p.combination_tiles})
@@ -73,8 +78,7 @@ def claim_actions(state, actor, tile):
                     needed = claim_tiles(action,tile)
                     if len(needed) == 2 and tuple(sorted(needed+[tile])) in book.SEQUENCES and all(t in p.hand_tiles for t in needed):
                         result[index].append(action)
-                if book.is_jingdiao(p.hand_tiles,p.combination_tiles,indicator=state.indicator):
-                    result[index].append("nc_jingdiao")
+                result[index].extend(declaration_actions(state, p))
         if result[index]:
             result[index].append("pass")
     return result

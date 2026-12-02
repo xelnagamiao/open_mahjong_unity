@@ -10,7 +10,7 @@ test('observed fan labels are retained when an older display dictionary lacks th
 
 test('catalog exposes exactly the reviewed capabilities and all available modes', () => {
   assert(STATISTICS_RULES.length >= 43);
-  assert.equal(STATISTICS_RULES.filter(r=>r.fan_stats).length, 31);
+  assert.equal(STATISTICS_RULES.filter(r=>r.fan_stats).length, 32);
   assert.equal(statisticsSelection('new_chinese').fan_stats, true);
   assert.equal(statisticsModeLabel('sanhua', '4/4'), '4副');
   assert.equal(statisticsSelection('sichuan').fan_stats, true);

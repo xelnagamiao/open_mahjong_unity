@@ -38,22 +38,22 @@ public partial class NetworkManager : MonoBehaviour {
     private readonly struct IncomingMessage {
         public readonly string Json;
         public readonly double ReceivedAt;
+        public readonly string Type;
         public IncomingMessage(string json) {
             Json = json;
+            Type = ChangshaExchangeSixResponse.ReadMessageType(json);
             ReceivedAt = System.Diagnostics.Stopwatch.GetTimestamp()
                 / (double)System.Diagnostics.Stopwatch.Frequency;
         }
     }
-    private Queue<IncomingMessage> messageQueue = new Queue<IncomingMessage>();
+    private readonly Queue<IncomingMessage> messageQueue = new Queue<IncomingMessage>();
     private readonly Queue<IncomingMessage> priorityMessageQueue = new Queue<IncomingMessage>();
-    private const string MatchFoundTypeJson = "\"type\":\"match/match_found\"";
+    private long probeTimestamp;
     private const int StaleBacklogCountThreshold = 25;
     private const int StaleBacklogAgeMinCount = 6;
     private const double StaleBacklogAgeSeconds = 10.0d;
-    private const double SilentResyncCooldownSeconds = 1.5d;
     private const int MaxMessagesPerFrame = 8;
     private const double MaxFrameDispatchBudgetSeconds = 0.004d;
-    private double _lastSilentResyncRequestedAt = -100d;
 
     public GameEvent ErrorResponse = new GameEvent(); // 定义错误响应事件
 
@@ -76,6 +76,8 @@ public partial class NetworkManager : MonoBehaviour {
     public int LatencyMs => _latencyMs;
     /// <summary>当前 WebSocket 是否处于已连接状态。</summary>
     public bool IsWebSocketOpen => websocket != null && websocket.State == WebSocketState.Open;
+    private WebSocket versionedSocket;
+    public bool IsReadyForLogin => IsWebSocketOpen && versionedSocket == websocket;
     /// <summary>主游戏连接的权威生命周期事件，供聊天等从属连接订阅。</summary>
     public event Action<bool> ConnectionAvailabilityChanged;
     /// <summary>延迟变更事件。每次收到 pong 或 ping 超时时触发，参数为最新延迟（毫秒）。</summary>
@@ -118,10 +120,24 @@ public partial class NetworkManager : MonoBehaviour {
     private void EnqueueIncomingMessage(string json) {
         var incoming = new IncomingMessage(json);
         lock (messageQueue) {
-            if (json.Contains(MatchFoundTypeJson)) {
+            // These three packet types are fully covered by a seat snapshot and its pending ask.
+            // Keep round boundaries, settlements, terminal controls and other streams in order.
+            if (tableEpoch != null && !AwaitingTableSync && AutoReconnect.HoldTableQueue
+                && IsSeatAction(incoming.Type) && (incoming.Type.EndsWith("/do_action", StringComparison.Ordinal)
+                    || incoming.Type.EndsWith("/broadcast_hand_action", StringComparison.Ordinal)
+                    || incoming.Type.EndsWith("/ask_other_action", StringComparison.Ordinal))
+                && ChangshaExchangeSixResponse.ReadEnvelopeString(json, "table_epoch") == tableEpoch
+                && ++heldSeatActions > StaleBacklogCountThreshold) {
+                heldActionsRequireSnapshot = true;
+                return;
+            }
+            if (incoming.Type == "match/match_found" || incoming.Type == "pong") {
                 priorityMessageQueue.Enqueue(incoming);
             } else {
                 messageQueue.Enqueue(incoming);
+#if OM_SEAT_LIFECYCLE_QA
+                QaQueuePeak = Math.Max(QaQueuePeak, messageQueue.Count);
+#endif
             }
         }
     }
@@ -132,7 +148,7 @@ public partial class NetworkManager : MonoBehaviour {
                 message = priorityMessageQueue.Dequeue();
                 return true;
             }
-            if (messageQueue.Count > 0) {
+            if (messageQueue.Count > 0 && !AutoReconnect.HoldTableQueue) {
                 message = messageQueue.Dequeue();
                 return true;
             }
@@ -162,7 +178,8 @@ public partial class NetworkManager : MonoBehaviour {
                 AutoReconnect.CancelForSessionReset();
                 ChatManager.Instance?.EndSession(false);
             }
-            EnqueueIncomingMessage(json);
+            try { EnqueueIncomingMessage(json); }
+            catch (JsonException e) { Debug.LogWarning($"Invalid message envelope: {e.Message}"); }
         };
 
         ws.OnOpen += () => {
@@ -172,12 +189,6 @@ public partial class NetworkManager : MonoBehaviour {
             suppressConnectionFailureUi = false;
             sessionRevoked = false;
             OnConnectionEstablished();
-            ExecuteOnMainThread(() => {
-                if (ws != websocket) return;
-                if (IsOnLoginPage()) {
-                    LoginPanel.Instance?.ShowConnectedState();
-                }
-            });
             SendReleaseVersion();
         };
 
@@ -212,10 +223,10 @@ public partial class NetworkManager : MonoBehaviour {
 #if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
                 if (suppressConnectionFailureUi) return;
 #endif
+                if (AutoReconnect.TryHandleOnClose()) return;
                 GameSceneUIManager.ResetRealtimeSpectatorUi();
                 PartyNetworkManager.Instance?.ResetState();
                 MatchNetworkManager.Instance?.ClearLocalMatchState();
-                if (AutoReconnect.TryHandleOnClose()) return;
                 if (IsOnLoginPage()) {
                     LoginPanel.Instance?.ShowConnectionError("连接已关闭");
                 }
@@ -327,9 +338,12 @@ public partial class NetworkManager : MonoBehaviour {
     public WebSocket BeginNewConnection() {
         SetConnectionAvailable(false);
         WebSocket oldSocket = websocket;
+        versionedSocket = null;
         websocket = null;
 
         lock (messageQueue) {
+            supportsTableSync = false;
+            ResetTableStream();
             messageQueue.Clear();
             priorityMessageQueue.Clear();
         }
@@ -391,6 +405,8 @@ public partial class NetworkManager : MonoBehaviour {
         _disconnectDialogState = DisconnectDialogState.Start;
 
         lock (messageQueue) {
+            supportsTableSync = false;
+            ResetTableStream();
             messageQueue.Clear();
             priorityMessageQueue.Clear();
         }
@@ -490,7 +506,7 @@ public partial class NetworkManager : MonoBehaviour {
                 if (attemptSocket != websocket) {
                     yield break;
                 }
-                if (attemptSocket.State == WebSocketState.Open) {
+                if (IsReadyForLogin) {
                     suppressConnectionFailureUi = false;
                     Debug.Log($"[NetworkManager] 首次连接成功（第 {attempt} 次尝试）");
                     yield break;
@@ -535,17 +551,12 @@ public partial class NetworkManager : MonoBehaviour {
     private static double MonotonicNow() =>
         System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
 
-    private static bool IsGameStateQueueJson(string json) {
-        if (string.IsNullOrEmpty(json)) return false;
-        return json.Contains("\"type\":\"gamestate/")
-            || json.Contains("\"type\":\"switch_seat\"")
-            || json.Contains("\"type\":\"refresh_player_tag_list\"");
-    }
+    private static bool IsSeatAction(string type) =>
+        type != null && type.StartsWith("gamestate/", StringComparison.Ordinal)
+        && type.IndexOf('/', "gamestate/".Length) >= 0;
 
-    private static bool IsSnapshotQueueJson(string json) {
-        if (string.IsNullOrEmpty(json)) return false;
-        return json.Contains("/game_start\"") || json.Contains("/reconnect\"");
-    }
+    private static bool IsSnapshot(string type) => IsSeatAction(type)
+        && (type.EndsWith("/game_start", StringComparison.Ordinal) || type.EndsWith("/reconnect", StringComparison.Ordinal));
 
     /// <summary>WebGL JS visibilitychange 回调：0 表示进入后台，正数表示离开前台的毫秒数。</summary>
     public void OnWebGLVisibilityChanged(string payload) {
@@ -573,79 +584,42 @@ public partial class NetworkManager : MonoBehaviour {
         ChatManager.Instance?.SendBackgroundHeartbeat();
     }
 
-    private static bool IsRoundBoundaryQueueJson(string json) {
-        if (string.IsNullOrEmpty(json)) return false;
-        return json.Contains("/show_result\"")
-            || json.Contains("/show_shuhewei\"")
-            || json.Contains("/game_start\"")
-            || json.Contains("/reconnect\"")
-            || json.Contains("/game_end\"");
-    }
-
-    public bool HasStaleGameBacklog() {
-        double now = MonotonicNow();
-        int gameMsgCount = 0;
-        double oldestGameAt = double.PositiveInfinity;
-        bool hasRoundBoundary = false;
+    // Only evaluated after an actual foreground return, before draining the held FIFO.
+    private bool HasStaleGameBacklog(out double lastActionAt) {
+        lastActionAt = 0;
+        int count = 0;
+        double oldest = double.PositiveInfinity;
+        bool boundary = false;
         lock (messageQueue) {
             foreach (var item in messageQueue) {
-                if (!IsGameStateQueueJson(item.Json)) continue;
-                gameMsgCount++;
-                if (item.ReceivedAt < oldestGameAt) oldestGameAt = item.ReceivedAt;
-                if (!hasRoundBoundary && IsRoundBoundaryQueueJson(item.Json)) {
-                    hasRoundBoundary = true;
-                }
+                if (!IsSeatAction(item.Type)) continue;
+                try {
+                    string gid = ChangshaExchangeSixResponse.ReadEnvelopeString(item.Json, "gamestate_id");
+                    if (!string.IsNullOrEmpty(gid) && gid != GameSession.Current.GamestateId) continue;
+                } catch (JsonException) { continue; }
+                count++;
+                lastActionAt = item.ReceivedAt;
+                oldest = Math.Min(oldest, item.ReceivedAt);
+                boundary |= IsSnapshot(item.Type) || item.Type.EndsWith("/show_result")
+                    || item.Type.EndsWith("/show_shuhewei") || item.Type.EndsWith("/game_end");
             }
         }
-        if (gameMsgCount == 0) return false;
-        // 1. 积压消息数量达到阈值（大量动作堆积）→ 直接快照对齐
-        if (gameMsgCount >= StaleBacklogCountThreshold) return true;
-        // 2. 队列中出现跨局/结算边界且仍有积压（>=2 条）→ 直接快照对齐，避免旧结算协程与新局竞态
-        if (hasRoundBoundary && gameMsgCount >= 2 && (now - oldestGameAt) >= 1.5d) return true;
-        // 3. 长时间滞后且积压了一定数量的消息 → 快照对齐；少量消息（<6 条）直接快速消化不重刷牌桌
-        return gameMsgCount >= StaleBacklogAgeMinCount && (now - oldestGameAt) >= StaleBacklogAgeSeconds;
+        double age = MonotonicNow() - oldest;
+        return count >= StaleBacklogCountThreshold || (count >= StaleBacklogAgeMinCount && age >= StaleBacklogAgeSeconds)
+            || (boundary && count >= 2 && age >= 1.5d);
     }
 
-    public int DropQueuedGameStateMessages() {
-        int dropped = 0;
-        lock (messageQueue) {
-            if (messageQueue.Count == 0) return 0;
-            var retained = new Queue<IncomingMessage>(messageQueue.Count);
-            while (messageQueue.Count > 0) {
-                var item = messageQueue.Dequeue();
-                if (IsGameStateQueueJson(item.Json)) {
-                    dropped++;
-                } else {
-                    retained.Enqueue(item);
-                }
-            }
-            messageQueue = retained;
+    public void ResumeTableQueue() {
+        historicalUntil = MonotonicNow();
+        if (AwaitingTableSync) syncDeadline = historicalUntil + TableSyncTimeoutSeconds;
+        bool stale = HasStaleGameBacklog(out lastHistoricalAction);
+        if (tableEpoch != null && GameSession.Current.IsGameActive && !GameSession.Current.IsRealtimeSpectator) {
+            // A native callback can arrive after thaw. The server's journal preserves the original ask age.
+            if (heldActionsRequireSnapshot || stale) BeginTableSync(true);
+            else if (advertisedSeq > appliedSeq || lastHistoricalAction > 0) BeginTableSync(false);
         }
-        return dropped;
-    }
-
-    public bool RequestSilentGameResync(string reason) {
-        if (!IsWebSocketOpen) return false;
-        if (!GameSession.Current.IsGameActive || GameSession.Current.IsRealtimeSpectator) return false;
-        string gid = GameSession.Current.GamestateId;
-        if (string.IsNullOrEmpty(gid)) return false;
-        double now = MonotonicNow();
-        if (now - _lastSilentResyncRequestedAt < SilentResyncCooldownSeconds) return false;
-        _lastSilentResyncRequestedAt = now;
-
-        int dropped = DropQueuedGameStateMessages();
-        Debug.Log($"[NetworkManager] 触发无感快照对齐 reason={reason} gid={gid} dropped={dropped}");
-        try {
-            var payload = new Dictionary<string, object> {
-                ["type"] = "resync_gamestate",
-                ["gamestate_id"] = gid,
-            };
-            _ = websocket.SendText(JsonConvert.SerializeObject(payload));
-            return true;
-        } catch (Exception e) {
-            Debug.LogWarning($"[NetworkManager] 发送 resync_gamestate 失败: {e.Message}");
-            return false;
-        }
+        heldActionsRequireSnapshot = false;
+        heldSeatActions = 0;
     }
 
     public void SendCancelTimeoutAutoMoqie(string gamestateId) {
@@ -661,16 +635,6 @@ public partial class NetworkManager : MonoBehaviour {
         }
     }
 
-    private int CountQueuedGameStateMessages() {
-        int count = 0;
-        lock (messageQueue) {
-            foreach (var item in messageQueue) {
-                if (IsGameStateQueueJson(item.Json)) count++;
-            }
-        }
-        return count;
-    }
-
     // 网络管理器实例在 Update 中处理消息队列
     private void Update(){
         // 非WebGL平台需要调用DispatchMessageQueue来处理WebSocket消息
@@ -678,35 +642,18 @@ public partial class NetworkManager : MonoBehaviour {
         websocket?.DispatchMessageQueue();
 #endif
 
-        if (!AutoReconnect.IsActive && HasStaleGameBacklog()) {
-            RequestSilentGameResync("queue_backlog");
-        }
-
-        // 处理消息队列（match/match_found 等优先消息先于普通队列；
-        // 中短时同局积压开启静默快进模式，跳过历史音效/飞行动画，最后 1 条恢复正常反馈）
-        bool canFastForward = !AutoReconnect.IsActive
-            && GameSession.Current.IsGameActive
-            && !GameSession.Current.IsRealtimeSpectator;
-        int queuedGameCount = canFastForward ? CountQueuedGameStateMessages() : 0;
-        bool useFastForwardBudget = queuedGameCount >= 2;
-        int frameLimit = useFastForwardBudget ? TableCatchupMode.FastForwardMaxMessagesPerFrame : MaxMessagesPerFrame;
-        double frameBudget = useFastForwardBudget ? TableCatchupMode.FastForwardFrameBudgetSeconds : MaxFrameDispatchBudgetSeconds;
-
+        CheckTableSyncTimeout();
         double dispatchStart = MonotonicNow();
-        try {
-            for (int processed = 0; processed < frameLimit; processed++) {
-                if (!TryDequeueNextMessage(out IncomingMessage message)) break;
-                bool isGameMsg = IsGameStateQueueJson(message.Json);
-                bool isSnapshot = IsSnapshotQueueJson(message.Json);
-                bool fastForwardThis = canFastForward && isGameMsg && !isSnapshot && CountQueuedGameStateMessages() > 0;
-                TableCatchupMode.SetFastForwarding(fastForwardThis);
-                Get_Message(message.Json, message.ReceivedAt);
-                if (isSnapshot || (MonotonicNow() - dispatchStart) >= frameBudget) {
-                    break;
-                }
+        for (int processed = 0; processed < MaxMessagesPerFrame; processed++) {
+            if (!TryDequeueNextMessage(out IncomingMessage message)) break;
+            bool historical = message.ReceivedAt < lastHistoricalAction && IsSeatAction(message.Type);
+            try {
+                TableCatchupMode.SetFastForwarding(historical);
+                Get_Message(message.Json, message.ReceivedAt, message.Type);
+            } finally {
+                TableCatchupMode.SetFastForwarding(false);
             }
-        } finally {
-            TableCatchupMode.SetFastForwarding(false);
+            if (IsSnapshot(message.Type) || MonotonicNow() - dispatchStart >= MaxFrameDispatchBudgetSeconds) break;
         }
 
         // 处理主线程调度器
@@ -736,9 +683,10 @@ public partial class NetworkManager : MonoBehaviour {
 
     private async void SendPing() {
         try {
-            _lastPingTs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            _lastPingTs = Math.Max(_lastPingTs + 1, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             var request = new PingRequest {
                 type = "ping",
+                table_epoch = tableEpoch, table_seq = appliedSeq,
                 client_ts = _lastPingTs,
             };
             await websocket.SendText(JsonConvert.SerializeObject(request));
@@ -755,21 +703,24 @@ public partial class NetworkManager : MonoBehaviour {
         int rtt = (int)Math.Max(0, now - sendTs);
         _latencyMs = rtt;
         _lastPongElapsed = 0f;
-        ProbePongReceived = true;
+        if (probeTimestamp != 0 && response.client_ts == probeTimestamp) ProbePongReceived = true;
         OnLatencyChanged?.Invoke(_latencyMs);
     }
 
     public void ResetProbePongFlag() {
         ProbePongReceived = false;
+        probeTimestamp = 0;
     }
 
     public bool SendProbePing() {
         if (websocket == null || websocket.State != WebSocketState.Open) return false;
         try {
             ProbePongReceived = false;
-            _lastPingTs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            _lastPingTs = Math.Max(_lastPingTs + 1, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            probeTimestamp = _lastPingTs;
             var request = new PingRequest {
                 type = "ping",
+                table_epoch = tableEpoch, table_seq = appliedSeq,
                 client_ts = _lastPingTs,
             };
             // fire-and-forget，异常由 SendPing 内部处理
@@ -870,9 +821,8 @@ public partial class NetworkManager : MonoBehaviour {
     }
 
     // 3.Get_Message方法用于处理服务器返回的消息
-    private void Get_Message(string jsonStr, double receivedAt) {
+    private void Get_Message(string jsonStr, double receivedAt, string type) {
         try {
-            string type = ChangshaExchangeSixResponse.ReadMessageType(jsonStr);
             if (type == "data/get_record_by_id") {
                 Response parsed = null;
                 ReplayFrameLoader.Begin(GameRecordJsonDecoder.ReadArchiveJson(jsonStr, envelope => parsed = GameRecordJsonDecoder.TakeArchiveResponse(envelope)),
@@ -895,9 +845,12 @@ public partial class NetworkManager : MonoBehaviour {
             // Login responses contain the chat credential; do not persist it in logs.
             if (response.type == "login") Debug.Log($"收到登录响应: success={response.success}");
             else if (response.type == "data/get_record_by_id") Debug.Log($"收到牌谱响应: {response.record_detail?.game_id}");
+            else if (response.type == "table/sync_delta") Debug.Log(
+                $"收到补发对局消息: game={response.gamestate_id}, seq={response.table_seq}, count={response.table_events?.Length ?? 0}");
             else if (response.type != "pong") Debug.Log($"收到服务器消息: {jsonStr}");
             response.received_monotonic = receivedAt;
 
+            if (HandleSeatStream(response)) return;
             AcceptRewardReceipt(response);
             if (response.type == "reward/redeem") {
                 RedeemResponseReceived?.Invoke(response);
@@ -1052,7 +1005,11 @@ public partial class NetworkManager : MonoBehaviour {
                     // 处理服务端发送的消息（版本不匹配、账户被顶替、重连提示等）
                     // AutoReconnect 时静默接受 reconnect_ask
                     if (response.message == "reconnect_ask" && AutoReconnect.ShouldAutoAcceptReconnectAsk()) {
-                        ReconnectResponse(true);
+                        string expected = !string.IsNullOrEmpty(AutoReconnect.ExpectedGameId)
+                            ? AutoReconnect.ExpectedGameId : response.gamestate_id;
+                        if (supportsTableSync && !string.IsNullOrEmpty(expected))
+                            RequestKnownGame(expected);
+                        else ReconnectResponse(true);
                         break;
                     }
                     // 传入 title, content 以及 message 标识符 (error_version/login_kickout/reconnect_ask)
@@ -1268,6 +1225,7 @@ public partial class NetworkManager : MonoBehaviour {
 
     // 发送发布版版本号与发行版声明
     public async void SendReleaseVersion(){
+        var ws = websocket;
         try {
             var request = new SendReleaseVersionRequest {
                 type = "send_release_version",
@@ -1279,13 +1237,20 @@ public partial class NetworkManager : MonoBehaviour {
                 version_declaration = ConfigManager.versionDeclaration
             };
             Debug.Log($"发送发布版本号: {request.release_version}, 发行版声明: {request.version_declaration}");
-            await websocket.SendText(JsonConvert.SerializeObject(request));
+            await ws.SendText(JsonConvert.SerializeObject(request));
+            if (ws != websocket || ws.State != WebSocketState.Open) return;
+            // Native transports can report Open before invoking OnOpen. Login must follow the version frame.
+            versionedSocket = ws;
+            ExecuteOnMainThread(() => {
+                if (ws == websocket && IsReadyForLogin && IsOnLoginPage())
+                    LoginPanel.Instance?.ShowConnectedState();
+            });
             if (_disconnectDialogState == DisconnectDialogState.Start) {
                 _disconnectDialogState = DisconnectDialogState.Connected;
             }
             // Public catalog also supports shared replay viewers without a login.
-            await websocket.SendText("{\"type\":\"title/catalog\"}");
-            await websocket.SendText("{\"type\":\"inventory/catalog\"}");
+            await ws.SendText("{\"type\":\"title/catalog\"}");
+            await ws.SendText("{\"type\":\"inventory/catalog\"}");
         }
         catch (Exception e)
         {
@@ -1298,7 +1263,7 @@ public partial class NetworkManager : MonoBehaviour {
     // 4.1 登录方法 login 从LoginPanel发送
     public async void Login(string username, string password, bool is_tourist = false, string loginType = "username"){
         try {
-            if (websocket.State != WebSocketState.Open) {
+            if (!IsReadyForLogin) {
                 NotificationManager.Instance.ShowTip("登录", false, "尚未连接至OMU服务器");
                 LoginPanel.Instance.ResetLoginButton();
                 return;

@@ -100,7 +100,8 @@ public static class SettingsPagePrefabBaker
                     !presentation.resetDefaults || !presentation.scroll || !presentation.helpText ||
                     page.tabs.Length != 3 || page.tabs.Any(b => !b) || page.variants.Length != 3 || page.variants.Any(b => !b) ||
                     page.controls.Length == 0 || page.controls.Any(c => !c.root || !c.root.IsChildOf(page.transform) ||
-                        (!c.slider && !c.dropdown) || c.options.Any(b => !b)) || (category == 2 && !page.handPreview))
+                        (!c.slider && !c.dropdown) || c.options.Any(b => !b)) ||
+                    (category == 2 && (!page.handPreview || !page.actionEffectsSection)))
                     throw new InvalidOperationException("Incomplete page " + PathFor(page));
             }
     }

@@ -44,12 +44,16 @@ public static class RecordHuHandBuilder {
         IReadOnlyList<int> closedHand,
         string huClass,
         int lastWinnableTileId,
-        bool hasRonWinningTile) {
+        bool hasRonWinningTile,
+        IList<string> fanLabels = null) {
         TryParseHepaiTile(tick, rule, out int hepaiTile);
+        var specialSource = RuleRegistry.Resolve(rule, rule)?.SpecialWinTileSource;
+        bool indicatorWin = huClass == "hu_self" && specialSource != null
+            && specialSource(fanLabels ?? RecordSettlementSimContext.ParseFanList(tick, 3)) == RuleManifest.WinTileSource.Indicator;
         if (IsFlowerWin(tick, rule)) {
             return BuildDisplayHand(closedHand, "hu_self", 0, 0, hasRonWinningTile: false);
         }
-        return BuildDisplayHand(closedHand, huClass, hepaiTile, lastWinnableTileId, hasRonWinningTile);
+        return BuildDisplayHand(closedHand, huClass, hepaiTile, lastWinnableTileId, hasRonWinningTile, indicatorWin);
     }
 
     /// <summary>和牌触发牌为花牌时，按花胡处理且不将触发花加入暗手。</summary>
@@ -71,12 +75,13 @@ public static class RecordHuHandBuilder {
         string huClass,
         int hepaiTile,
         int lastWinnableTileId,
-        bool hasRonWinningTile) {
+        bool hasRonWinningTile,
+        bool appendIndicator = false) {
         if (closedHand == null) return Array.Empty<int>();
         int[] hand = new int[closedHand.Count];
         for (int i = 0; i < closedHand.Count; i++) hand[i] = closedHand[i];
 
-        if (huClass == "hu_self" || hasRonWinningTile) return hand;
+        if ((huClass == "hu_self" && !appendIndicator) || hasRonWinningTile) return hand;
 
         int winTile = hepaiTile >= 10 ? hepaiTile : (lastWinnableTileId >= 10 ? lastWinnableTileId : 0);
         if (winTile < 10) return hand;

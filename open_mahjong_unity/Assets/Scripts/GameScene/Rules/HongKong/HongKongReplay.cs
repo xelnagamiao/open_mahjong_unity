@@ -32,13 +32,13 @@ public partial class GameRecordManager {
 
     private void PlayHongKongRecordAnnouncement(IReadOnlyList<string> tick) {
         if (!IsHongKongRecord() || tick == null || tick.Count < 4
-            || tick[0] != "hongkong" || tick[1] != "ready"
-            || ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "") != HongKongGameState.New16)
+            || tick[0] != "hongkong" || tick[1] != "ready")
             return;
         if (!int.TryParse(tick[2], out int seat)
             || !indexToPosition.TryGetValue(seat, out string position)
             || !recordPlayer_to_info.TryGetValue(position, out RecordPlayer player)) return;
         SoundManager.Instance?.PlayActionSound(position, "riichi", player.voice_used);
+        GameCanvas.Instance?.ShowActionDisplay(position,"riichi","hongkong",tick[3]);
     }
 
     private void ResetHongKongRecordState() {

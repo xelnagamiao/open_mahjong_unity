@@ -23,7 +23,7 @@ test('the same bar continues through mounting without counting completed bundles
 
 test('download copy uses received bytes and the actual download total', () => {
   const text = unityLoadingText('zh-CN')
-  assert.equal(text.artDownload + ' ' + formatLoadingBytes({ loaded: 17.6e6, total: 41.8e6 }), '正在下载牌桌资源 17.6 / 41.8 MB')
+  assert.equal(text.artDownload + ' ' + formatLoadingBytes({ loaded: 17.6e6, total: 41.8e6 }), '正在下载资源 17.6 / 41.8 MB')
   assert.equal(formatLoadingBytes({ loaded: 50e6, total: 41.8e6 }), '41.8 / 41.8 MB')
   assert.equal(formatLoadingBytes({ loaded: 0, total: 0 }), '')
 })

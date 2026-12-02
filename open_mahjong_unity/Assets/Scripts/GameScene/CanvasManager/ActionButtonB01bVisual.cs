@@ -25,7 +25,7 @@ public sealed class ActionButtonB01bVisual : MonoBehaviour {
         }
     }
 
-    static readonly Dictionary<int,Material> materials=new Dictionary<int,Material>();
+    static readonly Dictionary<(ActionButtonVisualRegistry.Group, bool),Material> materials=new();
 
     public static void SetStyle(int index) {
         if (index < 0 || index >= AtlasNames.Length || index == StyleIndex) return;
@@ -71,6 +71,7 @@ public sealed class ActionButtonB01bVisual : MonoBehaviour {
     };
     Image face;
     TMP_Text captionLabel;
+    public string ActionId { get; private set; }
     DecisionButtonLettering lettering;
     AppLanguage displayedLanguage;
     string lastCaption;
@@ -90,20 +91,26 @@ public sealed class ActionButtonB01bVisual : MonoBehaviour {
         string localized = PlatformTypography.HasCjk(lastCaption ?? "")
             ? PlatformText.GetContextual(lastCaption, RuleRegistry.Current?.RuleId, displayedLanguage)
             : lastCaption;
+        localized = ActionEffectRegistry.LocalizeShort(lastCaption, localized, displayedLanguage);
+        if (captionLabel.TryGetComponent<LocalizedPlatformLabel>(out var binding) && !string.IsNullOrEmpty(binding.Source) &&
+            (binding.Source == lastCaption || PlatformText.GetContextual(binding.Source, RuleRegistry.Current?.RuleId, displayedLanguage) == lastCaption))
+            localized = ActionEffectRegistry.LocalizeShort(binding.Source, localized, displayedLanguage);
+        localized = DecisionButtonLettering.ShortButtonCaption(localized, displayedLanguage);
         string key = (localized ?? "").Replace("\r","").Replace("\n","");
-        bool baked = sprites.TryGetValue(key, out var sprite);
+        bool baked = sprites.TryGetValue(key, out var sprite) || LocalizedActionButtonFaces.TryGet(displayedLanguage, displayedStyle, key, out sprite);
         // Selectable clears its transient sprite override when a page is hidden.
         // The selected artwork is the permanent normal-state sprite.
         face.sprite = baked ? sprite : sprites["@blank"];
-        bool custom = !baked && displayedLanguage != AppLanguage.SimplifiedChinese;
+        bool custom = !baked;
         if (custom && !lettering) lettering = DecisionButtonLettering.Create(face);
         bool drawn = lettering && lettering.Show(custom ? localized : null, displayedLanguage, captionLabel.font);
         captionLabel.enabled = !baked && !drawn;
     }
-    static Material MaterialFor(ActionButtonVisualRegistry.Group group) {
-        int key=(int)group;
+    static Material MaterialFor(ActionButtonVisualRegistry.Group group, bool settingsPreview) {
+        var key=(group,settingsPreview);
         if(materials.TryGetValue(key,out var old)) return old;
         var mat=new Material(shader){name="B01b / "+group};
+        if (settingsPreview) mat.EnableKeyword("WAVE_PREVIEW_FILTER");
         materials[key]=mat;
         Paint(mat,group);
         return mat;
@@ -118,22 +125,29 @@ public sealed class ActionButtonB01bVisual : MonoBehaviour {
         mat.SetVector("_WaveShadowShape",new Vector4(2.5f,7,1.1f,.90f));
     }
     public static void RefreshColor(ActionButtonVisualRegistry.Group group) {
-        if (materials.TryGetValue((int)group, out var mat)) Paint(mat, group);
+        if (materials.TryGetValue((group, false), out var table)) Paint(table, group);
+        if (materials.TryGetValue((group, true), out var preview)) Paint(preview, group);
     }
-    public static void Apply(Button button,TMP_Text label,string action,string caption) {
+    public static void Apply(Button button,TMP_Text label,string action,string caption, bool settingsPreview = false) {
         if(!button||!label) return;
         var image=button.targetGraphic as Image;
         if(!image) return;
         if (!LoadAtlas(StyleIndex)) return;
-        var group=ActionButtonVisualRegistry.Resolve(action,caption).group;
+        var manifest=RuleRegistry.Current;
+        string source=string.IsNullOrEmpty(action)?null:StandardActionCaptions.Resolve(manifest,action);
+        if(string.IsNullOrEmpty(source))source=caption;
+        var registered=TableActionCatalog.Resolve(action,manifest?.RuleId,source);
+        if (registered?.Button == null) TableActionCatalog.ReportMissing("按钮", manifest?.RuleId, action);
+        var group=ActionButtonVisualRegistry.ForButton(registered).group;
         if (!button.TryGetComponent<ActionButtonB01bVisual>(out var view))
             view = button.gameObject.AddComponent<ActionButtonB01bVisual>();
+        view.ActionId=registered?.Id;
         view.face = image;
         view.captionLabel = label;
         image.overrideSprite = null;
         view.RefreshCaption();
         image.type=Image.Type.Simple;image.preserveAspect=true;
-        image.color=Color.white;image.material=MaterialFor(group);image.SetMaterialDirty();
+        image.color=Color.white;image.material=MaterialFor(group, settingsPreview);image.SetMaterialDirty();
         button.colors = ArtworkTint;
     }
     public static void Apply(Button button,string caption) {

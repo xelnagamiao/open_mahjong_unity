@@ -88,7 +88,7 @@ public static class WindowsReleaseBuild
         cameraObj.tag = "MainCamera";
         var cam = cameraObj.GetComponent<Camera>();
         cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color(0.04f, 0.08f, 0.10f, 1f);
+        cam.backgroundColor = Color.black;
         cam.orthographic = true;
         cam.cullingMask = 0;
 

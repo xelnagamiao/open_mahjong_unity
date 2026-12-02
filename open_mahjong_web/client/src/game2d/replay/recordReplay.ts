@@ -1,6 +1,7 @@
 import {duocaiInfoAt,duocaiWallAt,applyDuocaiAction} from '../../utils/duocaiReplay.js'
 import {applyBeijingAction} from '../../utils/beijingReplay.js'
 import {shangraoWallAt} from '../../utils/shangraoReplay.js'
+import {nanchangInfoAt} from '../../utils/nanchangReplay.js'
 import type {
   ActiveSessionSnapshot,
   MeldSnapshot,
@@ -170,6 +171,8 @@ function scoreChangeFromTick(tick: RecordTick): number[] | null {
 
 function actionName(tick: RecordTick | undefined, rule: string): string {
   if (!tick?.length) return '局初'
+  if (tick[0] === 'nanchang' && tick[1] === 'jingdiao') return '精吊'
+  if (tick[0] === 'ca' && rule === 'nanchang') return actionName([tick[2]], rule)
   if(tick[0]==='beijing')return tick[1]==='action'?({tianting:'天听',declare_kan:'补杠宣告',rob_kan:'抢杠'} as Record<string,string>)[(tick[2] as any).action]??'北京操作':tick[1]==='payment'?'盯庄结算':'北京状态'
   if(tick[0]==='duocai')return tick[1]==='action'?({riichi:'立直',declare_kan:'杠宣告',rob_kan:'抢杠',chi_left:'吃',peng:'碰',gang:'明杠',angang:'暗杠',jiagang:'扩杠'} as Record<string,string>)[(tick[2] as any).action]??'夺彩操作':'夺彩状态'
   const drawCaption = specialDrawCaption(String(tick[0]), rule)
@@ -202,8 +205,9 @@ function sceneKindForAction(action: string): string {
 
 export const RECORD_SILENT_ACTIONS = new Set(['wuhan', 'sanhua', 'new_chinese', 'beijing', 'duocai', 'fuzhou', 'malaysia', 'reset', 'ask_hand', 'ask_other', 'ca', 'tuidao', 'state', 'guizhou', 'yixing', 'wenzhou', 'nanchang', 'shangrao', 'hangzhou', 'hongzhong', 'guangdong', 'jiujiang'])
 
-export function isRecordSilentTick(tick?: RecordTick): boolean {
+export function isRecordSilentTick(tick?: RecordTick, rule?: string): boolean {
   const action = String(tick?.[0] ?? '')
+  if (rule === 'nanchang' && (action === 'ca' || action === 'nanchang' && tick?.[1] === 'jingdiao')) return false
   if(action==='duocai'||action==='beijing')return tick?.[1]!=='action'
   return !action || RECORD_SILENT_ACTIONS.has(action)
 }
@@ -456,6 +460,10 @@ export class RecordReplay {
 
     const before = this.build(safeRoundIndex, currentNode, viewerOriginal, revealAllHands)
     const after = this.build(safeRoundIndex, currentNode + 1, viewerOriginal, revealAllHands)
+    if (this.detail.rule === 'nanchang' && action === 'ca') {
+      return {category:'claim', event:{kind:sceneKindForAction(String(tick[2])),actor_seat:int(tick[1]),silent:false},
+        viewer:after.snapshot.viewer,state:after.snapshot.state}
+    }
     const changsha = isChangshaRecord(this.detail)
     const explicitActorActions = ['bh', 'bd', 'cl', 'cm', 'cr', 'p', 'g']
     let actorSeat = explicitActorActions.includes(action) && tick.length >= 3
@@ -1184,6 +1192,8 @@ export class RecordReplay {
         if (!item.consumed && !item.shared && item.originalPlayer >= 0) duplicateRemaining[item.originalPlayer] += 1
       }
     }
+    const nanchangInfo = nanchang ? nanchangInfoAt(round, node) : null
+    const covered = nanchangInfo && !nanchangInfo.ledger ? nanchangInfo.reserved_jings : null
     const seats: SeatSnapshot[] = states.map((state, seat) => {
       const player = this.playerForSeat(round, seat)
       return {
@@ -1204,6 +1214,7 @@ export class RecordReplay {
         ...(changsha ? { public_kong_tiles: state.publicKong.map(this.tileToMmcr) } : {}),
         ...(exchangeInfo ? { hand_revealed: exchangeInfo.open.includes(seat) || exchangeInfo.settlements.some(win => win.winner === seat) } : {}),
         hand_tiles: state.hand.map(this.tileToMmcr),
+        ...(covered?.[seat] > 0 ? { reserved_hand_tile:this.tileToMmcr(covered[seat]) } : {}),
         drawn_tile: state.drawn == null ? null : this.tileToMmcr(state.drawn),
       }
     })

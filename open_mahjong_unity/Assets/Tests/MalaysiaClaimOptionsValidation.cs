@@ -9,6 +9,13 @@ public static class MalaysiaClaimOptionsValidation {
         typeof(MalaysiaRuleBootstrap).GetMethod("Register",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,null);
         int checks=0;
         void Check(bool value,string message){checks++;if(!value)throw new InvalidOperationException(message);}
+        var nonDealerHand = new[]{81,81,81,81,21,23,25,27,29,41,43,45,47};
+        var initial = HepaiRevealDirector.BuildRequestCore("left","hu_self",nonDealerHand,new[]{"MY|max|满番|起手四飞"},"malaysia",null);
+        Check(initial.WinTileMode == HepaiWinTilePresentMode.WholeHandReveal && initial.HepaiTile == 0
+            && initial.HepaiPlayerHand.SequenceEqual(nonDealerHand), "all thirteen held tiles on nondealer opening four flies");
+        var regular = HepaiRevealDirector.BuildRequestCore("left","hu_self",nonDealerHand.Concat(new[]{44}).ToArray(),
+            new[]{"MY|max|满番|四飞"},"malaysia",null);
+        Check(regular.WinTileMode == HepaiWinTilePresentMode.TsumoTravel && regular.HepaiTile == 44, "regular four flies keep the drawn tile");
         string[] offered={"malaysia_chi:24:0","malaysia_chi:24:23","malaysia_chi:24:24",
             "malaysia_chi:25:0","malaysia_chi:25:24","malaysia_chi:25:26",
             "malaysia_chi:26:0","malaysia_chi:26:26","malaysia_chi:26:27",

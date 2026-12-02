@@ -32,7 +32,15 @@ internal static class NanjingRuleBootstrap {
             RoundName=r=>$"第{r}副",RoundStatusText=q=>$"第{q.current_round}副",MaxRoundText=r=>$"{r*4}副",
             HasFlowerReplacement=true,PeekAnkan=true,
             ReplayConcealedKongMask=(rule,tiles)=>new[]{2,tiles[0],0,tiles[1],0,tiles[2],2,tiles[3]},
-            SupportsRobbedAddedKongSource=true,RonWinTileTravelsFromRiver=true,RecordDangerUsesWaitHint=true,
+            RonWinTileTravelsFromRiver=true,RecordDangerUsesWaitHint=true,
+            AdjustHepaiPresentation = (request, robbed) => {
+                if (!robbed) return;
+                // The pending addition never entered the meld. The final hands account for it.
+                request.WinTileMode = HepaiWinTilePresentMode.RonInstantThenPause;
+                request.IsQianggang = false;
+                request.DiscardPlayerPosition = null;
+                request.RestoreRecordHandFromSnapshot = true;
+            },
             RecordFlowerWin=tick=>tick!=null && tick.Count>3 && tick[3].Contains("承包自动和"),
             SettlementHasNoWinTile=labels=>labels?.Any(x=>x.Contains("承包自动和"))==true,
             DefaultHepaiLimit=0,RulebookKey="nanjing",

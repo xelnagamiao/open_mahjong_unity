@@ -36,6 +36,7 @@ public class RoomConfigContainer : MonoBehaviour {
         { "guizhou", DefaultWithTacticalFields },
         { "hangzhou", DefaultWithTacticalFields },
         { "changchun", DefaultWithTacticalFields },
+        { "nanchang", DefaultWithTacticalFields },
         { "zhongyong", DefaultDisplayFields },
         { "shanghai", DefaultWithHepaiLimitFields },
         { "new_chinese", DefaultWithHepaiLimitFields },

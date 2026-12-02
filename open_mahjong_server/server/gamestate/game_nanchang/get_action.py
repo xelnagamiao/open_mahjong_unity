@@ -9,12 +9,14 @@ async def handle_action(server,connection_id,message,websocket):
     index = next((i for i,p in enumerate(state.player_list) if p.user_id == connection.user_id),None)
     if index is None:
         return
-    if type(message.get("action_tick")) is not int or message["action_tick"] != state.server_action_tick:
+    action = "cut" if message.get("type","").endswith("/cut_tile") else message.get("action")
+    tick = message.get("action_tick")
+    if type(tick) is not int or (tick != state.server_action_tick
+            and not (action == "force_pass" and state.accepts_prior_force_pass(index, tick))):
         payload = state.build_ready_status_payload(index) if state.game_status == "waiting_ready" else state.build_pending_action_payload(index)
         if payload:
             await websocket.send_json(payload)
         return
-    action = "cut" if message.get("type","").endswith("/cut_tile") else message.get("action")
     try:
         await state.submit_action(index,action,TileId=message.get("TileId"),cutIndex=message.get("cutIndex",-1),
                                   cutClass=message.get("cutClass"),target_tile=message.get("targetTile"))

@@ -53,7 +53,7 @@ public partial class GameRecordManager {
         if (action != "hu_first" && action != "hu_second" && action != "hu_third") return;
         if (lastJiagangPlayerIndex < 0 || lastWinnableTileId < 10) return;
 
-        string[] huFan = ParseHuFanList(new List<string>(tick), 3);
+        string[] huFan = ParseHuFanList(tick, 3);
         if (HuFanContainsCuohe(huFan) || !ContainsSichuanQianggangFan(huFan)) return;
         if (!indexToPosition.TryGetValue(lastJiagangPlayerIndex, out string sourcePosition)
             || !recordPlayer_to_info.TryGetValue(sourcePosition, out RecordPlayer sourcePlayer)) {
@@ -185,16 +185,6 @@ public partial class GameRecordManager {
             .Where(entry => entry.Value != null
                 && !recordTaiwanRonBlockedPlayers.Contains(entry.Value.playerIndex))
             .ToDictionary(entry => entry.Key, entry => entry.Value);
-    }
-
-    private void RefreshTaiwanRecordPlayerTags() {
-        if (GameCanvas.Instance == null) return;
-        var tags = new Dictionary<int, string[]>();
-        foreach (RecordPlayer player in recordPlayerList) {
-            tags[player.playerIndex] = player.tagList.ToArray();
-        }
-        string rule = ReadGameTitleString(gameRecord?.gameTitle, "rule", "");
-        GameCanvas.Instance.UpdatePlayerTagList(tags, indexToPosition, rule, recordGuangdongState?.ghost_discard_counts);
     }
 
 }

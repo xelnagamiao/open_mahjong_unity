@@ -8,6 +8,8 @@ internal sealed class NanchangLocal {
     private static readonly int[] Tiles=LocalJokerHand.Tiles;
     private static readonly int[][] Sequences=Tiles.Where(t=>t<40&&t%10<=7).Select(t=>new[]{t,t+1,t+2}).Concat(new[]{new[]{41,42,43},new[]{41,42,44},new[]{41,43,44},new[]{42,43,44},new[]{45,46,47}}).ToArray();
     private readonly JObject context;
+    private bool Standard => (string)context["rule_version"] == NanchangGameState.StandardVersion;
+    private int Cap(int value) => Standard ? value : Math.Min(6, value);
     private readonly List<string> melds;
     private readonly int[] jing;
     private readonly Dictionary<string,bool> groupCache=new Dictionary<string,bool>();
@@ -67,24 +69,30 @@ internal sealed class NanchangLocal {
         var shapes=Shapes(hand,win,self);if(shapes.Length==0)return null;var natural=Shapes(hand,win,self,true);var before=new List<int>(hand);before.Remove(win);
         var declaredShapes = declared && (bool?)context["declared_jingdiao"] == true && self
             ? JingdiaoShapes(before) : Array.Empty<string>();
+        string locked = (string)context["declared_shape"];
+        if (self && declared && (bool?)context["declared_jingdiao"] == true && !string.IsNullOrEmpty(locked)) {
+            if (!declaredShapes.Contains(locked)) return null;
+            declaredShapes = new[] { locked };
+        }
         bool jd = declaredShapes.Length > 0;
         if(jd)shapes=declaredShapes;
         int winner=(int?)context["index"]??1;
-        int common=discarded.Sum(t=>t==jing[0]?2:t==jing[1]?1:0)+(jd?1:0);Quote best=null;
+        int common=(Standard ? 0 : discarded.Sum(t=>t==jing[0]?2:t==jing[1]?1:0))+(jd?1:0);Quote best=null;
         foreach(string shape in shapes.OrderBy(s=>s,StringComparer.Ordinal)){
             bool isNatural=natural.Contains(shape);int german=isNatural?(other?5:10):0;
             int fan=common+(isNatural?(other?1:2):0)+(shape=="all_triplets"?2:shape=="seven_pairs"?(isNatural?2:1):shape=="thirteen_lan"?(Enumerable.Range(41,7).All(hand.Contains)?2:1):0);
-            int points=Enumerable.Range(0,4).Where(i=>i!=winner).Sum(i=>(1<<Math.Min(6,fan+(self?1:0)+(winner==0||i==0?1:0)+(i==payer?1:0)))+(self||i==payer?german+(jd?5:0):0));
-            var q=new Quote{Fan=fan,Points=points,German=german,Effective=Math.Min(6,fan+(winner==0?1:0)+(self||payer==0 ? 0.5 : 0)),Shape=shape};
+            int bonus = Standard ? (isNatural || jd ? 5 : 0) : german + (jd ? 5 : 0);
+            int points=Enumerable.Range(0,4).Where(i=>i!=winner).Sum(i=>(1<<Cap(fan+(self?1:0)+(winner==0||i==0?1:0)+(i==payer?1:0)))+(self||i==payer?bonus:0));
+            var q=new Quote{Fan=fan,Points=points,German=german,Effective=Math.Min(Standard ? double.PositiveInfinity : 6,fan+(winner==0?1:0)+(self||payer==0 ? 0.5 : 0)),Shape=shape};
             if(best==null||q.Points>best.Points||q.Points==best.Points&&(q.Fan>best.Fan||q.Fan==best.Fan&&string.CompareOrdinal(q.Shape,best.Shape)>0))best=q;
         }
         return best;
     }
     internal JObject Describe(List<int> hand,int win,int? cut=null){
         int winner=(int?)context["index"]??1;var discarded=context["discarded"]?.ToObject<List<int>>()??new List<int>();if(cut.HasValue)discarded.Add(cut.Value);
-        var before=new List<int>(hand);before.Remove(win);bool jd=Jingdiao(before);int floor=6;
-        if(jd)foreach(int t in Tiles){var q=Score(before.Concat(new[]{t}).ToList(),t,false,(winner+1)%4,discarded.ToArray(),declared:false);if(q!=null)floor=Math.Min(floor,Math.Min(6,q.Fan+(winner==0?1:0)));}
-        string Status(Quote q,bool self){if((bool?)context["peida"]==true)return "peida";if(q==null)return "unmet";if(q.Fan==0)return "below_minimum";if(!self&&((bool?)context["declared_jingdiao"]==true||q.Effective<=((double?)context["missed_fan"]??-1)||jd&&Math.Min(6,q.Fan+(winner==0?1:0))<=floor))return "self_draw_only";return "allowed";}
+        var before=new List<int>(hand);before.Remove(win);bool jd=Jingdiao(before);int floor=int.MaxValue;
+        if(jd)foreach(int t in Tiles){var q=Score(before.Concat(new[]{t}).ToList(),t,false,(winner+1)%4,discarded.ToArray(),declared:false);if(q!=null)floor=Math.Min(floor,Cap(q.Fan+(winner==0?1:0)));}
+        string Status(Quote q,bool self){if((bool?)context["peida"]==true)return "peida";if(q==null)return "unmet";if(!Standard&&q.Fan==0)return "below_minimum";if(!self&&((bool?)context["declared_jingdiao"]==true||q.Effective<=((double?)context["missed_fan"]??-1)||jd&&Cap(q.Fan+(winner==0?1:0))<=floor))return "self_draw_only";return "allowed";}
         var statuses=new JObject();var points=new JObject();var upper=new List<int>();
         foreach(int payer in Enumerable.Range(0,4).Where(i=>i!=winner)){var q=Score(hand,win,false,payer,discarded.ToArray());string status=Status(q,false);statuses[payer.ToString()]=status;int value=status=="allowed"?q.Points:0;points[payer.ToString()]=value;upper.Add(status=="allowed"&&q.German>0?Score(hand,win,false,payer,discarded.ToArray(),false).Points:value);}
         var own=Score(hand,win,true,null,discarded.ToArray());string selfStatus=Status(own,true);var values=points.Properties().Select(p=>(int)p.Value).ToArray();

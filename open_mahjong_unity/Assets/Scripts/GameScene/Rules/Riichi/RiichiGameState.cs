@@ -172,15 +172,17 @@ public class RiichiGameState : TurnBasedGameState {
     }
 
     /// <summary>
-    /// 宣言广播只刷新标签和播放语音；宣言牌的横置由随后 cut 行动呈现。
+    /// 宣言广播确认座位，随后到达的 cut 行动负责横置声明牌。
     /// </summary>
     private void OnRiichiDeclared(Response response) {
         Debug.Log($"收到立直宣告: {response.message}");
         RefreshPlayerTagListInfo info = response.refresh_player_tag_list_info;
         RefreshTags(info?.player_to_tag_list);
         int? declarer = info?.riichi_declared_player_index;
-        if (declarer.HasValue && Mirror.IndexToPosition.TryGetValue(declarer.Value, out string seat)) {
+        if (!TableCatchupMode.IsFastForwarding && declarer.HasValue
+            && Mirror.IndexToPosition.TryGetValue(declarer.Value, out string seat)) {
             SoundManager.Instance.PlayRiichiVoice(seat);
+            GameCanvas.Instance?.ShowActionDisplay(seat, "riichi", RuleId);
         }
     }
 

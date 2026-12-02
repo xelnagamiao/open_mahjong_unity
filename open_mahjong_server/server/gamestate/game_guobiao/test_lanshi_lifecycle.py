@@ -149,6 +149,9 @@ def test_wrong_win_fines_only_offender_and_records_without_ending_round(monkeypa
     replay = RecordSim(gs.game_record)
     frames = replay.apply_all('round_index_1')
     assert len(replay.players[winner].tile_list) == (14 if winner == 0 else 13)
-    # 无头 RecordSim 的 is_hu 标记只用于血战轮转；本规则核对分数与实体手牌。
+    assert replay.players[winner].tag_list == ['peida'] and not replay.players[winner].is_hu
+    assert all('peida' not in player.tag_list for seat, player in replay.players.items() if seat != winner)
     assert replay.players[winner].score == -40
-    assert RecordSim(gs.game_record).goto_action('round_index_1', len(ticks)) == frames[-1]
+    replay.goto_action('round_index_1', len(ticks) - 1)
+    assert 'peida' not in replay.players[winner].tag_list
+    assert replay.goto_action('round_index_1', len(ticks)) == frames[-1]

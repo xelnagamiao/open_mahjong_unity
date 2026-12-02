@@ -2,10 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import {fileURLToPath} from 'node:url'
+import roomSettings from '../../server/utils/nanchangRoomSettings.js'
 import {loadNanchangForm,buildNanchangRoomPayload} from '../src/utils/nanchangRoomConfig.js'
 import {parseNanchangFan,nanchangInfoAt,nanchangWaitsAt,nanchangWaitData,nanchangHint,nanchangLedgerRows} from '../src/utils/nanchangReplay.js'
 const compiled=await build({entryPoints:[fileURLToPath(new URL('../src/game2d/replay/recordReplay.ts',import.meta.url))],bundle:true,platform:'node',format:'esm',write:false,logLevel:'silent'})
-const {RecordReplay}=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'))
+const {RecordReplay,isRecordSilentTick}=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'))
 const localCompiled=await build({entryPoints:[fileURLToPath(new URL('../src/game2d/calc/nanchangLocal.ts',import.meta.url))],bundle:true,platform:'node',format:'esm',write:false,logLevel:'silent'})
 const {NanchangLocal}=await import('data:text/javascript;base64,'+Buffer.from(localCompiled.outputFiles[0].text).toString('base64'))
 
@@ -41,12 +42,41 @@ function replay(ticks,hands,extra={}) {
   const scores=ticks.findLast(t=>t[0]==='nanchang'&&t[1]==='state')?.[3] || [0,0,0,0]
   return new RecordReplay({game_id:'nanchang-fixture',rule:'nanchang',players:[0,1,2,3].map(i=>({user_id:101+i,username:String(i),score:scores[round.seats[i]],rank:1,original_player_index:i})),record:{game_title:{rule:'nanchang'},game_round:{round_index_1:round}}})
 }
+test('both Nanchang subrules default to tactical claims and keep an explicit opt-out',()=>{
+  for(const sub_rule of ['nanchang/mil2026','nanchang/standard']) {
+    for(const config of [{sub_rule},{sub_rule,tactical_call:false}]) {
+      const form=loadNanchangForm({room_rule:'nanchang'},config)
+      const payload=buildNanchangRoomPayload(form).room_config
+      const expected=config.tactical_call??true
+      assert.equal(payload.tactical_call,expected)
+      assert.equal(roomSettings.normalizeNanchangRoomConfig(payload,Error).tactical_call,expected)
+    }
+    assert.equal(roomSettings.normalizeNanchangRoomConfig({sub_rule},Error).tactical_call,true)
+  }
+})
 test('singles room contract keeps one supported version',()=>{
   const form=loadNanchangForm({room_rule:'nanchang',room_name:'南昌测试'})
   const payload=buildNanchangRoomPayload(form)
   assert.equal(payload.room_config.sub_rule,'nanchang/mil2026')
   assert.deepEqual(payload.room_config.detailed_config,{rule_version:'mil-nanchang-2026'})
   form.sub_rule='nanchang/doubles';assert.throws(()=>buildNanchangRoomPayload(form))
+})
+test('standard room, declared shape and payment quotes',()=>{
+  const form=loadNanchangForm({room_rule:'nanchang'}, {sub_rule:'nanchang/standard'})
+  const config=buildNanchangRoomPayload(form).room_config
+  const {normalizeNanchangRoomConfig}=roomSettings
+  assert.equal(normalizeNanchangRoomConfig(config,Error).detailed_config.rule_version,'nanchang-standard')
+  assert.throws(()=>normalizeNanchangRoomConfig({...config,game_round:1},Error))
+  assert.throws(()=>normalizeNanchangRoomConfig({...config,detailed_config:{rule_version:'mil-nanchang-2026'}},Error))
+  const context={indicator:45,index:1,rule_version:'nanchang-standard',declared_jingdiao:true,declared_shape:'seven_pairs'}
+  const solver=new NanchangLocal([],context)
+  const hint=solver.describe([11,11,12,12,21,21,22,22,31,31,32,32,45,45],45)
+  assert.equal(hint.self_draw_points,143)
+  assert.equal(hint.status,'self_draw_only')
+  const flat=new NanchangLocal([],{...context,indicator:47,declared_jingdiao:false,declared_shape:''})
+  const row=flat.describe([11,12,13,14,15,16,22,23,24,31,32,47,41,41],41)
+  assert.equal(row.self_draw_points,8)
+  assert.equal(row.status,'allowed')
 })
 test('hint labels prioritize restrictions over numeric quotes',()=>{
   for(const [status,label,kind] of [['unmet','未满足','wuyi'],['below_minimum','未起和','wuyi'],['self_draw_only','仅自摸','zimo'],['allowed','12分','dianhe']])
@@ -69,6 +99,32 @@ test('jingdiao replay declaration does not mutate the round header',()=>{
   const round={nanchang:initial,action_ticks:[['nanchang','jingdiao',1]]}
   assert.equal(nanchangInfoAt(round,1).declared_jingdiao[1],true)
   assert.equal(initial.declared_jingdiao[1],false)
+})
+test('tactical chow and pung applications leave the discard live for the original player to win',()=>{
+  const ticks=[['c',13,'F'],['ca',1,'cr',13],['ca',2,'p',13],
+    ['nanchang','win_source',1,0,'discard',13,{}],['hu_first',1,4,['NC|1|番|德国'],[-4,4,0,0],13]]
+  const r=replay(ticks,[[13],[14,15],[13,13],[]])
+  for(const [i,seat,kind] of [[1,1,'chow'],[2,2,'pung']]) {
+    assert.equal(isRecordSilentTick(ticks[i],'nanchang'),false)
+    const event=r.eventForStep(0,i)
+    assert.equal(event.category,'claim');assert.equal(event.event.kind,kind);assert.equal(event.event.actor_seat,seat)
+    const s=r.build(0,i+1).snapshot
+    assert.deepEqual(s.seats[0].discard_pile,[mm(13)])
+    assert.ok(s.seats.every(s=>!s.melds.length))
+  }
+  assert.equal(r.eventForStep(0,4).event.actor_seat,1)
+})
+test('replaying jingdiao keeps one physical reserved tile and a separate new draw',()=>{
+  const ticks=[['nanchang','jingdiao',1,'',45],['d',45]]
+  const r=replay(ticks,[[],[45,45],[],[]],{start_player_index:1})
+  assert.equal(isRecordSilentTick(ticks[0],'nanchang'),false)
+  assert.equal(r.build(0,0).snapshot.seats[1].reserved_hand_tile,undefined)
+  const declared=r.build(0,1)
+  assert.equal(declared.actionLabel,'精吊')
+  assert.equal(declared.snapshot.seats[1].reserved_hand_tile,mm(45))
+  const drawn=r.build(0,2).snapshot.seats[1]
+  assert.deepEqual(drawn.hand_tiles,[mm(45),mm(45)])
+  assert.equal(drawn.drawn_tile,mm(45))
 })
 test('honor chow keeps exact physical tiles and can seek repeatedly',()=>{
   const ticks=[['c',41,'F'],['cm',41,1,42,44],['nanchang','meld',1,[1,41,0,42,0,44],'s414244']]
@@ -94,4 +150,17 @@ test('fixed points and three-ledger breakdown retain units',()=>{
   assert.deepEqual(parseNanchangFan('NC|40|分|天和精吊'),{name:'天和精吊',value:'40分'})
   const rows=nanchangLedgerRows({seat_to_original:[2,3,0,1],ledger:{jing_changes:[3,-1,-1,-1],kong_changes:[-2,6,-2,-2],win_changes:[-4,-4,12,-4],changes:[-3,1,9,-7]}})
   assert.deepEqual(rows[0],{seat:0,original:2,jing:3,kong:-2,win:-4,total:-3})
+})
+
+test('a declared seven-pairs wait cannot change to a flat win', () => {
+  const solver = new NanchangLocal([], {rule_version:'nanchang-standard', indicator:45,
+    index:1, declared_jingdiao:true, declared_shape:'seven_pairs'})
+  const hand = [11,12,13,14,15,16,22,23,24,31,32,47,41,41]
+  assert.equal(solver.describe(hand,41).self_draw_points, 0)
+})
+
+test('generic jingdiao takes the higher eligible score on the same draw', () => {
+  const solver = new NanchangLocal([], {rule_version:'nanchang-standard', indicator:45, index:1, declared_jingdiao:true})
+  const hand = [11,11,12,12,13,13,24,24,25,25,26,26,45,41]
+  assert.equal(solver.describe(hand,41).self_draw_points, 47)
 })

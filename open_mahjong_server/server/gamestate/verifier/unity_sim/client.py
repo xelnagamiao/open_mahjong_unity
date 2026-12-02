@@ -10,6 +10,8 @@ from .labels import WINDS, build_action_buttons, display_text
 
 POSITIONS = ("self", "right", "top", "left")
 HAND_ALLOW = {
+    "nc_jingdiao",
+    "nc_draw",
     "cut",
     "buhua",
     "nuki",
@@ -27,6 +29,7 @@ HAND_ALLOW = {
     "lajihe_flower_continue",
 }
 OTHER_ALLOW = {
+    "nc_jingdiao",
     "chi_left",
     "chi_mid",
     "chi_right",

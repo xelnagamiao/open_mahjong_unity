@@ -31,7 +31,20 @@ public static class NanchangClientValidation {
             var quote=solver.Describe(before.Concat(new[]{win}).ToList(),win);
             Check((int)quote["self_draw_points"]==points,"declared jingdiao draw "+win+" in "+string.Join(",",before));
         }
+        var standardContext = new JObject {["indicator"]=45,["index"]=1,["declared_jingdiao"]=true,
+            ["declared_shape"]="seven_pairs",["rule_version"]=NanchangGameState.StandardVersion};
+        var liveContext = (JObject)standardContext.DeepClone();
+        liveContext.Remove("declared_shape");
+        var doubleWait = new List<int> {11,11,12,12,13,13,24,24,25,25,26,26,45,41};
+        var best = new NanchangLocal(new List<string>(), liveContext).Describe(doubleWait,41);
+        Check((int)best["self_draw_points"]==47, "shared declaration takes higher seven pairs score");
+        var locked = new NanchangLocal(new List<string>(), standardContext);
+        var pairs = new List<int>{11,11,12,12,21,21,22,22,31,31,32,32,45,45};
+        var standardQuote = locked.Describe(pairs,45);
+        Check((int)standardQuote["self_draw_points"]==143 && (string)standardQuote["status"]=="self_draw_only","locked natural pairs and single payment bonus");
         NanchangRuleBootstrap.Register();
+        var flat = new List<int> {11,12,13,14,15,16,22,23,24,31,32,47,41,41};
+        Check((int)locked.Describe(flat,41)["self_draw_points"]==0,"locked pairs cannot switch to a flat hand");
         var manifest=RuleRegistry.Resolve("nanchang","nanchang/mil2026");
         Check(manifest?.OutboundChannel=="nanchang","registered rule and network channel");
         Check(manifest.GameStateFactory() is NanchangGameState,"independent state projection");
@@ -46,6 +59,8 @@ public static class NanchangClientValidation {
         var filter=typeof(NormalGameStateManager).GetMethod("BuildMingPaiAllowActionList",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
         var claims=(List<string>)filter.Invoke(null,new object[]{new[]{"nc_jingdiao","unknown_action","pass"}});
         Check(claims.SequenceEqual(new[]{"nc_jingdiao","pass"}),"claim window preserves registered declaration and rejects unknown action");
+        var upgrade=(List<string>)filter.Invoke(null,new object[]{new[]{"hu","pass"}});
+        Check(upgrade.SequenceEqual(new[]{"hu","pass"}),"a higher claim reopens the former chow applicant's win option");
         foreach(var code in new[]{"s414243","s414244","s414344","s424344","s454647"})
             Check(manifest.VisibleMeldTiles(code,true).Length==3,"honor sequence "+code);
         Check(manifest.VisibleMeldTiles("G11",false).Length==0,"concealed kong privacy");
@@ -72,6 +87,16 @@ public static class NanchangClientValidation {
         Check(room.IsValid,"room builder accepts singles defaults");
         var packet=JObject.FromObject(RoomNetworkManager.BuildNanchangRequest((Qingque_Create_RoomConfig)room.Configuration,"1"));
         Check((string)packet["sub_rule"]=="nanchang/mil2026" && (string)packet["detailed_config"]["rule_version"]=="mil-nanchang-2026","create request version contract");
+        foreach (string subRule in new[]{NanchangGameState.SubRule,NanchangGameState.StandardSubRule}) {
+            var profile = RuleRegistry.Resolve(NanchangGameState.RuleId,subRule);
+            Check((bool)profile.CreateRoomDefaults[CreateRoomKeys.TacticalCall],subRule+" defaults to tactical claims");
+            foreach (bool tactical in new[]{true,false}) {
+                var request=profile.BuildRoom(new RoomCreationInput {Rule=NanchangGameState.RuleId,SubRule=subRule,
+                    RoomName="南昌测试",GameRound=4,RoundTimer=20,StepTimer=5,TacticalCall=tactical});
+                var json=JObject.FromObject(RoomNetworkManager.BuildNanchangRequest((Qingque_Create_RoomConfig)request.Configuration,"1"));
+                Check((bool)json["tactical_call"]==tactical,subRule+" sends tactical choice "+tactical);
+            }
+        }
         Check(PlayerInfoRuleCatalog.Supports("nanchang") && !PlayerInfoRuleCatalog.HasFanStats("nanchang"),"base statistics without fan statistics");
         var round=new Round();
         GameRecordJsonDecoder.ApplyRoundHeader(round,JObject.Parse("{\"dealer_index\":0,\"start_player_index\":0,\"seats\":[2,3,0,1],\"nanchang\":{\"indicator\":45,\"secondary\":47,\"start_scores\":[10,20,-20,-10]},\"nanchang_hints\":{\"0\":{\"11,12,13\":[{\"tile\":45}]}}}"),1);
@@ -97,6 +122,10 @@ public static class NanchangClientValidation {
         clock.Project(1,5000,1000,10,10,out var bank,out var step);Check(bank==4 && step==1,"step plus bank projection");
         clock.Project(1,5000,1000,11,11,out bank,out step);Check(bank==4 && step==0,"duplicate ask cannot extend deadline");
         clock.Close();clock.Project(1,5000,1000,12,12,out bank,out step);Check(bank==0 && step==0,"closed action window stays closed");
+        clock.Project(2,3000,0,15,15.5,out bank,out step);
+        Check(bank==2.5 && step==0 && !clock.IsClosed(2) && clock.IsClosed(1),"new recheck opens after chow and old asks stay closed");
+        var reservedInfo=JsonConvert.DeserializeObject<NanchangInfo>("{\"self_reserved_jing\":45,\"reserved_jings\":[null,45,null,null]}");
+        Check(reservedInfo.self_reserved_jing==45 && !reservedInfo.reserved_jings[0].HasValue,"private reserved tile and nullable replay seats");
         var waitingState=new NanchangGameState();
         typeof(NanchangGameState).GetField("pendingSettlement",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).SetValue(waitingState,true);
         int oldTick=TurnClock.Current.LastAskActionTick;

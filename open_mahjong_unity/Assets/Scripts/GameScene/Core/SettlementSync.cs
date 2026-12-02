@@ -9,6 +9,8 @@ public static class SettlementSync {
     public static bool IsRestoring { get; private set; }
     public static bool HasEmbeddedRestore { get; private set; }
     private static readonly HashSet<string> Presented = new HashSet<string>();
+    // Adjacent hands can share a settlement sequence until the next result is recorded.
+    private static readonly HashSet<string> previousRoundsAtSequence = new HashSet<string>();
     private static double? deadline;
     private static double? dealerChoiceAvailableAt;
     public static bool DealerChoicePending => Current?.phase == "waiting_dealer_choice"
@@ -21,6 +23,7 @@ public static class SettlementSync {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     public static void Reset() {
         Current = null; deadline = null; dealerChoiceAvailableAt = null; Presented.Clear();
+        previousRoundsAtSequence.Clear();
         IsRestoring = HasEmbeddedRestore = false;
         Now = MonotonicNow;
     }
@@ -28,9 +31,13 @@ public static class SettlementSync {
     public static bool Accept(SettlementSyncInfo info, bool snapshot = false, double? receivedAt = null) {
         if (info == null) { if (snapshot) Reset(); return true; }
         bool sameGame = Current != null && Current.gamestate_id == info.gamestate_id;
-        if (!snapshot && Current != null && (!sameGame || info.sequence < Current.sequence
-            || (info.round_id != Current.round_id && info.sequence <= Current.sequence)
-            || (info.sequence == Current.sequence && info.revision < Current.revision))) return false;
+        if (Current != null && !snapshot && !sameGame) return false;
+        if (sameGame && (info.sequence < Current.sequence
+            || (info.round_id != Current.round_id && info.sequence == Current.sequence
+                && (!snapshot || previousRoundsAtSequence.Contains(info.round_id)))
+            || (info.round_id == Current.round_id && info.sequence == Current.sequence && info.revision < Current.revision))) return false;
+        if (!sameGame || info.sequence != Current.sequence) previousRoundsAtSequence.Clear();
+        else if (info.round_id != Current.round_id) previousRoundsAtSequence.Add(Current.round_id);
         if (!sameGame || Current.round_id != info.round_id) Presented.Clear();
         bool sameResult = sameGame && Current.result_id == info.result_id;
         double? nextDeadline = info.remaining_ms.HasValue ? (receivedAt ?? Now()) + Math.Max(0, info.remaining_ms.Value) / 1000.0 : null;

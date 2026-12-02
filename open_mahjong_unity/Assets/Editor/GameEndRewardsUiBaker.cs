@@ -57,7 +57,7 @@ public static class GameEndRewardsUiBaker {
         icon.anchoredPosition=new Vector2(-text.rectTransform.rect.width*.5f-size*.5f-6,0);
         EditorUtility.SetDirty(text);EditorUtility.SetDirty(follow);
     }
-    static Sprite Coin() => AssetDatabase.LoadAssetAtPath<Sprite>(CoinPath) ?? throw new InvalidOperationException("货币图标尚未导入为 Sprite。");
+    internal static Sprite Coin() => AssetDatabase.LoadAssetAtPath<Sprite>(CoinPath) ?? throw new InvalidOperationException("货币图标尚未导入为 Sprite。");
     static T Ref<T>(SerializedProperty row,string name) where T:UnityEngine.Object => row.FindPropertyRelative(name).objectReferenceValue as T;
     static Image Image(string name,Transform parent) {var go=new GameObject(name,typeof(RectTransform),typeof(Image));go.transform.SetParent(parent,false);return go.GetComponent<Image>();}
 }

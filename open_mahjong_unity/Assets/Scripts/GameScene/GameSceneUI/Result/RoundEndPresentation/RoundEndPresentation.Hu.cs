@@ -102,7 +102,8 @@ public partial class RoundEndPresentation {
         } else if (hasSimultaneousReveal && playPresentationEffects && !skipHandReveal) {
             yield return HepaiRevealDirector.PlayMany(simultaneousHuHands, hu_class, isQianggang);
         } else if (willRevealWinnerHand) {
-            yield return HepaiRevealDirector.Play(hepai_player_index, hepai_player_hand, hu_class, hu_fan, isQianggang, ronDiscarderIndex, hepaiTile);
+            yield return HepaiRevealDirector.Play(hepai_player_index, hepai_player_hand, hu_class, hu_fan,
+                isQianggang, ronDiscarderIndex, hepaiTile, keepDiscardForLaterWinner: multiRon && !recycleDiscard);
         } else if (playPresentationEffects && !skipHandReveal && !isEndgameScoreOnly
                 && (hepai_player_hand == null || hepai_player_hand.Length == 0)
                 && RuleRegistry.Resolve(NormalGameStateManager.Instance.roomRule, GameSession.Current.SubRule)?.RuleId == "hongque") {

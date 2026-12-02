@@ -1,5 +1,6 @@
 """Async clock/queue adapter; domain mutation stays in HandFlow."""
 from ..public.action_window import collect_delivery_clock_responses
+from ..public.tactical_claim import add_tactical_force_pass_options, is_decline_action
 from ..public.settlement_sync import send_game_packet
 
 import asyncio
@@ -10,9 +11,10 @@ from ..public.vote_manager import vote_checkpoint
 from .actions import empty_actions, legal_cuts
 from .state_machine import Phase as P
 from .timing import ActionClock
+from .tactical import NanchangTactical
 
 
-class Runtime:
+class Runtime(NanchangTactical):
     def _timing_now(self):
         return time.monotonic()
 
@@ -20,8 +22,15 @@ class Runtime:
         return getattr(getattr(self, "vote_manager", None), "phase", None) in {"paused", "resume_voting", "resume_countdown"}
 
     def open_action_window(self, window):
-        self._tactical_recheck_active = self._tactical_in_application = False
-        self._tactical_initial_submission = None
+        self._tactical_recheck_active = False
+        self._current_claim_application = None
+        if window["status"] != P.END.value:
+            self._announced_claim = None
+        self._force_pass_offers = {}
+        self._jingdiao_deadlines = {}
+        if window["status"] in (P.RESPONSE.value, P.ROB_KONG.value):
+            add_tactical_force_pass_options(self, window["actions"])
+            self._remember_force_pass_offers(self.server_action_tick + 1, window["actions"])
         # Clear OLD responses only. A reply received before wait_action starts
         # already belongs to the newly published action tick and must survive.
         for index in range(4):
@@ -60,7 +69,17 @@ class Runtime:
             info["remaining_time"], info["step_remaining"] = self._clock_parts(index)
             public = (payload.get("game_info") or {}).get("nanchang_info")
             clock = getattr(self,"_action_clocks",{}).get(index)
-            if public is not None and clock is not None:
+            if self._tactical_recheck_active and payload.get("ask_other_action_info") is not None:
+                active = clock is not None and index in self.waiting_players_list and clock.received_at is None
+                remaining = 0.
+                if active:
+                    remaining = clock.bank if clock.deadline is None else max(0., clock.deadline-self._timing_now())
+                info.update(is_tactical_recheck=True, remaining_time=math.ceil(remaining),
+                            remaining_time_ms=round(remaining*1000), step_remaining=0, step_remaining_ms=0)
+                if public is not None:
+                    public.update(clock_remaining_ms=round(remaining*1000), clock_step_remaining_ms=0,
+                                  clock_active=active)
+            elif public is not None and clock is not None:
                 now = self._timing_now()
                 elapsed = max(0,now-clock.started_at) if clock.started_at is not None else 0
                 public.update(clock_remaining_ms=max(0,clock.bank+clock.step-elapsed)*1000,
@@ -74,6 +93,14 @@ class Runtime:
         self._refresh_clock_payload(index, payload)
         await send_game_packet(self, websocket, payload)
         self.websocket_sent_payloads.append(payload)
+        if (payload.get("do_action_info") or {}).get("action_list") == ["nc_jingdiao"]:
+            # The mandatory wait starts when the declaration actually reaches
+            # this viewer. A slow socket or spectator is not another seat's clock.
+            now = self._timing_now()
+            self._jingdiao_deadlines[index] = now + self.tactical_grace_seconds
+            clock = self._action_clocks.get(index) if self._tactical_recheck_active else None
+            if clock is not None and clock.received_at is None:
+                clock.bank, clock.started_at = self.tactical_grace_seconds, now
         if payload.get("ask_hand_action_info") or payload.get("ask_other_action_info"):
             self._start_action_clock(index, payload)
 
@@ -130,11 +157,7 @@ class Runtime:
         if self.machine.phase != P.READY and clock is not None:
             if clock.deadline is not None and now >= clock.deadline:
                 raise ValueError("行动时间已耗尽")
-            if not self._tactical_in_application or self._tactical_recheck_active:
-                clock.received_at = now
-        if action_type == "force_pass":
-            from ..public.tactical_claim import tactical_mark_player_force_passed
-            tactical_mark_player_force_passed(self, player_index)
+            clock.received_at = now
         data.update(_receipt_tick=self.server_action_tick, _receipt_time=now,
                     _receipt_deadline=clock.deadline if clock is not None else None)
         self.action_queues[player_index].put_nowait(data)
@@ -174,7 +197,7 @@ class Runtime:
             self.bot_tasks.add(task)
             task.add_done_callback(self.bot_tasks.discard)
 
-    async def wait_action(self, timeout=None):
+    async def wait_action(self, timeout=None, *, until_claim=False):
         ready = self.machine.phase == P.READY
         responses, deadlines = {}, {}
         for index in self.waiting_players_list:
@@ -182,7 +205,7 @@ class Runtime:
                 deadlines[index] = self._timing_now() + max(0, 8 if timeout is None else timeout)
                 continue
             clock = self._action_clocks[index]
-            if self.player_list[index].is_bot:
+            if self.player_list[index].is_bot and not self._tactical_recheck_active:
                 from ..public.ai.pacing import bot_delay
                 clock.minimum_duration = bot_delay(self) + 0.1
             # Normal live asks were started by first actual delivery. Offline
@@ -194,6 +217,10 @@ class Runtime:
         while self.waiting_players_list:
             collect_delivery_clock_responses(self, responses, deadlines, ready=ready,
                                              timeout_error="等待中的南昌行动窗口没有合法超时动作")
+            if until_claim and any(not is_decline_action(data["action_type"])
+                                   and (self.tactical_call or data["action_type"] == "nc_jingdiao")
+                                   for data in responses.values()):
+                break
             if not self.waiting_players_list:
                 break
             tasks = [asyncio.create_task(self.action_events[index].wait()) for index in self.waiting_players_list]

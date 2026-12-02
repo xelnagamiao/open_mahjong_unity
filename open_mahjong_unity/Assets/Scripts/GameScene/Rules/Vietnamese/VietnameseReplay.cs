@@ -7,6 +7,7 @@ public partial class GameRecordManager {
         ReservedWallTiles=26,
         Reset=()=>{recordVietnameseSpecial=false;},Clear=()=>{recordVietnameseSpecial=false;},
         ApplyBeforeMutation=ApplyVietnameseRecord,
+        AnnounceAfterSilentAction=tick=>ShowRecordedSeatEvent(tick,"vietnamese","bounce","vn_bounce"),
         NextPlayer=(tick,fallback)=>tick.Count>1 && tick[0]=="vietnamese" && tick[1]=="opening_complete"?0:fallback,
         AfterSilentMutation=tick=>{
             SyncRecordBoardScores();

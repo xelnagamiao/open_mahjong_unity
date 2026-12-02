@@ -1,5 +1,10 @@
 {
   "entries": [
+    {"key": "点击样例调整动作字色", "text": "Beispiel anklicken, um die Textfarbe der Gruppe zu ändern"},
+    {"key": "动作设置", "text": "Aktionseffekte"},
+    {"key": "随机动作", "text": "Beispiele mischen"},
+    {"key": "衬底色", "text": "Hintergrundfarbe"},
+    {"key": "通用", "text": "Allgemein"},
     {
       "key": "吃牌组",
       "text": "Chow-Gruppe"
@@ -27681,26 +27686,6 @@
       "text": "Sala-Münzen"
     },
     {
-      "key": "萨拉币图标",
-      "text": "Sala-Münzsymbol"
-    },
-    {
-      "key": "双环铜钱",
-      "text": "Schlichtes Gold"
-    },
-    {
-      "key": "平涂方孔",
-      "text": "Flaches Kupfer"
-    },
-    {
-      "key": "浅金线描",
-      "text": "Goldkontur"
-    },
-    {
-      "key": "双枚叠币",
-      "text": "Münzpaar"
-    },
-    {
       "key": "牌局校验",
       "text": "Spielprüfung"
     },
@@ -27823,18 +27808,6 @@
     {
       "key": "当前视角尚无可验证的摸牌位置",
       "text": "Für diesen Spieler ist noch keine Ziehposition überprüfbar."
-    },
-    {
-      "key": "经典刻纹",
-      "text": "Klassisches Relief"
-    },
-    {
-      "key": "樱花浮雕",
-      "text": "Kirschblütenrelief"
-    },
-    {
-      "key": "和风波纹",
-      "text": "Japanisches Wellenrelief"
     },
     {
       "key": "邀请好友",

@@ -42,6 +42,7 @@ public sealed class NanjingGameState : TurnBasedGameState {
         Accept(response.game_info);
         if (SettlementSync.IsRestoring) {
             var restored = BuildEnvelope(info);
+            SyncRobbedKongSource(restored, Info?.final_hands, true);
             Manager.BeginSettlement();Presenter.BeginLifecycle(restored);Presenter.CloseTableForSettlement();
             RevealFinalHands();Presenter.ApplyScores(restored.ScoresAfter);
             if (restored.IsMatchEnd) Manager.MarkAwaitingMatchEnd();
@@ -66,6 +67,11 @@ public sealed class NanjingGameState : TurnBasedGameState {
         var winners=panels.Where(r=>r.show_result_info.hepai_player_index>=0).ToDictionary(r=>r.show_result_info.hepai_player_index,r=>r.show_result_info.hepai_player_hand);
         for(int n=0;n<panels.Length;n++) {
             var env=BuildEnvelope(panels[n].show_result_info);
+            if (n == 0 && SyncRobbedKongSource(env, panels[n].game_info?.nanjing_info?.final_hands, false)) {
+                while (token == generation && Active == this && (Game3DManager.Instance.HasPendingRecordTableAnimations
+                    || GameCanvas.Instance?.IsChangeHandCardProcessing == true)) yield return null;
+                if (token != generation || Active != this) yield break;
+            }
             bool final=n==panels.Length-1;
             Presenter.BeginLifecycle(env);
             if(final) AppendScoreboard(env);
@@ -85,6 +91,32 @@ public sealed class NanjingGameState : TurnBasedGameState {
         var ready=pendingReady;var end=pendingEnd;pendingReady=pendingEnd=null;
         if(ready!=null) base.OnReadyStatus(ready);
         if(end!=null) base.OnGameEnd(end);
+    }
+    // 南京加杠询问期间第四张仍在手里。被抢后，以结算暗手为准，原碰无需改动。
+    internal static string ReconcileRobbedKongSource(TableMirror mirror, SettlementEnvelope env, Dictionary<int,int[]> finalHands) {
+        if (!env.IsQianggang || !env.RonDiscarderIndex.HasValue || finalHands == null
+            || !finalHands.TryGetValue(env.RonDiscarderIndex.Value, out var hand) || hand == null) return null;
+        string seat = mirror.SeatOf(env.RonDiscarderIndex.Value);
+        var player = mirror.Info(seat);
+        if (player == null) return null;
+        bool hadExtra = player.hand_tiles_count > hand.Length;
+        player.hand_tiles_count = hand.Length;
+        if (seat == "self") {
+            hadExtra |= mirror.SelfHandTiles.Count != hand.Length || mirror.LastDealTileId > 0;
+            mirror.SelfHandTiles = new List<int>(hand);
+            mirror.LastDealTileId = 0;
+            player.hand_tiles = hand;
+        }
+        return hadExtra ? seat : null;
+    }
+    private bool SyncRobbedKongSource(SettlementEnvelope env, Dictionary<int,int[]> finalHands, bool restoring) {
+        string seat = ReconcileRobbedKongSource(Mirror, env, finalHands);
+        if (seat == null) return false;
+        if (seat == "self")
+            GameCanvas.Instance?.ChangeHandCards("SyncHandCards", 0, Mirror.SelfHandTiles.ToArray(), null);
+        else if (!restoring)
+            Game3DManager.Instance?.RemoveHongqueKongHandTile(seat, env.WinTile);
+        return true;
     }
     private void RevealFinalHands() {
         if(Info?.final_hands==null) return;

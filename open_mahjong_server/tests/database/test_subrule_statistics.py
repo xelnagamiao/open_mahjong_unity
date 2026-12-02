@@ -16,7 +16,9 @@ from server.database.scene_stats import record_game_metrics
 def test_catalog_has_one_entry_per_subrule_and_no_free_statistics():
     assert len(RULES) == len({r['key'] for r in RULES}) == len({r['sub_rule'] for r in RULES})
     assert all(r['basic_stats'] == (r['rule'] != 'free') for r in RULES)
-    assert sum(r['fan_stats'] for r in RULES) == 31
+    assert sum(r['fan_stats'] for r in RULES) == 32
+    nanchang = {r['sub_rule']: r['fan_stats'] for r in RULES if r['rule'] == 'nanchang'}
+    assert nanchang == {'nanchang/mil2026': False, 'nanchang/standard': True}
     doubles = next(r for r in RULES if r['sub_rule'] == 'guangdong/mil2023-doubles')
     assert doubles['basic_stats'] and doubles['fan_key'] == 'guangdong_doubles'
     assert doubles['custom_modes'] == ['2/4', '4/4'] and not doubles['matchmaking']

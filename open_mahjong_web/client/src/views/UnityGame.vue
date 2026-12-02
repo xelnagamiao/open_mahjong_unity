@@ -467,6 +467,7 @@ onUnmounted(() => {
 .unity-container {
   position: relative;
   background: #000000;
+  container-type: inline-size;
 }
 
 #unity-canvas {
@@ -495,47 +496,50 @@ onUnmounted(() => {
 .unity-notice img { width: 100%; height: 100%; object-fit: contain; }
 
 .unity-loading-bar {
+  --reference-px: 0.8px;
+  --caption-gap: clamp(8px, 2vw, calc(22 * var(--reference-px)));
   position: absolute;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 80%;
-  max-width: 500px;
+  top: calc(50% + 10 * var(--reference-px));
+  transform: translateX(-50%);
+  width: min(calc(520 * var(--reference-px)), 76%);
   box-sizing: border-box;
   z-index: 10;
-  color: #dedede;
-  font-family: system-ui, "Microsoft YaHei", sans-serif;
+  color: #fff;
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
   font-weight: 400;
+  text-align: left;
+}
+
+/* Limit growth on wide screens so the loading UI stays compact. */
+@container (min-width: 1280px) {
+  .unity-loading-bar { --reference-px: min(1px, calc(100cqw / 1600)); }
 }
 
 .unity-loading-title {
-  width: fit-content;
-  max-width: 100%;
-  box-sizing: border-box;
-  margin: 0 0 8px;
-  color: #eeeeee;
-  font-size: 20px;
-  line-height: 1.5;
-  letter-spacing: 0.02em;
+  position: absolute;
+  /* Align the first letter's visible edge with the track, as in the Windows player. */
+  left: -0.05em;
+  right: 0;
+  bottom: 100%;
+  /* Account for the different line metrics so the visible gaps above and below the track match. */
+  margin-bottom: calc(var(--caption-gap) + max(3px, 0.125em));
+  font-size: clamp(21px, 4.8vw, calc(40 * var(--reference-px)));
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 .unity-progress-bar-empty {
-  position: relative;
   width: 100%;
-  height: 10px;
-  box-sizing: border-box;
-  margin-top: 0;
-  padding: 2px;
-  border: 1px solid #767676;
-  background: #191919;
+  height: calc(12 * var(--reference-px));
+  background: #262626;
   overflow: hidden;
 }
 
 .unity-progress-bar-full {
   width: 0%;
   height: 100%;
-  background: #eeeeee;
+  background: #f0b454;
   transition: width 160ms linear;
 }
 
@@ -544,9 +548,10 @@ onUnmounted(() => {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 8px;
-  margin-top: 9px;
-  font-size: 14px;
-  line-height: 1.5;
+  margin-top: var(--caption-gap);
+  font-size: clamp(13px, 2.8vw, calc(18 * var(--reference-px)));
+  line-height: 1.45;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 
@@ -560,8 +565,9 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-.is-error {
-  border-color: #b99292;
+.unity-progress-bar-empty.is-error {
+  outline: 1px solid #b99292;
+  outline-offset: -1px;
 }
 
 .unity-loading-retry {
@@ -569,7 +575,7 @@ onUnmounted(() => {
   margin-top: 14px;
   padding: 6px 18px;
   border: 1px solid #767676;
-  color: #eeeeee;
+  color: inherit;
   background: #191919;
   font: inherit;
   font-size: 13px;

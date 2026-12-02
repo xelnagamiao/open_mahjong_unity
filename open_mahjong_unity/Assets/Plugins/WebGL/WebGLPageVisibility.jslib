@@ -50,23 +50,35 @@ mergeInto(LibraryManager.library, {
             }
         };
 
-        var onVisibilityChange = function () {
-            if (document.hidden) {
+        var suspend = function () {
+            if (!hiddenAtMs) {
                 hiddenAtMs = Date.now();
                 startWorker();
                 notifyUnity('OnWebGLVisibilityChanged', '0');
-            } else {
-                var awayMs = hiddenAtMs > 0 ? Math.max(1, Date.now() - hiddenAtMs) : 1;
+            }
+        };
+        var resume = function () {
+            if (!document.hidden && hiddenAtMs) {
+                var awayMs = Math.max(1, Date.now() - hiddenAtMs);
                 hiddenAtMs = 0;
                 stopWorker();
                 notifyUnity('OnWebGLVisibilityChanged', String(awayMs));
             }
         };
-
+        var onVisibilityChange = function () { if (document.hidden) suspend(); else resume(); };
         document.addEventListener('visibilitychange', onVisibilityChange);
+        document.addEventListener('freeze', suspend);
+        document.addEventListener('resume', resume);
+        window.addEventListener('pagehide', suspend);
+        window.addEventListener('pageshow', resume);
+        if (document.hidden) suspend();
         if (Module.deinitializers) {
             Module.deinitializers.push(function () {
                 document.removeEventListener('visibilitychange', onVisibilityChange);
+                document.removeEventListener('freeze', suspend);
+                document.removeEventListener('resume', resume);
+                window.removeEventListener('pagehide', suspend);
+                window.removeEventListener('pageshow', resume);
                 stopWorker();
                 Module._omVisibilityInstalled = false;
             });

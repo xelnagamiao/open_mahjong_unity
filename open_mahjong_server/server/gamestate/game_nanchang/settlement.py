@@ -15,19 +15,29 @@ class EndOfHand:
                 raise ValueError("放铳座位错误")
             if not self.player_list[payer].discard_tiles or self.player_list[payer].discard_tiles[-1] != tile:
                 raise ValueError("和牌张不是当前弃牌")
+        elif source == "rob_kong":
+            window = self.live_pending_window or {}
+            if (self.machine.phase != P.ROB_KONG or payer != self.current_player_index or payer == winner
+                    or window.get("tile") != tile or "hu" not in window["actions"].get(winner, [])):
+                raise ValueError("抢杠与当前加杠不符")
         else:
             raise ValueError("南昌规则没有此和牌来源")
         if not self.can_win(winner,source,tile,payer=payer):
             raise ValueError("未满足合法和牌条件")
         quote = self.score_win(winner,source,tile,payer=payer)
-        if source == "discard":
+        if source == "rob_kong":
+            declarer = self.player_list[payer]
+            declarer.hand_tiles.remove(tile)
+            declarer.has_draw_slot = False
+        elif source == "discard":
             self.player_list[payer].discard_tiles.pop()
+        if payer is not None:
             p.won_tiles.append(tile)
             self.transfer_jing(payer,winner,tile)
         fans = [f"NC|{value}|{'分' if quote['fixed'] else '番'}|{name}" for name,value in quote["fan_values"].items()]
         entry = dict(winner=winner,source=source,tile=tile,discarder=payer,points=quote["points"],
                      fan_ids=fans,fan_names=quote["fan_names"],fan_details=quote,score_changes=quote["changes"],
-                     rule_version=book.RULE_VERSION,multi_ron=False,recycle_discard=source == "discard",hu_order=1)
+                     rule_version=self.rule_version,multi_ron=False,recycle_discard=source == "discard",hu_order=1)
         self.deferred_hu_settlements.append(entry)
         p.is_hu,p.hu_order,p.has_draw_slot = True,1,False
         self.hu_order_counter = 1
@@ -47,7 +57,9 @@ class EndOfHand:
                                      jing_changes=jing["changes"],kong_changes=kong,win_changes=win,
                                      changes=list(self.round_changes))
         self.next_dealer = winner if winner is not None else 0
-        self.match_finishing = self.current_round >= self.max_round*4
+        if self.standard:
+            self.next_dealer = int(winner not in (None, 0))
+        self.match_finishing = self.current_round >= self.max_round*4 and (not self.standard or self.next_dealer != 0)
         self.ended_by = "wall" if winner is None else "win"
         self.machine.transition(P.END)
 

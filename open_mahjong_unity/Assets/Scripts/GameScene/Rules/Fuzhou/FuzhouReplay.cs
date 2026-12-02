@@ -12,6 +12,7 @@ public partial class GameRecordManager {
         RefreshPlayerTags=RefreshFuzhouRecordPresentation,
         RefreshAfterSeek=()=>{RefreshFuzhouRecordPresentation();if(recordFuzhouWinApplied){lastWinnableTileId=-1;lastJiagangPlayerIndex=-1;}},
         AfterSilentMutation=PresentFuzhouSilentAction,
+        AnnounceAfterSilentAction=AnnounceFuzhouRecordDeclaration,
         InitializePlayers=()=>{foreach(var player in recordPlayerList) player.showHandDrawSlotActive=player.tileList.Count==17;},
         CustomRoundName=FuzhouRecordRoundName,
         IsRobKongWin=_=>recordFuzhouWinSource=="rob_kong",
@@ -57,6 +58,15 @@ public partial class GameRecordManager {
         GameCanvas.Instance?.SetFuzhouPlayerStatus(recordFuzhouInfo,indexToPosition);
         if(recordFuzhouInfo!=null) recordFuzhouInfo.reserved_tiles=recordDeadWallCount;
         FuzhouTableIndicators.Refresh(recordFuzhouInfo);
+    }
+    private void AnnounceFuzhouRecordDeclaration(IReadOnlyList<string> tick) {
+        if (tick.Count < 5 || tick[0] != "fuzhou" || (tick[1] != "youjin" && tick[1] != "tingjin"))
+            return;
+        if (!int.TryParse(tick[2], out int actor) || !indexToPosition.TryGetValue(actor, out string seat)
+            || !recordPlayer_to_info.TryGetValue(seat, out RecordPlayer player)) return;
+        string word = tick[1] == "youjin" ? FuzhouRuleBootstrap.ConfirmedYoujin(recordFuzhouInfo, actor) : "tingjin";
+        SoundManager.Instance?.PlayActionSound(seat, word, player.voice_used);
+        GameCanvas.Instance?.ShowActionDisplay(seat, word, FuzhouGameState.RuleId);
     }
     private void PresentFuzhouSilentAction(IReadOnlyList<string> tick) {
         SyncRecordBoardScores();RefreshFuzhouRecordPresentation();RefreshCurrentRecordTexts();RefreshTileListViewIfVisible();

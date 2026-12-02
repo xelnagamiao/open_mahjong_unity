@@ -365,7 +365,7 @@ public partial class Game3DManager {
             if (existingDraw != null) {
                 MahjongObjectPool.Instance.Return(-1, existingDraw.gameObject);
             }
-            if (!RecordRonSourceAlreadyPresented(request))
+            if (!request.KeepRonDiscardForLaterWinner && !RecordRonSourceAlreadyPresented(request))
                 winObj = TryTakeLastDiscardObjectForRon(winTileId, request.DiscardPlayerPosition);
         }
 

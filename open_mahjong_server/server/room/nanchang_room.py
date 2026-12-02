@@ -7,18 +7,11 @@ from pydantic import Field, StrictBool, StrictInt, field_validator
 from .room_validators import GBRoomValidator
 from .standard_room import create_standard_room, handle_create_standard_room
 
-SUB_RULE = "nanchang/mil2026"
-EDITION = "mil-nanchang-2026"
+from ..game_calculation.nanchang.rules import RULE_VERSION as EDITION, SUB_RULE, STANDARD_SUB_RULE, VERSIONS, normalize_config
 
 
-def normalize_nanchang_config(value=None):
-    if value is None:
-        return {"rule_version": EDITION}
-    if not isinstance(value, dict) or set(value) - {"rule_version"}:
-        raise ValueError("南昌 MIL 2026 不支持未公布的馆规设置")
-    if value.get("rule_version", EDITION) != EDITION:
-        raise ValueError("不支持的南昌麻将规则版本")
-    return {"rule_version": EDITION}
+def normalize_nanchang_config(value=None, sub_rule=SUB_RULE):
+    return normalize_config(value, sub_rule)
 
 
 class NanchangRoomValidator(GBRoomValidator):
@@ -34,23 +27,26 @@ class NanchangRoomValidator(GBRoomValidator):
     use_flowers: StrictBool = False
     claim_protection: StrictBool = False
     open_cuohe: StrictBool = False
-    tactical_call: StrictBool = False
+    tactical_call: StrictBool = True
     tian_di_ren_he: StrictBool = False
-    detailed_config: dict[str, Any] = Field(default_factory=lambda: {"rule_version": EDITION}, validate_default=True)
+    detailed_config: dict[str, Any] = Field(default_factory=dict, validate_default=True)
 
     @field_validator("sub_rule")
     @classmethod
     def valid_profile(cls, value):
-        if value != SUB_RULE:
-            raise ValueError("南昌麻将仅支持 MIL 2026")
+        if value not in VERSIONS:
+            raise ValueError("不支持的南昌麻将子规则")
         return value
 
     @field_validator("detailed_config", mode="before")
     @classmethod
-    def valid_config(cls, value):
-        return normalize_nanchang_config(value)
+    def valid_config(cls, value, info):
+        sub_rule = info.data.get("sub_rule", SUB_RULE)
+        if sub_rule == STANDARD_SUB_RULE and info.data.get("game_round") != 4:
+            raise ValueError("南昌麻将（标准）固定四圈")
+        return normalize_nanchang_config(value, sub_rule)
 
-    @field_validator("use_flowers", "claim_protection", "open_cuohe", "tactical_call", "tian_di_ren_he")
+    @field_validator("use_flowers", "claim_protection", "open_cuohe", "tian_di_ren_he")
     @classmethod
     def fixed_false(cls, value):
         if value:
@@ -60,7 +56,7 @@ class NanchangRoomValidator(GBRoomValidator):
 
 async def create_nanchang_room(manager, player_id, *, gameround=4, sub_rule=SUB_RULE, **config):
     return await create_standard_room(
-        manager, player_id, NanchangRoomValidator, 'nanchang', gameround=gameround, sub_rule=sub_rule, extra_room_fields={"hepai_limit": 1}, **config
+        manager, player_id, NanchangRoomValidator, 'nanchang', gameround=gameround, sub_rule=sub_rule, extra_room_fields={"hepai_limit": int(sub_rule != STANDARD_SUB_RULE)}, **config
     )
 
 

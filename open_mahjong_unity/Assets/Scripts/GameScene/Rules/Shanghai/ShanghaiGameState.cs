@@ -1,5 +1,6 @@
 /// <summary>敲牌标签驱动锁手；出牌、补花与结算沿用回合制表现。</summary>
 public sealed class ShanghaiGameState : TurnBasedGameState {
+    protected override bool AskBudgetAlreadyProjected => true;
     private readonly ShanghaiAskClock askClock = new ShanghaiAskClock();
     private readonly System.Collections.Generic.HashSet<int> announcedReady = new System.Collections.Generic.HashSet<int>();
 
@@ -26,7 +27,7 @@ public sealed class ShanghaiGameState : TurnBasedGameState {
         if (!IsActive) return;
         foreach (var pair in Mirror.IndexToPosition) {
             if (SeatHasTag(pair.Value, tag => tag == "declared_ready") && announcedReady.Add(pair.Key))
-                SoundManager.Instance?.PlayActionSound(pair.Value, "riichi");
+                GameCanvas.AnnounceReady(pair.Value, "shanghai");
         }
     }
 

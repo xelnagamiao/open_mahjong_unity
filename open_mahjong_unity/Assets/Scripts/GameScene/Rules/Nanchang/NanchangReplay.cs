@@ -5,6 +5,14 @@ using Newtonsoft.Json;
 public partial class GameRecordManager {
     internal RuleReplayModule CreateNanchangReplayModule() => new RuleReplayModule("nanchang") {
         ReservedWallTiles = 0,
+        IsRobKongWin = _ => recordNanchangWinSource == "rob_kong",
+        IsSilentTick = tick => tick.Count > 1 && tick[0] == "nanchang" && tick[1] != "jingdiao",
+        AnnounceBeforeAction = (tick, _, _) => {
+            if (tick.Count < 3 || tick[0] != "nanchang" || tick[1] != "jingdiao") return;
+            if (!int.TryParse(tick[2], out int actor) || !indexToPosition.TryGetValue(actor, out var seat)) return;
+            SoundManager.Instance?.PlayActionSound(seat,"nc_jingdiao",recordPlayer_to_info[seat].voice_used);
+            GameCanvas.Instance?.ShowActionDisplay(seat,"nc_jingdiao",NanchangGameState.RuleId);
+        },
         Reset = ResetNanchangRecordState,
         Clear = () => {
             recordNanchangInfo = null; recordNanchangWinSource = null; recordNanchangRonRecycled = false;
@@ -15,6 +23,7 @@ public partial class GameRecordManager {
         RefreshPlayerTags = () => NanchangTableIndicators.Refresh(recordNanchangInfo, indexToPosition),
         RefreshAfterAction = () => NanchangTableIndicators.Refresh(recordNanchangInfo, indexToPosition),
         RefreshAfterSeek = () => {
+            NanchangTableIndicators.Refresh(recordNanchangInfo, indexToPosition);
             // A completed ron already owns its river tile; self-draw never has
             // a river source. Keep the candidate only when seeking before ron.
             if (recordNanchangRonRecycled || recordNanchangWinSource == "self_draw") {
@@ -76,12 +85,23 @@ public partial class GameRecordManager {
             }
             case "jingdiao":
                 if(recordNanchangInfo?.declared_jingdiao?.Length==4) recordNanchangInfo.declared_jingdiao[int.Parse(tick[2])]=true;
+                if(tick.Count > 3 && recordNanchangInfo?.declared_shapes?.Length==4)
+                    recordNanchangInfo.declared_shapes[int.Parse(tick[2])] = tick[3];
+                if (tick.Count > 4 && recordNanchangInfo != null && int.TryParse(tick[4], out int reserved)) {
+                    recordNanchangInfo.reserved_jings ??= new int?[4];
+                    recordNanchangInfo.reserved_jings[int.Parse(tick[2])] = reserved;
+                }
                 break;
             case "win_source": {
                 int actor = int.Parse(tick[2]), payer = int.TryParse(tick[3], out int sourceIndex) ? sourceIndex : -1, tile = int.Parse(tick[5]);
                 recordNanchangWinSource = tick[4]; recordNanchangRonRecycled = false;
                 recordPlayerList.First(p => p.playerIndex == actor).isHu = true; lastWinnableTileId = tile;
-                lastJiagangPlayerIndex = -1;
+                lastJiagangPlayerIndex = recordNanchangWinSource == "rob_kong" ? payer : -1;
+                if (lastJiagangPlayerIndex >= 0) {
+                    var source = recordPlayerList.First(p => p.playerIndex == payer);
+                    source.tileList.Remove(tile);
+                    source.showHandDrawSlotActive = false;
+                }
                 lastDiscardPlayerIndex = payer >= 0 ? payer : -1;
                 if (tick.Count > 6) recordNanchangInfo = JsonConvert.DeserializeObject<NanchangInfo>(tick[6]);
                 break;

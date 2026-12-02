@@ -1,4 +1,4 @@
-from .actions import CHOWS, claim_actions, claim_tiles, empty_actions, legal_cuts, kong_tiles, turn_actions
+from .actions import CHOWS, declaration_actions, claim_actions, claim_tiles, empty_actions, legal_cuts, kong_tiles, turn_actions
 from .state_machine import Phase as P
 from ...game_calculation.nanchang import rules as book
 
@@ -67,7 +67,7 @@ class HandFlow:
             self.validate_response(i,data,offered[i])
         if window["status"] in (P.TURN.value,P.DISCARD_ONLY.value):
             result = self._turn(window,responses[window["player"]])
-        elif window["status"] == P.RESPONSE.value:
+        elif window["status"] in (P.RESPONSE.value, P.ROB_KONG.value):
             result = self._response(window,responses)
         else:
             raise ValueError("当前阶段不能行牌")
@@ -77,16 +77,24 @@ class HandFlow:
         index,action = window["player"],data["action_type"]
         p = self.player_list[index]
         if window.get("predraw"):
-            if action == "nc_jingdiao":
+            if action == "nc_jingdiao" and not p.declared_jingdiao:
                 self.declare_jingdiao(index)
             return self.draw_for(index,kind=window["predraw"])
         if action == "hu_self":
             return self.settle_win(index,"self_draw",p.hand_tiles[-1])
+        if action == "jiagang":
+            tile = data["target_tile"]
+            actions = empty_actions()
+            for seat in actions:
+                if seat != index and self.can_win(seat, "rob_kong", tile, payer=index):
+                    actions[seat] = ["hu", "pass"]
+            if any(actions.values()):
+                return self._window(P.ROB_KONG, index, tile, actions)
         if action in ("angang","jiagang"):
             return self.commit_kong(index,data["target_tile"],action)
         tile,position,drawn = self._cut_identity(index,data)
         quote = self.score_win(index,"self_draw",tile)
-        if p.has_draw_slot and quote and quote["qualifying_fan"]:
+        if p.has_draw_slot and quote and (self.standard or quote["qualifying_fan"]):
             p.missed_fan = max(p.missed_fan,quote["effective_fan"])
         elif not p.has_draw_slot and not book.is_complete(p.hand_tiles,p.combination_tiles,indicator=self.indicator):
             p.missed_fan = -1
@@ -103,17 +111,21 @@ class HandFlow:
 
     def _response(self,window,responses):
         actor,tile = window["player"],window["tile"]
+        rob = window["status"] == P.ROB_KONG.value
+        source = "rob_kong" if rob else "discard"
         winners = [i for i,d in responses.items() if d["action_type"] == "hu"]
         if winners:
-            return self.settle_win(min(winners,key=lambda i:(i-actor)%4),"discard",tile,payer=actor)
+            return self.settle_win(min(winners,key=lambda i:(i-actor)%4),source,tile,payer=actor)
         for index,data in responses.items():
             p = self.player_list[index]
             if "hu" in window["actions"][index]:
-                quote = self.score_win(index,"discard",tile,payer=actor)
+                quote = self.score_win(index,source,tile,payer=actor)
                 p.missed_fan = max(p.missed_fan,quote["effective_fan"])
-            if data["action_type"] == "nc_jingdiao":
+            if data["action_type"] == "nc_jingdiao" and not p.declared_jingdiao:
                 self.declare_jingdiao(index)
-        claims = [i for i,d in responses.items() if d["action_type"] not in ("pass","nc_jingdiao")]
+        if rob:
+            return self.commit_kong(actor, tile, "jiagang")
+        claims = [i for i,d in responses.items() if d["action_type"] in (*CHOWS, "peng", "gang")]
         if not claims:
             return self.draw_for((actor+1)%4)
         index = min(claims,key=lambda i:(responses[i]["action_type"] in CHOWS,(i-actor)%4))
@@ -147,16 +159,21 @@ class HandFlow:
 
     def declare_jingdiao(self,index):
         p = self.player_list[index]
-        if p.declared_jingdiao or not book.is_jingdiao(p.hand_tiles,p.combination_tiles,indicator=self.indicator):
+        if p.declared_jingdiao or not declaration_actions(self, p):
             raise ValueError("未满足精吊牌型")
+        # Keep one physical jing face down. Reserve the less numerous kind
+        # first, so a concealed triplet remains available for a later kong.
+        owned = [tile for tile in book.jing_tiles(self.indicator) if tile in p.hand_tiles]
+        p.reserved_jing = min(owned, key=p.hand_tiles.count)
         p.declared_jingdiao = True
         p.tag_list.append("nc_jingdiao")
         self._event("nc_jingdiao",index)
 
     def before_kong_draw(self,index):
         p = self.player_list[index]
-        if not p.declared_jingdiao and "peida" not in p.tag_list and book.is_jingdiao(p.hand_tiles,p.combination_tiles,indicator=self.indicator):
-            return self._window(P.TURN,index,actions={**empty_actions(),index:["nc_jingdiao","nc_draw"]},predraw="kong")
+        options = declaration_actions(self, p)
+        if not p.declared_jingdiao and "peida" not in p.tag_list and options:
+            return self._window(P.TURN,index,actions={**empty_actions(),index:[*options,"nc_draw"]},predraw="kong")
         return self.draw_for(index,kind="kong")
 
     def commit_kong(self,index,tile,kind):
@@ -183,6 +200,8 @@ class HandFlow:
         return self.before_kong_draw(index)
 
     def record_kong(self,index,tile,kind):
+        if self.player_list[index].declared_jingdiao:
+            self.player_list[index].win_on_kong_supplement = True
         self.kong_ledger.append(dict(actor=index,tile=tile,kind=kind,
                                      changes=book.kong_payments(index,kind,tile,indicator=self.indicator)))
 

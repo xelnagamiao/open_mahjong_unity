@@ -381,7 +381,7 @@ public class LoginPanel : MonoBehaviour {
 
     // 连接成功时调用
     public void ShowConnectedState() {
-        if (!NetworkManager.Instance.IsWebSocketOpen) return;
+        if (!NetworkManager.Instance.IsReadyForLogin) return;
         // 终止协程
         if (serverConnectCoroutine != null) {
             StopCoroutine(serverConnectCoroutine);
@@ -414,7 +414,7 @@ public class LoginPanel : MonoBehaviour {
 
     // 重置登录按钮状态（登录失败时调用；不修改连接状态文案，避免未连上时误显示「连接成功」）
     public void ResetLoginButton() {
-        SetAuthButtons(NetworkManager.Instance.IsWebSocketOpen);
+        SetAuthButtons(NetworkManager.Instance.IsReadyForLogin);
     }
 
     /// <summary>

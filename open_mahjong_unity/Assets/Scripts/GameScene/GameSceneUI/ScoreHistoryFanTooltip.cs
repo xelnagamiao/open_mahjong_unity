@@ -267,10 +267,12 @@ public class ScoreHistoryFanTooltip : MonoBehaviour {
         if (snapshot.hepaiPlayerHand == null || snapshot.hepaiPlayerHand.Length == 0) return;
 
         int[] hand = (int[])snapshot.hepaiPlayerHand.Clone();
-        int lastCard = hand[hand.Length - 1];
+        bool separateWinTile = RuleRegistry.Resolve(snapshot.subRule, snapshot.subRule)?.SpecialWinTileSource?.Invoke(snapshot.huFan)
+            != RuleManifest.WinTileSource.NoTile;
+        int concealedCount = separateWinTile ? hand.Length - 1 : hand.Length;
         // 和牌张取数组末位；过滤牌谱中残留的普通花牌，但保留本局作为癞子的花牌。
-        var concealed = new List<int>(hand.Length - 1);
-        for (int i = 0; i < hand.Length - 1; i++) {
+        var concealed = new List<int>(concealedCount);
+        for (int i = 0; i < concealedCount; i++) {
             if (IsFlowerTile(hand[i]) && !GuangdongMilRules.IsMil(snapshot.subRule)
                 && (snapshot.handJokerTiles == null || System.Array.IndexOf(snapshot.handJokerTiles, hand[i]) < 0)) continue;
             concealed.Add(hand[i]);
@@ -294,8 +296,10 @@ public class ScoreHistoryFanTooltip : MonoBehaviour {
                     SpawnTile(stack.FaceDown ? 0 : stack.TileId);
             }
         }
-        SpawnSplit();
-        SpawnTile(lastCard);
+        if (separateWinTile) {
+            SpawnSplit();
+            SpawnTile(hand[hand.Length - 1]);
+        }
     }
 
     /// <summary>花牌 id 范围 51~58（春夏秋冬梅兰竹菊）；是否作为手牌显示由本局癞子标记决定。</summary>

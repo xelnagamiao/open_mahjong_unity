@@ -6,27 +6,28 @@ using UnityEngine;
 using UnityEngine.UI;
 
 public partial class GameCanvas {
-    private readonly Dictionary<string, Queue<(string caption, int[] tiles, string owner)>> changshaDeclarations
-        = new Dictionary<string, Queue<(string, int[], string)>>();
+    private readonly Dictionary<string, Queue<(string caption, int[] tiles, string owner, TableActionCatalog.Action action)>> changshaDeclarations
+        = new Dictionary<string, Queue<(string, int[], string, TableActionCatalog.Action)>>();
     private readonly Dictionary<string, Coroutine> changshaDeclarationPlayers = new Dictionary<string, Coroutine>();
     private readonly Dictionary<string, GameObject> changshaDeclarationViews = new Dictionary<string, GameObject>();
 
     public void ShowChangshaDeclarationChanges(ChangshaExchangeSixState previous, ChangshaExchangeSixState current) {
-        // 首份快照可能来自重连，恢复头像标记即可，不补播已经发生的声明。
+        // 首份快照可能来自重连，恢复玩家状态栏即可，不补播已经发生的声明。
         if (previous == null || current.restoring) return;
         foreach (var seat in TableMirror.Current.IndexToPosition) {
             bool opened = (current.public_state.open_hand_seats ?? new int[0]).Contains(seat.Key)
                 && !(previous.public_state.open_hand_seats ?? new int[0]).Contains(seat.Key);
             bool ready = (current.public_state.reported_ready_seats ?? new int[0]).Contains(seat.Key)
                 && !(previous.public_state.reported_ready_seats ?? new int[0]).Contains(seat.Key);
-            if (opened || ready) QueueChangshaDeclaration(seat.Value, opened && ready ? "明牌 + 报听" : opened ? "明牌" : "报听");
+            if (opened || ready) QueueChangshaDeclaration(seat.Value, opened && ready ? "明牌 + 报听" : opened ? "明牌" : "报听",
+                actionId:opened && ready ? "changsha_open_hand_ready" : opened ? "changsha_open_hand" : "report_ready");
         }
         if (current.phase == "blind_kong_declared" && previous.phase != current.phase
             && TableMirror.Current.IndexToPosition.TryGetValue(current.public_state.current_player_index, out string opener))
-            QueueChangshaDeclaration(opener, "闷杠");
+            QueueChangshaDeclaration(opener, "闷杠", actionId:"changsha_blind_kong");
     }
 
-    public void QueueChangshaDeclaration(string seat, string caption, int[] tiles = null, string username = null) {
+    public void QueueChangshaDeclaration(string seat, string caption, int[] tiles = null, string username = null, string actionId = null) {
         if (GetActionDisplayPos(seat) == null) return;
         // 起手胡亮牌使用全桌共用的队列，多家声明时依次展示。
         string key = tiles != null && tiles.Length > 0 ? "four_joy" : seat;
@@ -36,10 +37,10 @@ public partial class GameCanvas {
             caption = (string.IsNullOrEmpty(username) ? "玩家" : username) + "：" + caption;
         }
         if (!changshaDeclarations.TryGetValue(key, out var queue)) {
-            queue = new Queue<(string, int[], string)>();
+            queue = new Queue<(string, int[], string, TableActionCatalog.Action)>();
             changshaDeclarations[key] = queue;
         }
-        queue.Enqueue((caption, tiles == null ? new int[0] : (int[])tiles.Clone(), seat));
+        queue.Enqueue((caption, tiles == null ? new int[0] : (int[])tiles.Clone(), seat, TableActionCatalog.Find(actionId)));
         if (!changshaDeclarationPlayers.TryGetValue(key, out var player) || player == null)
             changshaDeclarationPlayers[key] = StartCoroutine(PlayChangshaDeclarations(key));
     }
@@ -50,6 +51,11 @@ public partial class GameCanvas {
         var queue = changshaDeclarations[seat];
         while (queue.Count > 0) {
             var declaration = queue.Dequeue();
+            if (TryRenderAnnouncement(declaration.owner, declaration.action, declaration.action?.Announcement, "changsha")
+                && declaration.tiles.Length == 0) {
+                yield return new WaitForSecondsRealtime(2.4f);
+                continue;
+            }
             var anchor = GetActionDisplayPos(declaration.owner);
             var view = Instantiate(ActionDisplayText, anchor);
             view.name = "ChangshaDeclaration";

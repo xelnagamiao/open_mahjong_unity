@@ -50,6 +50,7 @@ public sealed class ActionPlayback {
         coreHandlers["gang"] = ApplyClaimMeld;
         coreHandlers["angang"] = ApplyAngang;
         coreHandlers["jiagang"] = ApplyJiagang;
+        // 此帧属于被抢者，只扣回牌张。赢家在自己的和牌帧宣告。
         coreHandlers["rob_kan"] = ApplyRobKan;
         coreHandlers["buzhang"] = ApplyBuzhang;
     }
@@ -68,7 +69,7 @@ public sealed class ActionPlayback {
                 SoundManager.Instance.PlayActionSound(action.Seat, word);
                 SoundManager.Instance.PlayPhysicsSound(word);
                 // 和牌飘字文案由 ShowActionDisplay 按当前 RuleManifest 解析
-                GameCanvas.Instance.ShowActionDisplay(action.Seat, word, Session.RoomRule);
+                GameCanvas.Instance.ShowActionDisplay(action.Seat, word, Session.RoomRule, action.ReadyQualification);
             }
         }
         // 申请-停顿期间隐藏本家操作按钮；可抢断玩家会在 ask_other 再次询问时重新弹出按钮。
@@ -111,6 +112,7 @@ public sealed class ActionPlayback {
 
     /// <summary>发声与动作字。补张按其实际形态（G 暗杠 / k 加杠）取音效。</summary>
     private static void Announce(TableAction action, string word) {
+        if (word == "rob_kan") return;
         string soundAction = word == "buzhang"
             ? (!string.IsNullOrEmpty(action.CombinationTarget) && action.CombinationTarget.StartsWith("G") ? "angang" : "jiagang")
             : word;
@@ -119,7 +121,8 @@ public sealed class ActionPlayback {
         if (word != "cut") {
             SoundManager.Instance.PlayPhysicsSound(soundAction);
         }
-        GameCanvas.Instance.ShowActionDisplay(action.Seat, word, Session.RoomRule);
+        string displayWord = TableActionCatalog.ReplacementWord(word, Session.RoomRule, action.BuhuaTile);
+        GameCanvas.Instance.ShowActionDisplay(action.Seat, displayWord, Session.RoomRule, action.ReadyQualification);
     }
 
     /// <summary>族拦截 → 词表登记的处理器 → 核心处理器。</summary>

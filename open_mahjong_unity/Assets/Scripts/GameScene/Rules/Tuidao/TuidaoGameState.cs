@@ -1,5 +1,6 @@
 /// <summary>MIL 推倒和：公开报听锁手，杠分由服务端独立记账。</summary>
 public sealed class TuidaoGameState : TurnBasedGameState {
+    protected override bool AskBudgetAlreadyProjected => true;
     private readonly TuidaoAskClock askClock = new TuidaoAskClock();
     private int clockRoundNumber = -1;
     private string clockGameId;
@@ -93,7 +94,7 @@ public sealed class TuidaoGameState : TurnBasedGameState {
         if (!IsActive) return;
         foreach (var pair in Mirror.IndexToPosition) {
             if (SeatHasTag(pair.Value, tag => tag == "declared_ready") && announcedReady.Add(pair.Key))
-                SoundManager.Instance?.PlayActionSound(pair.Value, "riichi");
+                GameCanvas.AnnounceReady(pair.Value, Session.RoomRule);
         }
     }
 

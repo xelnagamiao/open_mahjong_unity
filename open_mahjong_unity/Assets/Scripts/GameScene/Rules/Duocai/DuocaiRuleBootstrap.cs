@@ -46,7 +46,6 @@ internal static class DuocaiRuleBootstrap {
             DisplayPriority=30,Label=word=>Caption(word.Substring("duocai_group:".Length)),Expand=word=>DuocaiGameState.Active?.Candidates(word)??Array.Empty<ActionCandidate>()});
         ActionWords.Register(new ActionWordSpec{Word="duocai_choice:",Label=_=>"选择"});
         ActionWords.Register(new ActionWordSpec{Word="declare_kan",Label=_=>"杠"});
-        ActionWords.Register(new ActionWordSpec{Word="rob_kan",Label=_=>"抢杠"});
     }
     private static string Caption(string word)=>word=="chi_left"?"吃":word=="peng"?"碰":word=="angang"?"暗杠":word=="jiagang"?"加杠":"杠";
     private static string FanName(string label) {

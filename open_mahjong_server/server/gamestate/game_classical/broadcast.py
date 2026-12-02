@@ -226,7 +226,8 @@ async def broadcast_ask_hand_action(self):
 
 # 广播询问切牌后操作 吃 碰 杠 胡
 async def broadcast_ask_other_action(self):
-    cut_tile = self.player_list[self.current_player_index].discard_tiles[-1]
+    cut_tile = (self.jiagang_tile if self.game_status == "waiting_action_qianggang"
+                else self.player_list[self.current_player_index].discard_tiles[-1])
     self.server_action_tick += 1
     prepare_action_window(self, new_ask=True)
     begin_ask_round(self)
@@ -343,7 +344,8 @@ async def reconnected_send_pending_ask_for_viewer(
             logger.info(f"重连补发 ask_hand 给玩家 {player.username}，剩余时间 {remaining_sent}s")
     elif self.game_status in ("waiting_action_after_cut", "waiting_action_qianggang"):
         if self.action_dict.get(view_player_index):
-            cut_tile = self.player_list[self.current_player_index].discard_tiles[-1]
+            cut_tile = (self.jiagang_tile if self.game_status == "waiting_action_qianggang"
+                        else self.player_list[self.current_player_index].discard_tiles[-1])
             response = Response(
                 type="gamestate/classical/ask_other_action",
                 success=True,

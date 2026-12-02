@@ -150,30 +150,7 @@ public partial class GameCanvas : MonoBehaviour {
 
     private ActionButtonColorPreset GetActionButtonColorPreset(string action) {
         var caption = StandardActionCaptions.Resolve(RuleRegistry.Current, action);
-        switch (ActionButtonVisualRegistry.Resolve(action, caption).group) {
-            case ActionButtonVisualRegistry.Group.Chi: return actionButtonColorPresets.chi;
-            case ActionButtonVisualRegistry.Group.Peng: return actionButtonColorPresets.peng;
-            case ActionButtonVisualRegistry.Group.Gang: return actionButtonColorPresets.gang;
-            case ActionButtonVisualRegistry.Group.Flower: return actionButtonColorPresets.buhua;
-            case ActionButtonVisualRegistry.Group.Ready: return actionButtonColorPresets.riichi;
-            case ActionButtonVisualRegistry.Group.Cancel: return actionButtonColorPresets.pass;
-            case ActionButtonVisualRegistry.Group.Win: return actionButtonColorPresets.hu;
-            case ActionButtonVisualRegistry.Group.Tsumo: return actionButtonColorPresets.huSelf;
-            case ActionButtonVisualRegistry.Group.Pass: return actionButtonColorPresets.pass;
-            default: return actionButtonColorPresets.fallback;
-        }
-    }
-    /// <summary>规则模块登记的词按词表类别配色，未归类的词用默认色。</summary>
-    private ActionButtonColorPreset GetActionButtonColorPresetByKind(ActionWordKind kind) {
-        switch (kind) {
-            case ActionWordKind.Chi: return actionButtonColorPresets.chi;
-            case ActionWordKind.Peng: return actionButtonColorPresets.peng;
-            case ActionWordKind.MingGang: return actionButtonColorPresets.gang;
-            case ActionWordKind.Ron: return actionButtonColorPresets.hu;
-            case ActionWordKind.Tsumo: return actionButtonColorPresets.huSelf;
-            case ActionWordKind.Pass: return actionButtonColorPresets.pass;
-            default: return actionButtonColorPresets.fallback;
-        }
+        return ActionButtonVisualRegistry.Preset(ActionButtonVisualRegistry.Resolve(action, caption).group);
     }
 
     /// <summary>标准词的按钮文案：清单覆盖（长沙"开杠"……）→ 词表 → 通用文案。</summary>
@@ -433,6 +410,7 @@ public partial class GameCanvas : MonoBehaviour {
     }
     // 选择行动
     public void ChooseAction(string actionType, int targetTile, int chiComboIndex = -1){
+        if (NetworkManager.Instance?.TableInputHeld == true) return;
         if (NormalGameStateManager.Instance.IsRealtimeSpectator) return;
         // 有自己出站通道的族（如虹雀）自行发送动作，核心不再走通用 SendAction
         IGameState state = RuleRegistry.ActiveGameState;

@@ -903,7 +903,6 @@ public partial class RoomNetworkManager : MonoBehaviour {
         } catch (Exception e) {
             ClearPendingRoomEntry();
             Debug.LogError($"发送房间同步请求失败: {e.Message}");
-            AutoReconnect.OnRoomSyncDone();
         }
     }
 
@@ -1056,6 +1055,31 @@ public partial class RoomNetworkManager : MonoBehaviour {
     /// <summary>
     /// 从房间移除玩家（仅房主可用）
     /// </summary>
+    public async void MoveMinecraftSeat(RoomInfo room, int source, int target) {
+        try {
+            await GetWebSocket().SendText(JsonConvert.SerializeObject(new {
+                type = "room/minecraft_move_seat", room_id = room.room_id, instance_id = room.instance_id,
+                source_seat = source, target_seat = target, roster_revision = room.roster_revision
+            }));
+        } catch (Exception e) {
+            Debug.LogWarning("请求换座失败: " + e.Message);
+            NotificationManager.Instance.ShowTip("move_seat", false, "请求换座失败");
+        }
+    }
+
+    public async void TransferMinecraftHost(RoomInfo room, int targetUserId) {
+        try {
+            await GetWebSocket().SendText(JsonConvert.SerializeObject(new {
+                type = "room/minecraft_transfer_host", room_id = room.room_id,
+                instance_id = room.instance_id, roster_revision = room.roster_revision,
+                target_user_id = targetUserId
+            }));
+        } catch (Exception e) {
+            Debug.LogWarning("转让房主失败: " + e.Message);
+            NotificationManager.Instance.ShowTip("transfer_host", false, "转让房主失败");
+        }
+    }
+
     public async void KickPlayerFromRoom(string roomId, int targetUserId, int? seatIndex = null) {
         try {
             var request = new KickPlayerFromRoomRequest {

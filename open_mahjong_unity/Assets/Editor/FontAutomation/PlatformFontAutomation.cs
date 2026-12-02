@@ -229,6 +229,8 @@ public sealed class PlatformFontAutoBuild : IPreprocessBuildWithReport
     {
         if (BundledGameBuild.BuildingBootstrap) return;
         PlatformFontAutomation.EnsureUpToDate();
+        var captions = PlatformFontBuildValidation.ValidateTableCaptions();
+        if (captions.Length != 0) throw new BuildFailedException("按钮与动作题字缺失：\n" + string.Join("\n", captions));
         var failures=PlatformFontBuildValidation.ValidatePrefabs();
         if(failures.Length>0)throw new BuildFailedException("预制体固定文本缺字：\n"+string.Join("\n",failures));
     }

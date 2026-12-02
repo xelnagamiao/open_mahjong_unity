@@ -120,14 +120,14 @@ public partial class GameCanvas {
         SetTableExchangeHud(prompt, detail, team: xueliuTeamSelection != null);
         if (bind) {
             if (dingqueWanButton) {
-                SetDingqueButtonLabel(dingqueWanButton, "确认");
+                SetDingqueButtonLabel(dingqueWanButton, "确认", "exchange_three");
                 dingqueWanButton.onClick.RemoveAllListeners();
                 dingqueWanButton.onClick.AddListener(SubmitXueliuThrowThree);
             }
             if (dingqueBingButton) {
                 dingqueBingButton.gameObject.SetActive(_newChineseExchange);
                 if (_newChineseExchange) {
-                    SetDingqueButtonLabel(dingqueBingButton, "不换");
+                    SetDingqueButtonLabel(dingqueBingButton, "不换", "exchange_skip");
                     dingqueBingButton.onClick.RemoveAllListeners();
                     dingqueBingButton.onClick.AddListener(PassNewChineseExchange);
                 }

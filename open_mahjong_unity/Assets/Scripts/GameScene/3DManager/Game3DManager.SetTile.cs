@@ -102,7 +102,7 @@ public partial class Game3DManager : MonoBehaviour {
     }
 
     // 放置3D卡牌 id-位置-类型-玩家位置（协程版本）
-    private IEnumerator Set3DTileCoroutine(int tileId, Transform SetPosition, string SetType, string PlayerPosition, bool isMoqie = false, bool isRiichi = false) {
+    private IEnumerator Set3DTileCoroutine(int tileId, Transform SetPosition, string SetType, string PlayerPosition, bool isMoqie = false, bool isRiichi = false, bool fastForward = false) {
         Debug.Log($"Set3DTileCoroutine:{tileId} {SetType}, {PlayerPosition}, riichi={isRiichi}");
 
         Vector3 currentPosition = SetPosition.position;
@@ -184,7 +184,7 @@ public partial class Game3DManager : MonoBehaviour {
             Card3DHoverManager.Instance.SetCardGrayOverlay(cardObj, Card3DHoverManager.Instance.MoqieOverlayColor, Card3DHoverManager.Instance.MoqieOverlayIntensity);
         }
 
-        if (IsFastForwardHandAnimActive()) {
+        if (fastForward) {
             StopDiscardMoveCoroutine(PlayerPosition);
             cardObj.transform.position = currentPosition;
             yield break;

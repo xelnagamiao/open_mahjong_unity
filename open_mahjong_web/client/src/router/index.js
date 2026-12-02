@@ -70,6 +70,15 @@ const EventAdminLogin = () => import('@/views/event-admin/Login.vue')
 const EventAdminEvents = () => import('@/views/event-admin/Events.vue')
 const EventAdminEventDetail = () => import('@/views/event-admin/EventDetail.vue')
 
+const legacyRulebookSubRules = {
+  'guobiao-sixteen': 'guobiao/sixteen',
+  'guobiao-lanshi': 'guobiao/lanshi',
+  'guobiao-huahun': 'guobiao/huahun',
+  'guobiao-four-jokers': 'guobiao/four_jokers',
+  'guobiao-transparent': 'guobiao/transparent',
+  washizu: 'riichi/washizu',
+}
+
 const routes = [
   ...STATIC_PAGES.map((page) => ({
     path: page.path,
@@ -155,9 +164,27 @@ const routes = [
         path: 'chinese',
         redirect: '/calc/chinese'
       },
+      ...Object.entries(legacyRulebookSubRules).map(([oldPath, subRule]) => ({
+        path: `rulebook/${oldPath}`,
+        redirect: to => ({
+          name: 'Rulebook',
+          params: { rule: subRule.split('/')[0] },
+          query: { ...to.query, sub_rule: subRule },
+          hash: to.hash,
+        }),
+      })),
       {
-        path: 'rulebook/new_chinese',
-        redirect: to => ({ name: 'Rulebook', params: { rule: 'custom' }, query: { ...to.query, sub_rule: 'new_chinese/standard' }, hash: to.hash }),
+        path: 'rulebook/custom',
+        redirect: to => ({
+          name: 'Rulebook',
+          params: { rule: 'new_chinese' },
+          query: { ...to.query, sub_rule: to.query.sub_rule || 'new_chinese/standard' },
+          hash: to.hash,
+        }),
+      },
+      {
+        path: 'rulebook/shiyangjin',
+        redirect: to => ({ name: 'LibraryRule', params: { rule: 'shiyangjin' }, query: to.query, hash: to.hash }),
       },
       {
         path: 'rulebook/:rule?',

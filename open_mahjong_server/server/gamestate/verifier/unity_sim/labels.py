@@ -8,6 +8,8 @@ from ..protocol import filter_client_actions
 WINDS = {0: "东", 1: "南", 2: "西", 3: "北"}
 
 BUTTON_TEXT: Dict[str, str] = {
+    "nc_jingdiao": "精吊",
+    "nc_draw": "摸牌",
     "peng": "碰",
     "gang": "杠",
     "hu_self": "自摸",

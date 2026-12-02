@@ -20,7 +20,8 @@ public static partial class HepaiRevealDirector {
             winnerPosition, huClass, hand, huFan, recordRule, discardPlayerPosition);
         request.IsRecordShowCardsExpanded = showCardsExpanded;
         request.RecordRule = recordRule;
-        if (hepaiTile > 0) request.HepaiTile = hepaiTile;
+        if (hepaiTile > 0 && (request.WinTileMode != HepaiWinTilePresentMode.WholeHandReveal || request.HepaiTile > 0))
+            request.HepaiTile = hepaiTile;
         ConfigureHongqueWinningTile(request, hepaiTile);
         ConfigureRuleSpecificRecordRequest(request, recordRule, huFan);
         if (ChangshaFanText.IsChangshaRule(recordRule)) {
@@ -35,6 +36,7 @@ public static partial class HepaiRevealDirector {
             yield break;
         }
         // Replay may add its authoritative rob-kong flag after BuildRecordRequest.
+        ConfigureScopedRonSource(request, request.IsQianggang, request.KeepRonDiscardForLaterWinner);
         ManifestOf(request.RecordRule)?.AdjustHepaiPresentation?.Invoke(request, request.IsQianggang);
         yield return Game3DManager.Instance.PlayRecordHepaiReveal(request);
     }

@@ -33,8 +33,8 @@ public sealed class HongqueWinScore {
 /// </summary>
 public static class HongqueScoring {
     // 客户端提示：同一手牌+和牌张的计分结果只算一次，避免悬停/右侧提示重复计算分区与番种。
-    private static readonly Dictionary<string, HongqueWinScore> BestWinResultCache =
-        new Dictionary<string, HongqueWinScore>();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, HongqueWinScore> BestWinResultCache =
+        new System.Collections.Concurrent.ConcurrentDictionary<string, HongqueWinScore>();
     private const int BestWinResultCacheLimit = 1024;
 
     public static HongqueScoreHintInfo BuildWinHint(

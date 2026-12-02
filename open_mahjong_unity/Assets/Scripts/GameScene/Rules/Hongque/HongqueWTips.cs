@@ -18,22 +18,24 @@ public static class HongqueWTips {
     private static bool Meets(HongqueWinScore score) => score != null && score.FanTotal >= MinimumFan && score.Points >= MinimumPoints;
 
     public static HongqueScoreHintInfo[] BuildScoreHints(List<int> hand, List<int[]> melds) {
-        if (hand == null) return Array.Empty<HongqueScoreHintInfo>();
+        return ScoreHints(hand, melds, Colourless, MinimumFan, MinimumPoints).Where(h => h != null).ToArray();
+    }
+
+    internal static IEnumerable<HongqueScoreHintInfo> ScoreHints(List<int> hand, List<int[]> melds,
+            bool colourless, int minimumFan, int minimumPoints) {
+        if (hand == null) yield break;
         var owned = hand.Concat((melds ?? new List<int[]>()).SelectMany(mask => mask.Where((tile,index) => index%2 == 1)))
             .GroupBy(tile => tile).ToDictionary(group => group.Key,group => group.Count());
-        var hints = new List<HongqueScoreHintInfo>();
-        foreach (int tile in HongqueWScoring.Faces(Colourless)) {
+        foreach (int tile in HongqueWScoring.Faces(colourless)) {
             if (owned.TryGetValue(tile,out int count) && count >= 2) continue;
             var complete = new List<int>(hand) {tile};
             var ron = HongqueWScoring.BestWinResult(complete,melds);
             var tsumo = HongqueWScoring.BestWinResult(complete,melds,true,false,false,true);
-            var legalRon = MinimumFan == 0 && MinimumPoints == 0 ? ron : HongqueWScoring.BestWinResult(complete,melds,minimumFan:MinimumFan,minimumPoints:MinimumPoints);
-            var legalTsumo = MinimumFan == 0 && MinimumPoints == 0 ? tsumo : HongqueWScoring.BestWinResult(complete,melds,true,false,false,true,MinimumFan,MinimumPoints);
+            var legalRon = minimumFan == 0 && minimumPoints == 0 ? ron : HongqueWScoring.BestWinResult(complete,melds,minimumFan:minimumFan,minimumPoints:minimumPoints);
+            var legalTsumo = minimumFan == 0 && minimumPoints == 0 ? tsumo : HongqueWScoring.BestWinResult(complete,melds,true,false,false,true,minimumFan,minimumPoints);
             var score = legalRon ?? legalTsumo ?? tsumo ?? ron;
-            if (score == null) continue;
-            hints.Add(ToHint(tile,score,legalRon == null && legalTsumo != null,legalRon == null && legalTsumo == null ? "未起和" : null));
+            yield return score == null ? null : ToHint(tile,score,legalRon == null && legalTsumo != null,legalRon == null && legalTsumo == null ? "未起和" : null);
         }
-        return hints.ToArray();
     }
     private static HongqueScoreHintInfo ToHint(int tile,HongqueWinScore score,bool selfOnly=false,string status=null) => new HongqueScoreHintInfo {
         tile=HongqueTileVisual.ToCode(tile), @base=score.Base, fan_total=score.FanTotal, points=score.Points,

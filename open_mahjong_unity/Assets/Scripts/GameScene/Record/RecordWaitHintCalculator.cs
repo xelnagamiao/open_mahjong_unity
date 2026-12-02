@@ -51,6 +51,7 @@ public static class RecordWaitHintCalculator {
                 SingleTileWay = single,
                 MergedWay = merged,
                 HuapaiCount = ctx.SelfHuapaiList?.Count ?? 0,
+                IsPeida = ctx.SelfTags?.Contains("peida") == true,
                 SubRule = ctx.SubRule,
                 HepaiLimit = ctx.HepaiLimit,
                 JinluoMode = ctx.JinluoMode, JinluoWeather = ctx.JinluoWeather,

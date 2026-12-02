@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 
 public sealed class ChangchunRecordSettlementCodec : RuleRecordSettlementCodec {
+    private JObject revealedHands;
+
     public static void RegisterRecordCodecs() {
         RuleRecordCodecRegistry.RegisterTickScoreHandler("cc", (round, tick) => {
             if (tick.Count < 2) return false;
@@ -50,10 +52,14 @@ public sealed class ChangchunRecordSettlementCodec : RuleRecordSettlementCodec {
                 mask.RemoveRange(offset, 2);
                 p.combinationMasks[pos] = mask.ToArray();
             }
+        } else if (kind == "round_reveal") {
+            revealedHands = e["hands"] as JObject;
         } else if (kind == "settlement") {
             sim.LastWinnableTileId = (int?)e["tile"] ?? -1;
-            if ((string)e["source"] == "bao_indicator" && sim.LastWinnableTileId > 0)
-                sim.Players[(int)e["winner"]].tileList.Add(sim.LastWinnableTileId);
+            // 冲宝尚未摸牌，取终局公布的原手；结算面板再单列宝牌。
+            if ((string)e["source"] == "bao_indicator" && (int?)e["winner"] is int winner
+                && winner >= 0 && winner < sim.Players.Length && revealedHands?[winner.ToString()] is JArray hand)
+                sim.Players[winner].tileList = hand.ToObject<List<int>>();
         }
         return true;
     }

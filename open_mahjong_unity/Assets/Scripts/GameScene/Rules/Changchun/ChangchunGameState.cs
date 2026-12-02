@@ -5,6 +5,7 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 
 public sealed class ChangchunGameState : TurnBasedGameState {
+    protected override bool AskBudgetAlreadyProjected => true;
     private readonly ChangchunAskClock askClock = new ChangchunAskClock();
     private int clockRound = -1;
     private string clockGame;
@@ -94,11 +95,13 @@ public sealed class ChangchunGameState : TurnBasedGameState {
     public override void OnPlayerTagsRefreshed() {
         base.OnPlayerTagsRefreshed();
         foreach(var pair in Mirror.IndexToPosition)
-            if(SeatHasTag(pair.Value,t=>t=="declared_ready") && announcedReady.Add(pair.Key)) SoundManager.Instance?.PlayActionSound(pair.Value,"riichi");
+            if(SeatHasTag(pair.Value,t=>t=="declared_ready") && announcedReady.Add(pair.Key)) GameCanvas.AnnounceReady(pair.Value,"changchun");
         RefreshSelfStatusIndicators();
     }
     public override void RefreshSelfStatusIndicators() {
-        GameCanvas.Instance?.SetSelfBaoIndicator(Info?.bao_visible==true, Info?.bao_tile??0,
+        var publicIndicator = ChangchunRuleBootstrap.PublicWinningIndicator(Info);
+        if (publicIndicator != null) RoundPanel.Instance?.RefreshIndicators(ChangchunRuleBootstrap.RuleId, publicIndicator);
+        GameCanvas.Instance?.SetSelfBaoIndicator(publicIndicator == null && Info?.bao_visible==true, Info?.bao_tile??0,
             Info?.bao_exhausted==true, Info?.window=="final_four");
         if(Info?.tail_tiles!=null) ChangchunTailTiles.Render(Info.tail_tiles.ToDictionary(t=>(int)t["player"],t=>(int)t["tile"]),Mirror.IndexToPosition,revealedHands!=null);
     }
@@ -141,11 +144,11 @@ public sealed class ChangchunGameState : TurnBasedGameState {
             if(kind=="special" && player.combination_masks.Count>0) {
                 Game3DManager.Instance?.PlayFreeMeld(seat,player.combination_masks.Last(),player.combination_masks.Count-1,removedTiles,null,0);
                 SoundManager.Instance?.PlayActionSound(seat,"gang");
-                GameCanvas.Instance?.ShowActionDisplay(seat,"gang",Session.RoomRule);
+                GameCanvas.Instance?.ShowActionDisplay(seat,"cc_special",Session.RoomRule);
             } else {
                 for(int i=0;i<removed;i++) Game3DManager.Instance?.RemoveHongqueKongHandTile(seat,i<removedTiles.Length && removedTiles[i]>0 ? removedTiles[i] : 11);
                 if(kind=="added_commit" || kind=="added_robbed") Game3DManager.Instance?.RebuildPlayerMelds(seat);
-                if(kind=="added_commit") {SoundManager.Instance?.PlayActionSound(seat,"gang");GameCanvas.Instance?.ShowActionDisplay(seat,"gang",Session.RoomRule);}
+                if(kind=="added_commit") {SoundManager.Instance?.PlayActionSound(seat,"gang");GameCanvas.Instance?.ShowActionDisplay(seat,"cc_added",Session.RoomRule);}
             }
         }
         if(kind=="kong_score" && deltas.Values.Any(d=>d!=0)) {

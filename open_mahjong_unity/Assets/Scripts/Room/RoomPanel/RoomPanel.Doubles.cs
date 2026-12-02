@@ -16,7 +16,7 @@ public partial class RoomPanel {
     private void RefreshDoublesTeams(RoomInfo room, PlayerRoomPanel[] panels, int[] seats, bool isHost) {
         bool captain = WashizuDoubles.IsEnabled(room.sub_rule);
         bool doubles = room.sub_rule == GuangdongMilRules.Doubles || SichuanLobby.IsTeamMode(room.sub_rule) || captain;
-        if (!doubles) { HideDoublesTeams(); return; }
+        if (!doubles && !room.minecraft_table) { HideDoublesTeams(); return; }
         for (int i = 0; i < panels.Length; i++) {
             if (!teamSelectors[i]) {
                 // Reuse the existing dropdown's font, sprites and navigation. Card/footer geometry stays intact.
@@ -41,7 +41,7 @@ public partial class RoomPanel {
             bool occupied = i < seats.Length && seats[i] >= 0;
             var dropdown = teamSelectors[i];
             bool paired = SichuanLobby.IsDuplicate(room.sub_rule);
-            var options = captain ? new[] { "未分队" }.Concat(WashizuDoubles.RoleLabels).ToList() : paired
+            var options = room.minecraft_table ? new[] { "东位", "南位", "西位", "北位" }.ToList() : captain ? new[] { "未分队" }.Concat(WashizuDoubles.RoleLabels).ToList() : paired
                 ? Enumerable.Range(0, 4).Select(s => new[] { "东", "南", "西", "北" }[s]
                     + " · " + (room.team_by_seat[s] == 0 ? "蓝队" : "红队")).ToList()
                 : new System.Collections.Generic.List<string> { "未分队", "A 队", "B 队" };
@@ -52,12 +52,13 @@ public partial class RoomPanel {
                 dropdown.template.sizeDelta = new Vector2(dropdown.template.sizeDelta.x, options.Count * 52 + 8);
             }
             dropdown.gameObject.SetActive(occupied);
-            int selected = captain ? (room.team_role_by_seat != null && i < room.team_role_by_seat.Length ? room.team_role_by_seat[i] : -1) + 1 : paired ? i : team + 1;
+            int selected = room.minecraft_table ? i : captain ? (room.team_role_by_seat != null && i < room.team_role_by_seat.Length ? room.team_role_by_seat[i] : -1) + 1 : paired ? i : team + 1;
             if (dropdown.value != selected) dropdown.Hide();
             dropdown.SetValueWithoutNotify(selected);
             dropdown.captionText.color = team == 0 ? new Color(.2f,.6f,1f) : team == 1 ? new Color(1f,.3f,.35f) : Color.black;
             dropdown.interactable = occupied && !room.is_game_running && (isHost || seats[i] == UserDataManager.Instance.UserId);
         }
+        if (!doubles) return;
         bool complete = DoublesTeamsComplete(room);
         startButton.interactable &= complete;
         if (readyButton) readyButton.interactable = !isHost && !room.is_game_running && complete;
@@ -66,6 +67,12 @@ public partial class RoomPanel {
     private void ChangeTeam(int seat, int value) {
         if (lastRoomInfo == null) return;
         var room = lastRoomInfo;
+        if (room.minecraft_table) {
+            teamSelectors[seat].SetValueWithoutNotify(seat);
+            if (!room.is_game_running && seat != value)
+                RoomNetworkManager.Instance.MoveMinecraftSeat(room, seat, value);
+            return;
+        }
         // Keep the authoritative selection until the server accepts and broadcasts a new revision.
         bool paired = SichuanLobby.IsDuplicate(room.sub_rule);
         bool captain = WashizuDoubles.IsEnabled(room.sub_rule);

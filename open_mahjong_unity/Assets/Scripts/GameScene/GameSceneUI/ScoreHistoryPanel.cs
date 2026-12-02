@@ -320,7 +320,8 @@ public partial class ScoreHistoryPanel : MonoBehaviour, IPointerClickHandler
     }
 
     internal static string ScoreboardRoundName(string rule, string subRule, int round) =>
-        subRule == "guobiao/sanma" ? RoundTextDictionary.ThreePlayerWindSeatRoundName(round)
+        subRule == NanchangGameState.StandardSubRule ? RoundTextDictionary.WindSeatRoundName(round)
+        : subRule == "guobiao/sanma" ? RoundTextDictionary.ThreePlayerWindSeatRoundName(round)
         : rule == "guobiao" ? RoundTextDictionary.WindSeatRoundName(round)
         : subRule == "riichi/sanma" ? RiichiRoundText.SanmaName(round)
         : rule == "riichi" || (rule?.StartsWith("riichi/") ?? false) ? RoundTextDictionary.WindNumberRoundName(round)

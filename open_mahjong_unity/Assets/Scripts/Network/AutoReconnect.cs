@@ -14,6 +14,7 @@ public static class AutoReconnect {
 
     private struct SessionSnapshot {
         public int UserId;
+        public string GameId;
         public bool IsTourist;
         public bool WasLoggedIn;
         public bool WasInGame;
@@ -74,8 +75,11 @@ public static class AutoReconnect {
         _preservedSettlementHistory = new System.Collections.Generic.List<RoundSettlementSnapshot>(mgr.roundSettlementHistory);
     }
 
+    private static bool probing;
+    public static bool HoldTableQueue => _snapshot.WasInGame && (_state == State.Background && _retryCycle == 0 || probing);
     public static bool IsActive => _state == State.Reconnecting;
     public static bool ExpectGameRestore { get; private set; }
+    public static string ExpectedGameId => ExpectGameRestore ? _snapshot.GameId : null;
     public static string OriginalWindow => _snapshot.OriginalWindow;
 
     private static double MonotonicNow() =>
@@ -83,7 +87,7 @@ public static class AutoReconnect {
 
     public static bool IsEnabled {
         get {
-#if (UNITY_ANDROID || UNITY_IOS || UNITY_WEBGL) && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS || UNITY_WEBGL || UNITY_STANDALONE) && !UNITY_EDITOR
             return true;
 #else
             return false;
@@ -150,6 +154,13 @@ public static class AutoReconnect {
             Debug.Log("[AutoReconnect] 后台期间 WebSocket 关闭，待前台恢复时自动重连");
             return true;
         }
+        if (IsEnabled && GameSession.Current.IsGameActive && !GameSession.Current.IsRealtimeSpectator) {
+            CaptureSnapshot();
+            if (_snapshot.WasLoggedIn && !_snapshot.IsTourist && !string.IsNullOrEmpty(_snapshot.Password)) {
+                StartAutoReconnect();
+                return true;
+            }
+        }
         return false;
     }
 
@@ -175,6 +186,17 @@ public static class AutoReconnect {
         return true;
     }
 
+    public static bool OnKnownGameClosed(string gid) {
+        if (!IsActive || string.IsNullOrEmpty(gid) || _snapshot.GameId != gid || _waitState == null) return false;
+        _waitState.ReconnectAskReceived = true;
+        _waitState.GameRestored = true;
+        ExpectGameRestore = false;
+        UserDataManager.Instance.SetGamestateId("");
+        WindowsManager.Instance.SwitchWindow(LobbyStateGuard.IsInRoom ? "room" : "menu");
+        NotificationManager.Instance.ShowTip("重连", false, "原对局已结束或已离开");
+        return true;
+    }
+
     public static void OnGameRestored() {
         if (_state != State.Reconnecting || _waitState == null) return;
         _waitState.GameRestored = true;
@@ -194,6 +216,7 @@ public static class AutoReconnect {
         NetworkManager.Instance?.ClearSessionCredentials();
         _state = State.Idle;
         _snapshot = default;
+        probing = false;
         _waitState = null;
         _backgroundDisconnectDetected = false;
         _retryCycle = 0;
@@ -218,6 +241,7 @@ public static class AutoReconnect {
 
         _snapshot = new SessionSnapshot {
             UserId = udm.UserId,
+            GameId = udm.GamestateId,
             IsTourist = udm.IsTourist,
             WasLoggedIn = udm.UserId != 0,
             WasInGame = isInGame,
@@ -265,13 +289,15 @@ public static class AutoReconnect {
         // 直接结束：不重连、不重新登录、不改动任何 UI。
         // 在存活连接上重新 Login 会被服务端当作异地登录而顶掉自身连接，导致「退出登录」。
         nm.ResetProbePongFlag();
-        bool probeSent = nm.SendProbePing();
+        bool probeSent = _retryCycle == 0 && nm.SendProbePing();
+        probing = probeSent;
         Debug.Log($"[AutoReconnect] [0/4] 快速探活 pingSent={probeSent}");
         if (probeSent)
         {
-            const float probeTimeout = 2f;
-            float probeElapsed = 0f;
-            while (probeElapsed < probeTimeout)
+            // The first frame after thaw can include minutes spent in the background.
+            // Give this specific ping its full response window, starting after it was sent.
+            double probeDeadline = MonotonicNow() + 2d;
+            do
             {
                 yield return null;
                 if (_state != State.Reconnecting) yield break;
@@ -281,17 +307,11 @@ public static class AutoReconnect {
                     _pendingForegroundAwaySeconds = 0d;
                     // 保守策略：连接仍存活时，仅当消息队列确实达到积压/跨局滞后阈值才拉全量快照；
                     // 若期间没人出牌或仅积压了少量动作，直接留在原牌桌快速消化，不重建牌桌、不丢计分板主番。
-                    bool shouldSilentResync = _snapshot.WasInGame && nm.HasStaleGameBacklog();
-                    if (shouldSilentResync) {
-                        Debug.Log($"[AutoReconnect] 旧连接存活，队列已积压/跨局，触发无感快照对齐 (away={away:F2}s)");
-                        nm.RequestSilentGameResync("foreground_alive");
-                    } else {
-                        Debug.Log($"[AutoReconnect] 旧连接存活且无明显积压，直接平滑追帧 (away={away:F2}s)");
-                        if (!_snapshot.WasInGame && away >= SilentResyncAwayThresholdSeconds
-                            && (MatchStateManager.Instance.IsQueueing || MatchStateManager.Instance.IsMatchFound)) {
-                            MatchNetworkManager.Instance?.RequestQueueStatusForMatchPanel();
-                        }
-                    }
+                    probing = false;
+                    if (_snapshot.WasInGame) nm.ResumeTableQueue();
+                    else if (away >= SilentResyncAwayThresholdSeconds
+                        && (MatchStateManager.Instance.IsQueueing || MatchStateManager.Instance.IsMatchFound))
+                        MatchNetworkManager.Instance?.RequestQueueStatusForMatchPanel();
                     OnSucceeded(skipAllTips: true, didReconnect: false);
                     yield break;
                 }
@@ -301,11 +321,11 @@ public static class AutoReconnect {
                     Debug.Log("[AutoReconnect] 检测到断线，继续重连");
                     break;
                 }
-                probeElapsed += Time.unscaledDeltaTime;
-            }
+            } while (MonotonicNow() < probeDeadline);
         }
 
         _pendingForegroundAwaySeconds = 0d;
+        probing = false;
         // 游客或无可用内存/磁盘密码时无法自动重新登录；确认真断线后直接退回常规断线提示，避免空转重试。
         if (_snapshot.IsTourist || string.IsNullOrEmpty(_snapshot.Username) || string.IsNullOrEmpty(_snapshot.Password)) {
             _state = State.Idle;
@@ -329,7 +349,7 @@ public static class AutoReconnect {
         {
             // 自动重连拆桌前暂存本场计分板主番数据，Phase 4 回到同一场对局时自动还原。
             if (_snapshot.WasInGame) {
-                PreserveCurrentSettlementHistory();
+                if (_retryCycle == 0) PreserveCurrentSettlementHistory();
             }
             // 离开可能已失效的对局/观战界面。座位玩家重回对局须等到收到 game_start；观战不恢复。
             GameSceneTeardown.ResetToIdle();
@@ -373,7 +393,7 @@ public static class AutoReconnect {
 #if !UNITY_WEBGL || UNITY_EDITOR
                 newSocket.DispatchMessageQueue();
 #endif
-                if (newSocket.State == WebSocketState.Open)
+                if (newSocket == nm.GetWebSocket() && nm.IsReadyForLogin)
                 {
                     connected = true;
                     break;
@@ -426,13 +446,8 @@ public static class AutoReconnect {
         }
         if (!_waitState.RoomSyncDone)
         {
-            Debug.LogWarning("[AutoReconnect] 房间同步超时，清理残留房间状态");
-            if (ExpectGameRestore) {
-                RoomNetworkManager.Instance.ClearStaleLobbyState();
-            } else {
-                RoomNetworkManager.Instance.ApplyLeftRoomState(silent: true);
-            }
-            _waitState.RoomSyncDone = true;
+            OnFailed("等待房间成员状态超时");
+            yield break;
         }
 
         // Phase 4: 恢复对局（仅在收到 game_start 后才真正进入桌面）
@@ -443,27 +458,18 @@ public static class AutoReconnect {
             const float gameRestoreTimeout = 12f;
             float waited = 0f;
             // Phase 4a: 等待 reconnect_ask
-            while (waited < reconnectAskTimeout && !_waitState.ReconnectAskReceived)
+            while (waited < reconnectAskTimeout && !_waitState.ReconnectAskReceived && !_waitState.GameRestored)
             {
                 if (_state != State.Reconnecting) yield break;
                 waited += Time.unscaledDeltaTime;
                 yield return null;
             }
-            if (!_waitState.ReconnectAskReceived)
-            {
-                Debug.LogWarning("[AutoReconnect] 未收到 reconnect_ask，对局已不存在");
-                UserDataManager.Instance.SetGamestateId("");
-                if (_snapshot.WasInGame) {
-                    GameSceneTeardown.ResetToIdle();
-                    // 对局结束不代表退出房间，保留 Phase 3 已确认的成员身份。
-                    WindowsManager.Instance.SwitchWindow(LobbyStateGuard.IsInRoom ? "room" : "menu");
-                    NotificationManager.Instance.ShowTip("重连", false, "对局已结束");
-                    OnSucceeded(skipAllTips: true, didReconnect: true);
-                } else {
-                    // 仅处于匹配锁定倒计时、服务端未成局时静默完成恢复。
-                    OnSucceeded(skipAllTips: false, didReconnect: true);
+            if (!_waitState.ReconnectAskReceived && !_waitState.GameRestored) {
+                if (!_snapshot.WasInGame) {
+                    OnSucceeded();
+                    yield break;
                 }
-                yield break;
+                nm.RequestKnownGame(_snapshot.GameId);
             }
             // Phase 4b: 等待 game_start
             waited = 0f;
@@ -475,12 +481,7 @@ public static class AutoReconnect {
             }
             if (!_waitState.GameRestored)
             {
-                Debug.LogWarning("[AutoReconnect] 重回对局超时，清理残留会话状态");
-                UserDataManager.Instance.SetGamestateId("");
-                GameSceneTeardown.ResetToIdle();
-                WindowsManager.Instance.SwitchWindow(LobbyStateGuard.IsInRoom ? "room" : "menu");
-                NotificationManager.Instance.ShowTip("重连", false, "重回对局超时");
-                OnSucceeded(skipAllTips: true);
+                OnFailed("等待对局恢复超时");
                 yield break;
             }
         }

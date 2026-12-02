@@ -15,9 +15,6 @@ internal static class LocalHintSnapshots {
         internal readonly Dictionary<Type, object> Values = new Dictionary<Type, object>();
         internal readonly List<Action> Ready = new List<Action>();
     }
-#if !UNITY_WEBGL || UNITY_EDITOR
-    private static readonly ConcurrentExclusiveSchedulerPair Scheduler=new ConcurrentExclusiveSchedulerPair(TaskScheduler.Default,1);
-#endif
     private static readonly Dictionary<string,Entry> Cache=new Dictionary<string,Entry>();
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     internal static void Reset()=>Cache.Clear();
@@ -146,7 +143,7 @@ internal static class LocalHintSnapshots {
 #if UNITY_WEBGL && !UNITY_EDITOR
             entry=new Entry{Job=LocalHintWebBridge.Snapshot(copy)};
 #else
-            entry=new Entry{Job=Task.Factory.StartNew(()=>RegionalLocalCalculator.Snapshot(copy),System.Threading.CancellationToken.None,TaskCreationOptions.DenyChildAttach,Scheduler.ConcurrentScheduler)};
+            entry=new Entry{Job=RuleTips.RunSnapshot(()=>RegionalLocalCalculator.Snapshot(copy))};
 #endif
             Cache[key]=entry;
         }

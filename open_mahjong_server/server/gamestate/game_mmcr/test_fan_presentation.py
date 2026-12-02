@@ -38,7 +38,14 @@ def test_live_realtime_delayed_and_record_keep_the_same_fan(monkeypatch, fan, ba
         state.spectator_manager.send_final_record_and_close = AsyncMock()
         fans = ["门前清", "一般高"]
 
+        expected_settlement_hand = []
+
         async def win_after_initial_deal():
+            expected_settlement_hand[:] = state.player_list[winner].hand_tiles
+            if hu_class != "hu_self":
+                state.ron_winning_tile = state.player_list[0].hand_tiles.pop()
+                state.player_list[0].discard_tiles.append(state.ron_winning_tile)
+                expected_settlement_hand.append(state.ron_winning_tile)
             state.hu_class = hu_class
             state.result_dict = {hu_class: (fan, fans)}
             state.game_status = "END"
@@ -59,6 +66,7 @@ def test_live_realtime_delayed_and_record_keep_the_same_fan(monkeypatch, fan, ba
                 assert result["hu_fan"] == fans
                 assert result["score_changes"] == expected_changes
                 assert result["hepai_player_index"] == winner
+                assert result["hepai_player_hand"] == expected_settlement_hand
             live_spectator_results = [call.args[1].show_result_info
                                       for call in state.send_to_realtime_spectators.call_args_list]
             assert len(live_spectator_results) == 4
@@ -66,6 +74,7 @@ def test_live_realtime_delayed_and_record_keep_the_same_fan(monkeypatch, fan, ba
             ticks = [tick for rd in state.game_record["game_round"].values()
                      for tick in rd["action_ticks"] if tick[0] == hu_class]
             assert len(ticks) == 1
+            assert ticks[0][5] == player_results[0]["hepai_player_hand"][-1]
             assert ticks[0][1:5] == [winner, fan, fans, [expected_changes[i] for i in range(4)]]
             delayed = [entry["tick"] for rd in state.spectator_manager.round_ticks.values()
                        for entry in rd if entry["tick"][0] == hu_class]

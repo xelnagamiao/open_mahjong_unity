@@ -23,6 +23,23 @@ public static class FanPresentationValidation {
         var spectatorDecoder = typeof(GameRecordManager).GetMethod("ConvertTickArrayToList", BindingFlags.Static | BindingFlags.NonPublic);
         var oldCulture = CultureInfo.CurrentCulture;
         var envelopeProbe = new QingqueEnvelopeProbe();
+        var qingque = RuleRegistry.Resolve("qingque", "qingque/standard");
+        var tiles = new List<int> { 11,12,13,14,15,16,17,18,19,21,21,26,28 };
+        var recorded = new GameRecordManager.RecordPlayer { tileList = new List<int>(tiles) };
+        Check(qingque.ReplayFactory(null).TryBuildRecordWinningHand(recorded, 27)
+            && !recorded.hasRonWinningTile && recorded.tileList.SequenceEqual(tiles),
+            "Qingque replay and seek leave the external winning tile at its source");
+        int[] settlement = RecordHuHandBuilder.BuildDisplayHand(recorded.tileList, "hu_third", 27, 27, recorded.hasRonWinningTile);
+        foreach (bool robbed in new[] { false, true }) {
+            var ron = HepaiRevealDirector.BuildRequestCore("self", "hu_third", settlement, null, "qingque/standard", "right");
+            qingque.AdjustHepaiPresentation(ron, robbed);
+            Check(ron.WinTileMode == HepaiWinTilePresentMode.RonRevealClosedHand
+                && settlement.Length == tiles.Count + 1 && settlement.Last() == 27,
+                "Qingque reveals the original tiles and keeps the full settlement hand");
+        }
+        var tsumo = HepaiRevealDirector.BuildRequestCore("self", "hu_self", settlement, null, "qingque/standard", null);
+        qingque.AdjustHepaiPresentation(tsumo, false);
+        Check(tsumo.WinTileMode == HepaiWinTilePresentMode.TsumoTravel, "Qingque shows the actual draw");
         try {
             foreach (string locale in new[] {"zh-CN", "en-US", "de-DE", "fr-FR"}) {
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(locale);

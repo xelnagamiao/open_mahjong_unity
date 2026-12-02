@@ -122,6 +122,7 @@ async def create_gb_room(
     pointer_tips: bool = True, tian_di_ren_he: bool = False, joker_multi_wait: bool = False,
     no_joker_bonus: str = "add8", black_flower_progressive: bool = True,
     jinluo_mode: bool = False, jinluo_weather: str = "dragon_pairs",
+    show_moqie_hint: bool = False,
 ) -> Response:
     try:
         player, profile, event_id, err = _prepare_host(manager, player_id, event_id=event_id)
@@ -140,7 +141,7 @@ async def create_gb_room(
             "round_timer": roundTimerValue, "step_timer": stepTimerValue,
             "random_seed": random_seed, "open_cuohe": open_cuohe,
             "cuohe_type": cuohe_type, "tactical_call": tactical_call,
-            "claim_protection": claim_protection,
+            "claim_protection": claim_protection, "show_moqie_hint": show_moqie_hint,
             "jinluo_mode": jinluo_mode, "jinluo_weather": jinluo_weather,
             "use_flowers": False if sub_rule == "guobiao/lanshi" else True if sub_rule == "guobiao/huahun" else use_flowers,
             "no_joker_bonus": no_joker_bonus, "black_flower_progressive": black_flower_progressive,
@@ -576,6 +577,7 @@ async def create_riichi_room(
     count_tips: bool = False, starting_score: Optional[int] = None,
     pointer_tips: bool = True, detailed_config: Optional[dict] = None,
     claim_protection: bool = False, dora_tips: bool = True,
+    show_moqie_hint: bool = False,
 ) -> Response:
     try:
         player, profile, event_id, err = _prepare_host(manager, player_id, event_id=event_id)
@@ -588,7 +590,7 @@ async def create_riichi_room(
                 game_round=gameround, round_timer=roundTimerValue,
                 step_timer=stepTimerValue, random_seed=random_seed,
                 open_cuohe=open_cuohe, hepai_limit=hepai_limit, red_dora=red_dora,
-                dora_tips=dora_tips,
+                dora_tips=dora_tips, show_moqie_hint=show_moqie_hint,
                 starting_score=starting_score if starting_score is not None else (
                     35000 if sub_rule == "riichi/sanma" else 50000 if sub_rule == "riichi/langyong" else 25000
                 ),

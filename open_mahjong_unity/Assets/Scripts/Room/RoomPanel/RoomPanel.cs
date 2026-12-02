@@ -129,6 +129,8 @@ public partial class RoomPanel : MonoBehaviour {
 
             panels[i].SetPlayer(displayName, userId, canRemove);
             panels[i].SetReady(seatReady);
+            panels[i].SetHostTransfer(roomInfo.minecraft_table && !roomInfo.is_game_running
+                && canRemove && userId > 10 ? roomInfo : null);
             if (seatHost && hostNameText) {
                 hostNameText.transform.SetParent(panels[i].transform, false);
                 hostNameText.gameObject.SetActive(true);

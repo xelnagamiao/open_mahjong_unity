@@ -31,6 +31,8 @@ public partial class SoundManager {
     public void CancelTableAudio() { CancelTableAudioWithReason("external"); }
 
     public void CancelTableAudioWithReason(string reason) {
+        announcements.Clear();
+        nativeVoiceCounts.Clear();
         TraceAudio(0, "cancel-table", reason);
         tableAudioVersion++;
         StopSeatVoices();

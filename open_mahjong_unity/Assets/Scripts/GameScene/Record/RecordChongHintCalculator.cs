@@ -28,7 +28,7 @@ public static class RecordChongHintCalculator {
     if (players == null || string.IsNullOrEmpty(roomRule)) return danger;
 
     foreach (var kv in players) {
-      if (kv.Value == null || kv.Value.isHu) continue;
+      if (kv.Value == null || kv.Value.isHu || kv.Value.IsPeida) continue;
       foreach (int tileId in ComputeRonWaitingTilesForPlayer(kv.Value, roomRule, detailedConfig, subRule, tipsContext)) {
         danger.Add(tileId);
       }
@@ -53,7 +53,7 @@ public static class RecordChongHintCalculator {
 
     foreach (var kv in players) {
       if (kv.Key == handOwnerPosition) continue;
-      if (kv.Value == null || kv.Value.isHu) continue;
+      if (kv.Value == null || kv.Value.isHu || kv.Value.IsPeida) continue;
       foreach (int tileId in ComputeRonWaitingTilesForPlayer(kv.Value, roomRule, detailedConfig, subRule, tipsContext)) {
         danger.Add(tileId);
       }

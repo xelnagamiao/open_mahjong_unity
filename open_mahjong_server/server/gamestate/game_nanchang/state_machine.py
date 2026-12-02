@@ -6,6 +6,7 @@ class Phase(str, Enum):
     TURN = "waiting_hand_action"
     DISCARD_ONLY = "onlycut_after_action"
     RESPONSE = "waiting_action_after_cut"
+    ROB_KONG = "waiting_action_qianggang"
     END = "END"
     READY = "waiting_ready"
     FINISHED = "finished"
@@ -13,7 +14,7 @@ class Phase(str, Enum):
 
 P = Phase
 TRANSITIONS = {
-    P.START:{P.TURN}, P.TURN:{P.RESPONSE,P.TURN,P.END},
+    P.START:{P.TURN}, P.TURN:{P.RESPONSE,P.ROB_KONG,P.TURN,P.END}, P.ROB_KONG:{P.TURN,P.END},
     P.DISCARD_ONLY:{P.RESPONSE}, P.RESPONSE:{P.TURN,P.DISCARD_ONLY,P.END},
     P.END:{P.READY}, P.READY:{P.START,P.FINISHED}, P.FINISHED:set(),
 }

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 public static class FreeActionWords {
     public const string Draw = "free_draw";
     public const string Push = "free_push";
-    public const string Stand = "free_stand";
     public const string ToFlower = "free_to_flower";
     public const string Meld = "free_meld";
     public const string RecallRiver = "free_recall_river";
@@ -21,7 +20,6 @@ public static class FreeActionWords {
         ActionWords.Register(new ActionWordSpec { Word = Draw, Kind = ActionWordKind.Other, Label = _ => "摸牌" });
         ActionWords.Register(new ActionWordSpec { Word = Push, Kind = ActionWordKind.Other,
             Label = _ => FreeGameState.Active?.IsSelfRevealed == true ? "收起" : "推牌" });
-        ActionWords.Register(new ActionWordSpec { Word = Stand, Kind = ActionWordKind.Other, Label = _ => "立牌" });
         ActionWords.Register(new ActionWordSpec { Word = ToFlower, Kind = ActionWordKind.Other, Apply = ApplyToFlower });
         ActionWords.Register(new ActionWordSpec { Word = Meld, Kind = ActionWordKind.Other, Apply = ApplyMeld });
         ActionWords.Register(new ActionWordSpec { Word = RecallRiver, Kind = ActionWordKind.Other, Apply = ApplyRecallRiver });

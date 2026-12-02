@@ -20,6 +20,7 @@ public partial class GuobiaoGameState : TurnBasedGameState {
         pendingCutTileId.HasValue ? 0 : BuildHintTiming()?.DrawTile ?? 0;
 
     public override void PopulateLiveWaitHintQuery(WaitHintQuery query, int? pendingCutTileId) {
+        query.IsPeida = SeatHasTag("self", tag => tag == "peida");
         if (!pendingCutTileId.HasValue) query.GuobiaoTiming = BuildHintTiming();
     }
 

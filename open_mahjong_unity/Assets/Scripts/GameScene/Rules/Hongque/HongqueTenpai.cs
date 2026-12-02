@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Linq;
 using System.Numerics;
 
@@ -26,8 +27,9 @@ public static class HongqueTenpai {
     private static readonly Dictionary<string, int> TileIndex;
     private static readonly BigInteger FullDeckMask;
     private static readonly BigInteger[] GroupMasks;
+    private static readonly int[] GroupSizes;
     private static readonly List<BigInteger>[] GroupsByTile;
-    private static readonly Dictionary<BigInteger, bool> CanPartitionCache = new Dictionary<BigInteger, bool>();
+    private static readonly ConcurrentDictionary<BigInteger, bool> CanPartitionCache = new ConcurrentDictionary<BigInteger, bool>();
 
     static HongqueTenpai() {
         Deck = new string[14 * 9];
@@ -43,6 +45,7 @@ public static class HongqueTenpai {
         }
         FullDeckMask = (BigInteger.One << (14 * 9)) - 1;
         GroupMasks = GenerateGroupMasks();
+        GroupSizes = Array.ConvertAll(GroupMasks, BitCount);
         GroupsByTile = new List<BigInteger>[14 * 9];
         for (int i = 0; i < GroupsByTile.Length; i++) GroupsByTile[i] = new List<BigInteger>();
         foreach (BigInteger group in GroupMasks) {
@@ -146,14 +149,14 @@ public static class HongqueTenpai {
         return result;
     }
 
-    private static readonly Dictionary<BigInteger, List<List<BigInteger>>> PartitionCache =
-        new Dictionary<BigInteger, List<List<BigInteger>>>();
+    private static readonly ConcurrentDictionary<BigInteger, List<List<BigInteger>>> PartitionCache =
+        new ConcurrentDictionary<BigInteger, List<List<BigInteger>>>();
     // 切牌悬停预览：同一手牌状态被反复悬停时，全量听牌枚举只算一次。
     private static readonly Dictionary<(BigInteger, BigInteger, bool), Dictionary<BigInteger, BigInteger>>
         WaitingMasksCache = new Dictionary<(BigInteger, BigInteger, bool), Dictionary<BigInteger, BigInteger>>();
     // 杠和候选：同一副明牌的可扩展合法组只扫描一次。
-    private static readonly Dictionary<BigInteger, List<(BigInteger Group, BigInteger Extra)>>
-        MeldExtensionsCache = new Dictionary<BigInteger, List<(BigInteger Group, BigInteger Extra)>>();
+    private static readonly ConcurrentDictionary<BigInteger, List<(BigInteger Group, BigInteger Extra)>>
+        MeldExtensionsCache = new ConcurrentDictionary<BigInteger, List<(BigInteger Group, BigInteger Extra)>>();
     private const int TenpaiCacheLimit = 512;
 
     /// <summary>新对局/新牌局开始时清空听牌缓存，避免跨局残留。</summary>
@@ -220,8 +223,8 @@ public static class HongqueTenpai {
     private static Func<BigInteger, bool> BuildPartitionCheckerWithin(BigInteger containerMask) {
         Dictionary<BigInteger, List<BigInteger>> byAnchor = new Dictionary<BigInteger, List<BigInteger>>();
         int containerSize = BitCount(containerMask);
-        foreach (BigInteger group in GroupMasks) {
-            if (BitCount(group) > containerSize) break;
+        for (int i = 0; i < GroupMasks.Length && GroupSizes[i] <= containerSize; i++) {
+            BigInteger group = GroupMasks[i];
             if ((group & containerMask) != group) continue;
             BigInteger bits = group;
             while (bits != 0) {
@@ -288,8 +291,9 @@ public static class HongqueTenpai {
         };
 
         int handSize = BitCount(handMask);
-        foreach (BigInteger groupMask in GroupMasks) {
-            int groupSize = BitCount(groupMask);
+        for (int i = 0; i < GroupMasks.Length; i++) {
+            BigInteger groupMask = GroupMasks[i];
+            int groupSize = GroupSizes[i];
             if (groupSize > handSize) break;
             BigInteger overlap = groupMask & handMask;
             if (BitCount(overlap) != groupSize - 1 || BitCount(overlap) < 2) continue;
@@ -336,14 +340,18 @@ public static class HongqueTenpai {
         List<int> handTileIds,
         List<int[]> meldMasks,
         int? excludedTileId = null) {
-        HashSet<int> result = new HashSet<int>();
-        if (handTileIds == null) return result;
+        return new HashSet<int>(ScanWaitingTiles(handTileIds, meldMasks, excludedTileId).Where(tile => tile != 0));
+    }
+
+    // Zero is a scheduling checkpoint for the single-threaded browser player.
+    private static IEnumerable<int> ScanWaitingTiles(List<int> handTileIds, List<int[]> meldMasks, int? excludedTileId) {
+        if (handTileIds == null) yield break;
         List<string> handCodes = handTileIds
             .Select(HongqueTileVisual.ToCode)
             .Where(code => code != null)
             .ToList();
         if (handCodes.Count != handTileIds.Count || handCodes.Distinct().Count() != handCodes.Count) {
-            return result;
+            yield break;
         }
         List<string> usedCodes = new List<string>(handCodes);
         if (excludedTileId.HasValue) {
@@ -363,19 +371,22 @@ public static class HongqueTenpai {
         BigInteger availableMask = FullDeckMask & ~MaskFromCodes(usedCodes);
         Func<BigInteger, bool> canPartitionSubset = BuildPartitionCheckerWithin(handMask);
         BigInteger waitMask = 0;
-        foreach (BigInteger groupMask in GroupMasks) {
-            BigInteger overlap = groupMask & handMask;
-            if (BitCount(overlap) != BitCount(groupMask) - 1 || BitCount(overlap) < 2) continue;
-            if (canPartitionSubset(handMask ^ overlap)) waitMask |= groupMask ^ overlap;
+        BigInteger outside = FullDeckMask ^ handMask;
+        for (int i = 0; i < GroupMasks.Length; i++) {
+            if (i % 128 == 0) yield return 0;
+            BigInteger groupMask = GroupMasks[i];
+            BigInteger missing = groupMask & outside;
+            // All legal groups contain at least three tiles. Exactly one missing bit is a wait.
+            if ((missing & availableMask) == 0 || (missing & (missing - 1)) != 0) continue;
+            if (canPartitionSubset(handMask ^ (groupMask ^ missing))) waitMask |= missing;
         }
         BigInteger bits = waitMask & availableMask;
         while (bits != 0) {
             BigInteger bit = bits & -bits;
             int tileId = HongqueTileVisual.FromCode(Deck[LowestBitIndex(bit)]);
-            if (tileId != 0) result.Add(tileId);
+            if (tileId != 0) yield return tileId;
             bits ^= bit;
         }
-        return result;
     }
 
     /// <summary>用统一 C# 路径计算听牌张与直接分值，供悬停预测及出牌后提示共同调用。</summary>
@@ -384,13 +395,21 @@ public static class HongqueTenpai {
         List<int[]> meldMasks,
         int? excludedTileId = null) {
         if (HongqueWTips.IsActive) return HongqueWTips.BuildScoreHints(handTileIds, meldMasks);
+        return StandardScoreHints(handTileIds, meldMasks, excludedTileId).Where(h => h != null).ToArray();
+    }
+
+    internal static IEnumerable<HongqueScoreHintInfo> StandardScoreHints(List<int> handTileIds,
+            List<int[]> meldMasks, int? excludedTileId) {
         List<int> hand = handTileIds != null ? new List<int>(handTileIds) : new List<int>();
         List<int[]> melds = meldMasks ?? new List<int[]>();
-        HashSet<int> normalWaits = WaitingTiles(hand, melds, excludedTileId);
+        var normalWaits = new HashSet<int>();
+        foreach (int tile in ScanWaitingTiles(hand, melds, excludedTileId)) {
+            if (tile == 0) yield return null;
+            else normalWaits.Add(tile);
+        }
         Dictionary<int, HongqueKongWinOption> kongWaits =
             BestKongWinOptions(hand, melds, excludedTileId);
         List<int> allWaits = normalWaits.Concat(kongWaits.Keys).Distinct().OrderBy(id => id).ToList();
-        List<HongqueScoreHintInfo> hints = new List<HongqueScoreHintInfo>();
         foreach (int tileId in allWaits) {
             bool selfDrawOnly = !normalWaits.Contains(tileId);
             HongqueWinScore score;
@@ -402,16 +421,15 @@ public static class HongqueTenpai {
                     winningHand, melds, false, false, false);
             }
             if (score == null) continue;
-            hints.Add(new HongqueScoreHintInfo {
+            yield return new HongqueScoreHintInfo {
                 tile = HongqueTileVisual.ToCode(tileId),
                 @base = score.Base,
                 fan_total = score.FanTotal,
                 points = score.Points,
                 fans = Array.Empty<HongqueFanInfo>(),
                 self_draw_only = selfDrawOnly,
-            });
+            };
         }
-        return hints.ToArray();
     }
 
     private static List<int> TilesFromMeldMask(int[] mask) {

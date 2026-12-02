@@ -119,6 +119,18 @@ def _round(rule: str, sub_rule: str, p0, p1, p2, p3, tiles_list, ticks, **extra_
     }
 
 
+def test_qingque_ron_seek_keeps_the_source_discard_and_original_hand():
+    hand = [11, 12, 13, 22, 23, 24, 31, 32, 33, 41, 41, 26, 28]
+    ticks = [["d", 27], ["c", 27, "T"], ["hu_first", 1, 3, [], [-27, 27, 0, 0], 27]]
+    sim = RecordSim(_round("qingque", "qingque/standard", [], hand, [], [], [27], ticks))
+    for node in (3, 2, 3):
+        sim.goto_action("round_index_1", node)
+        assert sim.players[0].discard_tiles == [27]
+        assert sim.players[1].tile_list == hand
+        assert not sim.players[1].has_ron_winning_tile
+        assert sim.players[1].is_hu == (node == 3)
+
+
 def test_remember_local_present_in_every_rule_gamestate():
     root = Path(__file__).resolve().parents[1]
     missing = []

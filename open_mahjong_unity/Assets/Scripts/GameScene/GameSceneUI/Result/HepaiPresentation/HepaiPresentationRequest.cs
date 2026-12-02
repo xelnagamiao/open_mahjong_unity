@@ -15,6 +15,8 @@ public sealed class HepaiPresentationRequest {
     public int HepaiTile;
     /// <summary>四川血战·一炮多响：本家和牌动画结束后是否回收河牌（仅最后一家为 true）。</summary>
     public bool RecycleDiscardAfterPresent;
+    /// <summary>逐家点和时先展示引用牌，牌河原张留给本批最后一位赢家。</summary>
+    public bool KeepRonDiscardForLaterWinner;
     /// <summary>四川血战·抢杠和：和牌张来自加杠牌，spawn/回收优先按 DiscardPlayerPosition 取加杠登记。</summary>
     public bool IsQianggang;
 

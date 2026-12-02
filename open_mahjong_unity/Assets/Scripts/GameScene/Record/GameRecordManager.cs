@@ -249,6 +249,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
         public string readyQualification;
         /// <summary>由牌谱状态事件重建的玩家标签。</summary>
         public List<string> tagList = new List<string>();
+        public bool IsPeida => tagList.Contains("peida");
     }
 
     public class PlayerSetting{
@@ -1006,7 +1007,9 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             if (hasFlowerTransfer) {
                 Game3DManager.Instance.TransferFlowerWinTile(transferTile, transferFromPosition, recipientPosition);
             }
-            GameCanvas.Instance.ShowActionDisplay(currentPlayerPosition, action == "nuki" ? "nuki" : "buhua", RecordRuleManifest?.RuleId);
+            string rule = RecordRuleManifest?.RuleId;
+            string word = TableActionCatalog.ReplacementWord(action == "nuki" ? "nuki" : "buhua", rule, buhuaTile);
+            GameCanvas.Instance.ShowActionDisplay(currentPlayerPosition, word, rule);
             nextPlayerIndex = actingPlayerIndex;
         }
         else if (action == "ag") {
@@ -1120,7 +1123,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
                 RecordHuHandBuilder.TryParseHepaiTile(tick, recordRule, out int parsedHepaiTile);
                 int[] hepaiPlayerHand = RecordHuHandBuilder.BuildDisplayHandFromTick(
                     tick, recordRule, huPlayer.tileList, IsXueliuRecord() ? "hu_first" : action,
-                    lastWinnableTileId, huPlayer.hasRonWinningTile);
+                    lastWinnableTileId, huPlayer.hasRonWinningTile, huFan);
                 int[] hepaiPlayerHuapai = huPlayer.huapaiList.ToArray();
                 int[][] hepaiPlayerCombinationMask = huPlayer.combinationMasks.ToArray();
                 int[] changshaBirdTiles = RecordReplay.GetHuBirdTiles?.Invoke(tick);
@@ -1364,6 +1367,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
     private string FormatRoundText(string rule, int roundNo) {
         if (RecordReplay.CustomRoundName != null) return RecordReplay.CustomRoundName(roundNo);
         string subRule = ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "");
+        if (subRule == NanchangGameState.StandardSubRule) return RoundTextDictionary.WindSeatRoundName(roundNo);
         return RoundTextDictionary.GetRoundName(rule == "guobiao" ? (subRule == "guobiao/sanma" ? subRule : "guobiao/standard") : rule, roundNo);
     }
 
@@ -1515,7 +1519,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
         if (ReadGameTitleBool(gt, "unlimited_rounds", false)) sb.AppendLine("局数: 无固定时限");
         else if (maxRound > 0) sb.AppendLine(ruleKey == "sichuan"
             ? $"局制: {ReadGameTitleInt(gt, "duplicate_round_count", maxRound * 4)} 副"
-            : "局制: " + RoundTextDictionary.GetMaxRoundText(ruleKey, maxRound));
+            : "局制: " + RoundTextDictionary.GetMaxRoundText(ReadGameTitleString(gt,"sub_rule","") == NanchangGameState.StandardSubRule ? NanchangGameState.StandardSubRule : ruleKey, maxRound));
         if (gt.ContainsKey("hepai_limit")) {
             sb.AppendLine($"起和番: {ReadGameTitleInt(gt, "hepai_limit", 0)}{(ruleKey == "riichi" ? "（不含宝牌）" : "")}");
         }
@@ -1729,7 +1733,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
         }
     }
 
-    private string[] ParseHuFanList(List<string> tick, int index) {
+    private static string[] ParseHuFanList(IReadOnlyList<string> tick, int index) {
         if (index >= tick.Count || string.IsNullOrEmpty(tick[index])) return new string[0];
         string raw = tick[index].Trim();
         if (raw.StartsWith("[")) {
@@ -2327,6 +2331,12 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             return;
         }
         if (tick[0] == "reset") currentPlayerIndex = ParseTickInt(tick, 1);
+    }
+
+    private void ShowRecordedSeatEvent(IReadOnlyList<string> tick, string rule, string eventName, string action) {
+        if (tick.Count >= 3 && tick[0] == rule && tick[1] == eventName
+            && int.TryParse(tick[2], out int actor) && indexToPosition.TryGetValue(actor, out var seat))
+            GameCanvas.Instance?.ShowActionDisplay(seat, action, rule);
     }
 
     private void ConsumeRecordSilentTicks(Round roundData) {

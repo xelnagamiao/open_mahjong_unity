@@ -255,50 +255,27 @@ public partial class GameRecordManager {
                 break;
             }
         }
-        if (targetNode >= 0) {
-            bool updateMode = !(IsSpectatorSession && CurrentMode == RecordManagerMode.Spectator);
-            GotoSelectNode(targetNode, updateMode);
+        bool updateMode = !(IsSpectatorSession && CurrentMode == RecordManagerMode.Spectator);
+        int pauseNode = FindXunmuSettlementNode(roundData, targetNode);
+        if (pauseNode >= 0) {
+            GotoSelectNode(pauseNode, updateMode);
+            NextStep();
             return;
         }
-
-        // 无下一巡时，优先在和牌/流局节点停顿一次，避免直接跨到 end
-        int terminalPauseNode = FindNextTerminalPauseNode(roundData, currentNode);
-        if (terminalPauseNode >= 0) {
-            bool updateMode = !(IsSpectatorSession && CurrentMode == RecordManagerMode.Spectator);
-            GotoSelectNode(terminalPauseNode, updateMode);
-            NextStep();
+        if (targetNode >= 0) {
+            GotoSelectNode(targetNode, updateMode);
             return;
         }
 
         // 已在最后一巡：若还没到本局最后节点，先跳到本局最后节点
         int lastNodeIndex = Mathf.Max(0, roundData.actionTicks.Count - 1);
         if (currentNode < lastNodeIndex) {
-            bool updateMode = !(IsSpectatorSession && CurrentMode == RecordManagerMode.Spectator);
             GotoSelectNode(lastNodeIndex, updateMode);
             return;
         }
 
         // 已在最后节点前一位时，执行最后一步
         if (currentNode == lastNodeIndex) {
-            NextStep();
-            return;
-        }
-
-        // 已在最后一巡，查找终局动作（和牌/流局）并跳转执行
-        int terminalNode = -1;
-        for (int i = roundData.actionTicks.Count - 1; i >= 0; i--) {
-            List<string> tick = roundData.actionTicks[i];
-            if (tick == null || tick.Count == 0) continue;
-            if (IsTerminalPauseAction(tick[0])) {
-                terminalNode = i;
-                break;
-            }
-        }
-        if (terminalNode >= 0 && terminalNode >= currentNode) {
-            if (terminalNode > currentNode) {
-                bool updateMode = !(IsSpectatorSession && CurrentMode == RecordManagerMode.Spectator);
-                GotoSelectNode(terminalNode, updateMode);
-            }
             NextStep();
             return;
         }
@@ -435,19 +412,16 @@ public partial class GameRecordManager {
         return true;
     }
 
-    /// <summary>查找当前节点及之后的和牌/流局，供末巡步进展示结算。</summary>
-    private int FindSettlementPauseNodeAtOrAfter(Round roundData, int nodeIndex) {
-        if (roundData?.actionTicks == null) return -1;
-        int start = Mathf.Max(0, nodeIndex);
-        for (int i = start; i < roundData.actionTicks.Count; i++) {
+    /// <summary>currentNode 是下一条待播动作。跨巡先播途中第一笔国标错和，末巡则先播下一笔结算。</summary>
+    private int FindXunmuSettlementNode(Round roundData, int nextTurnNode) {
+        bool lastTurn = nextTurnNode < 0;
+        if (!lastTurn && RecordRuleManifest?.RuleId != GuobiaoGameState.RuleId) return -1;
+        int end = lastTurn ? roundData.actionTicks.Count : nextTurnNode;
+        for (int i = currentNode; i < end; i++) {
             List<string> tick = roundData.actionTicks[i];
             if (tick == null || tick.Count == 0) continue;
-            if (IsTerminalPauseAction(tick[0])) return i;
+            if (lastTurn ? IsTerminalPauseAction(tick[0]) : IsRecordCuoheTick(tick)) return i;
         }
         return -1;
-    }
-
-    private int FindNextTerminalPauseNode(Round roundData, int currentNodeIndex) {
-        return FindSettlementPauseNodeAtOrAfter(roundData, currentNodeIndex + 1);
     }
 }

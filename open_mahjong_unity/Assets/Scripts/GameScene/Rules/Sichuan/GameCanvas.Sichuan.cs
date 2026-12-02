@@ -76,21 +76,22 @@ public partial class GameCanvas {
             int suit = orderedSuits[i];
             if (!buttonsBySuit.TryGetValue(suit, out Button btn) || btn == null) continue;
             btn.transform.SetSiblingIndex(i);
-            SetDingqueButtonLabel(btn, DingqueSuitLabels[suit]);
+            SetDingqueButtonLabel(btn, DingqueSuitLabels[suit], suit==1?"dingque_wan":suit==2?"dingque_bing":"dingque_tiao");
             BindDingqueButton(btn, suit);
         }
     }
 
-    private static void SetDingqueButtonLabel(Button btn, string label) {
+    private static void SetDingqueButtonLabel(Button btn, string label, string action) {
         if (btn == null) return;
         TMP_Text text = btn.GetComponentInChildren<TMP_Text>(true);
         if (text == null) return;
-        text.text = label;
+        TableText.Set(text,label);
         text.enableAutoSizing = true;
         text.fontSizeMin = 18f;
         text.fontSizeMax = 60f;
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.overflowMode = TextOverflowModes.Ellipsis;
+        ActionButtonB01bVisual.Apply(btn,text,action,label);
     }
 
     private void SetDingqueTip(string message, bool shaded = false) {
@@ -179,7 +180,7 @@ public partial class GameCanvas {
         SetXueliuThrowHud();
         if (dingqueWanButton != null) {
             dingqueWanButton.gameObject.SetActive(true);
-            SetDingqueButtonLabel(dingqueWanButton, "提交弃牌");
+            SetDingqueButtonLabel(dingqueWanButton, "提交弃牌", "xueliu_throw_three");
             dingqueWanButton.onClick.RemoveAllListeners();
             dingqueWanButton.onClick.AddListener(SubmitXueliuThrowThree);
         }

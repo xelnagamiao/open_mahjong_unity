@@ -1,5 +1,10 @@
 {
   "entries": [
+    {"key": "点击样例调整动作字色", "text": "Pulsa un ejemplo para cambiar el color del texto del grupo"},
+    {"key": "动作设置", "text": "Efectos de acciones"},
+    {"key": "随机动作", "text": "Cambiar ejemplos"},
+    {"key": "衬底色", "text": "Color de fondo"},
+    {"key": "通用", "text": "General"},
     {
       "key": "吃牌组",
       "text": "Grupo de chow"
@@ -28273,26 +28278,6 @@
       "text": "Monedas Salasasa"
     },
     {
-      "key": "萨拉币图标",
-      "text": "Icono de monedas Salasasa"
-    },
-    {
-      "key": "双环铜钱",
-      "text": "Oro liso"
-    },
-    {
-      "key": "平涂方孔",
-      "text": "Orificio cuadrado en color plano"
-    },
-    {
-      "key": "浅金线描",
-      "text": "Contorno dorado claro"
-    },
-    {
-      "key": "双枚叠币",
-      "text": "Dos monedas apiladas"
-    },
-    {
       "key": "牌局校验",
       "text": "Verificación de partida"
     },
@@ -33471,18 +33456,6 @@
     {
       "key": "基地子管理员",
       "text": "Administrador auxiliar del club"
-    },
-    {
-      "key": "经典刻纹",
-      "text": "Grabado clásico"
-    },
-    {
-      "key": "樱花浮雕",
-      "text": "Relieve de flores de cerezo"
-    },
-    {
-      "key": "和风波纹",
-      "text": "Ondas de estilo japonés"
     },
     {
       "key": "第一副",

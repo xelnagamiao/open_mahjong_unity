@@ -9,6 +9,10 @@ using System.Collections.Generic;
 /// 清单里的字段只从现有规则的实际差异中提炼，不为想象中的规则预留。
 /// </summary>
 public sealed class RuleManifest {
+    /// <summary>普通和牌沿用原动作。特殊和牌可用指示牌验和，或完全没有独立和牌张。</summary>
+    public enum WinTileSource { Ordinary, Indicator, NoTile }
+    public Func<IList<string>, WinTileSource> SpecialWinTileSource;
+
     /// <summary>服务端 room_rule，例如 "hongque"。</summary>
     public string RuleId;
 
@@ -79,7 +83,7 @@ public sealed class RuleManifest {
     public Func<string, int> FullHandTileCount;
 
     /// <summary>是否在切牌/听牌提示面板里按帧延迟计番（大计算量规则置 true）。</summary>
-    public bool DeferWaitingTileHints;
+    public bool DeferWaitingTileHints = true;
 
     /// <summary>延迟计番时是否只解析当前可见页的提示格（多页百搭规则置 true）。</summary>
     public Func<string, bool> DeferInvisibleHintCells;
@@ -151,6 +155,8 @@ public sealed class RuleManifest {
 
     /// <summary>荣和时和牌张从河里飘到手（国标演出）；错和不飘。</summary>
     public bool RonWinTileTravelsFromRiver;
+    /// <summary>同族仅指定子规则在普通点和时领取河牌。抢杠继续按该族的加杠牌源处理。</summary>
+    public string RonDiscardTravelSubRule;
 
     /// <summary>局中错和后本局继续（国标/台湾）：结算后恢复和牌者手牌区。</summary>
     public bool MidGameCuoheContinues;

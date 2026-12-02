@@ -6,6 +6,12 @@ using Newtonsoft.Json;
 using UnityEngine;
 
 public static class BackgroundResyncValidation {
+#if UNITY_EDITOR
+    public static void RunBatch() {
+        Debug.Log("[SeatStreamValidation] " + Run());
+        Debug.Log("[SettlementSyncValidation] " + SettlementSyncValidation.Run());
+    }
+#endif
     public static string Run() {
         var checks = new List<string>();
         void Check(bool value, string label) {
@@ -54,16 +60,17 @@ public static class BackgroundResyncValidation {
             UnityEngine.Object.DestroyImmediate(presGo);
         }
 
-        // 4. NetworkManager game-state backlog drop preserves control messages.
-        var isGameMethod = typeof(NetworkManager).GetMethod("IsGameStateQueueJson", BindingFlags.Static | BindingFlags.NonPublic);
-        Check((bool)isGameMethod.Invoke(null, new object[] { "{\"type\":\"gamestate/guobiao/do_action\"}" }),
-            "gamestate/* identified as droppable game message");
-        Check((bool)isGameMethod.Invoke(null, new object[] { "{\"type\":\"refresh_player_tag_list\"}" }),
-            "refresh_player_tag_list identified as droppable game message");
-        Check(!(bool)isGameMethod.Invoke(null, new object[] { "{\"type\":\"message\",\"message\":\"login_kickout\"}" }),
-            "login_kickout preserved across resync queue drop");
-        Check(!(bool)isGameMethod.Invoke(null, new object[] { "{\"type\":\"pong\"}" }),
-            "pong preserved across resync queue drop");
+        // Ordinary UI polling and terminal control do not count as table-action backlog.
+        var classifier = typeof(NetworkManager).GetMethod("IsSeatAction", BindingFlags.Static | BindingFlags.NonPublic);
+        bool IsAction(string json) => (bool)classifier.Invoke(null,
+            new object[] { ChangshaExchangeSixResponse.ReadMessageType(json) });
+        Check(IsAction("{\"type\": \"gamestate/guobiao/do_action\"}"), "structured action envelope");
+        Check(!IsAction("{\"type\":\"gamestate/get_spectator_list\"}"), "poll is not a table action");
+        Check(!IsAction("{\"type\":\"gamestate/closed\"}"), "closed is terminal control");
+        Check(!IsAction("{\"type\":\"pong\"}"), "heartbeat is not a table action");
+        Check(TurnBasedGameState.AgeAskBudget(20, 5, 2.1) == (20, 3), "queued hand ask consumes step first");
+        Check(TurnBasedGameState.AgeAskBudget(20, 5, 8) == (17, 0), "queued hand ask consumes bank after step");
+        Check(TurnBasedGameState.AgeAskBudget(3, 0, 10) == (0, 0), "cached tactical prompt cannot restart its timer");
 
         // 5. ChatManager classifies silent polls as non-interactive (no timeout tip spam).
         var isInteractiveChat = typeof(ChatManager).GetMethod("IsInteractiveConversationRequest", BindingFlags.Static | BindingFlags.NonPublic);

@@ -3,6 +3,8 @@ const SEQUENCES=[...TILES.filter(t=>t<40&&t%10<=7).map(t=>[t,t+1,t+2]),[41,42,43
 const meld=(code:string):number[]=>code.startsWith('s[')?code.slice(2,-1).split(',').map(Number):code[0]==='s'&&code.length===7?[1,3,5].map(i=>Number(code.slice(i,i+2))):meldTiles(code)??[]
 type Quote={fan:number;points:number;german:number;effective:number;shape:string}
 export class NanchangLocal {
+  private get standard(){return this.c.rule_version==='nanchang-standard'}
+  private cap(value:number){return this.standard?value:Math.min(6,value)}
   jing:number[]
   private groupCache=new Map<string,boolean>()
   private shapeCache=new Map<string,string[]>()
@@ -67,24 +69,29 @@ export class NanchangLocal {
     let shapes=this.shapes(hand,win,self);if(!shapes.length)return null
     const natural=this.shapes(hand,win,self,true)
     const before=[...hand];before.splice(before.indexOf(win),1)
-    const declaredShapes=declared && this.c.declared_jingdiao && self ? this.jingdiaoShapes(before) : []
+    let declaredShapes=declared && this.c.declared_jingdiao && self ? this.jingdiaoShapes(before) : []
+    if (self && declared && this.c.declared_jingdiao && this.c.declared_shape) {
+      if (!declaredShapes.includes(this.c.declared_shape)) return null
+      declaredShapes = [this.c.declared_shape]
+    }
     const jd=declaredShapes.length>0
     if(jd)shapes=declaredShapes
-    const winner=this.c.index??1,common=discarded.reduce((n,t)=>n+(t===this.jing[0]?2:t===this.jing[1]?1:0),0)+Number(jd)
+    const winner=this.c.index??1,common=(this.standard?0:discarded.reduce((n,t)=>n+(t===this.jing[0]?2:t===this.jing[1]?1:0),0))+Number(jd)
     let best:Quote|null=null
     for(const shape of [...shapes].sort()){
       const isNatural=natural.includes(shape),german=isNatural?other?5:10:0,fan=common+(isNatural?other?1:2:0)+(shape==='all_triplets'?2:shape==='seven_pairs'?isNatural?2:1:shape==='thirteen_lan'?Array.from({length:7},(_,i)=>i+41).every(t=>hand.includes(t))?2:1:0)
-      const points=[0,1,2,3].filter(i=>i!==winner).reduce((n,i)=>n+2**Math.min(6,fan+Number(self)+Number(winner===0||i===0)+Number(i===payer))+(self||i===payer?german+(jd?5:0):0),0)
-      const q={fan,points,german,effective:Math.min(6,fan+Number(winner===0)+(self||payer===0?.5:0)),shape}
+      const bonus=this.standard?(isNatural||jd?5:0):german+(jd?5:0)
+      const points=[0,1,2,3].filter(i=>i!==winner).reduce((n,i)=>n+2**this.cap(fan+Number(self)+Number(winner===0||i===0)+Number(i===payer))+(self||i===payer?bonus:0),0)
+      const q={fan,points,german,effective:this.cap(fan+Number(winner===0)+(self||payer===0?.5:0)),shape}
       if(!best||q.points>best.points||q.points===best.points&&(q.fan>best.fan||q.fan===best.fan&&q.shape>best.shape))best=q
     }
     return best
   }
   describe(hand:number[],win:number,cut:number|null=null){
     const winner=this.c.index??1,discarded=[...(this.c.discarded??[])];if(cut!==null)discarded.push(cut)
-    const before=[...hand];before.splice(before.indexOf(win),1);const jd=this.jingdiao(before);let floor=6
-    if(jd)for(const t of TILES){const q=this.score([...before,t],t,false,(winner+1)%4,discarded,true,false);if(q)floor=Math.min(floor,Math.min(6,q.fan+Number(winner===0)))}
-    const status=(q:Quote|null,self:boolean)=>!q||this.c.peida?'unmet':!q.fan?'below_minimum':!self&&(this.c.declared_jingdiao||q.effective<=(this.c.missed_fan??-1)||jd&&Math.min(6,q.fan+Number(winner===0))<=floor)?'self_draw_only':'allowed'
+    const before=[...hand];before.splice(before.indexOf(win),1);const jd=this.jingdiao(before);let floor=Infinity
+    if(jd)for(const t of TILES){const q=this.score([...before,t],t,false,(winner+1)%4,discarded,true,false);if(q)floor=Math.min(floor,this.cap(q.fan+Number(winner===0)))}
+    const status=(q:Quote|null,self:boolean)=>!q||this.c.peida?'unmet':!this.standard&&!q.fan?'below_minimum':!self&&(this.c.declared_jingdiao||q.effective<=(this.c.missed_fan??-1)||jd&&this.cap(q.fan+Number(winner===0))<=floor)?'self_draw_only':'allowed'
     const statuses:Record<number,string>={},points:Record<number,number>={},upper=[]
     for(const payer of [0,1,2,3].filter(i=>i!==winner)){const q=this.score(hand,win,false,payer,discarded),state=status(q,false);statuses[payer]=state;points[payer]=state==='allowed'?q!.points:0;upper.push(state==='allowed'&&q!.german>0?this.score(hand,win,false,payer,discarded,false)!.points:points[payer])}
     const own=this.score(hand,win,true,null,discarded),selfStatus=status(own,true),values=Object.values(points)

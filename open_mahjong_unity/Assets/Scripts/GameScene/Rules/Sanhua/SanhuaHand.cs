@@ -23,9 +23,6 @@ internal static class SanhuaHand {
     private static readonly Dictionary<(int skin, int joker), LocalJokerHand.Policy> Policies = new Dictionary<(int, int), LocalJokerHand.Policy>();
     private static readonly Dictionary<string, Task<WaitTileHint>> HintTasks = new Dictionary<string, Task<WaitTileHint>>();
     private static readonly Dictionary<string, WaitTileHint> CompletedHints = new Dictionary<string, WaitTileHint>();
-#if !UNITY_WEBGL || UNITY_EDITOR
-    private static readonly ConcurrentExclusiveSchedulerPair Scheduler = new ConcurrentExclusiveSchedulerPair(TaskScheduler.Default, 1);
-#endif
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     internal static void ClearCaches() {
@@ -329,11 +326,7 @@ internal static class SanhuaHand {
                 string old = HintTasks.FirstOrDefault(p => p.Value.IsCompleted).Key;
                 if (old != null) HintTasks.Remove(old);
             }
-            task = Task.Factory.StartNew(
-                () => ComputeDescribe(handCopy, meldsCopy, seat, infoCopy),
-                CancellationToken.None,
-                TaskCreationOptions.DenyChildAttach,
-                Scheduler.ConcurrentScheduler);
+            task = RuleTips.RunSnapshot(() => ComputeDescribe(handCopy, meldsCopy, seat, infoCopy));
             HintTasks[key] = task;
         }
         while (!task.IsCompleted) yield return null;

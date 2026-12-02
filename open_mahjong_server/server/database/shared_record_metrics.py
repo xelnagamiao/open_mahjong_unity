@@ -119,6 +119,10 @@ def analyze_shared_record_for_player(record, original_index):
                     # The shuhewei panel preserves each player's exact total fu.
                     fan_score = (classical_fu[winner] if classical_fu is not None
                                  else fan_score // (6 if winner == 0 else 4))
+                if title.get("sub_rule") == "nanchang/standard":
+                    fan_score = sum(int(parts[1]) for label in hu["yaku"]
+                                    if isinstance(label, str) and len(parts := label.split("|")) == 4
+                                    and parts[0] == "NC" and parts[2] == "番" and parts[1].isdigit())
                 if win_unit == "points" and changes is not None and title.get("rule") != "duocai":
                     fan_score = max(0, changes[winner])
                 if invalid:

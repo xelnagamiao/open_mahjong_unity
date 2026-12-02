@@ -149,15 +149,12 @@ public partial class GameRecordManager {
             var entries = new List<RecordPlayerWaits.Entry>();
             foreach (WaitHintQuery query in RecordWaitHintCalculator.BuildQueries(ctx, hand, displayed)) {
                 query.WaitingVariants = manifest.ResolveWaitingVariants?.Invoke(waitingList, query.HepaiTile);
-                WaitTileHint hint = RuleTips.DescribeWaitingTile(manifest, query);
-                if (hint == null) {
-                    IEnumerator asyncResolve = manifest.DescribeWaitingTileAsync?.Invoke(query, result => hint = result);
-                    if (asyncResolve != null) yield return asyncResolve;
-                }
-                while (manifest.RetryNullDeferredHint && hint == null) {
-                    yield return null;
-                    hint = RuleTips.DescribeWaitingTile(manifest, query);
-                }
+                WaitTileHint hint = null;
+                do {
+                    IEnumerator resolver = RuleTips.ResolveDescription(manifest, query, result => hint = result);
+                    if (resolver != null) yield return resolver;
+                    if (hint == null && manifest.RetryNullDeferredHint) yield return null;
+                } while (hint == null && manifest.RetryNullDeferredHint);
                 entries.Add(new RecordPlayerWaits.Entry {
                     Tile = query.HepaiTile,
                     Remaining = (query.WaitingVariants ?? new[] { query.HepaiTile }).Sum(tile => RecordWaitHintCalculator.Remaining(tile, visible, manifest)),
@@ -165,7 +162,7 @@ public partial class GameRecordManager {
                 });
                 yield return null;
             }
-            view.Show(entries);
+            view.Show(entries, player.IsPeida);
         }
         recordPlayerWaitsRoutine = null;
     }

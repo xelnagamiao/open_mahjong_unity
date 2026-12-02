@@ -11,7 +11,7 @@ public sealed class NanchangAskClock {
 
     public void Reset() { tick = -1; closed = false; }
     public void Close() { closed = true; }
-    public bool IsClosed(int actionTick) => tick == actionTick && closed;
+    public bool IsClosed(int actionTick) => actionTick < tick || tick == actionTick && closed;
 
     public void Project(int actionTick, double remainingMs, double stepRemainingMs,
         double receivedAt, double now, out double bankSeconds, out double stepSeconds) {
