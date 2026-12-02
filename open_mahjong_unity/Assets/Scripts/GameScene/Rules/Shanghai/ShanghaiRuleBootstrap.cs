@@ -63,6 +63,7 @@ internal static class ShanghaiRuleBootstrap {
             ActionVoice = ActionVoice,
             PeekAnkan = true,
             ReplayConcealedKongMask = (rule, tiles) => new[] {2,tiles[0],0,tiles[1],0,tiles[2],2,tiles[3]},
+            RonDiscardTravelSubRule = "shanghai/qiaoma",
             SupportsRobbedAddedKongSource = true,
             PublicReadyStateReplay = true,
             DefaultHepaiLimit = 0,

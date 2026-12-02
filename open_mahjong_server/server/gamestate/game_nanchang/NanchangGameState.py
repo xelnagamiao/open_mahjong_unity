@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from ..game_zhongyong.ZhongyongGameState import ZhongyongGameState
 from ..public.random_seed_manager import derive_round_seed
+from ..public.game_record_manager import capture_player_entry_order
 from ...game_calculation.nanchang import rules as book
 from .actions import ActionPolicy, legal_cuts
 from .flow import HandFlow
@@ -18,19 +19,32 @@ from .state_machine import Phase as P, StateMachine
 class NanchangGameState(HandFlow,Protocol,Recording,Runtime,EndOfHand,ZhongyongGameState):
     def __init__(self,game_server=None,room_data=None,calculation_service=None,db_manager=None,gamestate_id="nanchang-test"):
         data = dict(room_data or self._default_room_data())
-        if data.get("sub_rule",book.SUB_RULE) != book.SUB_RULE or len(data["player_list"]) != 4:
+        sub_rule = data.get("sub_rule", book.SUB_RULE)
+        if len(data["player_list"]) != 4:
             raise ValueError("南昌MIL2026仅开放四人单打")
-        config = book.normalize_config(data.get("detailed_config"))
+        config = book.normalize_config(data.get("detailed_config"), sub_rule)
+        self.standard = sub_rule == book.STANDARD_SUB_RULE
+        if self.standard and data.get("game_round", 4) != 4:
+            raise ValueError("南昌麻将（标准）固定四圈")
         if any(data.get(k,False) for k in ("use_flowers","open_cuohe","claim_protection","tian_di_ren_he")):
             raise ValueError("南昌标准规则不支持此选项")
-        data.update(room_rule="nanchang",sub_rule=book.SUB_RULE)
+        data.update(room_rule="nanchang",sub_rule=sub_rule)
+        if self.standard:
+            data["game_round"] = 4
         self.machine = StateMachine()
         super().__init__(game_server,data,calculation_service,db_manager,gamestate_id)
         self.player_list = [NanchangPlayer(**vars(p)) for p in self.player_list]
+        if self.standard:
+            capture_player_entry_order(self)
+            random.Random(self.master_seed).shuffle(self.player_list)
+            for seat, player in enumerate(self.player_list):
+                player.player_index = player.original_player_index = seat
         self.action_policy = ActionPolicy()
-        self.rule_version,self.detailed_config = book.RULE_VERSION,config
-        self.dead_wall_count,self.hepai_limit = 0,1
-        self.tactical_call = False
+        self.rule_version,self.detailed_config = config["rule_version"],config
+        self.dead_wall_count,self.hepai_limit = 0,int(not self.standard)
+        self.tactical_call = data.get("tactical_call", False)
+        self.tactical_grace_seconds = 3.0
+        self._announced_claim = None
         self._tactical_recheck_active = self._tactical_in_application = False
         self.bot_speed = data.get("bot_speed","normal")
         self.match_finishing = False
@@ -110,7 +124,7 @@ class NanchangGameState(HandFlow,Protocol,Recording,Runtime,EndOfHand,ZhongyongG
         return book.score_hand(own,p.combination_tiles,indicator=self.indicator,winning_tile=tile,
             self_draw=source == "self_draw",discarded=p.discard_origin_tiles if discarded is None else discarded,
             other_has_jing=other_has_jing,declared_jingdiao=p.declared_jingdiao,after_kong=not preview and p.after_kong,
-            heavenly=heavenly,earthly=earthly,winner=index,dealer=0,payer=payer)
+            heavenly=heavenly,earthly=earthly,winner=index,dealer=0,payer=payer,standard=self.standard)
 
     def jingdiao_floor(self,index,hand=None,discarded=None):
         p = self.player_list[index]
@@ -123,9 +137,9 @@ class NanchangGameState(HandFlow,Protocol,Recording,Runtime,EndOfHand,ZhongyongG
         for t in book.TILES:
             quote = book.score_hand(list(own)+[t],p.combination_tiles,indicator=self.indicator,
                 winning_tile=t,self_draw=False,discarded=p.discard_origin_tiles if discarded is None else discarded,
-                other_has_jing=True,winner=index,dealer=0,payer=(index+1)%4)
+                other_has_jing=True,winner=index,dealer=0,payer=(index+1)%4,standard=self.standard)
             if quote:
-                values.append(min(6,quote["qualifying_fan"]+int(index == 0)))
+                values.append(book.capped_fan(quote["qualifying_fan"]+int(index == 0), self.standard))
         cache[key] = min(values,default=6)
         if len(cache) > 512:
             cache.pop(next(iter(cache)))
@@ -136,20 +150,20 @@ class NanchangGameState(HandFlow,Protocol,Recording,Runtime,EndOfHand,ZhongyongG
         quote = self.score_win(index,source,tile,payer=payer,hand=hand,discarded=discarded,private=private,preview=preview)
         if not quote or "peida" in p.tag_list:
             return "unmet",quote
-        if not quote["qualifying_fan"]:
+        if not self.standard and not quote["qualifying_fan"]:
             return "below_minimum",quote
         if source != "self_draw":
             own = p.hand_tiles if hand is None else hand
             if p.declared_jingdiao or quote["effective_fan"] <= p.missed_fan:
                 return "self_draw_only",quote
             if not quote["fixed"] and book.is_jingdiao(own,p.combination_tiles,indicator=self.indicator):
-                if min(6,quote["qualifying_fan"]+int(index == 0)) <= self.jingdiao_floor(index,hand,discarded):
+                if book.capped_fan(quote["qualifying_fan"]+int(index == 0), self.standard) <= self.jingdiao_floor(index,hand,discarded):
                     return "self_draw_only",quote
         return "allowed",quote
 
     def can_win(self,index,source,tile,*,payer=None):
         p = self.player_list[index]
-        if p.is_hu or source not in ("self_draw","discard") or source == "self_draw" and not p.has_draw_slot:
+        if p.is_hu or source not in ("self_draw","discard","rob_kong") or source == "self_draw" and not p.has_draw_slot:
             return False
         return self.win_status(index,source,tile,payer=payer)[0] == "allowed"
 
@@ -166,6 +180,8 @@ class NanchangGameState(HandFlow,Protocol,Recording,Runtime,EndOfHand,ZhongyongG
             if tile not in hand:
                 return False
             hand.remove(tile)
+        if p.reserved_jing is not None and p.reserved_jing not in hand:
+            return False
         if kind == "jiagang":
             melds[melds.index(f"k{tile}")] = f"g{tile}"
         else:
@@ -183,7 +199,7 @@ class NanchangGameState(HandFlow,Protocol,Recording,Runtime,EndOfHand,ZhongyongG
         self.dealer_streak = self.dealer_streak+1 if not shift else 0
         for i,p in enumerate(self.player_list):
             p.player_index = i
-        self.current_round += 1
+        self.current_round += int(not self.standard or shift != 0)
         self.round_index += 1
         self.current_player_index = self.dealer_index = 0
         self.machine.transition(P.START)

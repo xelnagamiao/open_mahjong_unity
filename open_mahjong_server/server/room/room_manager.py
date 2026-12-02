@@ -390,7 +390,7 @@ class RoomManager:
     async def create_Riichi_room(self, *args, **kwargs) -> Response:
         return await create_riichi_room(self, *args, **kwargs)
 
-    async def join_room(self, player_id: str, room_id: str, password: str, *, expected_instance_id: Optional[str] = None) -> Response:
+    async def join_room(self, player_id: str, room_id: str, password: str, *, expected_instance_id: Optional[str] = None, seat_index=None) -> Response:
         try:
             # Invitation identity is checked in the same synchronous section as seating,
             # before even restoring an existing member. Never fall back to the short ID.
@@ -492,7 +492,7 @@ class RoomManager:
                 )
             
             # 更新房间信息
-            seat_player(room_data, player.user_id)
+            seat_player(room_data, player.user_id, seat_index)
             # 更新玩家设置映射
             if "player_settings" not in room_data:
                 room_data["player_settings"] = {}
@@ -959,7 +959,7 @@ class RoomManager:
                 return Response(type="tips", success=False, message="房主无需准备")
 
             from .room_teams import validate_revision
-            if is_team_sub_rule(room_data.get("sub_rule")):
+            if is_team_sub_rule(room_data.get("sub_rule")) or (room_data.get("minecraft_table") and roster_revision is not None):
                 validate_revision(room_data, roster_revision)
             ready_list = room_data.setdefault("ready_list", [])
             if ready:
@@ -1047,6 +1047,11 @@ class RoomManager:
             apply_bot_tactical_policy(room_data)
         player_list = room_data.get("player_list") or []
         host_user_id = next((user_id for user_id in player_list if user_id > 10), 0)
+        if room_data.get("minecraft_table"):
+            if room_data.get("minecraft_host") in player_list:
+                host_user_id = room_data["minecraft_host"]
+            else:
+                room_data.pop("minecraft_host", None)
         room_data["host_user_id"] = host_user_id
         host_settings = room_data.get("player_settings", {}).get(host_user_id, {})
         room_data["host_name"] = host_settings.get("username", f"用户{host_user_id}") if host_user_id else ""
@@ -1061,7 +1066,7 @@ class RoomManager:
         room.pop("active_gamestate_id", None)
         room["is_game_running"] = False
         room["ready_list"] = []
-        if is_team_sub_rule(room.get("sub_rule")):
+        if is_team_sub_rule(room.get("sub_rule")) or room.get("minecraft_table"):
             from .room_teams import invalidate_ready
             invalidate_ready(room)
         # A player who left the socket only to reconnect the active game is
@@ -1145,6 +1150,9 @@ class RoomManager:
 
     async def _broadcast_room_info(self, room_id: str):
         """广播房间信息给所有房间内的玩家"""
+        from .minecraft_table import staging
+        if staging.get():
+            return
         room_data = self.rooms[room_id]
         if room_data.get("duplicate_lobby_room_id"):
             from .sichuan_lobby import broadcast
@@ -1380,7 +1388,7 @@ class RoomManager:
                     **({"starting_score": room_config["starting_score"]} if rule in ("beijing", "new_chinese") and "starting_score" in room_config else {}),
                     **{key: room_config[key] for key in ("use_flowers", "open_cuohe", "tactical_call", "claim_protection", "tian_di_ren_he", "allow_spectator", "tourist_limit", "count_tips", "pointer_tips") if key in room_config},
                 )
-                hepai_limit = 5 if rule == "malaysia" else 1 if rule in ("jiujiang", "nanchang", "shangrao", "singapore") else 0
+                hepai_limit = 5 if rule == "malaysia" else 1 if sub_rule != "nanchang/standard" and rule in ("jiujiang", "nanchang", "shangrao", "singapore") else 0
             elif rule == "hongkong":
                 validated = self.room_validators["hongkong"](
                     **base_config, sub_rule=sub_rule, tips=tips,

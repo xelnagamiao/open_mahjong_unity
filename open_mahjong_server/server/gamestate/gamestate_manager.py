@@ -343,6 +343,7 @@ class GameStateManager:
             
             # 在响应中添加额外字段方便客户端处理逻辑
             response_dict = reconnect_message.model_dump(exclude_none=True)
+            response_dict["gamestate_id"] = str(game_state.gamestate_id)
             
             if Connect_id in self.game_server.players:
                 await self.game_server.players[Connect_id].websocket.send_json(response_dict)
@@ -375,12 +376,12 @@ class GameStateManager:
             if hasattr(game_state, "remove_spectator"):
                 await game_state.remove_spectator(user_id)
     
-    async def player_reconnect(self, user_id: int, connection=None):
+    async def player_reconnect(self, user_id: int, connection=None, expected_game_id=None):
         state = self.user_id_to_game_state.get(user_id)
-        if state is None:
+        if state is None or (expected_game_id is not None and str(state.gamestate_id) != expected_game_id):
             return False
         async with state._presence_lock:
-            if (getattr(state, "lifecycle_state", "running") != "running"
+            if (self.user_id_to_game_state.get(user_id) is not state or getattr(state, "lifecycle_state", "running") != "running"
                     or user_id in getattr(state, "abandoned_users", ())):
                 return False
             current = self.game_server.user_id_to_connection.get(user_id)

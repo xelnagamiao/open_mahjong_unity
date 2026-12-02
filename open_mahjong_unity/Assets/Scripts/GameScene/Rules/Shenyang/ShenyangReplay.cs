@@ -12,6 +12,11 @@ public partial class GameRecordManager {
         ReservedWallTiles=0, StateActions={"sy"},
         Reset=ResetShenyangRecord, Clear=ResetShenyangRecord,
         ApplyBeforeMutation=ApplyShenyangRecord,
+        AnnounceBeforeAction=(tick,seat,voice)=>{
+            if(tick.Count>=5 && tick[0]=="state" && tick[1]=="ready" && tick[4]=="T" &&
+                int.TryParse(tick[2],out int actor) && indexToPosition.TryGetValue(actor,out var position))
+                GameCanvas.AnnounceReady(position,"shenyang",recordPlayer_to_info[position].voice_used);
+        },
         AfterVisibleMutation=RefreshShenyangRecord,
         RefreshAfterSeek=()=>RefreshShenyangRecord(null),
         NextPlayer=(tick,fallback)=>tick.Count>=2 && tick[0]=="sy" && (string)JObject.Parse(tick[1])["kind"]=="tail_pass" ? ((int)JObject.Parse(tick[1])["player"]+1)%4 : fallback,
@@ -59,7 +64,14 @@ public partial class GameRecordManager {
     private void RefreshShenyangRecord(IReadOnlyList<string> tick) {
         if(RecordRuleManifest?.RuleId!="shenyang") return;
         if(tick!=null && tick.Count>=2 && tick[0]=="sy") {
-            string kind=(string)JObject.Parse(tick[1])["kind"];
+            var e=JObject.Parse(tick[1]);
+            string kind=(string)e["kind"];
+            if(e["player"] != null && indexToPosition.TryGetValue((int)e["player"],out var seat)){
+                if(kind=="special"){
+                    SoundManager.Instance?.PlayActionSound(seat,"gang",recordPlayer_to_info[seat].voice_used);
+                    GameCanvas.Instance?.ShowActionDisplay(seat,ShenyangGameState.SpecialKongWord((string)e["code"]),"shenyang");
+                } else if(kind=="egg") GameCanvas.Instance?.ShowActionDisplay(seat,"sy_reveal","shenyang");
+            }
             if(kind=="special" || kind=="tail_pass" || kind=="robbed") {
                 Game3DManager.Instance?.Clear3DTile();
                 GameCanvas.Instance?.ChangeHandCards("InitHandCardsFromRecord",0,recordPlayer_to_info["self"].tileList.ToArray(),null);

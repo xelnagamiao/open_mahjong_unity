@@ -27,6 +27,12 @@ namespace Salasasa.Home
         {
             page = target;
             gallery = page.buttonSamples;
+            // Scroll the gallery as one mesh batch. Pixel snapping each scaled
+            // button independently makes its edges jump between adjacent pixels.
+            var sampleCanvas = gallery.gameObject.AddComponent<Canvas>();
+            sampleCanvas.overridePixelPerfect = true;
+            sampleCanvas.pixelPerfect = false;
+            gallery.gameObject.AddComponent<GraphicRaycaster>();
             BuildSamples();
             page.randomizeButtonSamples.onClick.AddListener(BuildSamples);
             countdownPreview = CountdownDigits.Create(page.countdownSample);
@@ -91,7 +97,7 @@ namespace Salasasa.Home
                 var pool = alternatives.Length > 0 ? alternatives : candidates;
                 var sample = pool[random.Next(pool.Length)];
                 label.SetSource(sample.Value.previewCaption);
-                ActionButtonB01bVisual.Apply(button, label.GetComponent<TMP_Text>(), sample.Key, sample.Value.previewCaption);
+                ActionButtonB01bVisual.Apply(button, label.GetComponent<TMP_Text>(), sample.Key, sample.Value.previewCaption, settingsPreview: true);
                 index++;
             }
         }
@@ -128,9 +134,14 @@ namespace Salasasa.Home
 
         void OpenPicker(Group group)
         {
-            if (!picker) picker = CreatePicker();
-            picker.Show(PlatformText.Get(ActionButtonVisualRegistry.GroupName(group)),
+            OpenColor(PlatformText.Get(ActionButtonVisualRegistry.GroupName(group)),
                 ActionButtonVisualRegistry.Color(group), color => ActionButtonVisualRegistry.SetColor(group, color));
+        }
+
+        internal void OpenColor(string title, Color current, Action<Color> apply)
+        {
+            if (!picker) picker = CreatePicker();
+            picker.Show(title, current, apply);
         }
 
         RuntimeColorPicker CreatePicker()

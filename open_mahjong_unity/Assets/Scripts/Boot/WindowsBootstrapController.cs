@@ -17,6 +17,12 @@ public sealed class WindowsBootstrapController : MonoBehaviour
     private Font uiFont;
     private float displayedProgress;
 
+    private void Awake()
+    {
+        var camera = Camera.main;
+        if (camera != null) camera.backgroundColor = Color.black;
+    }
+
     private IEnumerator Start()
     {
         BuildUi();
@@ -74,92 +80,91 @@ public sealed class WindowsBootstrapController : MonoBehaviour
         var canvas = canvasObj.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 32760;
+        // 把 sRGB 顶点色保留到着色器转换，避免在线性项目里先量化成 8 位线性色。
+        canvas.vertexColorAlwaysGammaSpace = true;
 
         var scaler = canvasObj.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280f, 720f);
         scaler.matchWidthOrHeight = 0.5f;
 
-        // 全屏深青灰背景（与 Android 启动页保持一致）
-        var bgObj = new GameObject("Background", typeof(RectTransform), typeof(Image));
+        var bgObj = new GameObject("Background", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup));
         bgObj.transform.SetParent(canvasObj.transform, false);
         var bgRect = (RectTransform)bgObj.transform;
         bgRect.anchorMin = Vector2.zero;
         bgRect.anchorMax = Vector2.one;
         bgRect.offsetMin = Vector2.zero;
         bgRect.offsetMax = Vector2.zero;
-        bgObj.GetComponent<Image>().color = new Color(0.04f, 0.08f, 0.10f, 1f);
+        bgObj.GetComponent<Image>().color = Color.black;
+
+        // 常规宽度为 520，窄窗口保留左右边距，让标题、进度条和状态行一起收窄。
+        var layout = bgObj.GetComponent<HorizontalLayoutGroup>();
+        layout.padding = new RectOffset(24, 24, 0, 0);
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = true;
+        layout.childForceExpandWidth = false;
+        layout.childControlHeight = false;
+        layout.childForceExpandHeight = false;
+
+        var panel = new GameObject("LoadingContent", typeof(RectTransform), typeof(LayoutElement));
+        panel.transform.SetParent(bgRect, false);
+        panel.GetComponent<LayoutElement>().preferredWidth = 520f;
 
         uiFont = Font.CreateDynamicFontFromOSFont(
             new[] { "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", "Arial" },
-            28);
+            40);
 
-        // 标题
-        var titleObj = new GameObject("Title", typeof(RectTransform), typeof(Text));
-        titleObj.transform.SetParent(bgObj.transform, false);
-        var titleRect = (RectTransform)titleObj.transform;
-        titleRect.anchorMin = new Vector2(0.5f, 0.5f);
-        titleRect.anchorMax = new Vector2(0.5f, 0.5f);
-        titleRect.sizeDelta = new Vector2(800f, 72f);
-        titleRect.anchoredPosition = new Vector2(0f, 64f);
-        var title = titleObj.GetComponent<Text>();
-        title.font = uiFont;
-        title.fontStyle = FontStyle.Normal;
-        title.fontSize = 38;
-        title.alignment = TextAnchor.MiddleCenter;
-        title.color = new Color(0.92f, 0.96f, 0.98f, 1f);
-        title.text = "Open Mahjong";
+        var title = CreateLabel("Title", panel.transform, 40, TextAnchor.MiddleLeft, 38f, 72f);
+        // 抵消微软雅黑首字母 o 的左侧字面留白，与进度条首像素对齐。
+        title.rectTransform.anchoredPosition += Vector2.left * 2f;
+        title.alignByGeometry = true;
+        title.resizeTextForBestFit = true;
+        title.resizeTextMinSize = 16;
+        title.resizeTextMaxSize = 40;
+        title.text = "open_mahjong_unity";
 
-        // 进度条背景槽
-        var barBgObj = new GameObject("ProgressTrack", typeof(RectTransform), typeof(Image));
-        barBgObj.transform.SetParent(bgObj.transform, false);
-        var barBgRect = (RectTransform)barBgObj.transform;
-        barBgRect.anchorMin = new Vector2(0.5f, 0.5f);
-        barBgRect.anchorMax = new Vector2(0.5f, 0.5f);
-        barBgRect.sizeDelta = new Vector2(520f, 12f);
-        barBgRect.anchoredPosition = new Vector2(0f, -16f);
-        barBgObj.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.14f);
+        var track = new GameObject("ProgressTrack", typeof(RectTransform), typeof(Image));
+        track.transform.SetParent(panel.transform, false);
+        var trackRect = (RectTransform)track.transform;
+        SetRowBounds(trackRect, -16f, 12f);
+        // 使用不透明的 sRGB 色值，避免线性色彩空间中的透明叠色改变轨道的灰度。
+        track.GetComponent<Image>().color = new Color32(0x26, 0x26, 0x26, 255);
 
-        // 进度条填充
-        var barFillObj = new GameObject("ProgressFill", typeof(RectTransform), typeof(Image));
-        barFillObj.transform.SetParent(barBgObj.transform, false);
-        var barFillRect = (RectTransform)barFillObj.transform;
-        barFillRect.anchorMin = Vector2.zero;
-        barFillRect.anchorMax = new Vector2(0f, 1f);
-        barFillRect.offsetMin = Vector2.zero;
-        barFillRect.offsetMax = Vector2.zero;
-        progressFill = barFillObj.GetComponent<Image>();
-        progressFill.color = new Color(0.26f, 0.72f, 0.76f, 1f);
+        var fill = new GameObject("ProgressFill", typeof(RectTransform), typeof(Image));
+        fill.transform.SetParent(trackRect, false);
+        var fillRect = (RectTransform)fill.transform;
+        fillRect.anchorMin = Vector2.zero;
+        fillRect.anchorMax = Vector2.up;
+        fillRect.offsetMin = Vector2.zero;
+        fillRect.offsetMax = Vector2.zero;
+        progressFill = fill.GetComponent<Image>();
+        progressFill.color = new Color32(0xF0, 0xB4, 0x54, 255);
 
-        // 状态文字（中文始终使用正常字重 FontStyle.Normal）
-        var statusObj = new GameObject("StatusText", typeof(RectTransform), typeof(Text));
-        statusObj.transform.SetParent(bgObj.transform, false);
-        var statusRect = (RectTransform)statusObj.transform;
-        statusRect.anchorMin = new Vector2(0.5f, 0.5f);
-        statusRect.anchorMax = new Vector2(0.5f, 0.5f);
-        statusRect.sizeDelta = new Vector2(520f, 36f);
-        statusRect.anchoredPosition = new Vector2(0f, -54f);
-        statusText = statusObj.GetComponent<Text>();
-        statusText.font = uiFont;
-        statusText.fontStyle = FontStyle.Normal;
-        statusText.fontSize = 18;
-        statusText.alignment = TextAnchor.MiddleLeft;
-        statusText.color = new Color(0.76f, 0.85f, 0.88f, 1f);
+        statusText = CreateLabel("StatusText", panel.transform, 18, TextAnchor.MiddleLeft, -54f, 40f);
+        var statusRect = statusText.rectTransform;
+        statusRect.offsetMax = new Vector2(-60f, statusRect.offsetMax.y);
+        percentText = CreateLabel("PercentText", panel.transform, 18, TextAnchor.MiddleRight, -54f, 40f);
+    }
 
-        // 百分比文字
-        var percentObj = new GameObject("PercentText", typeof(RectTransform), typeof(Text));
-        percentObj.transform.SetParent(bgObj.transform, false);
-        var percentRect = (RectTransform)percentObj.transform;
-        percentRect.anchorMin = new Vector2(0.5f, 0.5f);
-        percentRect.anchorMax = new Vector2(0.5f, 0.5f);
-        percentRect.sizeDelta = new Vector2(520f, 36f);
-        percentRect.anchoredPosition = new Vector2(0f, -54f);
-        percentText = percentObj.GetComponent<Text>();
-        percentText.font = uiFont;
-        percentText.fontStyle = FontStyle.Normal;
-        percentText.fontSize = 18;
-        percentText.alignment = TextAnchor.MiddleRight;
-        percentText.color = new Color(0.76f, 0.85f, 0.88f, 1f);
+    private static void SetRowBounds(RectTransform rect, float centerY, float height)
+    {
+        rect.anchorMin = new Vector2(0f, 0.5f);
+        rect.anchorMax = new Vector2(1f, 0.5f);
+        rect.sizeDelta = new Vector2(0f, height);
+        rect.anchoredPosition = new Vector2(0f, centerY);
+    }
+
+    private Text CreateLabel(string name, Transform parent, int fontSize, TextAnchor alignment, float centerY, float height)
+    {
+        var label = new GameObject(name, typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+        label.transform.SetParent(parent, false);
+        SetRowBounds(label.rectTransform, centerY, height);
+        label.font = uiFont;
+        label.fontStyle = FontStyle.Normal;
+        label.fontSize = fontSize;
+        label.alignment = alignment;
+        label.color = Color.white;
+        return label;
     }
 
     private void SetProgress(float value, string message)

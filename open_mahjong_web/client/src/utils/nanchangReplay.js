@@ -10,7 +10,9 @@ export function nanchangInfoAt(round,node) {
     if(tick[0]!=='nanchang')continue
     if(tick[1]==='state')info=object(tick[2]) || info
     if(tick[1]==='win_source')info=object(tick[6]) || info
-    if(tick[1]==='jingdiao' && info){const declared=[...(info.declared_jingdiao || [false,false,false,false])];declared[Number(tick[2])]=true;info={...info,declared_jingdiao:declared}}
+    if(tick[1]==='jingdiao' && info){const declared=[...(info.declared_jingdiao || [false,false,false,false])];declared[Number(tick[2])]=true;info={...info,declared_jingdiao:declared}
+      if(tick[3]){const shapes=[...(info.declared_shapes||[])];shapes[Number(tick[2])]=tick[3];info.declared_shapes=shapes}
+      if(Number(tick[4])>0){const reserved=[...(info.reserved_jings||[null,null,null,null])];reserved[Number(tick[2])]=Number(tick[4]);info.reserved_jings=reserved}}
   }
   return info
 }

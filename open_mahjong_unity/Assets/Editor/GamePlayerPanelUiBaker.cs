@@ -13,17 +13,19 @@ public static class GamePlayerPanelUiBaker {
     private static readonly string[] Keys = {
         GamePlayerPanel.VariableLangyong, GamePlayerPanel.VariableHandCount,
         GamePlayerPanel.VariableRemainingTiles, GamePlayerPanel.VariableDeclaredReady,
+        GamePlayerPanel.VariableChangshaDeclaration, GamePlayerPanel.VariableChangshaCombinedDeclaration,
         GamePlayerPanel.VariableChengbao, GamePlayerPanel.VariableFlowers, GamePlayerPanel.VariableGhosts,
         GamePlayerPanel.VariableHangzhouDealer, GamePlayerPanel.VariableHangzhouForcedCut,
         GamePlayerPanel.VariableYoujin, GamePlayerPanel.VariableSelfDrawOnly, GamePlayerPanel.VariableWashizuRole,
     };
     private static readonly string[] Names = {
-        "WavePoint", "FreeHandCount", "DuplicateRemainingTiles", "DeclaredReady", "Chengbao", "YixingFlowers", "GuangdongGhosts",
+        "WavePoint", "FreeHandCount", "DuplicateRemainingTiles", "DeclaredReady",
+        "ChangshaDeclaration", "ChangshaCombinedDeclaration", "Chengbao", "YixingFlowers", "GuangdongGhosts",
         "HangzhouDealer", "HangzhouForcedCut",
         "Youjin", "SelfDrawOnly", "WashizuRole",
     };
     private static readonly string[] Examples = {
-        "浪涌点数*1", "手牌 13", "余牌 18", "已报听", "承包东南", "花数 3", "打鬼 2",
+        "浪涌点数*1", "手牌 13", "余牌 18", "已报听", "报听", "明牌 / 禁小胡", "承包东南", "花数 3", "打鬼 2",
         "3老庄 ×8", "仅摸切",
         "游金：1", "仅限自摸", "A队主将",
     };
@@ -109,6 +111,8 @@ public static class GamePlayerPanelUiBaker {
                 row.GetComponent<UnityEngine.UI.Image>().color = wave.GetComponent<UnityEngine.UI.Image>().color;
                 row.gameObject.SetActive(i <= 1);
             }
+            if (Keys[i] == GamePlayerPanel.VariableChangshaCombinedDeclaration)
+                row.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, rowSize.x * 1.75f);
             if (Keys[i] == GamePlayerPanel.VariableRemainingTiles) {
                 var label = row.GetComponentInChildren<TMP_Text>(true);
                 label.enableAutoSizing = false;

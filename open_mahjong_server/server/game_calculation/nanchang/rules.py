@@ -6,6 +6,9 @@ from itertools import combinations
 
 RULE_VERSION = "mil-nanchang-2026"
 SUB_RULE = "nanchang/mil2026"
+STANDARD_SUB_RULE = "nanchang/standard"
+STANDARD_VERSION = "nanchang-standard"
+VERSIONS = {SUB_RULE: RULE_VERSION, STANDARD_SUB_RULE: STANDARD_VERSION}
 NUMBERS = tuple(s * 10 + n for s in (1, 2, 3) for n in range(1, 10))
 HONORS = tuple(range(41, 48))
 TILES = NUMBERS + HONORS
@@ -14,11 +17,14 @@ SEQUENCES_BY_TILE = {t: tuple(s for s in SEQUENCES if t in s) for t in TILES}
 CONFIG = {"rule_version": RULE_VERSION}
 
 
-def normalize_config(config=None):
+def normalize_config(config=None, sub_rule=SUB_RULE):
+    if sub_rule not in VERSIONS:
+        raise ValueError("不支持的南昌麻将子规则")
+    version = VERSIONS[sub_rule]
     if config is not None and (not isinstance(config, dict) or set(config) - {"rule_version"}
-                               or config.get("rule_version", RULE_VERSION) != RULE_VERSION):
-        raise ValueError("南昌仅支持MIL2026四人单打标准配置")
-    return dict(CONFIG)
+                               or config.get("rule_version", version) != version):
+        raise ValueError("南昌规则版本与子规则不符或包含未知选项")
+    return {"rule_version": version}
 
 
 def secondary_jing(indicator):
@@ -192,13 +198,18 @@ def waiting_tiles(hand, melds=(), *, indicator):
     return set(_waits(tuple(sorted(hand)), tuple(melds), indicator))
 
 
-def win_payments(winner, fan, *, dealer=0, payer=None, german=0, jingdiao=False, fixed=0):
+def capped_fan(fan, standard):
+    return fan if standard else min(6, fan)
+
+
+def win_payments(winner, fan, *, dealer=0, payer=None, german=0, jingdiao=False, fixed=0, standard=False):
     changes, rows = [0]*4, []
     for index in range(4):
         if index == winner:
             continue
-        applied_fan = min(6, fan + int(payer is None) + int(winner == dealer or index == dealer) + int(index == payer))
-        extra = (german + 5*int(jingdiao)) if payer is None or index == payer else 0
+        applied_fan = capped_fan(fan + int(payer is None) + int(winner == dealer or index == dealer) + int(index == payer), standard)
+        bonus = 5 * bool(german or jingdiao) if standard else german + 5*int(jingdiao)
+        extra = bonus if payer is None or index == payer else 0
         amount = fixed or (2**applied_fan + extra)
         changes[index] -= amount
         changes[winner] += amount
@@ -208,7 +219,7 @@ def win_payments(winner, fan, *, dealer=0, payer=None, german=0, jingdiao=False,
 
 def score_hand(hand, melds=(), *, indicator, winning_tile=None, self_draw=True,
                discarded=(), other_has_jing=True, declared_jingdiao=False, after_kong=False,
-               heavenly=False, earthly=False, winner=1, dealer=0, payer=None):
+               heavenly=False, earthly=False, winner=1, dealer=0, payer=None, standard=False):
     winning_tile = hand[-1] if winning_tile is None and hand else winning_tile
     wild_shapes = shapes(hand, melds, indicator=indicator, self_draw=self_draw, winning_tile=winning_tile)
     if not wild_shapes:
@@ -233,7 +244,7 @@ def score_hand(hand, melds=(), *, indicator, winning_tile=None, self_draw=True,
     common = {}
     for name, tile, value in (("正精",jing[0],2), ("副精",jing[1],1)):
         count = list(discarded).count(tile)
-        if count:
+        if count and not standard:
             common[name] = count*value
     if after_kong and self_draw:
         common["杠开"] = 1
@@ -248,7 +259,7 @@ def score_hand(hand, melds=(), *, indicator, winning_tile=None, self_draw=True,
         fans, german = dict(common), 0
         if shape in naturals:
             fans["德国" if other_has_jing else "德中德"] = 1 if other_has_jing else 2
-            german = 5 if other_has_jing else 10
+            german = 5 if standard or other_has_jing else 10
         if shape == "all_triplets":
             fans["大七对"] = 2
         elif shape == "seven_pairs":
@@ -256,10 +267,12 @@ def score_hand(hand, melds=(), *, indicator, winning_tile=None, self_draw=True,
         elif shape == "thirteen_lan":
             seven = all(t in hand for t in HONORS)
             fans["七星十三烂" if seven else "十三烂"] = 2 if seven else 1
+        if standard and not fans:
+            fans["平胡"] = 0
         fan = sum(fans.values())
         changes, rows = win_payments(winner, fan, dealer=dealer, payer=None if self_draw else payer,
-                                     german=german, jingdiao=jingdiao)
-        effective = min(6, fan + int(winner == dealer) + (0.5 if self_draw or payer == dealer else 0))
+                                     german=german, jingdiao=jingdiao, standard=standard)
+        effective = capped_fan(fan + int(winner == dealer) + (0.5 if self_draw or payer == dealer else 0), standard)
         candidates.append(dict(fan=fan, qualifying_fan=fan, fan_names=list(fans), fan_values=fans,
                                points=changes[winner], payments=rows, changes=changes, fixed=0,
                                german=german, jingdiao=jingdiao, effective_fan=effective, shape=shape))

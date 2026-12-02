@@ -8,6 +8,7 @@ public class GuobiaoEndResultExtras {
 
 internal static class GuobiaoAngangCheck {
     public static string BuildSummary(string rule, string[] huFan) {
+        if (GuobiaoGameState.IsTransparentSubRule(rule)) return null;
         if (RuleRegistry.Resolve(rule, rule)?.RuleId != "guobiao" || HuFanHasCuohe(huFan)) return null;
         GuobiaoEndResultExtras extras = GuobiaoGameState.Active?.LastEndExtras;
         if (extras?.RevealedAngangMasks == null || extras.RevealedAngangMasks.Count == 0) return null;

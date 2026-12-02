@@ -3,7 +3,7 @@ using UnityEngine;
 
 internal static class ChangshaExchangeSixInput {
     public static async void Send(string action, int tick, int target = 0, int[] selected = null) {
-        if (NormalGameStateManager.Instance.IsRealtimeSpectator) return;
+        if (NetworkManager.Instance?.TableInputHeld == true || NormalGameStateManager.Instance.IsRealtimeSpectator) return;
         var request = new SendActionRequest {
             type = "gamestate/" + (RuleRegistry.Current?.OutboundChannel ?? "GB") + "/send_action",
             gamestate_id = UserDataManager.Instance.GamestateId,

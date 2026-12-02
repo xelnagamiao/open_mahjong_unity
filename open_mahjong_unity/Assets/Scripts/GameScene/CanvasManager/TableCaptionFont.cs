@@ -1,0 +1,117 @@
+using System.Collections.Generic;
+using System.Globalization;
+using TMPro;
+using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
+
+// Select one face for a complete caption, including its ink outline and shadow.
+public static class TableCaptionFont
+{
+    static TMP_FontAsset chinese, latin, kai;
+    static Font kaiSource, latinSource;
+    static readonly Dictionary<(Font, uint), bool> coverage = new Dictionary<(Font, uint), bool>();
+    static readonly HashSet<string> reported = new HashSet<string>();
+
+    static TMP_FontAsset Dynamic(Font source, int size, params TMP_FontAsset[] fallbacks)
+    {
+        if (!source) return null;
+        var font = TMP_FontAsset.CreateFontAsset(source, size, 12, GlyphRenderMode.SDFAA, 1024, 1024,
+            AtlasPopulationMode.Dynamic, true);
+        if (!font) return null;
+        font.name = source.name;
+        font.hideFlags = HideFlags.DontSave;
+        font.fallbackFontAssetTable = new List<TMP_FontAsset>();
+        foreach (var fallback in fallbacks)
+            if (fallback && !font.fallbackFontAssetTable.Contains(fallback)) font.fallbackFontAssetTable.Add(fallback);
+        return font;
+    }
+
+    // Check the original typeface without allocating letters in a GPU atlas.
+    // Build validation uses the same decision when there is no live canvas.
+    public static Font SourceFor(AppLanguage language, string caption)
+    {
+        if (language == AppLanguage.Japanese) return null;
+        if (language != AppLanguage.SimplifiedChinese && language != AppLanguage.TraditionalChinese)
+        {
+            if (!latinSource) latinSource = Resources.Load<Font>("ActionButtons/LibertinusSerif-SemiBoldItalic");
+            return latinSource;
+        }
+        var brush = PlatformTypography.TableBrushSource;
+        if (brush)
+        {
+            bool complete = true;
+            foreach (uint c in CodePoints(caption))
+                if (!SourceContains(brush, c)) { complete = false; break; }
+            if (complete) return brush;
+        }
+        if (!kaiSource) kaiSource = Resources.Load<Font>("ActionButtons/TableCaptionKai-Regular");
+        return kaiSource;
+    }
+    public static bool SourceContains(Font source, uint code)
+    {
+        if (!source) return false;
+        var key = (source, code);
+        if (!coverage.TryGetValue(key, out bool found))
+        {
+            found = FontEngine.LoadFontFace(source, 106) == FontEngineError.Success &&
+                FontEngine.TryGetGlyphWithUnicodeValue(code, GlyphLoadFlags.LOAD_NO_BITMAP, out var glyph) && glyph.index != 0;
+            coverage[key] = found;
+        }
+        return found;
+    }
+
+    public static TMP_FontAsset For(AppLanguage language, string caption)
+    {
+        if (language == AppLanguage.Japanese) return PlatformTypography.JapaneseRegular;
+        var source = SourceFor(language, caption);
+        if (language == AppLanguage.SimplifiedChinese || language == AppLanguage.TraditionalChinese)
+        {
+            var regular = PlatformTypography.ChineseRegular;
+            if (!source) return regular;
+            if (source == PlatformTypography.TableBrushSource)
+            {
+                if (!chinese || !chinese.atlasTexture) chinese = Dynamic(source, 106);
+                return chinese;
+            }
+            if (!kai || !kai.atlasTexture) kai = Dynamic(source, 106, regular);
+            return kai;
+        }
+        if (!latin || !latin.atlasTexture) latin = Dynamic(source, 84, PlatformTypography.ChineseRegular);
+        return latin ? latin : PlatformTypography.ChineseRegular;
+    }
+
+    public static IEnumerable<uint> CodePoints(string caption)
+    {
+        if (caption == null) yield break;
+        for (int i = 0; i < caption.Length; i++)
+        {
+            var category = CharUnicodeInfo.GetUnicodeCategory(caption, i);
+            uint code = char.IsSurrogatePair(caption, i) ? (uint)char.ConvertToUtf32(caption, i++) : caption[i];
+            if (category == UnicodeCategory.Control || category == UnicodeCategory.Format ||
+                category == UnicodeCategory.SpaceSeparator || category == UnicodeCategory.LineSeparator ||
+                category == UnicodeCategory.ParagraphSeparator || (code >= 0xFE00 && code <= 0xFE0F) ||
+                (code >= 0xE0100 && code <= 0xE01EF)) continue;
+            yield return code;
+        }
+    }
+
+    // Check what a running TMP component will draw, excluding its replacement square.
+    public static IEnumerable<uint> Missing(TMP_FontAsset font, string caption, bool includeFallbacks = true)
+    {
+        foreach (uint code in CodePoints(caption))
+        {
+            var glyph = font ? TMP_FontAssetUtilities.GetCharacterFromFontAsset(code, font, includeFallbacks,
+                FontStyles.Normal, FontWeight.Regular, out _) : null;
+            if (glyph == null || glyph.glyphIndex == 0) yield return code;
+        }
+    }
+
+    public static void ReportMissing(TMP_FontAsset font, string caption, AppLanguage language)
+    {
+        foreach (uint code in Missing(font, caption))
+        {
+            string message = $"{language} / {caption} / U+{code:X4}";
+            if (reported.Add(message)) Debug.LogWarning("[TableCaptionFont] " + message);
+        }
+    }
+}

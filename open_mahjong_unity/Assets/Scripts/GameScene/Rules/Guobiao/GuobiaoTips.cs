@@ -6,6 +6,7 @@ using Unity.Profiling;
 /// <summary>国标听牌与和牌张提示：按子规则选番表，分别判定点和与自摸资格。</summary>
 internal static class GuobiaoTips {
     private const int CacheCapacity = 128;
+    private const string PeidaHintLabel = "不能和牌";
     private static readonly Dictionary<string, int[]> WaitingCache = new Dictionary<string, int[]>();
     private static readonly Queue<string> WaitingKeys = new Queue<string>();
     private static readonly Dictionary<string, HintSnapshot> HintCache = new Dictionary<string, HintSnapshot>();
@@ -74,6 +75,7 @@ internal static class GuobiaoTips {
     }
 
     public static WaitTileHint Describe(WaitHintQuery q) {
+        if (q.IsPeida) return WaitTileHint.None(PeidaHintLabel);
         if (GuobiaoGameState.UsesAsyncLocalTips(q.SubRule)) return FourJokersTips.Describe(q);
         string key = HintKey(q);
         if (HintCache.TryGetValue(key, out HintSnapshot cached)) return cached.Copy();
@@ -84,6 +86,10 @@ internal static class GuobiaoTips {
     }
 
     public static bool TryDescribeCached(WaitHintQuery q, out WaitTileHint hint) {
+        if (q.IsPeida) {
+            hint = WaitTileHint.None(PeidaHintLabel);
+            return true;
+        }
         if (GuobiaoGameState.UsesAsyncLocalTips(q.SubRule)) return FourJokersTips.TryDescribeCached(q, out hint);
         if (HintCache.TryGetValue(HintKey(q), out HintSnapshot cached)) {
             hint = cached.Copy();

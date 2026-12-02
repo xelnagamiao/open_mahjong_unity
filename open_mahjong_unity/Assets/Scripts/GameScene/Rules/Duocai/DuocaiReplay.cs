@@ -27,7 +27,7 @@ public partial class GameRecordManager {
         RemainingTiles=()=>recordDuocaiInfo?.wall?.Count(t=>!t.removed&&!t.dead)??0,
         RefreshAfterAction=RefreshDuocaiRecord,RefreshAfterSeek=RefreshDuocaiRecordAfterSeek,
         AfterSilentMutation=tick=>SyncRecordBoardScores(),
-        AfterVisibleMutation=tick=>{if(tick.Count>1&&tick[0]=="duocai"&&tick[1]=="action")RefreshDuocaiRecordMelds();},
+        AfterVisibleMutation=PresentDuocaiRecordAction,
         IsRobKongWin=_=>recordDuocaiRobbed,
         GetHuResultExtras=DuocaiRecordResultExtras,
         GetCurrentDrawTile=DuocaiRecordCurrentDrawTile,
@@ -106,6 +106,17 @@ public partial class GameRecordManager {
             case "action":ApplyDuocaiRecordAction(JObject.Parse(tick[2]));break;
         }
         RefreshDuocaiRecord();return true;
+    }
+    private void PresentDuocaiRecordAction(IReadOnlyList<string> tick) {
+        if (tick.Count < 3 || tick[0] != "duocai" || tick[1] != "action") return;
+        RefreshDuocaiRecordMelds();
+        var record = JObject.Parse(tick[2]);
+        string word = (string)record["action"];
+        if (TableActionCatalog.Resolve(word, "duocai")?.Announcement == null) return;
+        if (!indexToPosition.TryGetValue((int)record["player"], out string seat)
+            || !recordPlayer_to_info.TryGetValue(seat, out var player)) return;
+        SoundManager.Instance?.PlayActionSound(seat, word, player.voice_used);
+        GameCanvas.Instance?.ShowActionDisplay(seat, word, "duocai");
     }
     private void ApplyDuocaiRecordAction(JObject e) {
         int actor=(int)e["player"];string action=(string)e["action"];var player=recordPlayerList.First(p=>p.playerIndex==actor);

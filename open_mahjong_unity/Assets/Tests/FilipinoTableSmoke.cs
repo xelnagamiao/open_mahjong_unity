@@ -78,27 +78,30 @@ public sealed class FilipinoTableSmoke : MonoBehaviour {
             }
             }
             yield return new WaitForEndOfFrame();
-            Texture2D screen=CaptureTable();
+            Texture2D screen=PlayerTableSnapshot.Capture();
             Check(screen.GetPixels32().Select(c=>((int)c.r<<16)|((int)c.g<<8)|c.b).Distinct().Take(16).Count()==16,"render contains table pixels");
             File.WriteAllBytes(Path.Combine(destination,(string)item["name"]+".png"),screen.EncodeToPNG());Destroy(screen);
             checks++;
         }
     }
-    Texture2D CaptureTable() {
+    void Check(bool result,string name){checks++;if(!result)throw new InvalidOperationException("filipino table: "+name);}
+}
+
+internal static class PlayerTableSnapshot {
+    internal static Texture2D Capture() {
         // A hidden batch player's swapchain can be black; render the actual
         // scene/canvas to a private target instead of accepting a blank capture.
         var camera=Camera.main??Camera.allCameras.First();
-        var canvases=FindObjectsByType<Canvas>(UnityEngine.FindObjectsSortMode.None).Where(c=>c.isRootCanvas && c.renderMode==RenderMode.ScreenSpaceOverlay).ToArray();
+        var canvases=UnityEngine.Object.FindObjectsByType<Canvas>(UnityEngine.FindObjectsSortMode.None).Where(c=>c.isRootCanvas && c.renderMode==RenderMode.ScreenSpaceOverlay).ToArray();
         foreach(var canvas in canvases){canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=camera;canvas.planeDistance=1;}
         Canvas.ForceUpdateCanvases();
         var target=new RenderTexture(1280,720,24);target.Create();
         UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera,new UnityEngine.Rendering.RenderPipeline.StandardRequest{destination=target});
         var old=RenderTexture.active;RenderTexture.active=target;
         var result=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);result.ReadPixels(new Rect(0,0,target.width,target.height),0,0);result.Apply();
-        RenderTexture.active=old;target.Release();Destroy(target);
+        RenderTexture.active=old;target.Release();UnityEngine.Object.Destroy(target);
         foreach(var canvas in canvases){canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.worldCamera=null;}
         return result;
     }
-    void Check(bool result,string name){checks++;if(!result)throw new InvalidOperationException("filipino table: "+name);}
 }
 #endif

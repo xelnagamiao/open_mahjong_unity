@@ -7,6 +7,8 @@ using System.Linq;
 public sealed class NanchangGameState : TurnBasedGameState {
     public const string RuleId = "nanchang";
     public const string SubRule = "nanchang/mil2026";
+    public const string StandardSubRule = "nanchang/standard";
+    public const string StandardVersion = "nanchang-standard";
     public const string RuleVersion = "mil-nanchang-2026";
     public static NanchangGameState Active => RuleRegistry.ActiveGameState as NanchangGameState;
     public NanchangInfo Info { get; private set; }
@@ -49,9 +51,9 @@ public sealed class NanchangGameState : TurnBasedGameState {
         Accept(response.game_info);
         var info = response.ask_other_action_info;
         if (info == null || askClock.IsClosed(info.action_tick)) return;
-        Clock.PendingAskFromJiagang = false;
+        Clock.PendingAskFromJiagang = Info?.phase == "waiting_action_qianggang";
         base.OnAskClaim(response);
-        PresentAskClock(response,info.action_tick,info.remaining_time,info.step_remaining ?? Session.RoomStepTime);
+        PresentAskClock(response,info.action_tick,info.remaining_time,info.is_tactical_recheck == true ? 0 : info.step_remaining ?? Session.RoomStepTime);
     }
     private void PresentAskClock(Response response, int tick, int bank, int step) {
         if (!Clock.IsSelfActionRequired) return;

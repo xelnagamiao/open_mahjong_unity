@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.UI;
 
 public sealed class DecisionButtonLettering : MonoBehaviour {
-    static TMP_FontAsset latin;
     static readonly Dictionary<TMP_FontAsset, Material> inks = new Dictionary<TMP_FontAsset, Material>();
     TextMeshProUGUI label, edge;
 
@@ -29,6 +28,8 @@ public sealed class DecisionButtonLettering : MonoBehaviour {
         box.offsetMin = box.offsetMax = Vector2.zero;
         text.alignment = TextAlignmentOptions.MidlineGeoAligned;
         text.raycastTarget = false;
+        text.richText = false;
+        text.fontWeight = FontWeight.Regular;
         text.enableAutoSizing = true;
         text.fontSizeMin = 6;
         text.fontSizeMax = 80;
@@ -43,19 +44,11 @@ public sealed class DecisionButtonLettering : MonoBehaviour {
 
     public bool Show(string caption, AppLanguage language, TMP_FontAsset fallback) {
         if (string.IsNullOrWhiteSpace(caption)) { gameObject.SetActive(false); return false; }
-        TMP_FontAsset font;
-        if (language == AppLanguage.Japanese) font = PlatformTypography.JapaneseRegular;
-        else if (language == AppLanguage.TraditionalChinese) font = PlatformTypography.ChineseRegular;
-        else {
-            if (!latin) {
-                var src = Resources.Load<Font>("ActionButtons/LibertinusSerif-SemiBoldItalic");
-                if (src) latin = TMP_FontAsset.CreateFontAsset(src, 84, 12, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024);
-            }
-            font = latin;
-        }
+        caption = ShortButtonCaption(caption, language);
+        var font = TableCaptionFont.For(language, caption);
         if (!font) font = fallback;
         if (!font) { gameObject.SetActive(false); return false; }
-        if (!inks.TryGetValue(font, out var ink)) {
+        if (!inks.TryGetValue(font, out var ink) || !ink) {
             ink = new Material(font.material);
             ink.SetColor("_OutlineColor", new Color32(39, 27, 34, 255));
             ink.DisableKeyword("OUTLINE_ON");
@@ -72,8 +65,8 @@ public sealed class DecisionButtonLettering : MonoBehaviour {
         edge.font = font;
         edge.fontSharedMaterial = ink;
         bool english = language == AppLanguage.English;
-        caption = ShortButtonCaption(caption, language);
         if (english) caption = WrapEnglish(caption);
+        TableCaptionFont.ReportMissing(font, caption, language);
         SetCaptionLayout(label, english);
         SetCaptionLayout(edge, english);
         edge.rectTransform.anchoredPosition = new Vector2(0, -1.25f);
@@ -88,7 +81,7 @@ public sealed class DecisionButtonLettering : MonoBehaviour {
         text.lineSpacing = english ? -18f : 0f;
     }
 
-    static string WrapEnglish(string caption) {
+    public static string WrapEnglish(string caption) {
         if (caption.Contains("\n")) return caption;
         int split = -1;
         for (int i = 1; i < caption.Length - 1; i++) {
@@ -98,7 +91,7 @@ public sealed class DecisionButtonLettering : MonoBehaviour {
         return split < 0 ? caption : caption.Substring(0, split) + "\n" + caption.Substring(split + 1);
     }
 
-    static string ShortButtonCaption(string caption, AppLanguage language) {
+    public static string ShortButtonCaption(string caption, AppLanguage language) {
         // The full rule name remains available in rule descriptions and the source label.
         if (caption != PlatformText.Get("九种九牌", language)) return caption;
         switch (language) {

@@ -60,11 +60,6 @@ public partial class Game3DManager {
 
     private readonly Dictionary<string, Coroutine> _handAnimProcessors = new Dictionary<string, Coroutine>();
     private int _handAnimationGeneration;
-    private bool _activeFastForwardHandAnim;
-
-    private bool IsFastForwardHandAnimActive() =>
-        _activeFastForwardHandAnim || TableCatchupMode.IsFastForwarding;
-
     private int _recordHandAnimationCount;
     private int _recordHandAnimationGeneration;
     private readonly Dictionary<string, int> _recordHandAnimationsByPlayer = new Dictionary<string, int>();
@@ -220,16 +215,7 @@ public partial class Game3DManager {
         Queue<HandAnimOp> queue = _handAnimQueues[playerPosition];
         while (generation == _handAnimationGeneration && queue.Count > 0) {
             HandAnimOp op = queue.Dequeue();
-            bool fastForward = op.FastForward
-                || (!IsRecordShowCardsModeActive() && GameSession.Current.IsGameActive
-                    && !GameSession.Current.IsRealtimeSpectator && queue.Count >= 2);
-            bool prevFastForward = _activeFastForwardHandAnim;
-            _activeFastForwardHandAnim = fastForward;
-            try {
-                yield return ExecuteHandAnimOp(op);
-            } finally {
-                _activeFastForwardHandAnim = prevFastForward;
-            }
+            yield return ExecuteHandAnimOp(op);
             if (generation == _handAnimationGeneration) op.AfterWork?.Invoke();
         }
         if (generation == _handAnimationGeneration) _handAnimProcessors[playerPosition] = null;
@@ -269,7 +255,7 @@ public partial class Game3DManager {
                 yield return RemoveHandCardsFromQueue(panel.cardsPosition, op);
                 break;
             case HandAnimOpKind.Rearrange:
-                yield return Rearrange3DCardsWithAnimation(panel.cardsPosition);
+                yield return Rearrange3DCardsWithAnimation(panel.cardsPosition, op.FastForward);
                 break;
             case HandAnimOpKind.Consolidate:
                 yield return ConsolidateHandFromQueue(op.PlayerPosition, panel);
@@ -357,7 +343,7 @@ public partial class Game3DManager {
             yield return ActionAnimationCoroutine(op.PlayerPosition, FreeActionWords.Meld, op.CombinationMask, true, op.MeldIndex);
         }
         if (generation != _handAnimationGeneration) yield break;
-        yield return Rearrange3DCardsWithAnimation(panel.cardsPosition);
+        yield return Rearrange3DCardsWithAnimation(panel.cardsPosition, op.FastForward);
     }
 
     /// <summary>各规则的暗手摸牌、补花共用逐家队列；补花的旧收拢不能吞入下一张摸牌。</summary>
@@ -414,13 +400,13 @@ public partial class Game3DManager {
             yield return RemoveHandCardsCoroutine(panel.cardsPosition, 1, op.CutClass, op.TileId, null, skipRearrange: true, op.PlayerPosition, op.DuocaiPostBacks);
         }
         bool moqieGrayOnDiscard = ShouldApplyMoqieDiscardGray(op.CutClass);
-        bool fastForward = IsFastForwardHandAnimActive();
+        bool fastForward = op.FastForward;
         if (op.PlayCutPhysicsSound && !fastForward) PlayDiscardSound(op.PlayerPosition, op.IsRiichi);
-        yield return Set3DTileCoroutine(op.ConcealedDiscard ? 0 : op.TileId, panel.discardsPosition, "Discard", op.PlayerPosition, moqieGrayOnDiscard, isRiichi: op.IsRiichi);
+        yield return Set3DTileCoroutine(op.ConcealedDiscard ? 0 : op.TileId, panel.discardsPosition, "Discard", op.PlayerPosition, moqieGrayOnDiscard, isRiichi: op.IsRiichi, fastForward: op.FastForward);
         if (!fastForward && op.PlayerPosition != "self" && DiscardSettlePauseSec > 0f) {
             yield return new WaitForSeconds(DiscardSettlePauseSec);
         }
-        yield return Rearrange3DCardsWithAnimation(panel.cardsPosition);
+        yield return Rearrange3DCardsWithAnimation(panel.cardsPosition, op.FastForward);
     }
 
     private void EnqueueAnkanHandWork(string playerPosition, int[] combinationMask, bool isMoGang = false, int angangTileId = 0) {

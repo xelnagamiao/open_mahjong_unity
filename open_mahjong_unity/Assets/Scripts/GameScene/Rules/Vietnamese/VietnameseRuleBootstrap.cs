@@ -25,7 +25,9 @@ internal static class VietnameseRuleBootstrap {
             ScoreboardMainFanRank=(rule,label)=>VietnameseScoreText.ScoreboardRank(label),
             SettlementTotal=q=>new SettlementTotalDisplay{FanText=VietnameseScoreText.Amount(q.HuScore),ScoreText=q.WinnerPointDelta.HasValue?$"{q.WinnerPointDelta.Value:+#;-#;0}点":""},
             ScoreboardFanText=q=>VietnameseScoreText.Amount(q.HuScore),
-            SettlementHasNoWinTile=labels=>labels!=null && labels.Contains("VN|safe_discard_declaration|0"),
+            SettlementHasNoWinTile=labels=>labels!=null && labels.Contains(SafeDiscardDeclaration),
+            HuPresentationAction=(word,fans,config)=>fans?.Contains(SafeDiscardDeclaration)==true ? "hu_special" : word,
+            ActionVoice=word=>word=="hu_special" ? "zimo" : null,
         });
         ActionWords.Register(new ActionWordSpec{Word="vn_claim",Kind=ActionWordKind.Other,DisplayPriority=20,BlocksAutoCut=true,Label=w=>"吃碰杠",Expand=VietnameseGameState.ClaimChoices});
         // Keep the platform's separate meld buttons, colors and auto-pass filters.
@@ -37,6 +39,7 @@ internal static class VietnameseRuleBootstrap {
         ActionWords.Register(new ActionWordSpec{Word="vn_bounce",Kind=ActionWordKind.Other,DisplayPriority=30,BlocksAutoCut=true,Label=w=>"弹鬼",Expand=VietnameseGameState.BounceChoices});
         ActionWords.Register(new ActionWordSpec{Word="hu_special",Kind=ActionWordKind.Tsumo,DisplayPriority=50,Label=w=>"无花无叶和"});
     }
+    private const string SafeDiscardDeclaration = "VN|safe_discard_declaration|0";
 }
 internal static class VietnameseScoreText {
     // The existing Chinese result fonts cover these units. One mun is six phan;

@@ -86,7 +86,7 @@ public static class FinalSettlementUiBaker {
             var icon = Ref<UnityEngine.UI.Image>(row, "currencyIcon");
             if (!icon) icon = Box("CurrencyIcon", amount.transform, 0, 0, 30, 30, Color.white);
             icon.transform.SetParent(amount.transform, false); Center(icon.rectTransform, 30, 30);
-            icon.sprite = SalaCoinAppearance.SpriteAt(0); icon.color = Color.white; icon.preserveAspect = true; icon.raycastTarget = false;
+            icon.sprite = GameEndRewardsUiBaker.Coin(); icon.color = Color.white; icon.preserveAspect = true; icon.raycastTarget = false;
             var follow = GetOrAdd<CurrencyLabelIcon>(amount.gameObject); follow.icon = icon; follow.gap = 8; follow.afterText = true;
             row.FindPropertyRelative("currencyIcon").objectReferenceValue = icon;
         }

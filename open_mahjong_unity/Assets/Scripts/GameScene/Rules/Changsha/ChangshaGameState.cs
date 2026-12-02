@@ -106,7 +106,8 @@ public class ChangshaGameState : TurnBasedGameState {
                 caption = fans == null ? "起手胡" : string.Join("、", fans);
                 if (string.IsNullOrEmpty(caption)) caption = "起手胡";
             }
-            GameCanvas.Instance?.QueueChangshaDeclaration(seat, caption, env.WinnerHand);
+            GameCanvas.Instance?.QueueChangshaDeclaration(seat, caption, env.WinnerHand,
+                actionId:Session.SubRule == ExchangeSixSubRule ? "changsha_four_joy" : "initial_hu");
         }
         if (GameCanvas.HasNonZeroGangScoreChanges(env.ScoreChanges))
             GameCanvas.Instance?.ShowGangScoreFloats(env.ScoreChanges, 0f);

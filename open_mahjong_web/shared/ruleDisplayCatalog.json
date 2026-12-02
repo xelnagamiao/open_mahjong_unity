@@ -391,6 +391,10 @@
         {
           "sub_rule": "nanchang/mil2026",
           "label": "MIL 2026（单打）"
+        },
+        {
+          "sub_rule": "nanchang/standard",
+          "label": "南昌麻将（标准）"
         }
       ]
     },

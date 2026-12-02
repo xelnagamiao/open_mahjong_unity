@@ -1,7 +1,7 @@
 import { fr, frTextPatterns } from './fr.js'
 import { extendedMessages, extendedPatterns, templates } from './extended-locales.js'
 import platformBaseMessages from './platform-base-messages.js'
-import { auditEnglish, auditShared } from './audit-messages.js'
+import { auditEnglish, auditShared, nanchangTacticalGuide } from './audit-messages.js'
 import { libraryAuditMessages } from './library-audit.js'
 import { game2dMessages, game2dTextPatterns } from './game2d-messages.js'
 import { statisticsMessages } from './statistics-messages.js'
@@ -1831,6 +1831,9 @@ for (const [language, target] of Object.entries({ en, ja })) {
   }
 }
 export const messages = { 'zh-CN': {}, 'zh-TW': zhTW, 'zh-HK': zhHK, en, ja, fr, de: extendedMessages.de, ru: extendedMessages.ru, es: extendedMessages.es }
+for (const [source, translations] of Object.entries(nanchangTacticalGuide)) {
+  for (const [locale, translation] of Object.entries(translations)) messages[locale][source] = translation
+}
 
 export const textPatterns = {
   de: extendedPatterns.de,

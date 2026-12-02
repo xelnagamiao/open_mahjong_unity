@@ -101,7 +101,6 @@ public sealed class FreeGameState : GameStateBase {
     public override bool HandleMessage(string suffix, Response response) {
         switch (suffix) {
             case "game_start":
-                AutoReconnect.OnGameRestored();
                 NormalGameStateManager.Instance.InitializeGame(response.success, response.message, response.game_info);
                 ActivityLog.Synchronize(response.free_table_info);
                 ApplyTable(response.free_table_info);
@@ -142,10 +141,6 @@ public sealed class FreeGameState : GameStateBase {
         }
         if (actionType == FreeActionWords.Push) {
             SendAction(IsSelfRevealed ? "stand" : "reveal");
-            return true;
-        }
-        if (actionType == FreeActionWords.Stand) {
-            SendAction("stand");
             return true;
         }
         if (actionType == "hu" || actionType == "hu_self" || actionType == "chi_left"
@@ -552,6 +547,7 @@ public sealed class FreeGameState : GameStateBase {
     }
 
     private async void SendRaw(object request) {
+        if (NetworkManager.Instance?.TableInputHeld == true) return;
         try {
             await NetworkManager.Instance.GetWebSocket().SendText(JsonConvert.SerializeObject(request));
         } catch (Exception e) {

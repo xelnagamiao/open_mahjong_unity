@@ -138,6 +138,40 @@ def test_declared_jingdiao_added_kong_requires_the_drawn_tile():
     assert kong_tiles(s,0,'jiagang')==set()
 
 
+def test_kong_after_declaration_must_win_on_supplement_even_if_it_completes_another_quad():
+    s = state()
+    player = s.player_list[1]
+    player.hand_tiles = [11]*3 + [21]*3 + [31,32,33,41,41,41,45]
+    s.declare_jingdiao(1)
+    s.tiles_list = [11,21,19]
+    s.tail_upper_next = True
+    turn = s.open_action_window(s.draw_for(1))
+    assert turn["actions"][1] == ["hu_self", "angang"]
+    supplement = s.apply_action_results(turn, {1: {"action_type":"angang", "target_tile":11}})
+    assert player.hand_tiles[-1] == 21
+    assert supplement["actions"][1] == ["hu_self"]
+    with pytest.raises(ValueError):
+        s.apply_action_results(supplement, {1: {"action_type":"angang", "target_tile":21}})
+    s.apply_action_results(supplement, {1: {"action_type":"hu_self"}})
+    assert {"精吊","杠开"} <= set(s.round_settlement["score"]["fan_names"])
+    assert len(s.kong_ledger) == 1
+
+
+def test_face_down_jing_stays_private_and_in_the_hand_after_a_kong():
+    s = state()
+    p = s.player_list[1]
+    p.hand_tiles = [45]*3 + [47] + [11]*3 + [21]*3 + [31]*3
+    s.declare_jingdiao(1)
+    assert s.nanchang_info(1)["self_reserved_jing"] == 47
+    assert "self_reserved_jing" not in s.nanchang_info(2)
+    assert "reserved_jings" not in s.nanchang_info(2)
+    assert s.jingdiao_after_kong(1,45,"gang")
+    p.reserved_jing = 45
+    assert not s.jingdiao_after_kong(1,45,"gang")
+    p.reset_for_round(20)
+    assert p.reserved_jing is None and not p.win_on_kong_supplement
+
+
 @pytest.mark.parametrize('complete',[True,False])
 def test_post_claim_cut_clears_pass_limit_only_for_noncomplete_hand(complete):
     s=state();p=s.player_list[0]
@@ -244,3 +278,46 @@ def test_german_hint_range_covers_dezhongde_without_exposing_opponent_hands():
     s._reference_wait_cache={}
     assert first==private_hints(s,1)
     assert row['points_min']<=s.score_win(1,'discard',41,payer=0,preview=True)['points']<=row['points_max']
+
+@pytest.mark.parametrize("take_win", [True, False])
+def test_rob_added_kong_offer_reconnect_and_resolution(take_win):
+    game = state()
+    tile = 13
+    actor, winner, other, fourth = game.player_list
+    actor.hand_tiles = [17, 18, 19, 25, 26, 27, 35, 36, 37, 43, tile]
+    actor.combination_tiles = ["k13"]
+    actor.combination_mask = [[0, tile, 1, tile, 0, tile]]
+    actor.has_draw_slot = True
+    winner.hand_tiles = NORMAL.copy()
+    winner.hand_tiles.remove(tile)
+    winner.has_draw_slot = False
+    other.tag_list.append("peida")
+    fourth.tag_list.append("peida")
+    game.tiles_list = [28, 29]
+    game.start_round_recording()
+    window = game.open_action_window(game.begin_turn(0))
+    ask = game.apply_action_results(window, {0: dict(action_type="jiagang", target_tile=tile)})
+    assert ask["actions"] == {0: [], 1: ["hu", "pass"], 2: [], 3: []}
+    assert actor.combination_tiles == ["k13"] and tile in actor.hand_tiles
+    assert game.tiles_list == [28, 29] and not game.kong_ledger
+    restored = game.restore_payloads(1)[-1]
+    assert restored["ask_other_action_info"]["cut_tile"] == restored["rob_kong_tile"] == tile
+    assert restored["ask_other_action_info"]["action_tick"] == ask["action_tick"]
+    async def respond():
+        await game.submit_action(1, "hu" if take_win else "pass")
+        await game.resolve_action_window()
+    asyncio.run(respond())
+    if take_win:
+        entry, = game.deferred_hu_settlements
+        assert (entry["winner"], entry["discarder"], entry["source"]) == (1, 0, "rob_kong")
+        ticks = game.game_record["game_round"][f"round_index_{game.round_index}"]["action_ticks"]
+        assert any(t[:6] == ["nanchang", "win_source", 1, 0, "rob_kong", tile] for t in ticks)
+        assert not any(t[0] in ("jg", "gd") for t in ticks)
+        assert winner.won_tiles == [tile] and tile not in actor.hand_tiles
+        assert actor.combination_tiles == ["k13"] and not actor.discard_tiles
+        assert not game.kong_ledger and game.tiles_list == [28, 29]
+        assert game.build_final_settlement_payload(1)["show_result_info"]["is_qianggang"]
+    else:
+        assert actor.combination_tiles == ["g13"] and actor.after_kong
+        assert len(game.kong_ledger) == len(game.tiles_list) == 1
+        assert winner.missed_fan >= 0

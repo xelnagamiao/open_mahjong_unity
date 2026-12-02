@@ -4,7 +4,14 @@ internal static class QingqueRuleBootstrap {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Register() {
         RuleRegistry.Register(new RuleManifest {
-            ReplayFactory = record => record.CreateStandardReplayModule(),
+            // The record keeps the claimed tile at its source. The settlement row adds it separately.
+            ReplayFactory = record => new RuleReplayModule {
+                TryBuildRecordWinningHand = (winner, tile) => true
+            },
+            AdjustHepaiPresentation = (request, robbed) => {
+                if (request.HuClass != "hu_self")
+                    request.WinTileMode = HepaiWinTilePresentMode.RonRevealClosedHand;
+            },
             BuildRoom = QingqueRoomBuilder.Build,
             RuleId = QingqueGameState.RuleId,
             DefaultSubRule = "qingque/standard",

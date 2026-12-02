@@ -29,6 +29,7 @@ internal static class ChangchunRuleBootstrap {
             Tingpai = q => ChangchunHandCalculator.BasicWaits(q.Hand,q.Melds),
             VisibleMeldTiles = (code,self) => !self && code?.StartsWith("G")==true ? Array.Empty<int>() : code?.StartsWith("C")==true ? ChangchunHandCalculator.MeldTiles(code) : null,
             LiveVisibleIndicators = VisibleBaoTiles,
+            RoundIndicators = info => PublicWinningIndicator(info?.changchun),
             DescribeWaitingTile = q => ChangchunHandCalculator.IsQualified(q.HandWithWin,q.Melds)
                 ? WaitTileHint.Ron($"基础{ChangchunHandCalculator.Score(q.HandWithWin,q.Melds,q.HepaiTile)}番，另计庄及和法")
                 : WaitTileHint.None("未满足"),
@@ -36,6 +37,8 @@ internal static class ChangchunRuleBootstrap {
             FanValueText = (r,n) => FanValue(n), ScoreboardFanText = q => $"基础{q.HuScore}番",
             SettlementTotal = q => new SettlementTotalDisplay {FanText=$"基础{q.HuScore}番",ScoreText="6番封顶"},
             AdjustHepaiPresentation = AdjustRobbedKongPresentation,
+            SpecialWinTileSource = labels => labels?.Contains("冲宝") == true
+                ? RuleManifest.WinTileSource.Indicator : RuleManifest.WinTileSource.Ordinary,
             ActionCaption = a => a == "riichi" || a == "riichi_cut" ? "报听" : a=="riichi_cut_cancel" ? "取消报听" : null,
             // MIL 2024 三-23、六-2：声明报“听”；自摸也报“和”。
             ActionVoice = a => a == "riichi" || a == "riichi_cut" ? "ting" : a == "hu_self" ? "hu" : null,
@@ -54,6 +57,12 @@ internal static class ChangchunRuleBootstrap {
         return (options ?? Array.Empty<ChangchunCandidate>()).Select(c=>new ActionCandidate(added?"cc_added":"cc_special",
             c.physical,c.token)).ToArray();
     }
+    internal static RoundIndicatorDisplay PublicWinningIndicator(ChangchunInfo info) =>
+        info?.bao == "chong" && info.bao_visible ? PublicWinningIndicator(info.bao_tile) : null;
+
+    internal static RoundIndicatorDisplay PublicWinningIndicator(int tile) => tile > 0
+        ? new RoundIndicatorDisplay(new[] { new RoundIndicatorTile(tile, "宝") }) : null;
+
     private static IEnumerable<int> VisibleBaoTiles() {
         var info=(RuleRegistry.ActiveGameState as ChangchunGameState)?.Info;
         return info?.bao_visible==true && info.bao_tile>0 ? new[]{info.bao_tile} : Array.Empty<int>();

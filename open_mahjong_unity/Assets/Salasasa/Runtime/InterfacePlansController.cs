@@ -8,7 +8,7 @@ using Salasasa.Leaderboards;
 
 namespace Salasasa.Home
 {
-    public enum DesignOption { Navigation = 1, Home = 2, EntrancePalette = 4, Inventory = 7, History = 9, Settings = 10, EventDesign = 15, SettingsHint = 17, MailPalette = 23, HomeCurtain = 24, RankingPalette = 27, ProfilePalette = 28, SalaCoin = 29 }
+    public enum DesignOption { Navigation = 1, Home = 2, EntrancePalette = 4, Inventory = 7, History = 9, Settings = 10, EventDesign = 15, SettingsHint = 17, MailPalette = 23, HomeCurtain = 24, RankingPalette = 27, ProfilePalette = 28 }
     [Serializable] public sealed class DesignChoiceGroup { public DesignOption option; public Button[] buttons; public int[] values; }
 
     [DisallowMultipleComponent]
@@ -65,7 +65,6 @@ namespace Salasasa.Home
         public void SelectSettings(int value) => Apply(DesignOption.Settings, value);
         public void SelectSettingsHint(int value) => Apply(DesignOption.SettingsHint, value);
         public void SelectEventDesign(int value) => Apply(DesignOption.EventDesign, value);
-        public void SelectSalaCoin(int value) => Apply(DesignOption.SalaCoin, value);
         public void SelectMailPalette(int value) => Apply(DesignOption.MailPalette, value);
         void Preview(string route)
         {
@@ -92,7 +91,6 @@ namespace Salasasa.Home
         {
             switch (option)
             {
-                case DesignOption.SalaCoin: SalaCoinAppearance.Select(value); break;
                 case DesignOption.Navigation: owner.headerNavigation.SelectSide(value); break;
                 case DesignOption.Home: Preview("home"); home.SelectVariant(value); break;
                 case DesignOption.HomeCurtain: Preview("home"); owner.headerNavigation.SelectHomeCurtain(value); break;
@@ -112,7 +110,6 @@ namespace Salasasa.Home
         {
             switch (option)
             {
-                case DesignOption.SalaCoin: return SalaCoinAppearance.Selected;
                 case DesignOption.Navigation: return owner.headerNavigation.Side;
                 case DesignOption.Home: return home.Variant;
                 case DesignOption.HomeCurtain: return owner.headerNavigation.HomeCurtainEnabled ? 1 : 0;

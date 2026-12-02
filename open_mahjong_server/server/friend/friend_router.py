@@ -38,6 +38,21 @@ async def handle_friend_message(game_server, Connect_id: str, message: dict, web
     user_id, username, _ws = auth
 
     try:
+        if message_type == "friend/minecraft_relay":
+            from .minecraft_relay import dispatch
+            result = await dispatch(game_server, game_server.players[Connect_id], message)
+            if result is not None:
+                await websocket.send_json(result)
+            return
+        if message_type == "friend/minecraft_local_ticket":
+            from .minecraft_local_ticket import issue
+            challenge = message.get("challenge")
+            ticket = issue(game_server, game_server.players[Connect_id], challenge)
+            if ticket is None:
+                await _send(websocket, Response(type=message_type, success=False, message="观战验证失败，请重新登录或稍后重试"))
+            else:
+                await websocket.send_json(dict(type=message_type, success=True, challenge=challenge, ticket=ticket))
+            return
         if message_type in ("friend/add_friend", "friend/add_following"):
             await _handle_add_friend(game_server, user_id, message, websocket)
         elif message_type in ("friend/remove_friend", "friend/remove_following"):
@@ -54,6 +69,10 @@ async def handle_friend_message(game_server, Connect_id: str, message: dict, web
             await _handle_respond_friend_request(game_server, user_id, message, websocket)
         elif message_type == "friend/delete_friend":
             await _handle_delete_friend(game_server, user_id, message, websocket)
+        elif message_type in ("friend/minecraft_publish", "friend/minecraft_watch"):
+            from .minecraft_spectator import minecraft_request
+            response = await minecraft_request(game_server, game_server.players[Connect_id], message)
+            await _send(websocket, response)
         elif message_type == "friend/request_realtime":
             await _handle_request_realtime(game_server, user_id, username, message, websocket)
         elif message_type == "friend/respond_realtime":
@@ -322,7 +341,8 @@ async def _handle_list_realtime_spectators(game_server, user_id: int, websocket)
     """B 端用：返回当前正挂在自己座位的实时观战者。"""
     from ..response import RealtimeSpectatorEntry
 
-    game_state = game_server.gamestate_manager.get_game_state_by_user_id(user_id)
+    from .minecraft_relay import by_user
+    game_state = by_user(game_server.friend_manager, user_id)
     if game_state is None:
         await _send(
             websocket,

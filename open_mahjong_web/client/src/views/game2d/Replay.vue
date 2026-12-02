@@ -1308,21 +1308,21 @@ function presentTerminalResult(action: string, handRevealApplied = false) {
 
 function nextVisibleNode(ticks: RecordTick[], node: number): number {
   let index = node
-  while (index < ticks.length && isRecordSilentTick(ticks[index])) index += 1
+  while (index < ticks.length && isRecordSilentTick(ticks[index], detail.value?.rule)) index += 1
   return index
 }
 
 function previousUserStepNode(ticks: RecordTick[], node: number): number {
   let lastVisible = -1
   for (let index = node - 1; index >= 0; index -= 1) {
-    if (!isRecordSilentTick(ticks[index])) {
+    if (!isRecordSilentTick(ticks[index], detail.value?.rule)) {
       lastVisible = index
       break
     }
   }
   if (lastVisible < 0) return 0
   let start = lastVisible
-  while (start > 0 && isRecordSilentTick(ticks[start - 1])) start -= 1
+  while (start > 0 && isRecordSilentTick(ticks[start - 1], detail.value?.rule)) start -= 1
   return start
 }
 
@@ -1414,7 +1414,7 @@ function advanceAnimatedStep() {
       if (action.startsWith('hu_')) scene.handleEvent(update)
     } else if (['beijing', 'fuzhou', 'malaysia', 'wenzhou', 'nanchang', 'shangrao'].includes(detail.value?.rule || '') && ['cl', 'cm', 'cr', 'p', 'g', 'ag', 'jg'].includes(action)) {
       let physicalNode = nextNode
-      while (physicalNode < ticks.length && isRecordSilentTick(ticks[physicalNode])) physicalNode++
+      while (physicalNode < ticks.length && isRecordSilentTick(ticks[physicalNode], detail.value?.rule)) physicalNode++
       const physical = replay.value.build(roundIndex.value, physicalNode, viewerOriginal.value, showOtherHands.value)
       scene.flushFromSnapshot(physical.snapshot)
       nextPosition.snapshot = physical.snapshot
@@ -1703,6 +1703,7 @@ function waitingForDrawAfterCut(snapshot: ActiveSessionSnapshot): boolean {
   const ticks = currentRound.value?.action_ticks ?? []
   for (let index = Math.min(node.value, ticks.length) - 1; index >= 0; index -= 1) {
     const action = String(ticks[index]?.[0] ?? '')
+    // A claim announcement is a visible step, but the last discard remains live.
     if (!action || isRecordSilentTick(ticks[index])) continue
     return action === 'c'
   }

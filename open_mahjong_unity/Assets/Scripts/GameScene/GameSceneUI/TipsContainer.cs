@@ -97,13 +97,9 @@ public partial class TipsContainer : MonoBehaviour
                 yield return null;
                 continue;
             }
-            WaitTileHint hint = pending.Manifest?.TryDescribeWaitingTileCached?.Invoke(pending.Query);
-            bool cached = hint != null;
-            if (!cached) {
-                IEnumerator asyncResolve = pending.Manifest?.DescribeWaitingTileAsync?.Invoke(pending.Query, result => hint = result);
-                if (asyncResolve != null) yield return asyncResolve;
-                else hint = RuleTips.DescribeWaitingTile(pending.Manifest, pending.Query);
-            }
+            WaitTileHint hint = null;
+            IEnumerator resolver = RuleTips.ResolveDescription(pending.Manifest, pending.Query, result => hint = result);
+            if (resolver != null) yield return resolver;
             if (generation != _fanHintGeneration) yield break;
             if (hint == null && pending.Manifest?.RetryNullDeferredHint == true) {
                 _pendingFanHints.Enqueue(pending);
@@ -115,7 +111,7 @@ public partial class TipsContainer : MonoBehaviour
                 UpdateContainerSize();
             }
             // A scoring call itself is synchronous. Limit each frame to one uncached call.
-            if (!cached) yield return null;
+            if (resolver != null) yield return null;
         }
         _fanHintRoutine = null;
         _fanHintHost = null;
@@ -216,6 +212,8 @@ public partial class TipsContainer : MonoBehaviour
             RefreshTenpaiTipsIfCached();
         }
     }
+
+    internal int HintGeneration => _fanHintGeneration;
 
     /// <summary>牌谱/观战：牌桌可见信息变化后重算已缓存的听牌提示 UI。</summary>
     public void RefreshRecordTenpaiTipsIfCached(RecordTipsContext ctx) {

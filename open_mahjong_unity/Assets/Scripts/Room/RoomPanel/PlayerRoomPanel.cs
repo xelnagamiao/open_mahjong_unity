@@ -15,6 +15,27 @@ public partial class PlayerRoomPanel : MonoBehaviour {
     [SerializeField] private Button addEfficiencyBotButton;
     [SerializeField] private Button addHeuristicBotButton;
 
+    private Button transferHostButton;
+    private RoomInfo transferRoom;
+    public void SetHostTransfer(RoomInfo room) {
+        transferRoom = room;
+        if (room != null && !transferHostButton && addEfficiencyBotButton) {
+            transferHostButton = Instantiate(addEfficiencyBotButton, transform, false);
+            transferHostButton.name = "TransferMinecraftHost";
+            var rect = (RectTransform)transferHostButton.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
+            rect.anchoredPosition = new Vector2(0, -65);
+            var caption = transferHostButton.GetComponentInChildren<TMP_Text>(true);
+            if (caption) caption.text = "转让房主";
+            transferHostButton.onClick = new Button.ButtonClickedEvent();
+            transferHostButton.onClick.AddListener(() => {
+                if (transferRoom != null && UserId > 10)
+                    RoomNetworkManager.Instance.TransferMinecraftHost(transferRoom, UserId);
+            });
+        }
+        if (transferHostButton) transferHostButton.gameObject.SetActive(room != null);
+    }
+
     public int UserId;
     public int SeatIndex { get; private set; }
 
@@ -57,6 +78,7 @@ public partial class PlayerRoomPanel : MonoBehaviour {
     /// 清空显示
     /// </summary>
     public void Clear() {
+        SetHostTransfer(null);
         UserId = -1;
         if (emptySeatBotControls) emptySeatBotControls.SetActive(false);
         playerName.text = string.Empty;

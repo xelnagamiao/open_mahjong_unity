@@ -239,7 +239,7 @@ public class HandCardDragController : MonoBehaviour {
         if (gameCanvas.HandCardsContainer == null) {
             return false;
         }
-        if (gameCanvas.IsHandRecordPlayback()) {
+        if (gameCanvas.IsHandRecordPlayback() || NanchangGameState.Active?.IsSelfLocked == true) {
             return false;
         }
         // 询问吃碰杠（无 cut）时仍允许理牌；真正出牌由 CanTryDiscard 要求 cut。

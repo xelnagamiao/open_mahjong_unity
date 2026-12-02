@@ -270,7 +270,8 @@ public class GetQingqueStatsRequest { // 获取青雀统计数据请求
 
 
 
-public class SendReleaseVersionRequest { // 发送发布版本号与发行版声明请求
+public class SendReleaseVersionRequest {
+    public int table_sync_version = 1; // 发送发布版本号与发行版声明请求
     public string type;
     public int release_version;
     public int base_version; // 非安卓端发送 0，不参与框架版本判断
@@ -283,6 +284,8 @@ public class GetServerStatsRequest { // 获取服务器统计信息请求
 
 public class PingRequest { // 心跳/延迟测量请求 服务器原样回传 client_ts
     public string type;
+    public string table_epoch;
+    public long table_seq;
     public long client_ts; // 客户端发送时刻(毫秒)
 }
 

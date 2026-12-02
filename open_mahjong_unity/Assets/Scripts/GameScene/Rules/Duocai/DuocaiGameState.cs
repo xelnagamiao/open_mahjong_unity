@@ -100,9 +100,10 @@ public sealed class DuocaiGameState : TurnBasedGameState {
     private static string[] ChoiceWords(string[] words) => (words ?? Array.Empty<string>()).Select(w=>new[]{"chi_left","peng","gang","angang","jiagang"}.Contains(w)?"duocai_group:"+w:w).Distinct().ToArray();
     public IReadOnlyList<ActionCandidate> Candidates(string group) => choices.Where(c=>c.action==group.Substring("duocai_group:".Length))
         .Select(c=>new ActionCandidate("duocai_choice:"+c.id,c.take)).ToArray();
+    internal DuocaiChoice FindMeldChoice(string id) => choices.FirstOrDefault(c=>c.id==id);
     public override bool TryChooseAction(string action) {
         if(!action.StartsWith("duocai_choice:"))return false;
-        var choice=choices.FirstOrDefault(c=>c.id==action.Substring("duocai_choice:".Length));
+        var choice=FindMeldChoice(action.Substring("duocai_choice:".Length));
         if(choice==null||!Clock.IsSelfActionRequired)return true;
         AutoActionPolicy.Current.Cancel("duocaiChoice");
         Manager.SwitchCurrentPlayer("self","ClearAction",0);

@@ -139,9 +139,14 @@ public partial class GameRecordManager
     }
 
     private void SyncRecordRonDiscardObjectAfterRebuild() {
+        if (recordConsumedRonRiverPosition != null) {
+            // 重建弃牌时旧河末张也会登记。末家已领取和张，只撤销登记，保留旧牌。
+            Game3DManager.Instance.ClearLastDiscard(recordConsumedRonRiverPosition);
+            return;
+        }
         if(IsBeijingRecord()&&recordBeijingEnded)return;
         if(IsDuocaiRecordRobWin||IsBeijingRecordRobWin||((RecordRuleManifest?.RuleId=="duocai"||IsBeijingRecord())&&lastJiagangPlayerIndex>=0))return;
-        if (IsHongKongRecordRobWin || IsHongKongRecordFlowerWin || IsGuizhouRecordRobWin || IsYixingRecordRobWin || IsNanjingRecordRobWin || IsNanjingRecordForcedWin || IsFuzhouRecordRobWin || IsFuzhouRecordForcedWin || IsChangchunRecordRobWin || IsShenyangRecordRobWin || IsHangzhouRecordTenWinds) return;
+        if ((IsNanchangRecord() && recordNanchangWinSource == "rob_kong") || IsHongKongRecordRobWin || IsHongKongRecordFlowerWin || IsGuizhouRecordRobWin || IsYixingRecordRobWin || IsNanjingRecordRobWin || IsNanjingRecordForcedWin || IsFuzhouRecordRobWin || IsFuzhouRecordForcedWin || IsChangchunRecordWinWithoutRiver || IsShenyangRecordRobWin || IsHangzhouRecordTenWinds) return;
         // 鸣牌已将候选置为 -1；历史弃牌不能重新成为荣和来源。
         int winTileId = lastWinnableTileId;
         if (winTileId < 10) return;

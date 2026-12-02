@@ -396,7 +396,7 @@ async def wait_action(self):
 
                     # 受保护观众后续帧走 outbound_pipe FIFO，此处不再全局 sleep
                     # 和牌 （荣和）
-                    self.player_list[player_index].hand_tiles.append(tile_id) # 将和牌牌加入手牌最后一张
+                    self.ron_winning_tile = tile_id  # 铳和张留在舍家的牌河
                     self.hu_class = action_type
                     self.game_status = "END"
                     logger.debug(f"处理和牌操作: player_index={player_index}, action_type={action_type}, hu_class={self.hu_class}, game_status={self.game_status}, tile_id={tile_id}")
@@ -492,7 +492,7 @@ async def wait_action(self):
             if action_data:
                 if action_type == "hu_first" or action_type == "hu_second" or action_type == "hu_third": # 终结行为 可能有多人胡的情况
                     # 和牌 （抢杠和）
-                    self.player_list[player_index].hand_tiles.append(temp_jiagang_tile) # 将和牌牌加入手牌最后一张
+                    self.ron_winning_tile = temp_jiagang_tile  # 抢杠张留在声明补杠的位置
                     self.hu_class = action_type
                     self.game_status = "END"
                     return

@@ -744,7 +744,11 @@ async def riichi_heuristic_bot_action(game_state, player_index: int, action_list
         forbidden = set(kuikae)
         forbidden.update(normalize_tile(t) for t in (getattr(player, "kuikae_forbidden_tiles", None) or ()))
         candidates = dict(getattr(player, "riichi_candidate_cuts", None) or {})
-        kongs = tuple(hand_kong_candidates(game_state, player_index))
+        kongs = tuple(
+            (kind, tile)
+            for kind, tiles in hand_kong_candidates(game_state, player_index).items()
+            for tile in tiles
+        )
         ctx = context_from_game(game_state, player_index)
 
         action, tile_id, cut_index = await run_room_bot_cpu(

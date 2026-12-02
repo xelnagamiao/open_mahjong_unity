@@ -79,6 +79,23 @@ async def _dispatch_room_message(game_server, Connect_id: str, message: dict, we
         websocket: WebSocket连接
     """
     message_type = message.get("type", "").strip("/")
+    if message_type == "room/minecraft_bind":
+        from .minecraft_table import registry
+        await websocket.send_json(registry(game_server).issue(Connect_id, message))
+        return
+    if message_type in ("room/minecraft_transfer_host", "room/minecraft_move_seat"):
+        from .minecraft_table import move_seat, transfer
+        room = game_server.room_manager.rooms.get(str(message.get("room_id")))
+        if not room or room.get("instance_id") != message.get("instance_id"):
+            raise ValueError("房间已变更，请刷新")
+        actor = game_server.players.get(Connect_id)
+        if not actor or actor.is_tourist or game_server.user_id_to_connection.get(actor.user_id) is not actor:
+            raise ValueError("请先登录")
+        if message_type == "room/minecraft_move_seat":
+            await move_seat(game_server.room_manager, room, actor.user_id, message)
+        else:
+            await transfer(game_server.room_manager, room, actor.user_id, message.get("target_user_id"))
+        return
     
     # 根据完整路径分发
     if message_type == "room/create_GB_room":
@@ -264,6 +281,7 @@ async def handle_create_GB_room(game_server, Connect_id: str, message: dict, web
         message.get("cuohe_type", 0),
         message.get("event_id"),
         count_tips=message.get("count_tips", False),
+        show_moqie_hint=message.get("show_moqie_hint", False),
         pointer_tips=message.get("pointer_tips", True),
         use_flowers=message.get("use_flowers", True),
         tian_di_ren_he=message.get("tian_di_ren_he", False),
@@ -600,6 +618,7 @@ async def handle_create_Riichi_room(game_server, Connect_id: str, message: dict,
         message.get("allow_spectator", True),
         message.get("event_id"),
         count_tips=message.get("count_tips", False),
+        show_moqie_hint=message.get("show_moqie_hint", False),
         pointer_tips=message.get("pointer_tips", True),
         dora_tips=message.get("dora_tips", True),
         starting_score=message.get("starting_score"),

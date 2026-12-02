@@ -24,9 +24,10 @@ public static class SpecialLiujuCaptions {
         };
     }
 
-    /// <summary>九种九牌（日麻）/ 九老峰回（古典）。</summary>
+    /// <summary>日麻与夺彩共用「九种九牌」，古典称「九老峰回」。</summary>
     public static string JiuzhongjiupaiCaption(string roomRule) {
-        return roomRule == "riichi" ? "九种九牌" : "九老峰回";
+        return roomRule == ClassicalGameState.RuleId || (roomRule != null && roomRule.StartsWith("classical/", System.StringComparison.Ordinal))
+            ? "九老峰回" : "九种九牌";
     }
 
     /// <summary>牌谱回放用：按规则名解析标题。</summary>

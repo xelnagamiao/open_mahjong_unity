@@ -56,10 +56,7 @@ public sealed class HongqueGameState : GameStateBase {
             case "reconnect":
             case "update":
                 ApplyState(response.gamestate_id, response.hongque_state);
-                if (!IsSpectating && response.hongque_state != null && response.hongque_state.sync_mode == "reconnect") {
-                    AutoReconnect.OnGameRestored();
-                }
-                return true;
+                return response.hongque_state != null && ReferenceEquals(state, response.hongque_state);
             case "ready_status":
                 if (response.ready_status_info != null && EndResultPanel.Instance != null) {
                     EndResultPanel.Instance.UpdateReadyStatus(response.ready_status_info.player_to_ready);
@@ -98,6 +95,82 @@ public sealed class HongqueGameState : GameStateBase {
 
     private HongqueScoreHintInfo[] cachedWaitHints = Array.Empty<HongqueScoreHintInfo>();
     private HongqueScoreHintInfo cachedWinHint;
+    private readonly Dictionary<string, HongqueScoreHintInfo[]> scoreHints = new Dictionary<string, HongqueScoreHintInfo[]>();
+    private string requestedHintKey;
+    private Func<IEnumerable<HongqueScoreHintInfo>> requestedCalculation;
+    private Action<HongqueScoreHintInfo[]> presentRequestedHints;
+    private Coroutine hintRoutine;
+
+    // One calculation in flight. If the player crosses several tiles, only the newest request follows it.
+    private void RequestScoreHints(List<int> hand, List<int[]> melds, int? excluded,
+            Action<HongqueScoreHintInfo[]> present, bool stable = false) {
+        melds ??= new List<int[]>();
+        bool w = HongqueWTips.IsActive;
+        bool colourless = w && HongqueWTips.Colourless;
+        int fan = w ? HongqueWTips.MinimumFan : 0;
+        int points = w ? HongqueWTips.MinimumPoints : 0;
+        string key = $"{w}|{colourless}|{fan}|{points}|{excluded}|{string.Join(",", hand.OrderBy(t => t))}|"
+            + string.Join("/", melds.Select(mask => mask == null ? "" : string.Join(",", mask)));
+        presentRequestedHints = present;
+        if (scoreHints.TryGetValue(key, out var hit)) {
+            requestedHintKey = null;
+            present(hit);
+            return;
+        }
+        if (key == requestedHintKey) return;
+        if (stable && HasProvidedTenpaiTips) {
+            TipsBlock.Instance.HideTipsBlock();
+            TipsContainer.Instance.HideTips();
+        }
+        var tiles = new List<int>(hand);
+        var groups = melds.Select(mask => mask == null ? Array.Empty<int>() : (int[])mask.Clone()).ToList();
+        requestedHintKey = key;
+        requestedCalculation = () => w ? HongqueWTips.ScoreHints(tiles, groups, colourless, fan, points)
+            : HongqueTenpai.StandardScoreHints(tiles, groups, excluded);
+        if (hintRoutine == null) hintRoutine = Host.StartCoroutine(ResolveScoreHints());
+    }
+
+    private IEnumerator ResolveScoreHints() {
+        yield return null;
+        try {
+            while (requestedHintKey != null) {
+                string key = requestedHintKey;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                var rows = new List<HongqueScoreHintInfo>();
+                var slice = System.Diagnostics.Stopwatch.StartNew();
+                foreach (var row in requestedCalculation()) {
+                    if (key != requestedHintKey) break;
+                    if (row != null) rows.Add(row);
+                    if (slice.ElapsedMilliseconds >= 2) {
+                        yield return null;
+                        slice.Restart();
+                    }
+                }
+                if (key != requestedHintKey) continue;
+                var hints = rows.ToArray();
+#else
+                var calculate = requestedCalculation;
+                var job = RuleTips.RunSnapshot(() => calculate().Where(h => h != null).ToArray());
+                while (!job.IsCompleted) yield return null;
+                if (job.IsFaulted) {
+                    Debug.LogException(job.Exception.GetBaseException());
+                    if (requestedHintKey == key) requestedHintKey = null;
+                    continue;
+                }
+                var hints = job.Result;
+#endif
+                if (scoreHints.Count >= 128) scoreHints.Clear();
+                scoreHints[key] = hints;
+                if (requestedHintKey == key) {
+                    requestedHintKey = null;
+                    presentRequestedHints(hints);
+                }
+                yield return null;
+            }
+        } finally {
+            hintRoutine = null;
+        }
+    }
 
     public override bool HasProvidedTenpaiTips => cachedWaitHints.Length > 0 || cachedWinHint != null;
 
@@ -107,6 +180,7 @@ public sealed class HongqueGameState : GameStateBase {
     }
 
     public override void ClearProvidedTenpaiTips() {
+        requestedHintKey = null;
         cachedWaitHints = Array.Empty<HongqueScoreHintInfo>();
         cachedWinHint = null;
     }
@@ -114,24 +188,26 @@ public sealed class HongqueGameState : GameStateBase {
     /// <summary>切牌预览：按"打出该牌后的手牌"本地算虹雀听牌/番数提示。</summary>
     public override bool TryShowCutPreviewTips(int cutTileId, bool canShow) {
         if (!IsActive || TipsContainer.Instance == null) return false;
+        if (!canShow) return true;
         TableMirror mirror = TableMirror.Current;
         List<int> handAfterDiscard = new List<int>(mirror.SelfHandTiles);
         bool removed = handAfterDiscard.Remove(cutTileId);
-        HongqueScoreHintInfo[] localHints = removed
-            ? HongqueTenpai.BuildScoreHints(handAfterDiscard, mirror.Self.combination_masks, cutTileId)
-            : Array.Empty<HongqueScoreHintInfo>();
-        if (!canShow) return true;
-        if (localHints.Length > 0) {
-            HongqueTipsRenderer.RenderCutPreview(TipsContainer.Instance, localHints, cutTileId);
-            TipsContainer.Instance.hasTips = true;
-            TipsContainer.Instance.ShowTips();
-        } else {
-            TipsContainer.Instance.EndCutPreviewTips();
+        var container = TipsContainer.Instance;
+        container.EndCutPreviewTips();
+        if (removed) {
+            int generation = container.HintGeneration;
+            RequestScoreHints(handAfterDiscard, mirror.Self.combination_masks, cutTileId, hints => {
+                if (container == null || container.HintGeneration != generation || hints.Length == 0) return;
+                HongqueTipsRenderer.RenderCutPreview(container, hints, cutTileId);
+                container.hasTips = true;
+                container.ShowTips();
+            });
         }
         return true;
     }
 
     public override void OnSessionReset() {
+        ResetHintJobs();
         ClearProvidedTenpaiTips();
         StopResultSequence();
         state = null;
@@ -147,6 +223,15 @@ public sealed class HongqueGameState : GameStateBase {
     }
 
     // ---- 权威状态投影 ----
+
+    private void ResetHintJobs() {
+        if (hintRoutine != null && Host != null) Host.StopCoroutine(hintRoutine);
+        hintRoutine = null;
+        requestedHintKey = null;
+        presentRequestedHints = null;
+        requestedCalculation = null;
+        scoreHints.Clear();
+    }
 
     public void ApplyState(string newGamestateId, HongqueStateInfo newState) {
         if (newState == null) return;
@@ -199,6 +284,7 @@ public sealed class HongqueGameState : GameStateBase {
         HongqueEventInfo openingDraw = reconnectRestore ? state.pending_draw : FindOpeningDrawEvent(state);
         bool rebuildTable = !tableInitialized || newMatch || reconnectRestore || roundStart;
         if (rebuildTable) {
+            ResetHintJobs();
             StopResultSequence();
             gameEndShown = false;
             // Rebuilding the table also clears controls, even at the same action tick.
@@ -238,6 +324,7 @@ public sealed class HongqueGameState : GameStateBase {
             // Do not let the generic no-action branch manufacture a new timer.
             NormalGameStateManager.Instance.SwitchCurrentPlayer("None", "ClearAction", 0);
             if (state.phase == "game_end") {
+                requestedHintKey = null;
                 ShowGameEnd(state);
             } else {
                 ApplyRuleTips();
@@ -294,7 +381,7 @@ public sealed class HongqueGameState : GameStateBase {
     }
 
     private async void Send(string action, string tile = null, string candidateId = null) {
-        if (!IsActive || IsSpectating) return;
+        if (!IsActive || IsSpectating || NetworkManager.Instance?.TableInputHeld == true) return;
         try {
             var request = new {
                 type = "gamestate/hongque/action",
@@ -431,11 +518,18 @@ public sealed class HongqueGameState : GameStateBase {
             && !(state.phase == "turn" && state.current_player == state.you);
         if (showStableWaits && gsm != null && gsm.player_to_info != null
                 && gsm.player_to_info.TryGetValue("self", out PlayerInfoClass selfMelds)) {
-            waits = HongqueTenpai.BuildScoreHints(
+            RequestScoreHints(
                 gsm.selfHandTiles,
                 selfMelds.combination_masks,
-                lastDiscardPlayerIndex == state.you ? lastDiscardTileId : (int?)null);
+                lastDiscardPlayerIndex == state.you ? lastDiscardTileId : (int?)null,
+                result => PresentRuleHints(result, null), stable: true);
+            return;
         }
+        requestedHintKey = null;
+        PresentRuleHints(waits, winHint);
+    }
+
+    private void PresentRuleHints(HongqueScoreHintInfo[] waits, HongqueScoreHintInfo winHint) {
         if (winHint != null || waits.Length > 0) {
             cachedWaitHints = waits ?? Array.Empty<HongqueScoreHintInfo>();
             cachedWinHint = winHint;

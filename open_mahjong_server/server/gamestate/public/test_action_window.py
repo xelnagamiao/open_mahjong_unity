@@ -351,3 +351,35 @@ def test_driver_sends_claim_prompts_concurrently():
             await task
             await state.cleanup_game_state()
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("adapter", [a for a in ADAPTERS if a[0] in ("classical", "qingque")],
+                         ids=lambda adapter: adapter[0])
+@pytest.mark.parametrize("river", [[], [19]])
+def test_rob_kong_ask_uses_declared_tile_on_delivery_and_reconnect(adapter, river):
+    async def run():
+        state, broadcast, _ = make_state(adapter)
+        state.game_status = "waiting_action_qianggang"
+        state.jiagang_tile = 15
+        state.player_list[0].discard_tiles = list(river)
+        state.action_dict = {0: [], 1: ["hu_first", "pass"], 2: [], 3: []}
+        user = state.player_list[1].user_id
+        asks = []
+
+        async def receive(payload):
+            if payload.get("ask_other_action_info"):
+                asks.append(payload["ask_other_action_info"])
+
+        state.game_server.user_id_to_connection[user].websocket.send_json = receive
+        try:
+            await broadcast.broadcast_ask_other_action(state)
+            await drain_all(state)
+            await broadcast.reconnected_send_pending_ask_for_viewer(state, user, 1)
+            assert len(asks) == 2
+            for ask in asks:
+                assert ask["cut_tile"] == 15
+                assert ask["action_list"] == ["hu_first", "pass"]
+                assert ask["action_tick"] == state.server_action_tick
+        finally:
+            await cancel_auxiliary_tasks(state)
+    asyncio.run(run())

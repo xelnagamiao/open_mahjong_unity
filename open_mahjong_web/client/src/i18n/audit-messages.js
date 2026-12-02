@@ -84,3 +84,22 @@ export const auditShared = {
     '（完整支持繁体中文、英语、日语）': '（繁体字中国語・英語・日本語に完全対応）',
   },
 }
+
+export const nanchangTacticalGuide = {
+  '南昌麻将（MIL 2026）和南昌麻将（标准）的新房默认开启战术鸣牌。A 报吃后，B 报碰，只要 A 原本能和这张弃牌，系统就会再问 A 是否改和。再问限时 3 秒。“取消”只跳过本次询问，“放弃”则退出对这张弃牌的竞争。': {
+    en: 'New Nanchang rooms (MIL 2026 and Standard) enable tactical calls by default. If A calls chow and B calls pung, A has three seconds to switch to a win if A could originally win on that discard. Cancel skips this prompt. Give up withdraws from all further calls on this discard.',
+    ja: '南昌麻雀（MIL 2026・標準）の新規卓では戦術鳴きが初期設定で有効です。AのチーにBがポンを宣言した場合、もともとその捨て牌で和了できたAは、再確認の3秒以内にロンに変更できます。「キャンセル」は今回の確認だけを見送り、「放棄」はその捨て牌に対する以後の宣言をすべて見送ります。',
+    fr: 'Les nouvelles salles de Nanchang (MIL 2026 et Standard) activent les annonces tactiques par défaut. Si A annonce chow puis B pung, A dispose de trois secondes pour annoncer mahjong si cet écart lui permettait déjà de gagner. Annuler passe cette demande. Renoncer écarte toute autre demande pour cette tuile.',
+    de: 'In neuen Nanchang-Räumen (MIL 2026 und Standard) sind taktische Ansagen standardmäßig aktiv. Sagt A Chow und danach B Pung an, hat A drei Sekunden, um zum Mahjong zu wechseln, sofern A mit diesem Abwurf ursprünglich gewinnen konnte. Abbrechen überspringt diese Nachfrage. Verzichten beendet alle Ansprüche auf diesen Abwurf.',
+    es: 'Las salas nuevas de Nanchang (MIL 2026 y Estándar) activan por defecto las declaraciones tácticas. Si A declara chow y después B declara pung, A dispone de tres segundos para declarar mahjong si ya podía ganar con ese descarte. Cancelar omite la pregunta actual. Renunciar descarta toda intervención posterior sobre esa ficha.',
+    ru: 'В новых комнатах Наньчана (MIL 2026 и Стандарт) тактические заявки включены по умолчанию. Если A объявил чи, а B затем объявил пон, у A есть три секунды, чтобы объявить выигрыш, если этот сброс изначально позволял ему выиграть. Отмена пропускает текущий запрос. Полный отказ исключает все дальнейшие заявки на эту кость.',
+  },
+  '下家报精吊后先暗扣一张精牌。除出牌者和报吊者外的两家，仍可对刚才的弃牌报碰、杠或和。无人响应时，报吊者等满 3 秒才摸牌。关闭普通战术鸣牌的房间也保留这次精吊询问。': {
+    en: 'When the next player declares Jingdiao, one joker is placed face down. The two players other than the discarder and the declarer can still call pung, kong or mahjong on the discard. If nobody claims it, the declarer draws after the full three seconds. This Jingdiao prompt also applies when ordinary tactical calls are disabled.',
+    ja: '下家が精吊を宣言すると、精牌1枚を伏せます。捨て牌を出した人と宣言者を除く2人は、その捨て牌にポン・カン・ロンを宣言できます。宣言がなければ、精吊の宣言者は3秒待ってからツモります。通常の戦術鳴きが無効の卓でもこの確認は行います。',
+    fr: 'Lorsque le joueur suivant déclare Jingdiao, il pose un joker face cachée. Les deux joueurs autres que le déclarant et celui qui a défaussé peuvent encore annoncer pung, kong ou mahjong sur cet écart. Sans annonce, le déclarant pioche au bout de trois secondes. Cette demande reste active même si les annonces tactiques ordinaires sont désactivées.',
+    de: 'Wenn der nächste Spieler Jingdiao ansagt, legt er einen Joker verdeckt ab. Die beiden Spieler neben dem Abwerfenden und dem Ansagenden können auf den Abwurf noch Pung, Kong oder Mahjong ansagen. Ohne Ansage zieht der Jingdiao-Spieler nach vollen drei Sekunden. Diese Nachfrage bleibt auch ohne gewöhnliche taktische Ansagen aktiv.',
+    es: 'Cuando el siguiente jugador declara Jingdiao, coloca un comodín boca abajo. Los otros dos jugadores, excluidos quien descartó y quien declaró Jingdiao, aún pueden reclamar el descarte para pung, kong o mahjong. Si nadie lo reclama, el declarante roba al cabo de tres segundos. Esta consulta también se mantiene con las declaraciones tácticas normales desactivadas.',
+    ru: 'Объявив цзиндяо, следующий игрок кладёт одного джокера рубашкой вверх. Два игрока, кроме сбросившего кость и объявившего цзиндяо, ещё могут объявить пон, кан или выигрыш на этом сбросе. Если заявок нет, объявивший цзиндяо берёт кость через полные три секунды. Этот запрос действует и при выключенных обычных тактических заявках.',
+  },
+}

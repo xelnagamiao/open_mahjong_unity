@@ -38,8 +38,10 @@ public partial class GameRecordManager {
     private void PlayGuizhouRecordAnnouncement(IReadOnlyList<string> tick) {
         if (!IsGuizhouRecord() || tick.Count < 4 || tick[0] != "guizhou" || tick[1] != "ready") return;
         if (int.TryParse(tick[2], out int seat) && indexToPosition.TryGetValue(seat, out string position)
-            && recordPlayer_to_info.TryGetValue(position, out RecordPlayer player))
+            && recordPlayer_to_info.TryGetValue(position, out RecordPlayer player)) {
             SoundManager.Instance?.PlayActionSound(position, "riichi", player.voice_used);
+            GameCanvas.Instance?.ShowActionDisplay(position, "riichi", "guizhou", tick[3]);
+        }
     }
     private bool ApplyGuizhouRecordAction(IReadOnlyList<string> tick) {
         if (!IsGuizhouRecord() || tick == null || tick.Count == 0) return false;

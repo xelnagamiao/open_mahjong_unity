@@ -14,15 +14,11 @@ public sealed class CurrencyLabelIcon : MonoBehaviour {
     void OnEnable() {
         label = GetComponent<TMP_Text>();
         TMPro_EventManager.TEXT_CHANGED_EVENT.Add(TextChanged);
-        SalaCoinAppearance.Changed += ApplyCoinStyle;
-        ApplyCoinStyle();
         dirty = true;
     }
     void OnDisable() {
         TMPro_EventManager.TEXT_CHANGED_EVENT.Remove(TextChanged);
-        SalaCoinAppearance.Changed -= ApplyCoinStyle;
     }
-    void ApplyCoinStyle() { if (icon) icon.sprite = SalaCoinAppearance.SpriteAt(SalaCoinAppearance.Selected); }
     void OnRectTransformDimensionsChange() => dirty = true;
     void OnValidate() => dirty = true;
     void TextChanged(Object changed) { if (changed == label) dirty = true; }

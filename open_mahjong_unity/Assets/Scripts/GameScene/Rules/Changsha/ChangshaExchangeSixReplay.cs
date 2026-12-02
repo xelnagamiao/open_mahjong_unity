@@ -275,17 +275,18 @@ public partial class GameRecordManager {
         // 仅顺序播放报动作；GotoAction重建历史时不补播声明。
         if (tick[0] == "changsha_declaration" && tick[2] != "pass")
             GameCanvas.Instance?.QueueChangshaDeclaration(indexToPosition[ParseTickInt(tick, 1)],
-                tick[2] == "changsha_open_hand_ready" ? "明牌 + 报听" : tick[2] == "changsha_open_hand" ? "明牌" : "报听");
+                tick[2] == "changsha_open_hand_ready" ? "明牌 + 报听" : tick[2] == "changsha_open_hand" ? "明牌" : "报听",
+                actionId:TableActionCatalog.Resolve(tick[2], "changsha")?.Id);
         // 两种闷杠都在声明成立后记一条隐藏取牌，提示不展示牌值。
         if (tick[0] == "changsha_hidden_draw")
-            GameCanvas.Instance?.QueueChangshaDeclaration(indexToPosition[ParseTickInt(tick, 1)], "闷杠");
+            GameCanvas.Instance?.QueueChangshaDeclaration(indexToPosition[ParseTickInt(tick, 1)], "闷杠", actionId:"changsha_blind_kong");
         if (tick[0] == "changsha_four_joy") {
             string owner = indexToPosition[ParseTickInt(tick, 1)];
             int userId = recordPlayer_to_info[owner].userId;
             // 回放用户名从本份牌谱取，不能借用上一桌的实战镜像。
             string username = userIdToUsername.TryGetValue(userId, out string name) ? name : userId.ToString();
             GameCanvas.Instance?.QueueChangshaDeclaration(owner, "四喜",
-                Enumerable.Repeat(ParseTickInt(tick, 2), 4).ToArray(), username);
+                Enumerable.Repeat(ParseTickInt(tick, 2), 4).ToArray(), username, "changsha_four_joy");
         }
         return true;
     }

@@ -111,6 +111,7 @@ public static class HongqueActionWords {
         }
     }
 
+    internal static string CandidateKind(string candidateId) => FindCandidate(candidateId)?.kind;
     private static HongqueCandidateInfo FindCandidate(string candidateId) {
         if (!HongqueGameState.IsTableActive || string.IsNullOrEmpty(candidateId)) return null;
         return HongqueGameState.Active.GetCandidates().FirstOrDefault(item => item.id == candidateId);

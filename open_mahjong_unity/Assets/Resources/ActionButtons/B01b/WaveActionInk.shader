@@ -27,6 +27,7 @@ Shader "UI/Studio Ripple Pigments" {
             #pragma fragment frag
             #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
             #pragma multi_compile_local _ UNITY_UI_ALPHACLIP
+            #pragma multi_compile_local _ WAVE_PREVIEW_FILTER
             #include "UnityCG.cginc"
             #include "UnityUI.cginc"
             struct Vertex { float4 position : POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
@@ -45,7 +46,16 @@ Shader "UI/Studio Ripple Pigments" {
                 return o;
             }
             half4 frag(Pixel i) : SV_Target {
+                #ifdef WAVE_PREVIEW_FILTER
+                // Integrate the pigment weights over the screen pixel. A single
+                // bilinear lookup aliases the narrow strokes as the gallery scrolls.
+                float2 dx = ddx(i.uv) * .25;
+                float2 dy = ddy(i.uv) * .25;
+                half4 weights = .25h * (tex2D(_MainTex, i.uv - dx - dy) + tex2D(_MainTex, i.uv + dx - dy)
+                    + tex2D(_MainTex, i.uv - dx + dy) + tex2D(_MainTex, i.uv + dx + dy));
+                #else
                 half4 weights = tex2D(_MainTex, i.uv);
+                #endif
                 half face = saturate(weights.a);
                 half3 pigment = weights.rgb / max(face, 0.0001h);
                 half3 color = max(0, 1 - pigment.r - pigment.g - pigment.b) * _WaveBase.rgb

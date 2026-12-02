@@ -71,6 +71,40 @@ public sealed class PlatformFontBuildValidation : IProcessSceneWithReport, IPost
             .SelectMany(g=>g.GetComponentsInChildren<TMP_Text>(true)));
     }
 
+    // These captions are bound after the scene is loaded, so prefab inspection cannot see them.
+    public static string[] ValidateTableCaptions()
+    {
+        var failures = new List<string>();
+        var cache = new Dictionary<(TMP_FontAsset,uint),bool>();
+        foreach (AppLanguage language in Enum.GetValues(typeof(AppLanguage)))
+        {
+            foreach (var action in TableActionCatalog.All)
+            foreach (var form in action.Forms)
+            {
+                void CheckCaption(string source, bool button)
+                {
+                    if (source == null) return;
+                    string text = ActionEffectRegistry.LocalizeShort(source, PlatformText.GetContextual(source, form.Rule, language), language);
+                    if (button) text = DecisionButtonLettering.ShortButtonCaption(text, language);
+                    string context = $"{action.Id} / {form.Rule ?? "通用"} / {language} / {(button ? "按钮" : "动作")}";
+                    if (string.IsNullOrWhiteSpace(text)) { failures.Add(context + " 缺少文本"); return; }
+                    var face = TableCaptionFont.SourceFor(language, text);
+                    bool chinese = language == AppLanguage.SimplifiedChinese || language == AppLanguage.TraditionalChinese;
+                    var fallback = language == AppLanguage.Japanese ? PlatformTypography.JapaneseRegular : PlatformTypography.ChineseRegular;
+                    foreach (uint value in TableCaptionFont.CodePoints(text).Distinct())
+                    {
+                        if (TableCaptionFont.SourceContains(face, value)) continue;
+                        if (!chinese && Supports(fallback, value, new HashSet<TMP_FontAsset>(), cache)) continue;
+                        failures.Add($"{context} / {text} 缺 {char.ConvertFromUtf32((int)value)} (U+{value:X4})");
+                    }
+                }
+                CheckCaption(form.Button, true);
+                CheckCaption(form.Announcement, false);
+            }
+        }
+        return failures.ToArray();
+    }
+
     static string Path(Transform transform) => transform.parent ? Path(transform.parent) + "/" + transform.name : transform.name;
 
     public void OnProcessScene(Scene scene, BuildReport report)

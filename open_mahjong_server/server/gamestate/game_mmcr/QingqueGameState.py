@@ -428,6 +428,7 @@ class QingqueGameState:
         # 游戏主循环
         while self.unlimited_rounds or self.current_round <= self.max_round * 4:
 
+            self.ron_winning_tile = None
             init_qingque_tiles(self)  # 初始化牌山和手牌
             self.backward_tiles_list_type = "double" # 重置倒序摸牌状态
 
@@ -617,7 +618,9 @@ class QingqueGameState:
                 for i in self.player_list:
                     player_to_score[i.player_index] = i.score
                 # 获取和牌显示中的 手牌 花牌 组合掩码
-                he_hand = self.player_list[hepai_player_index].hand_tiles
+                he_hand = list(self.player_list[hepai_player_index].hand_tiles)
+                if self.hu_class != "hu_self":
+                    he_hand.append(self.ron_winning_tile)
                 he_huapai = self.player_list[hepai_player_index].huapai_list
                 he_combination_mask = self.player_list[hepai_player_index].combination_mask
 
@@ -689,7 +692,7 @@ class QingqueGameState:
             if self.hu_class in ["hu_self","hu_first","hu_second","hu_third"]:
                 player_action_record_hu(self, hu_class=self.hu_class, hu_score=hu_score,
                                         hu_fan=hu_fan, hepai_player_index=hepai_player_index,
-                                        score_changes=score_changes)
+                                        score_changes=score_changes, hepai_tile=he_hand[-1])
             else:
                 player_action_record_liuju(self)
             player_action_record_round_end(self)

@@ -16,8 +16,12 @@ class Protocol:
             declared_jingdiao=[p.declared_jingdiao for p in self.player_list],
             seat_to_original=[p.original_player_index for p in self.player_list],
             match_finishing=self.match_finishing,ledger=self.round_settlement if ended else None)
+        if ended:
+            result["reserved_jings"] = [p.reserved_jing for p in self.player_list]
         if viewer in range(4):
             result["self_has_draw_slot"] = self.player_list[viewer].has_draw_slot
+            if self.player_list[viewer].reserved_jing is not None:
+                result["self_reserved_jing"] = self.player_list[viewer].reserved_jing
         return result
 
     def _player_view(self,index,viewer):
@@ -52,7 +56,8 @@ class Protocol:
     def _ask_payload(self,index,window):
         actor = window.get("player") if window.get("player") is not None else self.current_player_index
         payload = wire.ask_action_payload(self,index,self.action_dict.get(index,[]),action_player_index=actor,
-                                        cut_tile=window.get("tile") if window["status"] == P.RESPONSE.value else None)
+                                        cut_tile=window.get("tile") if window["status"] == P.RESPONSE.value else None,
+                                        rob_kong_tile=window.get("tile") if window["status"] == P.ROB_KONG.value else None)
         info = payload.get("ask_hand_action_info")
         if info is not None:
             p = self.player_list[index]
@@ -66,7 +71,9 @@ class Protocol:
             info["nanchang_chows"] = {a:claim_tiles(a,window["tile"])+[window["tile"]]
                                       for a in self.action_dict.get(index,[]) if a in CHOWS}
             info["chi_candidates"] = {a:[claim_tiles(a,window["tile"])] for a in self.action_dict.get(index,[]) if a in CHOWS}
-        return self._adapt(payload,index)
+        payload = self._adapt(payload,index)
+        self._refresh_clock_payload(index, payload)
+        return payload
 
     def emit_window_payloads(self,window):
         if window["status"] == P.END.value:
@@ -81,7 +88,7 @@ class Protocol:
                     append_action_tick(self,["nanchang","waits",i,current])
                     snapshots[i] = current
         payloads = [self._ask_payload(i,window) for i in range(4)
-                    if window["status"] != P.RESPONSE.value or self.action_dict.get(i)]
+                    if window["status"] not in (P.RESPONSE.value, P.ROB_KONG.value) or self.action_dict.get(i)]
         self.outbound_payloads.extend(payloads)
         return payloads
 
@@ -97,6 +104,8 @@ class Protocol:
         payloads = []
         for viewer in range(4):
             payload = wire.visible_action_payload(self,viewer,event)
+            if self._announced_claim == (event["action"], event["player"]):
+                payload["do_action_info"]["silent"] = True
             if event["action"] == "cut":
                 payload["do_action_info"]["is_riichi_horizontal"] = event["tile"] in book.jing_tiles(self.indicator)
             if event["action"] == "jiagang":
@@ -108,6 +117,8 @@ class Protocol:
     def build_final_settlement_payload(self,index):
         self.apply_deferred_score_changes()
         info = wire._final_show_result_info(self)
+        if self.deferred_hu_settlements and self._announced_claim == ("hu",self.deferred_hu_settlements[0]["winner"]):
+            info["silent"] = True
         info.update(next_status="match_end" if self.match_finishing else "round_end_by_ready",
                     nanchang_info=self.nanchang_info(index),
                     score_changes={p.original_player_index:self.round_changes[p.player_index] for p in self.player_list},
@@ -141,6 +152,8 @@ class Protocol:
             if self.machine.phase == P.READY:
                 payloads.append(self.build_ready_status_payload(index))
         else:
+            if self._tactical_recheck_active and self._current_claim_application is not None:
+                payloads.append(self._claim_announcement_payload(index))
             pending = self.build_pending_action_payload(index)
             if pending:
                 payloads.append(pending)

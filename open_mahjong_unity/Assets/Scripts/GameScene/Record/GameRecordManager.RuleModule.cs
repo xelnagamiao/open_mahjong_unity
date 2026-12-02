@@ -8,6 +8,7 @@ public partial class GameRecordManager {
     private string recordReplaySubRule;
     private int recordDeadWallCount;
     private string recordDeadWallMode;
+    private string recordConsumedRonRiverPosition;
 
     private void DisposeActiveReplayHandler() {
         recordReplayModule?.Clear?.Invoke();
@@ -52,6 +53,7 @@ public partial class GameRecordManager {
         RuleReplayModule module = RecordReplay;
         recordDeadWallCount = module.ReservedWallTiles;
         recordDeadWallMode = "";
+        recordConsumedRonRiverPosition = null;
         module.Reset?.Invoke();
         initialRecordReservedWallCount = System.Math.Max(0, currentTilesList.Count - GetRecordRemainTiles());
     }
@@ -103,7 +105,17 @@ public partial class GameRecordManager {
 
     private void RefreshRecordRulePlayerTags() {
         RecordReplay.RefreshPlayerTags?.Invoke();
-        if (RecordRuleManifest?.PublicReadyStateReplay == true) RefreshTaiwanRecordPlayerTags();
+        if (RecordRuleManifest?.PublicReadyStateReplay == true) SyncRecordPlayerTags();
+    }
+
+    private void SyncRecordPlayerTags() {
+        if (GameCanvas.Instance == null) return;
+        var tags = new Dictionary<int, string[]>();
+        foreach (RecordPlayer player in recordPlayerList) {
+            tags[player.playerIndex] = player.tagList.ToArray();
+        }
+        string rule = ReadGameTitleString(gameRecord?.gameTitle, "rule", "");
+        GameCanvas.Instance.UpdatePlayerTagList(tags, indexToPosition, rule, recordGuangdongState?.ghost_discard_counts);
     }
 
     private int GetRecordRemainTiles() {

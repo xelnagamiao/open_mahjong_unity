@@ -3,6 +3,7 @@ using System.Linq;
 
 /// <summary>广东花鬼沿用回合制状态机，合法行动、提示和支付均由服务端裁定。</summary>
 public sealed class GuangdongMilGameState : TurnBasedGameState {
+    protected override bool AskBudgetAlreadyProjected => true;
     private readonly GuangdongAskClock askClock = new GuangdongAskClock();
     private Dictionary<int, int[]> revealedHands;
     private bool resumeAfterWin;

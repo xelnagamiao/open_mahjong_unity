@@ -15,6 +15,12 @@ internal static class ChangshaExchangeSixActions {
 
     private static string Group(string action) => action.StartsWith("chi_") ? "chi" : action;
     private static string Key(string word) => word.Substring(word.StartsWith(Single) ? Single.Length : Choice.Length).Split(':')[0];
+    internal static bool TryGetPresentationAction(string word, out string action) {
+        action = null;
+        if (!word.StartsWith(Single,StringComparison.Ordinal) && !word.StartsWith(Choice,StringComparison.Ordinal)) return false;
+        action = Key(word);
+        return true;
+    }
     internal static string TileLabel(int tile) {
         if (tile % 10 < 1 || tile % 10 > 9 || tile / 10 < 1 || tile / 10 > 3) return "";
         return "一二三四五六七八九"[tile % 10 - 1] + (tile / 10 == 1 ? "万" : tile / 10 == 2 ? "筒" : "条");

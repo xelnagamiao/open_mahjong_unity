@@ -62,7 +62,6 @@ public class TurnBasedGameState : GameStateBase {
 
     protected virtual void OnGameStartMessage(Response response) {
         Debug.Log($"游戏开始: {response.message}");
-        AutoReconnect.OnGameRestored();
         // InitializeGame 末尾会回调 IGameState.OnGameStart(gameInfo) → OnRoundStarted
         Manager.InitializeGame(response.success, response.message, response.game_info);
     }
@@ -92,8 +91,9 @@ public class TurnBasedGameState : GameStateBase {
         Clock.SetCutConstraints(info.riichi_candidate_cuts, info.forbidden_cut_tiles, info.forced_cut_tiles);
         Clock.KongCandidates = info.kong_candidates;
         OnHandAskReceived(info);
-        Manager.AskHandAction(info.remaining_time, info.player_index, info.action_list, info.deal_tile_type,
-            info.step_remaining ?? -1);
+        var budget = AskBudget(response, info.remaining_time, info.step_remaining ?? Session.RoomStepTime);
+        Manager.AskHandAction(budget.bank, info.player_index, info.action_list, info.deal_tile_type, budget.step);
+        if (budget.expired && Clock.IsSelfActionRequired) Clock.Timeout();
     }
 
     protected virtual void OnAskClaim(Response response) {
@@ -105,8 +105,27 @@ public class TurnBasedGameState : GameStateBase {
         // 鸣牌询问不属于任何一次手牌询问：清掉立直候选/禁切（强制切留给下一次手牌询问覆盖）
         Clock.RiichiCandidateCuts.Clear();
         Clock.ForbiddenCutTiles.Clear();
-        Manager.AskMingPaiAction(info.remaining_time, info.action_list, info.cut_tile, info.chi_candidates,
-            info.is_tactical_recheck == true, info.step_remaining ?? -1);
+        bool tactical = info.is_tactical_recheck == true;
+        var budget = AskBudget(response, info.remaining_time, tactical ? 0 : info.step_remaining ?? Session.RoomStepTime);
+        Manager.AskMingPaiAction(budget.bank, info.action_list, info.cut_tile, info.chi_candidates, tactical, budget.step);
+        if (budget.expired && Clock.IsSelfActionRequired) Clock.Timeout();
+    }
+
+    // Some families project their server clock before calling these shared UI handlers.
+    protected virtual bool AskBudgetAlreadyProjected => false;
+
+    private (int bank, int step, bool expired) AskBudget(Response response, int bank, int step) {
+        if (AskBudgetAlreadyProjected || !response.received_monotonic.HasValue) return (bank, step, false);
+        double now = (double)System.Diagnostics.Stopwatch.GetTimestamp() / System.Diagnostics.Stopwatch.Frequency;
+        var left = AgeAskBudget(bank, step, now - response.received_monotonic.Value);
+        return (left.bank, left.step, left == (0, 0) && (bank > 0 || step > 0));
+    }
+
+    internal static (int bank, int step) AgeAskBudget(int bank, int step, double elapsed) {
+        elapsed = System.Math.Max(0, elapsed);
+        double usedBank = System.Math.Max(0, elapsed - step);
+        return ((int)System.Math.Ceiling(System.Math.Max(0, bank - usedBank)),
+                (int)System.Math.Ceiling(System.Math.Max(0, step - elapsed)));
     }
 
     /// <summary>

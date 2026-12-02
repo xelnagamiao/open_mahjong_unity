@@ -56,6 +56,7 @@ public class SichuanDuplicateLobbyInfo {
 }
 
 public class RoomInfo {
+    public bool minecraft_table;
     public bool real_time;
     public int tactical_grace_seconds = 5;
     public string wall_source;
@@ -1266,6 +1267,11 @@ public sealed class SettlementSyncInfo {
 }
 
 public class Response {
+    public string table_epoch, table_sync_id;
+    public long table_seq;
+    public bool table_needs_baseline;
+    public int table_sync_version;
+    public Newtonsoft.Json.Linq.JObject[] table_events;
     public LobbyParty party;
     public LobbyFriendInvite party_invite; // 所有后端的返回数据都由Response类接收
     public bool? timeout_auto_moqie;

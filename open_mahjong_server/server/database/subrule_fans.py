@@ -11,6 +11,9 @@ def parse_fan_label(value, rule):
         return None, 0
     name = value.strip()
     # 虹雀标签“番名*次数|合计番值”：|N 是番值，*N 才是达成数量。
+    if rule == "nanchang" and name.startswith("NC|"):
+        match = re.fullmatch(r"NC\|(\d+)\|(番|分)\|(.+)", name)
+        return (match[3], 1) if match else (None, 0)
     if rule == "hongque":
         name = re.sub(r"\|\d+(?:\.\d+)?$", "", name)
     if rule == "guangdong" and name.startswith("GD|"):
@@ -66,7 +69,7 @@ def collect_subrule_fans(record, original_index, sub_rule):
         from .riichi.record_stats import analyze_riichi_record
         return (analyze_riichi_record(record, original_index) or {}).get("fan_stats", {})
     rule = definition["rule"]
-    if sub_rule == "new_chinese/sanhua":
+    if sub_rule in ("new_chinese/sanhua", "nanchang/standard"):
         from .statistics_fans import fan_names
         mapping = fan_names(sub_rule)
     else:

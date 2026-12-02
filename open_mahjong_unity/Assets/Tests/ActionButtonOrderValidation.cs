@@ -150,7 +150,7 @@ public static class ActionButtonOrderValidation {
                 rows.Add(new { rule = row.Key, actions = expected, labels = buttons.Select(button => button.TextObject.text).ToArray(), positions });
             }
             RuleRegistry.SetCurrent("free");
-            var freeActions = new List<string> { FreeActionWords.Stand, FreeActionWords.Draw, FreeActionWords.Push };
+            var freeActions = new List<string> { FreeActionWords.Draw, FreeActionWords.Push };
             canvas.SetActionButton(freeActions);
             var freeButtons = Enumerable.Range(0, canvas.ActionButtonHost.childCount)
                 .Select(index => canvas.ActionButtonHost.GetChild(index)).Where(child => child.gameObject.activeSelf)

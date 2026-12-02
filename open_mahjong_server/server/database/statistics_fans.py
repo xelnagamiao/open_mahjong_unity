@@ -84,6 +84,8 @@ def fan_names(sub_rule):
     if sub_rule == "taiwan/standard":
         from ..game_calculation.taiwan.fan import FAN_DEFINITIONS
         return _names(definition[0] for definition in FAN_DEFINITIONS.values())
+    if sub_rule == "nanchang/standard":
+        return _names("平胡 精吊 德国 德中德 杠开 小七对 德国七对 大七对 十三烂 七星十三烂 天和 天和精吊 地和 地和精吊".split())
     if sub_rule == "shanghai/qiaoma":
         return _names(QIAOMA_NAMES)
     if sub_rule == "hongkong/qingzhang":

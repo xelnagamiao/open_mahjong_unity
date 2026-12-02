@@ -12,8 +12,8 @@ public static class HongqueWScoring {
         {"天和",18},{"海底",2},{"门清",1},{"对对和",12},{"碰碰和",2},{"平和",1},
         {"金龙",6},{"二金",3},{"三金",1},{"彩虹",3},{"双虹会",12}
     };
-    private static readonly Dictionary<string, List<List<int>>> GroupCache = new Dictionary<string, List<List<int>>>();
-    private static readonly Dictionary<string, HongqueWinScore> ScoreCache = new Dictionary<string, HongqueWinScore>();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<List<int>>> GroupCache = new System.Collections.Concurrent.ConcurrentDictionary<string, List<List<int>>>();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, HongqueWinScore> ScoreCache = new System.Collections.Concurrent.ConcurrentDictionary<string, HongqueWinScore>();
     private static int Colour(int tile) => (tile - 1000) / 20;
     private static int Number(int tile) => (tile - 1000) % 20;
     public static bool IsTile(int tile) => tile >= 1001 && tile <= 1149 && Number(tile) >= 1 && Number(tile) <= 9;

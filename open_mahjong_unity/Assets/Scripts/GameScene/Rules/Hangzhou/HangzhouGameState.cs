@@ -3,6 +3,7 @@ using System.Linq;
 
 /// <summary>杭州 MIL 2025 的权威消息投影；动作合法性、财神和承包计分均由服务端负责。</summary>
 public sealed class HangzhouGameState : TurnBasedGameState {
+    protected override bool AskBudgetAlreadyProjected => true;
     public const string RuleId = "hangzhou";
     public const string SubRule = "hangzhou/mil2025";
     public const string RuleVersion = "mil-hangzhou-2025-om1";

@@ -24,7 +24,7 @@ export function formatLoadingBytes({ loaded, total }) {
 export const UNITY_LOADING_TEXT = {
   'zh-CN': {
     checking: '正在准备牌桌资源…',
-    artDownload: '正在下载牌桌资源',
+    artDownload: '正在下载资源',
     artReady: '牌桌资源已就绪，正在启动游戏。',
     starting: '正在启动游戏。',
     ready: '准备完成，即将进入游戏。',
@@ -36,7 +36,7 @@ export const UNITY_LOADING_TEXT = {
   },
   'zh-TW': {
     checking: '正在準備牌桌資源…',
-    artDownload: '正在下載牌桌資源',
+    artDownload: '正在下載資源',
     artReady: '牌桌資源已就緒，正在啟動遊戲。',
     starting: '正在啟動遊戲。',
     ready: '準備完成，即將進入遊戲。',
@@ -48,7 +48,7 @@ export const UNITY_LOADING_TEXT = {
   },
   ja: {
     "checking": "牌卓のアセットを準備中…",
-    "artDownload": "牌卓のアセットをダウンロード中",
+    "artDownload": "リソースをダウンロード中",
     "artReady": "牌卓のアセットの準備ができました。ゲームを起動中です。",
     "starting": "ゲームを起動中です。",
     "ready": "準備が完了しました。まもなくゲームに入ります。",
@@ -60,7 +60,7 @@ export const UNITY_LOADING_TEXT = {
   },
   fr: {
     "checking": "Préparation des ressources de la table…",
-    "artDownload": "Téléchargement des ressources de la table",
+    "artDownload": "Téléchargement des ressources",
     "artReady": "Ressources de la table prêtes. Démarrage du jeu.",
     "starting": "Démarrage du jeu.",
     "ready": "Prêt. Entrée dans le jeu.",
@@ -72,7 +72,7 @@ export const UNITY_LOADING_TEXT = {
   },
   de: {
     "checking": "Tischressourcen werden vorbereitet…",
-    "artDownload": "Tischressourcen werden heruntergeladen",
+    "artDownload": "Ressourcen werden heruntergeladen",
     "artReady": "Tischressourcen sind bereit. Spiel wird gestartet.",
     "starting": "Spiel wird gestartet.",
     "ready": "Bereit. Spiel wird betreten.",
@@ -84,7 +84,7 @@ export const UNITY_LOADING_TEXT = {
   },
   ru: {
     "checking": "Подготовка ресурсов стола…",
-    "artDownload": "Загрузка ресурсов стола",
+    "artDownload": "Загрузка ресурсов",
     "artReady": "Ресурсы стола готовы. Запуск игры.",
     "starting": "Запуск игры.",
     "ready": "Всё готово. Вход в игру.",
@@ -96,7 +96,7 @@ export const UNITY_LOADING_TEXT = {
   },
   es: {
     "checking": "Preparando los recursos de la mesa…",
-    "artDownload": "Descargando los recursos de la mesa",
+    "artDownload": "Descargando recursos",
     "artReady": "Recursos de la mesa listos. Iniciando el juego.",
     "starting": "Iniciando el juego.",
     "ready": "Todo listo. Entrando en el juego.",
@@ -108,7 +108,7 @@ export const UNITY_LOADING_TEXT = {
   },
   en: {
     checking: 'Preparing table assets…',
-    artDownload: 'Downloading table assets',
+    artDownload: 'Downloading resources',
     artReady: 'Table assets ready. Starting the game.',
     starting: 'Starting the game.',
     ready: 'Ready. Entering the game.',

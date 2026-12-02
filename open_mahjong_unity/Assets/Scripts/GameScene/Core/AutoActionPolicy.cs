@@ -345,6 +345,7 @@ public sealed class AutoActionPolicy {
             } else {
                 yield return null;
             }
+            while (NetworkManager.Instance?.TableInputHeld == true) yield return null;
             GameCanvas.Instance.ChooseAction(actionType, 0);
         } finally {
             ClearCoroutineRef();
@@ -358,6 +359,7 @@ public sealed class AutoActionPolicy {
                 yield break;
             }
             yield return new WaitForSeconds(0.5f);
+            while (NetworkManager.Instance?.TableInputHeld == true) yield return null;
             if (!GameCanvas.Instance.TriggerMoqieHandCardClick()) {
                 Debug.LogWarning("自动出牌失败：手牌容器中没有可出的牌");
             }

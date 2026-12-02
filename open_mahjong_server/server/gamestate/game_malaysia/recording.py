@@ -40,7 +40,8 @@ class Recording:
             R.append_action_tick(self, ["malaysia", "win_source", actor, payer if payer is not None else -1, entry["source"], tile, entry["automatic"]])
             hu_class = "hu_self" if entry["source"] == "self_draw" else {1:"hu_first", 2:"hu_second"}[(actor - payer) % 3]
             R.player_action_record_hu(self, hu_class, entry["points"], entry["fan_ids"], actor,
-                entry["score_changes"], hepai_tile=tile, ron_discarder_index=payer, recycle_discard=entry["recycle_discard"])
+                entry["score_changes"], hepai_tile=0 if entry["automatic"] else tile,
+                ron_discarder_index=payer, recycle_discard=entry["recycle_discard"])
             entry["recorded"] = True
             p = self.player_list[actor]
             p.record_counter.win_score += entry["points"]

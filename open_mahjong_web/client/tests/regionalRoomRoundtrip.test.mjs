@@ -42,7 +42,7 @@ for (const [rule, edition] of Object.entries(profiles)) {
     for (const invalid of [
       { sub_rule: `${rule}/unsupported` },
       { detailed_config: { rule_version: 'unsupported-edition' } },
-      { tactical_call: true },
+      { tactical_call: rule === 'nanchang' ? 'yes' : true },
       { duplicate_key: 'dup_0123456789abcdef0123456789abcdef' },
     ]) {
       assert.throws(() => change(readRoomSettings({}), 'manual', {

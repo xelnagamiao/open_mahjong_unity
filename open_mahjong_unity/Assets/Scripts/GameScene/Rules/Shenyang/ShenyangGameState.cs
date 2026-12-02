@@ -32,7 +32,7 @@ public sealed class ShenyangGameState : TurnBasedGameState {
     public override void OnPlayerTagsRefreshed() {
         base.OnPlayerTagsRefreshed();
         foreach(var pair in Mirror.IndexToPosition)
-            if(SeatHasTag(pair.Value,t=>t=="declared_ready") && readyAnnounced.Add(pair.Key)) SoundManager.Instance?.PlayActionSound(pair.Value,"riichi");
+            if(SeatHasTag(pair.Value,t=>t=="declared_ready") && readyAnnounced.Add(pair.Key)) GameCanvas.AnnounceReady(pair.Value,"shenyang");
     }
     public override void RefreshSelfStatusIndicators() {
         string text=Info?.final_four==true ? "分张：只和不打" : Info?.egg_offer!=null ? "选择是否公示过蛋" : Info?.long_hair==true ? "长毛" : "";
@@ -69,16 +69,19 @@ public sealed class ShenyangGameState : TurnBasedGameState {
             if(kind=="special") {
                 Game3DManager.Instance?.PlayFreeMeld(seat,player.combination_masks.Last(),player.combination_masks.Count-1,tiles,null,0);
                 SoundManager.Instance?.PlayActionSound(seat,"gang");
-                GameCanvas.Instance?.ShowActionDisplay(seat,"gang",Session.RoomRule);
+                string word = SpecialKongWord((string)e["code"]);
+                GameCanvas.Instance?.ShowActionDisplay(seat,word,Session.RoomRule);
             } else if(kind=="tail_pass") for(int i=0;i<removed;i++) Game3DManager.Instance?.RemoveHongqueKongHandTile(seat,i<tiles.Length && tiles[i]>0?tiles[i]:11);
         }
         if(kind=="egg") {
             var changes=e["changes"].ToObject<Dictionary<int,int>>();
             Presenter.ApplyScoreDeltas(changes);GameCanvas.Instance?.ShowGangScoreFloats(changes);
             eggPublicTile=(int)e["tile"];
+            if(actor>=0&&!TableCatchupMode.IsFastForwarding)GameCanvas.Instance?.ShowActionDisplay(Mirror.SeatOf(actor),"sy_reveal",Session.RoomRule);
         }
         RefreshSelfStatusIndicators();
     }
+    internal static string SpecialKongWord(string code) => code == "Ydragon" ? "sy_xi" : code == "Ywind" ? "sy_wind" : "gang";
     protected override void OnShowResult(Response response) {
         if(response.show_result_info==null || settlementAccepted) return;
         settlementAccepted=true;

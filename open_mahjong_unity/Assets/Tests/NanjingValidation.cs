@@ -21,6 +21,37 @@ public static class NanjingValidation {
         Check("建房及回放入口",manifest.BuildRoom!=null && manifest.ReplayFactory!=null && manifest.RulebookKey=="nanjing");
         Check("暗杠中间两张明牌",manifest.ReplayConcealedKongMask("nanjing",new[]{11,11,11,11}).SequenceEqual(new[]{2,11,0,11,0,11,2,11}));
         Check("花牌从牌墙末端补入",manifest.HasFlowerReplacement && !manifest.ReplacementFromTailEnd);
+        foreach (string hu in new[] {"hu_first", "hu_second"}) {
+            var pending = HepaiRevealDirector.BuildRequestCore("left", hu, new[]{21,22}, null, NanjingGameState.SubRule, "right");
+            manifest.AdjustHepaiPresentation(pending, true);
+            Check("南京抢杠保留原碰 " + hu, pending.WinTileMode == HepaiWinTilePresentMode.RonInstantThenPause
+                && !pending.IsQianggang && pending.DiscardPlayerPosition == null && pending.RestoreRecordHandFromSnapshot);
+        }
+        var discard = HepaiRevealDirector.BuildRequestCore("left", "hu_first", new[]{21,22}, null, NanjingGameState.SubRule, "right");
+        manifest.AdjustHepaiPresentation(discard, false);
+        Check("南京普通点和沿用河牌来源", discard.WinTileMode == HepaiWinTilePresentMode.GuobiaoRonTravelFromRiver
+            && discard.DiscardPlayerPosition == "right");
+        var sourceHand = new[]{11,12,13,24,25,26,37,38,39,41};
+        var finalHands = new Dictionary<int,int[]> {{0,sourceHand}};
+        foreach (string seat in new[]{"self","right"}) {
+            var mirror = new TableMirror();
+            mirror.IndexToPosition[0] = seat;
+            var payer = mirror.Info(seat);
+            payer.hand_tiles_count = sourceHand.Length + 1;
+            payer.combination_tiles = new List<string>{"k22"};
+            if (seat == "self") {
+                mirror.SelfHandTiles = sourceHand.Concat(new[]{22}).ToList();
+                mirror.LastDealTileId = 22;
+            }
+            var win = new SettlementEnvelope {RonDiscarderIndex=0,WinTile=22};
+            Check("普通点和保留来源者暗手 " + seat, NanjingGameState.ReconcileRobbedKongSource(mirror,win,finalHands) == null
+                && payer.hand_tiles_count == sourceHand.Length + 1);
+            win.IsQianggang = true;
+            Check("抢杠来源者只扣第四张 " + seat, NanjingGameState.ReconcileRobbedKongSource(mirror,win,finalHands) == seat
+                && payer.hand_tiles_count == sourceHand.Length && payer.combination_tiles.SequenceEqual(new[]{"k22"}));
+            Check("第二家抢杠和重连均不重复扣张 " + seat, NanjingGameState.ReconcileRobbedKongSource(mirror,win,finalHands) == null);
+            if (seat == "self") Check("本家抢杠来源者收回独立摸牌", mirror.LastDealTileId == 0 && mirror.SelfHandTiles.SequenceEqual(sourceHand));
+        }
         Check("承包自动和无独立和张",manifest.SettlementHasNoWinTile(new[]{"NJ|承包自动和|0"}));
         Check("番种展示分值",manifest.FanNameText("nanjing","NJ|清一色|30")=="清一色" && manifest.FanValueText("nanjing","NJ|清一色|30")=="30分");
         var roomInput=new RoomCreationInput {RoomName="南京验收",GameRound=2,RoundTimer=20,StepTimer=5,

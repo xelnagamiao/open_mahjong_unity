@@ -5,6 +5,15 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 public partial class GameCanvas{
+    // A table may supply its own renderer. Gameplay and replay still decide whether, when
+    // and at which seat the public action is announced.
+    public System.Func<string, TableActionCatalog.Action, string, string, bool> ActionAnnouncementRenderer { get; set; }
+    // Some rules publish ready through a horizontal discard or a player-tag change.
+    public static void AnnounceReady(string seat, string rule, int? voice = null) {
+        if (TableCatchupMode.IsFastForwarding) return;
+        SoundManager.Instance?.PlayActionSound(seat, "riichi", voice);
+        Instance?.ShowActionDisplay(seat, "riichi", rule);
+    }
     private const float GangScoreFloatDelaySeconds = 0.3f;
     private const float GangScoreFloatHoldSeconds = 1f;
     private const float GangScoreFloatFadeSeconds = 0.5f;
@@ -18,6 +27,10 @@ public partial class GameCanvas{
         if (displayPos == null || !displayPos.gameObject.activeInHierarchy) return false;
         string caption = GetActionDisplayText(actionType, roomRule);
         foreach (Transform child in displayPos) {
+            if (!child.gameObject.activeInHierarchy) continue;
+            var effect = child.GetComponent<TableSeatActionEffect>();
+            if (effect && (effect.SourceCaption == caption ||
+                effect.ActionId == TableActionCatalog.Resolve(actionType, roomRule, caption)?.Id)) return true;
             TMP_Text text = child.GetComponent<TMP_Text>();
             if (child.gameObject.activeInHierarchy && text != null && text.text == caption) return true;
         }
@@ -26,6 +39,10 @@ public partial class GameCanvas{
 
     // 显示操作文本
     public void ShowActionDisplay(string playerPosition, string actionType, string roomRule = null) {
+        ShowActionDisplay(playerPosition, actionType, roomRule, null);
+    }
+
+    public void ShowActionDisplay(string playerPosition, string actionType, string roomRule, string qualifier) {
         Transform displayPos = null;
         if (playerPosition == "self"){
             displayPos = SelfActionDisplayPos;
@@ -38,10 +55,22 @@ public partial class GameCanvas{
         }
         if (displayPos == null) return;
 
-        string displayText = GetActionDisplayText(actionType, roomRule);
+        var rule = GameRecordManager.ResolveActionRuleManifest(roomRule);
+        string ruleId = rule?.RuleId ?? roomRule;
+        // The youjin button describes the next possible declaration. A live or
+        // replay event already carries the confirmed first/second identity.
+        string displayText = ruleId == "fuzhou" && actionType == "youjin"
+            ? TableActionCatalog.Find(actionType).Announcement
+            : StandardActionCaptions.Resolve(rule, actionType);
+        var registered = TableActionCatalog.Resolve(actionType, ruleId, displayText, qualifier);
+        if (registered != null && registered.Announcement == null) return;
+        if (string.IsNullOrEmpty(displayText)) displayText = registered?.Announcement;
         if (string.IsNullOrEmpty(displayText)) return;
+        if (registered == null) TableActionCatalog.ReportMissing("宣告", ruleId, actionType);
         // 同一座位上若已有操作文本（含未走完渐隐协程的残留），先清掉再显示，避免叠字/卡死
         ClearActionDisplayAt(displayPos);
+        if (registered?.Id=="baoting_initial" || registered?.Id=="ding_initial") displayText=registered.Announcement;
+        if (TryRenderAnnouncement(playerPosition, registered, displayText, ruleId)) return;
         // 实例化操作显示文本
         GameObject actionTextObj = Instantiate(ActionDisplayText, displayPos);
 
@@ -51,6 +80,38 @@ public partial class GameCanvas{
 
         // 启动渐变消失协程
         StartCoroutine(FadeOutActionDisplay(actionTextObj,displayPos));
+    }
+    readonly Dictionary<RectTransform,Vector3[]> actionInkCenters = new Dictionary<RectTransform,Vector3[]>();
+    internal Vector3[] MeasureActionInk(RectTransform anchor) {
+        if (actionInkCenters.TryGetValue(anchor, out var centers)) return centers;
+        var probe = Instantiate(ActionDisplayText, anchor, false);
+        probe.SetActive(true);
+        var text = probe.GetComponent<TMP_Text>();
+        string[] captions = { "吃", "碰", "杠" };
+        centers = new Vector3[captions.Length];
+        for (int i = 0; i < captions.Length; i++) {
+            text.text = captions[i];
+            text.ForceMeshUpdate(true, true);
+            var glyph = text.textInfo.characterInfo[0];
+            centers[i] = anchor.InverseTransformPoint(text.transform.TransformPoint((glyph.bottomLeft + glyph.topRight) * .5f));
+        }
+        probe.SetActive(false);
+        Destroy(probe);
+        actionInkCenters[anchor] = centers;
+        return centers;
+    }
+    bool TryRenderAnnouncement(string seat, TableActionCatalog.Action action, string sourceText, string rule) {
+        if (action?.Announcement == null) return false;
+        if (ActionAnnouncementRenderer?.Invoke(seat, action, sourceText, rule) == true) return true;
+        if (TableCatchupMode.IsFastForwarding) return true;
+        var anchor = GetActionDisplayPos(seat) as RectTransform;
+        int player = System.Array.IndexOf(TableActionAppearance.Seats, seat);
+        if (!anchor || player < 0) return false;
+        int glyph = action.Id == "chi" ? 0 : action.Id == "gang" ? 2 : 1;
+        TableSeatActionEffect.Play(anchor, MeasureActionInk(anchor)[glyph], player, action, sourceText, rule);
+        if (!(action.Id == "riichi" && rule == "riichi"))
+            SoundManager.Instance?.QueueActionAnnouncement(seat, TableActionVoice.Key(action, rule, sourceText));
+        return true;
     }
     /// <summary>四川刮风下雨：各座位 ActionDisplayPos 飘字 +/- 分（默认杠字后 0.3s）。</summary>
     public void ShowGangScoreFloats(Dictionary<int, int> changesBySeat, float delaySeconds = GangScoreFloatDelaySeconds) {
@@ -156,6 +217,7 @@ public partial class GameCanvas{
         for (int i = displayPos.childCount - 1; i >= 0; i--) {
             Transform child = displayPos.GetChild(i);
             if (child != null) {
+                child.gameObject.SetActive(false);
                 Destroy(child.gameObject);
             }
         }

@@ -7,6 +7,24 @@ using UnityEngine;
 /// <summary>从打开场景复用实际牌面配置，在预览场景验证单家/多家点和的实体牌归属。</summary>
 public static class HepaiRiverSourceValidation {
     public static string Run() {
+        foreach (string rule in new[] {"shanghai/qiaoma", "guangdong/tuidao_mil2024",
+            "shanghai/qinghunpeng", "shanghai/lajihe", GuangdongMilRules.SubRule, GuangdongMilRules.Doubles}) {
+            bool takesRiver = rule == "shanghai/qiaoma" || rule == "guangdong/tuidao_mil2024";
+            var tiles = new[] {11, 12, 13, 44, 44};
+            var live = HepaiRevealDirector.BuildRequestCore("self", "hu_third", tiles, null, rule, "right");
+            var record = HepaiRevealDirector.BuildRecordRequest("self", "hu_third", tiles, null, rule, false, 44, "right");
+            var ron = takesRiver ? HepaiWinTilePresentMode.GuobiaoRonTravelFromRiver : HepaiWinTilePresentMode.RonInstantThenPause;
+            if (live.WinTileMode != ron || record.WinTileMode != ron)
+                throw new Exception("点和取河策略与子规则不符 " + rule);
+            HepaiRevealDirector.ConfigureScopedRonSource(live, false, true);
+            if (live.KeepRonDiscardForLaterWinner != takesRiver || live.WinTileMode != HepaiWinTilePresentMode.RonInstantThenPause)
+                throw new Exception("多响中间赢家提前拿走河牌 " + rule);
+            HepaiRevealDirector.ConfigureScopedRonSource(record, true, false);
+            if (record.KeepRonDiscardForLaterWinner || record.WinTileMode != HepaiWinTilePresentMode.RonInstantThenPause)
+                throw new Exception("抢杠误走弃牌演出 " + rule);
+            if (HepaiRevealDirector.BuildRequestCore("self", "hu_self", tiles, null, rule, "right").WinTileMode
+                != HepaiWinTilePresentMode.TsumoTravel) throw new Exception("自摸演出错误 " + rule);
+        }
         var scene=UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
         var root=new GameObject("Hongque physical ron verification");
         UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root,scene);

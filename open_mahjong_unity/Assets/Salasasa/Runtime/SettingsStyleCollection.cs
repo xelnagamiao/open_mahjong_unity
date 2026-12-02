@@ -100,7 +100,12 @@ namespace Salasasa.Home
                 page.variants[i].onClick.AddListener(() => SelectVariant(variant));
             }
             page.close.GetComponent<Button>().onClick.AddListener(() => lobby.OpenHome());
-            if (page.category == 2) page.gameObject.AddComponent<ButtonColorSettingsOverlay>().Bind(page);
+            if (page.category == 2)
+            {
+                var colors = page.gameObject.AddComponent<ButtonColorSettingsOverlay>();
+                colors.Bind(page);
+                page.gameObject.AddComponent<ActionEffectSettingsPanel>().Bind(page, colors);
+            }
             foreach (var field in page.controls)
             {
                 if (field.slider)

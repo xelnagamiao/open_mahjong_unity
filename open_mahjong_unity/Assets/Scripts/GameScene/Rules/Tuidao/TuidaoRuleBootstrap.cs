@@ -58,6 +58,7 @@ internal static class TuidaoRuleBootstrap {
                 : word == "riichi_cut_cancel" ? "取消报听" : null,
             ActionVoice = ActionVoice,
             HasFlowerReplacement = false, DefaultHepaiLimit = 0,
+            RonDiscardTravelSubRule = SubRule,
             SupportsRobbedAddedKongSource = true,
             PublicReadyStateReplay = true, PeekAnkan = true,
             RulebookPath = (subRule, detail) => "/rulebook/guangdong?sub_rule=" + System.Uri.EscapeDataString(GuangdongMilRules.IsMil(subRule) ? subRule : SubRule),

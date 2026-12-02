@@ -572,6 +572,10 @@ public partial class CreatePanel : MonoBehaviour {
     }
 
     private void OnSubRuleChanged(int index) {
+        if (_ruleState == NanchangGameState.RuleId) {
+            if (GetSelectedSubRule() == NanchangGameState.StandardSubRule) SelectGameTime(4);
+            RefreshVisibility();
+        }
         if (_ruleState == "guangdong" && GuangdongMilRules.IsMil(GetSelectedSubRule()))
             SelectGameTime(2);
         RefreshHongKongMainControls();
@@ -667,7 +671,7 @@ public partial class CreatePanel : MonoBehaviour {
                 if (DuplicateWallPanel != null) DuplicateWallPanel.SetActive(false);
             }
         }
-        bool showRound = visible.ContainsKey(CreateRoomKeys.GameRound);
+        bool showRound = visible.ContainsKey(CreateRoomKeys.GameRound) && GetSelectedSubRule() != NanchangGameState.StandardSubRule;
         if (gameTime1Button != null) gameTime1Button.gameObject.SetActive(showRound);
         if (gameTime2Button != null) gameTime2Button.gameObject.SetActive(showRound);
         if (gameTime3Button != null) gameTime3Button.gameObject.SetActive(showRound && _ruleState != "changsha");

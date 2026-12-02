@@ -1,6 +1,11 @@
+using System.Collections.Generic;
+
 /// <summary>牌谱局中错和续打。共用机制，放在 TurnBased；仍是 GameRecordManager partial。</summary>
 public partial class GameRecordManager {
     private string _pendingRecordCuoheWinnerPosition;
+
+    private static bool IsRecordCuoheTick(IReadOnlyList<string> tick) =>
+        tick.Count >= 4 && IsRecordHuClass(tick[0]) && HuFanContainsCuohe(ParseHuFanList(tick, 3));
 
     private static bool HuFanContainsCuohe(string[] huFan) {
         if (huFan == null) return false;

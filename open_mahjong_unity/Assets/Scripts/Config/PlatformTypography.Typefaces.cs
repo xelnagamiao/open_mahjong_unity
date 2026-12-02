@@ -5,6 +5,8 @@ using UnityEngine;
 public sealed partial class PlatformTypography
 {
     public TMP_FontAsset chineseRegular;
+    public Font tableBrushSource;
+    public static Font TableBrushSource => Profile ? Profile.tableBrushSource : null;
     public static TMP_FontAsset ChineseRegular => Profile ? Profile.chineseRegular : TMP_Settings.defaultFontAsset;
     public static TMP_FontAsset LatinBold => Profile ? Profile.bold : TMP_Settings.defaultFontAsset;
 

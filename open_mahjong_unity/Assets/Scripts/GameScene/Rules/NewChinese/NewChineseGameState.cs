@@ -79,7 +79,7 @@ public sealed class NewChineseGameState : TurnBasedGameState {
 
     protected override void OnActionPlayed(TableAction action) {
         if (!action.Silent && action.IsRiichiHorizontal && action.HasWord("cut"))
-            SoundManager.Instance.PlayActionSound(action.Seat, "riichi");
+            GameCanvas.AnnounceReady(action.Seat, "new_chinese");
     }
 
     private void Accept(GameInfo info) {

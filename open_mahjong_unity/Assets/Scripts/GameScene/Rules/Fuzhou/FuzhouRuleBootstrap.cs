@@ -46,7 +46,8 @@ internal static class FuzhouRuleBootstrap {
             AdjustHepaiPresentation=(request,robbed)=> {if(robbed){request.WinTileMode=HepaiWinTilePresentMode.RonInstantThenPause;request.RestoreRecordHandFromSnapshot=true;request.IsQianggang=false;}},
             RecordFlowerWin=tick=>tick!=null && tick.Count>3 && (tick[3].Contains("flower_win")||tick[3].Contains("three_gold")),
             SettlementHasNoWinTile=labels=>labels?.Any(x=>x.Contains("flower_win")||x.Contains("three_gold"))==true,
-            ActionVoice=word=>word=="hu_self"?"hu":null,DefaultHepaiLimit=0,RulebookKey="fuzhou",
+            HuPresentationAction=(word,fans,config)=>WinAnnouncement(word,fans),
+            ActionVoice=word=>word=="hu_self"||word=="sanjin"||word=="fuzhou_flower_win"||word=="qiangjin"?"hu":null,DefaultHepaiLimit=0,RulebookKey="fuzhou",
         });
         ActionWords.Register(new ActionWordSpec {Word="sanjin",Kind=ActionWordKind.Tsumo,Label=_=>"三金倒"});
         ActionWords.Register(new ActionWordSpec {Word="fuzhou_flower_win",Kind=ActionWordKind.Tsumo,
@@ -58,7 +59,25 @@ internal static class FuzhouRuleBootstrap {
         foreach(string word in new[]{"kaijin","kaijin_flower","qiangjin_take"})
             ActionWords.Register(new ActionWordSpec {Word=word,Label=_=>""});
     }
+    static string WinAnnouncement(string word,IList<string> fans){
+        if(fans==null)return word;
+        foreach(string fan in fans){
+            if(fan==null)continue;
+            if(fan.StartsWith("FZ|three_gold|",StringComparison.Ordinal))return "sanjin";
+            if(fan.StartsWith("FZ|flower_win|",StringComparison.Ordinal))return "fuzhou_flower_win";
+            if(fan.StartsWith("FZ|qiangjin|",StringComparison.Ordinal))return "qiangjin";
+        }
+        return word;
+    }
     internal static string Caption(string action)=>action=="youjin"?(FuzhouGameState.Active?.SelfDeclaration?.youjin==1?"二游":"游金"):action=="tingjin"?"听金坎":"抢金";
+
+    // The prompt offers the next level. A published event contains the actor's
+    // level after the discard, independent of the viewing player's declaration.
+    internal static string ConfirmedYoujin(FuzhouInfo state, int actor) {
+        var declarations = state?.declarations;
+        return declarations != null && actor >= 0 && actor < declarations.Length
+            && declarations[actor]?.youjin == 2 ? "second_youjin" : "youjin";
+    }
     internal static IReadOnlyList<ActionCandidate> Candidates(string word) {
         var options=FuzhouGameState.Active?.DeclarationCandidates;
         if(options!=null && options.TryGetValue(word,out int[] tiles))

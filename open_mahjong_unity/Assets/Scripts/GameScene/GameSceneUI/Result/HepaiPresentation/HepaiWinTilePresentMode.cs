@@ -15,4 +15,6 @@ public enum HepaiWinTilePresentMode {
     SichuanRonMultiToBuhua,
     /// <summary>摸入张已加入副露：只摊开实际剩余手牌，不生成新的独立和牌张。</summary>
     WholeHandReveal,
+    /// <summary>铳和或抢杠只倒赢家原有立牌，来源张保留原位。</summary>
+    RonRevealClosedHand,
 }

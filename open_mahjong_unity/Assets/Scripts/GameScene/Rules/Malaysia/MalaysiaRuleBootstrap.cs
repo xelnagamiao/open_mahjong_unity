@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 internal static class MalaysiaRuleBootstrap {
+    private static bool IsOpeningFourFlies(IList<string> labels) =>
+        labels?.Contains("MY|max|满番|起手四飞") == true;
+
     public const string Description = "传统84张马来西亚三人麻将：筒子、字牌、16花与4飞。东南西三席，5番起和，可吃碰杠，飞可作百搭或当花。输家花分、飞牌分与即时杠花分分别结算；默认满番不叠加。规则依据 Cheah / Sloper 定型文，细节见平台规则书。";
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Register() {
@@ -28,6 +31,9 @@ internal static class MalaysiaRuleBootstrap {
             Tingpai=q=>q.RecordPlayerIndex.HasValue ? new MalaysiaHintsCache().Waiting(q) : MalaysiaGameState.Active?.Hints.Waiting(q) ?? new HashSet<int>(),
             DescribeWaitingTile=q=>q.Record!=null ? new MalaysiaHintsCache().Describe(q) : MalaysiaGameState.Active?.Hints.Describe(q),
             FanNameText=(rule,label)=>MalaysiaFanText.Name(label), FanValueText=(rule,label)=>MalaysiaFanText.Value(label),
+            SettlementHasNoWinTile=IsOpeningFourFlies,
+            SpecialWinTileSource=labels=>IsOpeningFourFlies(labels)
+                ? RuleManifest.WinTileSource.NoTile : RuleManifest.WinTileSource.Ordinary,
             SettlementTotal=q=>new SettlementTotalDisplay {
                 FanText=$"基本和分 {q.HuScore}分",
                 ScoreText=q.WinnerPointDelta.HasValue ? $"{q.WinnerPointDelta.Value:+#;-#;0}分" : "",

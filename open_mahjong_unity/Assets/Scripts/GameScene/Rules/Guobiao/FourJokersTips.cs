@@ -11,9 +11,6 @@ internal static class FourJokersTips {
     internal const string MultiWaitDescription = "癞子多面听：国标癞子场的标准设计是先将癞子确定为任意手牌，然后再计算听牌型，因此手持癞子的多面听在癞子确定为符合条件的手牌时，仍可计算独听；开启此设计后，手持癞子的多面听均不计算独听。";
     internal const string Description = "四人国标娱乐变体。在原有的136张常规牌与8张花牌的基础上，新增4张红花癞子，共148张；红花癞子不可吃碰杠，仅可充作任意手牌。";
     private const int Capacity=128;
-#if !UNITY_WEBGL || UNITY_EDITOR
-    private static readonly ConcurrentExclusiveSchedulerPair Scheduler=new ConcurrentExclusiveSchedulerPair(TaskScheduler.Default,1);
-#endif
     private static readonly Dictionary<string,Task<int[]>> waits=new Dictionary<string,Task<int[]>>();
     private static readonly Dictionary<string,Task<WaitTileHint>> hints=new Dictionary<string,Task<WaitTileHint>>();
     private sealed class Notification {
@@ -40,7 +37,7 @@ internal static class FourJokersTips {
 #if UNITY_WEBGL && !UNITY_EDITOR
         task=browserWork();
 #else
-        task=Task.Factory.StartNew(work,CancellationToken.None,TaskCreationOptions.DenyChildAttach,Scheduler.ConcurrentScheduler);
+        task=RuleTips.RunSnapshot(work);
 #endif
         cache[key]=task;return task;
     }

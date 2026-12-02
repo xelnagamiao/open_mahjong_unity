@@ -1,5 +1,10 @@
 {
   "entries": [
+    {"key": "点击样例调整动作字色", "zh": "点击样例调整动作字色", "tw": "點選範例調整動作字色", "en": "Click a sample to change its group’s text color"},
+    {"key": "动作设置", "zh": "动作设置", "tw": "動作設定", "en": "Action effects"},
+    {"key": "随机动作", "zh": "随机动作", "tw": "隨機動作", "en": "Shuffle samples"},
+    {"key": "衬底色", "zh": "衬底色", "tw": "襯底色", "en": "Backdrop color"},
+    {"key": "通用", "zh": "通用", "tw": "通用", "en": "General"},
     {
       "key": "吃牌组",
       "zh": "吃牌组",
@@ -449,24 +454,6 @@
       "zh": "当前视角尚无可验证的摸牌位置",
       "tw": "目前視角尚無可驗證的摸牌位置",
       "en": "No verified draw position for this player yet"
-    },
-    {
-      "key": "经典刻纹",
-      "zh": "经典刻纹",
-      "tw": "經典刻紋",
-      "en": "Classic relief"
-    },
-    {
-      "key": "樱花浮雕",
-      "zh": "樱花浮雕",
-      "tw": "櫻花浮雕",
-      "en": "Sakura relief"
-    },
-    {
-      "key": "和风波纹",
-      "zh": "和风波纹",
-      "tw": "和風波紋",
-      "en": "Wave relief"
     },
     {
       "key": "邀请好友",
@@ -36685,36 +36672,6 @@
       "en": "sala coins"
     },
     {
-      "key": "萨拉币图标",
-      "zh": "萨拉币图标",
-      "tw": "薩拉幣圖示",
-      "en": "sala coin icon"
-    },
-    {
-      "key": "双环铜钱",
-      "zh": "铸金素面",
-      "tw": "鑄金素面",
-      "en": "Plain gold"
-    },
-    {
-      "key": "平涂方孔",
-      "zh": "平涂方孔",
-      "tw": "平塗方孔",
-      "en": "Flat copper"
-    },
-    {
-      "key": "浅金线描",
-      "zh": "浅金线描",
-      "tw": "淺金線描",
-      "en": "Gold outline"
-    },
-    {
-      "key": "双枚叠币",
-      "zh": "双枚叠币",
-      "tw": "雙枚疊幣",
-      "en": "Paired coins"
-    },
-    {
       "key": "牌局校验",
       "zh": "牌局校验",
       "tw": "牌局校驗",
@@ -58779,7 +58736,7 @@
     {
       "key": "赎飞",
       "zh": "赎飞",
-      "tw": "赎飛",
+      "tw": "贖飛",
       "en": "Redeem Fei"
     },
     {

@@ -50,7 +50,7 @@ public partial class GameRecordManager {
             ghost_discard_counts = new int[4], kong_ledger = new List<GuangdongKongEntry>()
         } : null;
         recordGuangdongResult = null; recordGuangdongHorses = null;
-        RefreshTaiwanRecordPlayerTags();
+        SyncRecordPlayerTags();
     }
     private void RefreshGuangdongRecordTeamScores() {
         if (recordGuangdongState?.edition != GuangdongMilRules.DoublesVersion || RoundPanel.Instance == null) return;
@@ -63,7 +63,7 @@ public partial class GameRecordManager {
         if (!IsGuangdongMilRecord() || tick == null || tick.Count == 0) return false;
         if (tick[0] == "liuju") RefreshGuangdongRecordTeamScores();
         if (ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "") == GuangdongMilRules.SubRule)
-            RemoveTuidaoWonDiscard(tick);
+            RemoveRecordedRonDiscardIfRequested(tick);
         if (tick.Count < 2 || tick[0] != "guangdong") return false;
         switch (tick[1]) {
             case "ghost_discard":
@@ -110,7 +110,7 @@ public partial class GameRecordManager {
                 }
                 break;
         }
-        RefreshTaiwanRecordPlayerTags();
+        SyncRecordPlayerTags();
         return true;
     }
 }

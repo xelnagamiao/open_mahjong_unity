@@ -282,9 +282,8 @@ public static partial class ScoreHistoryRecordSettlementExtractor {
 
         RecordSimPlayer huPlayer = sim.Players[hepaiPlayerIndex];
         string rule = ResolveRecordRule(sim.GameTitle, sim.SubRule);
-        RecordHuHandBuilder.TryParseHepaiTile(tick, rule, out int hepaiTile);
-        string displayHuClass = RecordHuHandBuilder.IsFlowerWin(tick, rule) ? "hu_self" : huClass;
-        int[] hand = RecordSettlementSimContext.BuildScoreboardHuHand(huPlayer.tileList, displayHuClass, hepaiTile, sim.LastWinnableTileId);
+        int[] hand = RecordHuHandBuilder.BuildDisplayHandFromTick(tick, rule, huPlayer.tileList,
+            huClass, sim.LastWinnableTileId, hasRonWinningTile: false, fanLabels: huFan);
 
         int winnerDelta = 0;
         int[] scoreChanges = ParseScoreChanges(tick, 4);

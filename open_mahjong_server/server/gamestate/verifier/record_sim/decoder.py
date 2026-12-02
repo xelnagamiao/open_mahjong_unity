@@ -66,15 +66,14 @@ def parse_hu_fan_list(tick: Sequence[str], index: int) -> List[str]:
     if isinstance(raw, list):
         return [str(item) for item in raw]
     text = str(raw).strip()
-    if not text.startswith("["):
-        return [text] if text else []
-    try:
-        parsed = json.loads(text)
-        if isinstance(parsed, list):
-            return [str(item) for item in parsed]
-    except (TypeError, ValueError, json.JSONDecodeError):
-        pass
-    return []
+    if text.startswith("["):
+        try:
+            parsed = json.loads(text)
+            if isinstance(parsed, list):
+                return [str(item) for item in parsed]
+        except ValueError:
+            pass
+    return [fan for part in text.split(",") if (fan := part.strip().strip("\"'"))]
 
 
 def hu_fan_contains_cuohe(tick: Sequence[str]) -> bool:

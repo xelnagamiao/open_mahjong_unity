@@ -33,7 +33,7 @@ public partial class GameRecordManager {
         ConsumeWallTile=action=>action=="gd",
         AnnounceBeforeAction=(tick,seat,voice)=>{
             if (tick.Count > 3 && tick[0] == "c" && tick[3] == "H")
-                SoundManager.Instance.PlayActionSound(seat, "riichi", voice);
+                GameCanvas.AnnounceReady(seat, "new_chinese", voice);
         },
         AfterVisibleMutation=tick=>{
             if (tick.Count < 2 || tick[0] != "new_chinese" || (tick[1] != "exchange" && tick[1] != "rob_kan")) return;

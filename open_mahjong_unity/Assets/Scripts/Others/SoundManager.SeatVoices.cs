@@ -12,6 +12,7 @@ public partial class SoundManager {
     private void LateUpdate() {
         SyncSeatVoicePerspective();
         UpdateSeatVoicePositions();
+        FinishAnnouncements();
         UpdateTableSoundVolumes();
         SampleAudioDiagnostics();
     }
@@ -51,7 +52,7 @@ public partial class SoundManager {
             && seatVoiceSources.TryGetValue(playerPosition, out AudioSource source) && source != null && source.isPlaying;
     }
 
-    private void PlaySeatVoice(string playerPosition, AudioClip clip, float volume, string voiceKey = null, long request = 0) {
+    private void PlaySeatVoice(string playerPosition, AudioClip clip, float volume, string voiceKey = null, long request = 0, bool supplemental = false) {
         if (!isActiveAndEnabled || clip == null) { TraceAudio(request, "skip", "voice-inactive-or-missing", null, clip); return; }
         EnsureSeatVoiceSources();
         // 只同步新事件的上下文；切视角、切局或重建牌桌都不截断已开始的短语音。
@@ -66,6 +67,11 @@ public partial class SoundManager {
         source.volume = OriginalSourceGain * volume;
         DiagnosticPlay(request, source, clip, true);
         if (!string.IsNullOrEmpty(voiceKey)) {
+            if (!supplemental) {
+                var submission = (playerPosition, voiceKey);
+                nativeVoiceCounts.TryGetValue(submission, out int count);
+                nativeVoiceCounts[submission] = count + 1;
+            }
             // PlayOneShot 会叠加；后续和牌语音不能覆盖仍在播放的杠语音的完成信息。
             string key = playerPosition + "/" + voiceKey;
             double endsAt = AudioSettings.dspTime + clip.length / Mathf.Max(0.01f, Mathf.Abs(source.pitch));

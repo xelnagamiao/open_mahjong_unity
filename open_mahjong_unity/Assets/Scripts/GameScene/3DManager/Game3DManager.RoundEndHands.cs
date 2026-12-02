@@ -45,8 +45,10 @@ public partial class Game3DManager {
             RecycleRobbedAddedKongSource(request);
         }
         switch (request.WinTileMode) {
+            case HepaiWinTilePresentMode.RonRevealClosedHand:
             case HepaiWinTilePresentMode.WholeHandReveal:
-                LayRoundEndClosedFaceHandAtPosition(pos, hand);
+                LayRoundEndClosedFaceHandAtPosition(pos,
+                    request.WinTileMode == HepaiWinTilePresentMode.RonRevealClosedHand ? closed : hand);
                 request.OnHandReady?.Invoke();
                 yield return new WaitForSeconds(HepaiRevealTiming.TravelSeconds);
                 break;
@@ -188,6 +190,9 @@ public partial class Game3DManager {
         if (request == null || !request.IsRecordShowCardsExpanded) return false;
         if (request.WinnerPosition == "self") return false;
         if (request.IsCuoheRon) return false;
+        if (request.KeepRonDiscardForLaterWinner) return true;
+        if (request.HuClass == "hu_self" && HepaiRevealDirector.ManifestOf(request.RecordRule)?.RonDiscardTravelSubRule != null)
+            return false;
         // A rule can use an instant reveal when no river/committed kong source exists.
         // Keep the existing TsumoTravel draw-slot path for ordinary expanded replay.
         if (request.WinTileMode == HepaiWinTilePresentMode.RonInstantThenPause

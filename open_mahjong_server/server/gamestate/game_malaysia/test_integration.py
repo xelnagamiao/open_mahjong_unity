@@ -101,6 +101,8 @@ def test_initial_four_fly_and_timeout_draw():
     s.open_action_window(s.opening_window())
     assert s.machine.phase==P.END
     assert s.build_final_settlement_payload(0)['show_result_info']['hu_class']=='initial_hu'
+    ticks = s.game_record["game_round"]["round_index_1"]["action_ticks"]
+    assert next(t for t in ticks if t[0] == "hu_self")[5] == 0
     assert sum(p.score for p in s.player_list)==0
 
 def test_liability_and_illegal_transition():

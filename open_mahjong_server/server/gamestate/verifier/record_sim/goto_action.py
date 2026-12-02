@@ -668,8 +668,14 @@ class RecordSim:
                 self._apply_score_array(parse_score_changes(tick, 4))
                 self.current_player_index = self._next_player(hepai)
                 return
-            self.players[hepai].is_hu = True
-            if action != "hu_self" and not hu_fan_contains_cuohe(tick) and not is_flower_win(tick, self.rule_key()):
+            wrong_win = hu_fan_contains_cuohe(tick)
+            winner = self.players[hepai]
+            if self.flags.rule_id == "guobiao" and wrong_win:
+                if "peida" not in winner.tag_list:
+                    winner.tag_list.append("peida")
+            else:
+                winner.is_hu = True
+            if action != "hu_self" and not wrong_win and not is_flower_win(tick, self.rule_key()):
                 win_tile = try_parse_hepai_tile(tick, self.rule_key())
                 if win_tile < 10:
                     win_tile = self.last_winnable_tile_id
@@ -684,7 +690,7 @@ class RecordSim:
                         if len(hu_player.tile_list) % 3 == 1:
                             hu_player.tile_list.append(win_tile)
                         hu_player.has_ron_winning_tile = len(hu_player.tile_list) % 3 == 2
-                    elif not hu_player.has_ron_winning_tile:
+                    elif self.flags.rule_id != "qingque" and not hu_player.has_ron_winning_tile:
                         hu_player.tile_list.append(win_tile)
                         hu_player.has_ron_winning_tile = True
             self._apply_score_array(parse_score_changes(tick, 4))

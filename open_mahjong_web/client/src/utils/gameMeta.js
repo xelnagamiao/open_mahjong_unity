@@ -35,6 +35,7 @@ const SUB_RULE_LABELS = {
   'duocai/guobiao': '夺彩·国标',
   'duocai/riichi': '夺彩·立直',
   'shenyang/mil2025': '沈阳麻将（MIL 2025）',
+  'nanchang/standard': '南昌麻将（标准）',
   'nanchang/mil2026': '南昌麻将（MIL 2026 四人单打）',
   'shangrao/standard': '上饶麻将',
   'wuhan/mil2025': '武汉麻将（MIL 2025）',

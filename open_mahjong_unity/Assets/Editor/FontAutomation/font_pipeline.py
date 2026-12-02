@@ -314,6 +314,11 @@ def run(project, output, cache_dir):
             changed_files += 1
         records[rel] = record
         corpus.update(record["chars"])
+    # PlatformText also converts literals that have no explicit Traditional Chinese entry.
+    # Include the actual conversion targets in the static UI fallback atlas.
+    localization = read_json(project / "Assets/Resources/Localization/PlatformUI.json", {})
+    pairs = localization.get("traditionalCharacters", "")
+    corpus.update({ord(target) for source, target in zip(pairs[::2], pairs[1::2]) if ord(source) in corpus})
     info = {}
     for weight, rel in {"Regular": REGULAR, **SOURCES}.items():
         info[weight] = font_info(project / rel, old.get("sources", {}).get(weight, {}))

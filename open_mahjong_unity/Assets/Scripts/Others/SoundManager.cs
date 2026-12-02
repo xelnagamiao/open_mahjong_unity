@@ -148,7 +148,7 @@ public partial class SoundManager : MonoBehaviour {
             return;
         }
         float volume = ConfigManager.Instance.GetVoiceVolumeRatio();
-        PlaySeatVoice(playerPosition, clip, volume, null, request);
+        PlaySeatVoice(playerPosition, clip, volume, "riichi", request);
     }
 
     public void PlayGameStartSound() {

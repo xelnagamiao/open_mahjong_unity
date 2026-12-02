@@ -83,6 +83,35 @@ def test_reply_during_ask_delivery_is_accepted(phase):
     asyncio.run(run())
 
 
+@pytest.mark.parametrize("robbed", [False, True])
+def test_confirmed_ron_keeps_the_winning_tile_at_its_source(robbed):
+    async def run():
+        state = game()
+        owner, winner = state.player_list[:2]
+        tile = 13
+        if robbed:
+            state.game_status = "waiting_action_qianggang"
+            state.jiagang_tile = tile
+            owner.discard_tiles.clear()
+            owner.combination_tiles = ["g13"]
+            owner.combination_mask = [[3, 13, 1, 13, 0, 13, 0, 13]]
+        before = list(winner.hand_tiles)
+        state.action_dict = {i: ["hu_first", "pass"] if i == 1 else [] for i in range(4)}
+        state.action_queues[1].put_nowait({"action_type": "hu_first", "_action_tick": state.server_action_tick})
+        state.action_events[1].set()
+        try:
+            await asyncio.wait_for(wait_action(state), 1)
+            assert state.game_status == "END" and state.ron_winning_tile == tile
+            assert winner.hand_tiles == before
+            if robbed:
+                assert owner.combination_mask == [[3, 13, 1, 13, 0, 13, 0, 13]]
+            else:
+                assert owner.discard_tiles == [tile]
+        finally:
+            await cancel_auxiliary_tasks(state)
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("action", ["chi_left", "chi_mid", "chi_right", "peng", "gang", "pass"])
 def test_current_reply_already_queued_before_wait_is_preserved(action):
     async def run():

@@ -36,6 +36,7 @@ public sealed class WaitHintQuery {
     /// <summary>WayToHepai + SingleTileWay + "点和"。</summary>
     public List<string> MergedWay;
     public int HuapaiCount;
+    public bool IsPeida;
     public string SubRule;
     public int HepaiLimit;
     public bool JinluoMode;
@@ -81,6 +82,31 @@ public sealed class WaitTileHint {
 
 /// <summary>通过 RuleManifest 钩子做听牌/提示计算的入口；核心 UI 只调这里，不认识任何族。</summary>
 public static class RuleTips {
+#if !UNITY_WEBGL || UNITY_EDITOR
+    // Only pure calculations over copied inputs may use this worker.
+    private static readonly System.Threading.Tasks.ConcurrentExclusiveSchedulerPair HintScheduler =
+        new System.Threading.Tasks.ConcurrentExclusiveSchedulerPair(System.Threading.Tasks.TaskScheduler.Default, 1);
+
+    internal static System.Threading.Tasks.Task<T> RunSnapshot<T>(System.Func<T> work) =>
+        System.Threading.Tasks.Task.Factory.StartNew(work, System.Threading.CancellationToken.None,
+            System.Threading.Tasks.TaskCreationOptions.DenyChildAttach, HintScheduler.ConcurrentScheduler);
+#endif
+
+    internal static System.Collections.IEnumerator ResolveDescription(RuleManifest manifest, WaitHintQuery query,
+            System.Action<WaitTileHint> done) {
+        WaitTileHint hint = manifest?.TryDescribeWaitingTileCached?.Invoke(query);
+        if (hint != null) {
+            done(hint);
+            return null;
+        }
+        return ResolveMiss();
+
+        System.Collections.IEnumerator ResolveMiss() {
+            var resolver = manifest?.DescribeWaitingTileAsync?.Invoke(query, done);
+            if (resolver != null) yield return resolver;
+            else done(DescribeWaitingTile(manifest, query));
+        }
+    }
     private const int WaitingCacheMaxEntries = 256;
     private static readonly Dictionary<string, int[]> WaitingCache = new Dictionary<string, int[]>(128);
     private static readonly Queue<string> WaitingCacheOrder = new Queue<string>(WaitingCacheMaxEntries + 1);

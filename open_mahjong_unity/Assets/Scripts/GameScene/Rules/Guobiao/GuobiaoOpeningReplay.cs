@@ -5,7 +5,18 @@ public partial class GameRecordManager {
         RuleReplayModule module = IsWashizuRealtimeRecord()
             ? CreateRealtimeTransparentReplayModule() : CreateStandardReplayModule();
         var apply = module.ApplyBeforeMutation;
-        module.ApplyBeforeMutation = tick => ApplyGuobiaoOpeningBoundary(tick) || apply?.Invoke(tick) == true;
+        module.ApplyBeforeMutation = tick => {
+            if (IsRecordCuoheTick(tick) && int.TryParse(tick[1], out int seat)
+                && indexToPosition.TryGetValue(seat, out string position)
+                && recordPlayer_to_info.TryGetValue(position, out RecordPlayer player) && !player.IsPeida) {
+                player.tagList.Add("peida");
+            }
+            return ApplyGuobiaoOpeningBoundary(tick) || apply?.Invoke(tick) == true;
+        };
+        module.RefreshPlayerTags = SyncRecordPlayerTags;
+        module.AfterVisibleMutation += tick => {
+            if (IsRecordHuClass(tick[0])) SyncRecordPlayerTags();
+        };
         module.AfterSilentMutation = tick => {
             if (tick[0] != "reset") return;
             GameCanvas.Instance.ConsolidateHand(recordPlayer_to_info["self"].showHandDrawSlotActive);

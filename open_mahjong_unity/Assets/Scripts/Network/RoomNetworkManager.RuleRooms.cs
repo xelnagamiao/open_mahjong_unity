@@ -69,8 +69,8 @@ public partial class RoomNetworkManager {
     };
 
     internal static object BuildNanchangRequest(Qingque_Create_RoomConfig config, string seed) =>
-        BuildDetailedRuleRequest("room/create_Nanchang_room", NanchangGameState.RuleId, NanchangGameState.SubRule,
-            config, seed, new { rule_version = NanchangGameState.RuleVersion });
+        BuildTacticalDetailedRuleRequest("room/create_Nanchang_room", NanchangGameState.RuleId, config.SubRule,
+            config, seed, new { rule_version = config.SubRule == NanchangGameState.StandardSubRule ? NanchangGameState.StandardVersion : NanchangGameState.RuleVersion });
 
     internal static object BuildNewChineseRequest(NewChinese_Create_RoomConfig config, string seed) => new {
         type = "room/create_NewChinese_room", rule = NewChineseGameState.RuleId,

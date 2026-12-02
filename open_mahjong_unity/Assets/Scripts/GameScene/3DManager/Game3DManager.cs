@@ -73,7 +73,7 @@ public partial class Game3DManager : MonoBehaviour, ITable3DHost {
         _claimTargetSequenceByPos[playerPosition] = ++_claimTargetSequenceCounter;
     }
 
-    private void ClearLastDiscard(string playerPosition) {
+    internal void ClearLastDiscard(string playerPosition) {
         if (string.IsNullOrEmpty(playerPosition)) return;
         _lastDiscardObjByPlayer[playerPosition] = null;
         _claimTargetSequenceByPos[playerPosition] = 0;

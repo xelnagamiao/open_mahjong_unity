@@ -227,7 +227,7 @@ public partial class Game3DManager : MonoBehaviour {
         Debug.LogWarning($"自家3D手牌未找到要删除的牌 id={tileId}");
     }
 
-    private IEnumerator Rearrange3DCardsWithAnimation(Transform cardPosition) {
+    private IEnumerator Rearrange3DCardsWithAnimation(Transform cardPosition, bool fastForward = false) {
         Debug.Log($"3D手牌重新排列");
 
         // 确定方向向量
@@ -296,7 +296,7 @@ public partial class Game3DManager : MonoBehaviour {
             Debug.Log($"3D手牌位置无需调整，跳过动画");
             yield break;
         }
-        if (IsFastForwardHandAnimActive()) {
+        if (fastForward) {
             foreach (var kvp in targetPositions) {
                 if (kvp.Key != null) kvp.Key.position = kvp.Value;
             }

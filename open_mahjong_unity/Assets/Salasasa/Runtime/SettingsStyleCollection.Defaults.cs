@@ -28,6 +28,7 @@ namespace Salasasa.Home
                     config.SetRealtimeSpectateMode(0);
                     break;
                 case 2:
+                    TableActionAppearance.Reset();
                     ActionButtonB01bVisual.SetStyle(0);
                     CountdownAppearance.SetFont(0);
                     CountdownAppearance.SetColor(0);
