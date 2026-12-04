@@ -60,21 +60,24 @@ const regulationsBody = computed(() => accountRegulationsBody(locale.value))
 }
 
 .footer-content {
-  max-width: 1200px;
+  max-width: 960px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(20px, 4vw, 40px);
   padding: 0 clamp(16px, 4vw, 32px);
+  text-align: center;
 }
 
 /*
- * 非大屏：品牌 + 鸣谢作为一个左栏组，鸣谢紧跟简介；
- * 联系我们在右栏。大屏再拆回三栏。
+ * 非大屏：整体居中的两列。
+ * 左列是“品牌 + 简介 + 鸣谢”，右列是“联系我们”。
+ * 手机档放不下两列，仍用单列居中。
  */
 .footer-brand-block {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: clamp(16px, 2vw, 24px);
   min-width: 0;
 }
@@ -85,7 +88,7 @@ const regulationsBody = computed(() => accountRegulationsBody(locale.value))
 
 @include bp.up(tablet) {
   .footer-content {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .footer-brand-block {
@@ -99,7 +102,9 @@ const regulationsBody = computed(() => accountRegulationsBody(locale.value))
 
 @include bp.up(large) {
   .footer-content {
+    max-width: 1200px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    text-align: left;
   }
 
   .footer-brand-block {
