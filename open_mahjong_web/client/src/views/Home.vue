@@ -22,6 +22,12 @@
             <option v-for="rule in allRuleOptions" :key="rule.value" :value="rule.value">{{ tr(rule.label) }}</option>
           </select>
         </label>
+        <label class="rule-compact">
+          <span class="rule-compact__caption">{{ tr('规则') }}</span>
+          <select :value="activeRule" :aria-label="tr('规则')" @change="selectRule($event.target.value)">
+            <option v-for="r in RULE_DEFS" :key="r.value" :value="r.value">{{ tr(r.label) }}</option>
+          </select>
+        </label>
       </div>
       <SplitLayout class="plat-body">
         <div class="stats-side">
@@ -347,7 +353,9 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@use '../styles/breakpoints' as bp;
+
 .home {
   color: #333;
   min-width: 0;
@@ -428,6 +436,53 @@ onMounted(() => {
   border: 1px solid #555;
   padding: 6px;
   font: inherit;
+}
+
+.rule-compact {
+  display: none;
+}
+
+@include bp.down(tablet) {
+  .hd {
+    padding: 8px 12px;
+  }
+
+  .hd-rules,
+  .rule-picker {
+    display: none;
+  }
+
+  .rule-compact {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .rule-compact__caption {
+    flex: 0 0 auto;
+    color: #bbb;
+    font-size: 13px;
+  }
+
+  .rule-compact select {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid #555;
+    border-radius: 4px;
+    background: #2a2a2a;
+    color: #eee;
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .rule-compact select:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 1px;
+  }
 }
 
 .hd-rules button:hover {
