@@ -129,7 +129,9 @@
 
 严格按 Gate 说：**Phase 2 / 3 已完成，Phase 4 公开页试点范围已完成；Phase 1 的自动清单已落盘，但高风险页策略还没逐页人工复核**。后台 `admin/Users` 由作者负责，不计入本次试点。
 
-> 交付进度补充：Batch 2 工具页已完成：`/paili*`、`/tiles`、`/seed-verify`、`/tools/record-convert`、`/duplicate`、`/guess-fan` 已接入新壳；其中 `/guess-fan` 用真实玩家账号完成了登录后 320/768/992/1200 验收。`RecordAnalysis` 属于 PlayerDataLayout 数据侧，仍在 Batch 3 范围。
+> 交付进度补充：Batch 2 工具页已完成：`/paili*`、`/tiles`、`/seed-verify`、`/tools/record-convert`、`/duplicate`、`/guess-fan` 已接入新壳；其中 `/guess-fan` 用真实玩家账号完成了登录后 320/768/992/1200 验收。
+>
+> Batch 4 公开内容页也已完成：`/events*`、`/rulebook*`、`/guide`、`/community`、`/library*`、`/rule-research*`、`/mobile-download`、`/ios-download` 已接入新壳；`/docs`、`/github` 仍是外链跳转。剩余主要是 Batch 3 数据/账户（后台管理员态由作者负责）和 Batch 5 2D。
 
 ### Phase 0：准备与冻结
 
