@@ -1,6 +1,7 @@
 <!-- 随机种子验证：输入对局结束公布的主种子，在浏览器内复现随机座位与每一局的配牌/牌山 -->
 <template>
-  <div class="seed-verify">
+  <PageShell>
+    <div class="seed-verify">
     <header class="page-banner">
       <h1>随机种子验证</h1>
       <p>
@@ -136,11 +137,13 @@
         </el-collapse>
       </section>
     </template>
-  </div>
+    </div>
+  </PageShell>
 </template>
 
 <script setup>
 import { ref } from 'vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import { tileIdToNotation } from '@/composables/useMahjongTiles'
 import TileMiniGlyph from '@/components/TileMiniGlyph.vue'
 import {

@@ -206,7 +206,7 @@ const routes = [
         path: 'seed-verify',
         name: 'SeedVerify',
         component: SeedVerify,
-        meta: { title: '随机种子验证 - salasasa.cn' }
+        meta: { title: '随机种子验证 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'mobile-download',
@@ -230,7 +230,7 @@ const routes = [
         path: 'tiles',
         name: 'Tiles',
         component: Tiles,
-        meta: { title: '牌面 - salasasa.cn' }
+        meta: { title: '牌面 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'guess-fan/:playMode(solo|play)?',
