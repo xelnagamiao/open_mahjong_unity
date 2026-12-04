@@ -10,11 +10,16 @@
       <MailPanel v-if="activeSection === 'sec-mail'" />
       <el-card v-show="activeSection === 'sec-account'" id="sec-account" class="block section" data-sec="sec-account">
         <template #header>账户信息</template>
-        <el-descriptions :column="2" border>
+        <el-descriptions
+          class="account-descriptions"
+          :class="{ 'account-descriptions--single': isPhone }"
+          :column="isPhone ? 1 : 2"
+          border
+        >
           <el-descriptions-item label="用户名">{{ auth.username }}</el-descriptions-item>
           <el-descriptions-item label="用户 ID">{{ auth.userId }}</el-descriptions-item>
           <el-descriptions-item label="改名卡">{{ t('持有 {count} 张', { count: auth.renameCardCount }) }}<span v-if="auth.renameCardUsableCount !== auth.renameCardCount">{{ t('（可用 {count} 张）', { count: auth.renameCardUsableCount }) }}</span></el-descriptions-item>
-          <el-descriptions-item label="邮箱" :span="2">
+          <el-descriptions-item label="邮箱" :span="isPhone ? 1 : 2">
             <template v-if="auth.emailVerified">
               <el-tag type="success" size="small">已绑定</el-tag>
               <span class="email-text">{{ auth.email }}</span>
@@ -342,12 +347,14 @@ import TileContentPanel from '@/views/account/TileContentPanel.vue'
 import DuplicateWallsPanel from '@/views/account/DuplicateWallsPanel.vue'
 import { eventRoleLabel, eventStatusLabel, venueManageHash } from '@/utils/eventMeta'
 import { useI18n } from '@/i18n'
+import { useBreakpoint } from '@/composables/useBreakpoint'
 
 const auth = usePlayerAuthStore()
 const eventAuth = useEventAdminAuthStore()
 const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
+const { isPhone } = useBreakpoint()
 
 const SECTION_IDS = ['sec-profile', 'sec-inventory', 'sec-mail', 'sec-account', 'sec-redeem', 'sec-uploads', 'sec-duplicate-personal', 'sec-duplicate-event', 'sec-manage-event', 'sec-manage-base']
 const LEGACY_HASH = {
@@ -843,6 +850,16 @@ async function submitApplication() {
   box-sizing: border-box;
   margin-left: max(0px, calc((100% - 1100px) / 3));
   margin-right: auto;
+}
+
+.account-descriptions--single :deep(.el-descriptions__label) {
+  width: 96px;
+  white-space: nowrap;
+}
+
+.account-descriptions--single :deep(.el-descriptions__content) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .account-page--manage, .account-page--duplicate {
   max-width: 1100px;
