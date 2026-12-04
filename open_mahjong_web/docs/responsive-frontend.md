@@ -279,7 +279,7 @@ src/composables/useBreakpoint.js
 
 - 768 进 desktop 的前提：**768–899 的侧栏必须是 64px 图标栏**，不是 240px 常驻栏；否则主栏只有 451px，放不下一行牌。
 - 480 进 tablet 的前提：**480–599 不强行两列**；到 583px 以上由 auto-fit 自然两列。
-- 900 不是全局档位，只是侧栏组件的展开点；1200 不是断点，只是 `--page-max`。
+- 900 不是全局档位，只是 App 图标栏的展开点；内容侧栏并排是 1200（组件阈值）。1200 同时是 `--page-max`，不是全局档位。
 
 #### 实现
 
@@ -304,14 +304,17 @@ $breakpoints: (
 组件级阈值单独定义，不放进全局 map：
 
 ```scss
-// 仅 desktop 档内使用
-$rail-expand: 900px;   // 侧栏从 64px 图标栏展开到 240px
-$two-column: 600px;    // 表单/表格的两列阈值
+// App 导航图标栏：768–899 显示 64px，≥900 展开 240px
+$rail-expand: 900px;
+// 内容侧栏：≥1200 才并排；900 时 App 栏已占 240，不能再塞 300
+$panel-split: 1200px;
+// 表单/表格两列
+$two-column: 600px;
 ```
 
 ```css
-:root { --rail-width: 64px; }
-@media (min-width: 900px) { :root { --rail-width: 240px; } }
+:root { --app-rail-width: 64px; }
+@media (min-width: 900px) { :root { --app-rail-width: 240px; } }
 ```
 
 > 边界用 `-0.02px`，避免 480/768 同时命中 `max-width` 和 `min-width`。
@@ -384,16 +387,16 @@ $two-column: 600px;    // 表单/表格的两列阈值
   gap: var(--space-4);
 }
 
-/* desktop 档才有侧栏；768–899 是 64px 图标栏，≥900 由侧栏组件展开 */
-@include up(desktop) {
+/* 内容侧栏 ≥1200 才并排；App 图标栏的 900 是另一回事 */
+@include panel-split {
   .split {
-    grid-template-columns: minmax(0, 1fr) var(--rail-width, 64px);
+    grid-template-columns: minmax(0, 1fr) minmax(var(--side-panel-min), var(--side-panel-max));
     align-items: start;
   }
 }
 ```
 
-关键：`minmax(0, 1fr)` 防止内容撑破；侧栏宽度用 `--rail-width` 控制，默认 64px，`$rail-expand`（900px）处改成 240px。不要在 768px 就写死 240px。
+关键：`minmax(0, 1fr)` 防止内容撑破；内容侧栏宽度用 `--side-panel-min/max`（240–300px）。App 导航图标栏用 `--app-rail-width`（64/240px），两者不要混。900px 时 App 栏已经占 240px，内容侧栏必须等到 1200px 再并排，否则主栏只剩 280px。
 
 **CardGrid：卡片/统计格**
 
@@ -662,8 +665,8 @@ Canvas 的“响应式”不是 CSS 断点，而是：
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
-@include up(desktop) {
-  .bd { grid-template-columns: minmax(0, 1fr) var(--rail-width, 64px); }
+@include panel-split {
+  .bd { grid-template-columns: minmax(0, 1fr) minmax(var(--side-panel-min), var(--side-panel-max)); }
 }
 ```
 
@@ -936,9 +939,9 @@ Batch 7 自动化（可在 Batch 1 后开始搭，随批次补路由）
 | 值 | 用途 |
 | --- | --- |
 | 600px | 表单/表格两列 |
-| 900px | 侧栏从 64px 图标栏展开到 240px |
+| 900px | App 图标栏从 64px 展开到 240px |
 | 1152px | 4 列卡片自然出现（auto-fit，无需断点） |
-| 1200px | `--page-max`，不是断点 |
+| 1200px | 内容侧栏并排；同时是 `--page-max`（组件阈值，不是全局档位） |
 
 组件容器查询建议：`420px`（窄面板）、`640px`（卡片）、`820px`（双栏面板）。
 

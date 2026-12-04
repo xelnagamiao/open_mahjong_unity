@@ -378,6 +378,12 @@ const routes = [
     meta: { title: '国标 Unity 组件测试台（本地）', noindex: true }
   },
   {
+    path: '/lab/responsive-shell',
+    name: 'ResponsiveShellLab',
+    component: () => import('@/views/lab/ResponsiveShellLab.vue'),
+    meta: { title: '响应式骨架验证台（本地）', noindex: true }
+  },
+  {
     path: '/player-data',
     component: PlayerDataLayout,
     children: [

@@ -7,6 +7,8 @@ import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 
 import App from './App.vue'
 import router from './router'
+import './styles/tokens.css'
+import './styles/base-responsive.css'
 import './style.css'
 import './styles/game-lobby.css'
 import './styles/admin-form.css'
