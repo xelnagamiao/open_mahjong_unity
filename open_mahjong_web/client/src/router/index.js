@@ -200,7 +200,7 @@ const routes = [
         path: 'duplicate',
         name: 'DuplicateGuide',
         component: () => import('@/views/DuplicateGuide.vue'),
-        meta: { title: '创建复式牌墙 - salasasa.cn' }
+        meta: { title: '创建复式牌墙 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'seed-verify',
@@ -275,7 +275,7 @@ const routes = [
         path: 'tools/record-convert',
         name: 'RecordConvert',
         component: RecordConvert,
-        meta: { title: '牌谱格式转换 - salasasa.cn' }
+        meta: { title: '牌谱格式转换 - salasasa.cn', responsiveShell: true }
       }
     ]
   },

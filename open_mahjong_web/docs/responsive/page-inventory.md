@@ -3,7 +3,7 @@
 > 自动扫描：路由来自运行中的 `router.getRoutes()`，组件源码路径来自懒加载函数；表格/弹窗/固定宽度/断点来自源码正则。
 > 覆盖 114 个唯一 path（含语言/SEO 别名）。`待映射/静态` 表示静态页或无法从组件函数取到源码。
 > 后台 `admin/*` 的管理员态由作者负责，不在本次公开页改造范围；清单仍保留用于审计。
-> `/paili*`、`/tiles`、`/seed-verify` 已在 2026-12-05 接入新壳；其余指标仍是自动扫描结果。
+> `/paili*`、`/tiles`、`/seed-verify`、`/tools/record-convert`、`/duplicate` 已在 2026-12-05 接入新壳；其余指标仍是自动扫描结果。
 
 ## 汇总
 
@@ -67,7 +67,7 @@
 | `/chinese` | (未命名)<br>`待映射/静态` | 其他 | DefaultLayout | 0 | 0 | 0 | — | 低 | 1 | ↪ 重定向 |
 | `/community` | Community<br>`views/Community.vue` | 内容/赛事 | DefaultLayout | 0 | 0 | 1 | — | 中 | 4 | ⬜ 待迁移 |
 | `/docs` | Docs<br>`待映射/静态` | 工具/内容 | DefaultLayout | 0 | 0 | 0 | — | 中 | 4 | ⬜ 待迁移 |
-| `/duplicate` | DuplicateGuide<br>`views/DuplicateGuide.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 1 | 640 | 中 | 2 | ⬜ 待迁移 |
+| `/duplicate` | DuplicateGuide<br>`views/DuplicateGuide.vue` | 工具/内容 | SiteShell | 0 | 0 | 1 | — | 中 | 2 | ✅ 新壳 |
 | `/en/guide` | Content-guide-en<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 中 | 4 | ⬜ 待迁移 |
 | `/en/mahjong-rules` | Content-rules-hub-en<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
 | `/en/mahjong/changsha` | Content-rules-changsha-en<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
@@ -129,7 +129,7 @@
 | `/seed-verify` | SeedVerify<br>`views/SeedVerify.vue` | 工具/内容 | SiteShell | 0 | 0 | 9 | — | 高 | 2 | ✅ 新壳 |
 | `/shanten` | (未命名)<br>`待映射/静态` | 其他 | DefaultLayout | 0 | 0 | 0 | — | 低 | 2 | ↪ 重定向 |
 | `/tiles` | Tiles<br>`views/Tiles.vue` | 工具/内容 | SiteShell | 0 | 0 | 2 | — | 低 | 2 | ✅ 新壳 |
-| `/tools/record-convert` | RecordConvert<br>`views/RecordConvert.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 2 | 760 | 中 | 2 | ⬜ 待迁移 |
+| `/tools/record-convert` | RecordConvert<br>`views/RecordConvert.vue` | 工具/内容 | SiteShell | 0 | 0 | 2 | 768 | 中 | 2 | ✅ 新壳 |
 | `/zh/guide` | Content-guide-zh-CN<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 中 | 4 | ⬜ 待迁移 |
 | `/zh/mahjong-rules` | Content-rules-hub-zh-CN<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
 | `/zh/mahjong/mcr` | Content-rules-mcr-zh-CN<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |

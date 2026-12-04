@@ -129,7 +129,7 @@
 
 严格按 Gate 说：**Phase 2 / 3 已完成，Phase 4 公开页试点范围已完成；Phase 1 的自动清单已落盘，但高风险页策略还没逐页人工复核**。后台 `admin/Users` 由作者负责，不计入本次试点。
 
-> 交付进度补充：Batch 2 工具页已开始，`/paili*`（国标/青雀/日麻/虹雀牌理）、`/tiles`、`/seed-verify` 已接入新壳；其余工具页未做。
+> 交付进度补充：Batch 2 公开无鉴权工具页已完成：`/paili*`、`/tiles`、`/seed-verify`、`/tools/record-convert`、`/duplicate` 已接入新壳。`GuessFan` 需要玩家登录，`RecordAnalysis` 属于 PlayerDataLayout 数据侧，暂不在本轮工具页范围。
 
 ### Phase 0：准备与冻结
 
