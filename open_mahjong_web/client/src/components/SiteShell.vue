@@ -6,7 +6,6 @@
     :active-rail="activeRail"
     :main-class="mainTone"
     brand="Salasasa"
-    brand-icon="/logo.svg"
     brand-to="/"
     @navigate="onNavigate"
   >

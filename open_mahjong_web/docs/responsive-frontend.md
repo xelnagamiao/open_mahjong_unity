@@ -790,7 +790,7 @@ for (const path of ROUTES) {
 ### 7.1 新增页面流程
 
 1. 先用文字/线框定义 320、768、992、1200、1440 五种宽度（四档 + 三条边界）的**行为**（不是五张静态图）。
-2. 顶部导航使用 `SiteShell`，保留 `/logo.svg` 品牌图标 + `Salasasa` 文字；页面内容用 `PageShell` / `SplitLayout` / `CardGrid` 拼装，不先写页面级 `max-width`。
+2. 顶部导航使用 `SiteShell`，保留 `Salasasa` 字样；页面内容用 `PageShell` / `SplitLayout` / `CardGrid` 拼装，不先写页面级 `max-width`。
 3. 需要新原语时，先确认已有原语为何不够；新原语必须能被 3 个页面复用。
 4. 新增/修改可见文案时，同步补 9 个 locale 的 `messages`；短标签和长标题分别建 key，不要假设长 key 能覆盖短标签。
 5. 自测 6.2 清单，附 320/768/992/1200/1440 截图。
@@ -814,7 +814,7 @@ for (const path of ROUTES) {
 ```markdown
 ## 响应式
 - [ ] 320 / 768 / 992 / 1200 / 1440 截图（或说明为何不适用）
-- [ ] 顶部导航保留 `/logo.svg` 品牌图标 + `Salasasa` 文字
+- [ ] 顶部导航保留 `Salasasa` 字样，不能用图标替代
 - [ ] 无意外横向滚动；表格滚动已标注
 - [ ] en / de / fr / ru / es / ja 长文本检查
 - [ ] 新增可见文案已补 9 语言，并切换 en/fr/de/ru/es 检查无中文残留/截断
