@@ -12,7 +12,14 @@
           :aria-current="item.key === active ? 'page' : undefined"
           @click="$emit('select', item.key)"
         >
-          <el-icon v-if="item.icon" class="app-rail__icon">
+          <img
+            v-if="item.img"
+            class="app-rail__icon app-rail__icon--img"
+            :src="item.img"
+            alt=""
+            aria-hidden="true"
+          />
+          <el-icon v-else-if="item.icon" class="app-rail__icon">
             <component :is="item.icon" />
           </el-icon>
           <span v-else class="app-rail__icon app-rail__icon--text" aria-hidden="true">
@@ -131,6 +138,13 @@ function itemAttrs(item) {
 .app-rail__icon {
   flex: 0 0 auto;
   font-size: 20px;
+}
+
+.app-rail__icon--img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
 }
 
 .app-rail__icon--text {

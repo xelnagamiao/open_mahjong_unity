@@ -38,10 +38,8 @@ import {
   Document,
   Guide,
   Iphone,
-  Link,
   Notebook,
   Reading,
-  Shop,
 } from '@element-plus/icons-vue'
 import AppFooter from '@/components/AppFooter.vue'
 import LanguageSelect from '@/components/LanguageSelect.vue'
@@ -69,8 +67,8 @@ const railItems = [
   { key: 'community', label: '社群', short: '群', icon: ChatDotRound, to: '/community', match: (path) => path.startsWith('/community') },
   { key: 'docs', label: '开发手册', short: '开', icon: Document, to: '/docs', match: (path) => path.startsWith('/docs') },
   { key: 'library', label: '图书馆', short: '书', icon: Collection, to: '/library', match: (path) => path.startsWith('/library') },
-  { key: 'steam', label: 'Steam商店', short: 'S', icon: Shop, href: 'https://store.steampowered.com/app/4565740/Salasasa/' },
-  { key: 'github', label: 'GitHub', short: 'G', icon: Link, href: 'https://github.com/xelnagamiao/open_mahjong_unity' },
+  { key: 'steam', label: 'Steam商店', short: 'S', img: '/icons/steam.png', href: 'https://store.steampowered.com/app/4565740/Salasasa/' },
+  { key: 'github', label: 'GitHub', short: 'G', img: '/icons/github.png', href: 'https://github.com/xelnagamiao/open_mahjong_unity' },
 ]
 
 const activeNav = computed(() => navItems.find((item) => item.match?.(route.path))?.key || '')
