@@ -142,6 +142,7 @@ function itemAttrs(item) {
   color: inherit;
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 

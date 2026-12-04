@@ -273,6 +273,9 @@ function onRailSelect(key) {
 }
 
 .app-shell__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 100%;
   padding: 0 12px;
   border: 0;
@@ -280,6 +283,8 @@ function onRailSelect(key) {
   color: #bbb;
   font: inherit;
   font-size: 15px;
+  text-align: center;
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -353,6 +358,7 @@ function onRailSelect(key) {
   color: var(--app-text);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
