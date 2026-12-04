@@ -27,7 +27,7 @@ whenToUse: "Use when implementing or reviewing responsive pages, shells, cards, 
 100% + max-width 能解决吗？           → 能，停止
 flex/grid + minmax/auto-fit 能解决吗？ → 能，停止
 容器查询能解决吗？                     → 能，停止
-只有“抽屉↔导航 / 64↔240 侧栏 / 堆叠↔并排 / 表格↔卡片”才加断点
+只有“抽屉↔导航 / 64↔176 侧栏 / 堆叠↔并排 / 表格↔卡片”才加断点
 ```
 
 **规则：写第一条 `@media` 之前，先说明流式布局为什么不够。** 说不出来，就不要写。
@@ -57,7 +57,7 @@ flex/grid + minmax/auto-fit 能解决吗？ → 能，停止
 | --- | --- | --- |
 | `phone` | < 768 | 抽屉导航、无 App 栏、单列、弹窗全屏 |
 | `tablet` | 768–991 | 顶部导航 + 64px App 图标栏 |
-| `desktop` | 992–1199 | 顶部导航 + 240px App 侧栏（图标 + 文字） |
+| `desktop` | 992–1199 | 顶部导航 + 176px App 侧栏（图标 + 文字） |
 | `large` | ≥ 1200 | 页面 1200px 上限、内容侧栏并排 |
 
 补充规则：

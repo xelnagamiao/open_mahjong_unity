@@ -191,7 +191,7 @@ function itemAttrs(item) {
 }
 
 /* 文字显示由侧栏自身宽度决定，不再单独看视口 */
-@container (min-width: 180px) {
+@container (min-width: 140px) {
   .app-rail__brand-short {
     display: none;
   }
@@ -202,7 +202,7 @@ function itemAttrs(item) {
 
   .app-rail__item {
     justify-content: flex-start;
-    padding-inline: 12px;
+    padding-inline: 20px;
   }
 
   .app-rail__label {
