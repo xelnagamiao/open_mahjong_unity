@@ -66,6 +66,7 @@ flex/grid + minmax/auto-fit 能解决吗？ → 能，停止
 - **表格不按档位硬塞列**：用容器查询/列优先级；宽表放 `.table-scroll`，不要让整页横向滚动。
 - **内容侧栏只在 `large` 并排**：`@media (min-width: 1200px)`；992–1199 桌面档仍堆叠，避免主栏被挤窄。
 - **侧栏标签不要 ellipsis**：用 `white-space: normal` + `overflow-wrap: anywhere`，让俄语/法语等长文案换行；200px 侧栏下最长标签约 3–4 行，仍应完整显示。
+- **顶部导航品牌**：始终保留 `/logo.svg` 图标 + `Salasasa` 文字；新页面用 `SiteShell`/`AppShell` 的 `brand-icon`，不要只写文字。
 - **弹窗**：`phone` 全屏；`tablet` 及以上保持 560px 上限并留边距。
 - **2D 游戏**是独立布局系统，可保留局部阈值（如 560/900），不要套全局档位。
 

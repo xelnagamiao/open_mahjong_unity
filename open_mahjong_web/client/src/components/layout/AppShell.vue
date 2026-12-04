@@ -15,8 +15,14 @@
           <el-icon><Menu /></el-icon>
         </button>
 
-        <router-link v-if="brandTo" :to="brandTo" class="app-shell__brand">{{ brand }}</router-link>
-        <div v-else class="app-shell__brand">{{ brand }}</div>
+        <router-link v-if="brandTo" :to="brandTo" class="app-shell__brand">
+          <img v-if="brandIcon" class="app-shell__brand-icon" :src="brandIcon" alt="" width="26" height="26" />
+          <span>{{ brand }}</span>
+        </router-link>
+        <div v-else class="app-shell__brand">
+          <img v-if="brandIcon" class="app-shell__brand-icon" :src="brandIcon" alt="" width="26" height="26" />
+          <span>{{ brand }}</span>
+        </div>
 
         <nav class="app-shell__links" aria-label="主导航">
           <component
@@ -156,6 +162,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  brandIcon: {
+    type: String,
+    default: '',
+  },
 })
 
 const emit = defineEmits(['navigate'])
@@ -267,12 +277,21 @@ function onRailSelect(key) {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   color: #fff;
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.app-shell__brand-icon {
+  display: block;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
 }
 
 .app-shell__links {
