@@ -1,7 +1,9 @@
+@use './breakpoints' as bp;
+
 /*
  * Batch 0 布局 tokens。
  * 颜色沿用 App.vue 里的 --omu-*，这里只补尺寸/间距/层级，避免和旧主题打架。
- * 全局档位只有两条线：tablet 480 / desktop 768（见 breakpoints.scss）。
+ * 全局四档：768 / 992 / 1200（见 breakpoints.scss）。
  */
 :root {
   --app-bg: #f5f5f5;
@@ -50,9 +52,9 @@
 
 /*
  * 768–991 平板只显示 64px 图标栏；≥992 桌面展开 240px 并显示文字。
- * 这不是全局档位，只是 App 侧栏的组件行为。
+ * 这是 App 侧栏的组件行为，断点值仍来自 breakpoints.scss。
  */
-@media (min-width: 992px) {
+@include bp.up(desktop) {
   :root {
     --app-rail-width: 240px;
   }

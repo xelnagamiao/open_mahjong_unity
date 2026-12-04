@@ -166,7 +166,7 @@
 建议新增：
 
 ```text
-src/styles/tokens.css          # 设计变量（颜色已有 --omu-*，这里补尺寸）
+src/styles/tokens.scss         # 设计变量（颜色已有 --omu-*，这里补尺寸）
 src/styles/breakpoints.scss    # 断点 map + mixin（CSS 变量不能用于 @media）
 src/styles/base-responsive.css # 全局兜底：min-width:0、换行、图片、safe-area
 src/components/layout/PageShell.vue
@@ -319,7 +319,7 @@ $breakpoints: (
 ### 4.2 Tokens：尺寸也必须有单一来源
 
 ```css
-/* src/styles/tokens.css（示意，颜色沿用现有 --omu-*） */
+/* src/styles/tokens.scss（示意，颜色沿用现有 --omu-*） */
 :root {
   --page-max: 1200px;
   --page-gutter: clamp(12px, 4vw, 32px);
