@@ -18,7 +18,7 @@
           <p class="lab-kicker">Batch 0 · 骨架验证</p>
           <h1>响应式页面骨架</h1>
           <p class="lab-desc">
-            不接业务逻辑，只验证 480/768 档位、768–899 的 64px 图标栏、≥900 的展开侧栏，以及卡片、表格、表单、弹窗的骨架行为。
+            不接业务逻辑，只验证 768/992/1200 档位：768–991 的 64px 图标栏、≥992 的 App 栏展开、≥1200 的内容侧栏，以及卡片、表格、表单、弹窗的骨架行为。
           </p>
         </div>
         <div class="lab-head__actions">
@@ -41,7 +41,7 @@
           <div class="lab-card__head">
             <div>
               <h2>牌谱列表</h2>
-              <p class="lab-muted">窄屏横向滚动；768–899 图标栏；≥900 右侧筛选常驻。</p>
+              <p class="lab-muted">窄屏横向滚动；768–991 平板图标栏；≥1200 右侧筛选常驻。</p>
             </div>
             <el-button size="small">导出</el-button>
           </div>
@@ -91,7 +91,7 @@
         <div class="lab-card__head">
           <div>
             <h2>表单骨架</h2>
-            <p class="lab-muted">auto-fit：每列最小 260px；320 单列、600+ 两列、1200 三列。</p>
+            <p class="lab-muted">auto-fit：每列最小 260px；320 单列、约 583 两列、约 860 三列。</p>
           </div>
         </div>
 
@@ -145,15 +145,17 @@ import PageShell from '@/components/layout/PageShell.vue'
 import SplitLayout from '@/components/layout/SplitLayout.vue'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 
-const { isPhone, isTablet } = useBreakpoint()
+const { isPhone, isTablet, isDesktop, isLarge } = useBreakpoint()
 
 const active = ref('overview')
 const dialogOpen = ref(false)
 
 const modeLabel = computed(() => {
-  if (isPhone.value) return 'phone < 480'
-  if (isTablet.value) return 'tablet 480–767'
-  return 'desktop ≥ 768'
+  if (isPhone.value) return 'phone < 768'
+  if (isTablet.value) return 'tablet 768–991'
+  if (isDesktop.value) return 'desktop 992–1199'
+  if (isLarge.value) return 'large ≥ 1200'
+  return 'desktop'
 })
 
 const navItems = [
@@ -317,7 +319,7 @@ function onNavigate(item) {
   position: static;
 }
 
-@include bp.panel-split {
+@include bp.up(large) {
   .lab-filter {
     position: sticky;
     top: calc(var(--app-nav-height) + var(--space-4));

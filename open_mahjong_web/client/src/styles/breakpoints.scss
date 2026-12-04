@@ -1,26 +1,23 @@
-// Batch 0 断点契约。
-//
-// 全局只有两条设备分界线：
-//   phone   < 480
-//   tablet  480–767
-//   desktop ≥ 768
-//
-// 组件阈值单独列出，不放进 $breakpoints，避免又变成全站魔法数字：
-//   $two-column   600   表单/表格两列
-//   $rail-expand  900   App 图标栏从 64px 展开到 240px
-//   $panel-split  1200  内容侧栏（SplitLayout）从堆叠变并排
-//                      必须晚于 rail-expand：900 时 App 侧栏已占 240，
-//                      再塞 300 内容侧栏，主栏只剩 280，表格会被挤爆。
 @use 'sass:map';
 
+// 响应式断点契约（2026-12-05 重写）。
+//
+// 全局四档，按用户指定的设备分层：
+//   超小屏幕 手机        < 768
+//   小屏幕   平板        ≥ 768
+//   中等屏幕 桌面显示器   ≥ 992
+//   大屏幕   大桌面显示器 ≥ 1200
+//
+// 布局行为：
+//   phone   抽屉导航、无侧栏、单列
+//   tablet  顶部导航 + 64px App 图标栏
+//   desktop 顶部导航 + 240px App 侧栏（显示文字）
+//   large   页面达到 1200px 上限；内容侧栏并排、4 列卡片
 $breakpoints: (
-  tablet: 480px,
-  desktop: 768px,
+  tablet: 768px,
+  desktop: 992px,
+  large: 1200px,
 );
-
-$two-column: 600px;
-$rail-expand: 900px;
-$panel-split: 1200px;
 
 @mixin up($name) {
   @media (min-width: map.get($breakpoints, $name)) {
@@ -30,24 +27,6 @@ $panel-split: 1200px;
 
 @mixin down($name) {
   @media (max-width: map.get($breakpoints, $name) - 0.02px) {
-    @content;
-  }
-}
-
-@mixin two-column {
-  @media (min-width: $two-column) {
-    @content;
-  }
-}
-
-@mixin panel-split {
-  @media (min-width: $panel-split) {
-    @content;
-  }
-}
-
-@mixin rail-expand {
-  @media (min-width: $rail-expand) {
     @content;
   }
 }

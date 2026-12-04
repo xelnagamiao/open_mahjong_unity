@@ -41,7 +41,7 @@ defineProps({
   padding-block: 0;
 }
 
-@include bp.down(desktop) {
+@include bp.down(tablet) {
   .page-shell {
     padding-block: var(--space-4) var(--space-6);
   }

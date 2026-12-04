@@ -35,10 +35,11 @@ defineProps({
 }
 
 /*
- * 内容侧栏的阈值是 900，不是全局 desktop 的 768。
- * 768–899 主栏只有 627px 左右，再塞 240px 筛选栏会挤坏表格。
+ * 内容侧栏只在大桌面（≥1200）并排。
+ * 768–991 平板只有 64px App 栏，992–1199 桌面虽有 240px App 栏，
+ * 但再塞 300px 内容侧栏后主栏仍不足；表格页应使用筛选抽屉。
  */
-@include bp.panel-split {
+@include bp.up(large) {
   .split-layout {
     grid-template-columns: minmax(0, 1fr) minmax(var(--side-panel-min), var(--side-panel-max));
   }

@@ -75,7 +75,7 @@ defineEmits(['select'])
   overscroll-behavior: contain;
 }
 
-@include bp.up(desktop) {
+@include bp.up(tablet) {
   .app-rail {
     display: flex;
   }
@@ -173,8 +173,8 @@ defineEmits(['select'])
   padding-top: var(--space-3);
 }
 
-/* 900 是 App 图标栏的展开阈值，不是内容侧栏的 1200 */
-@include bp.rail-expand {
+/* 992 是桌面档：App 图标栏从 64 展开到 240，并显示文字 */
+@include bp.up(desktop) {
   .app-rail__brand-short {
     display: none;
   }

@@ -323,7 +323,7 @@ function onRailSelect(key) {
   outline-offset: 2px;
 }
 
-@include bp.up(desktop) {
+@include bp.up(tablet) {
   .app-shell__menu {
     display: none;
   }
