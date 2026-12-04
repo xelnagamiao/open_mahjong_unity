@@ -91,7 +91,7 @@ const routes = [
     path: '/',
     component: DefaultLayout,
     children: [
-      { path: 'community', name: 'Community', component: () => import('@/views/Community.vue'), meta: { title: '社群' } },
+      { path: 'community', name: 'Community', component: () => import('@/views/Community.vue'), meta: { title: '社群', responsiveShell: true } },
       {
         path: '',
         name: 'Home',
@@ -120,13 +120,13 @@ const routes = [
         path: 'events',
         name: 'EventsList',
         component: EventsList,
-        meta: { title: '比赛 / 基地 - salasasa.cn' }
+        meta: { title: '比赛 / 基地 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'events/:eventId',
         name: 'EventDetail',
         component: EventDetail,
-        meta: { title: '比赛详情 - salasasa.cn' }
+        meta: { title: '比赛详情 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'shanten',
@@ -194,7 +194,7 @@ const routes = [
         path: 'rulebook/:rule?',
         name: 'Rulebook',
         component: Rulebook,
-        meta: { title: '规则书 - salasasa.cn' }
+        meta: { title: '规则书 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'duplicate',
@@ -212,19 +212,19 @@ const routes = [
         path: 'mobile-download',
         name: 'MobileDownload',
         component: MobileDownload,
-        meta: { title: '手机版下载 - salasasa.cn' }
+        meta: { title: '手机版下载 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'ios-download',
         name: 'IosDownload',
         component: () => import('@/views/IosDownload.vue'),
-        meta: { title: 'iOS下载 - salasasa.cn' }
+        meta: { title: 'iOS下载 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'guide',
         name: 'UsageGuide',
         component: UsageGuide,
-        meta: { title: '使用说明 - salasasa.cn' }
+        meta: { title: '使用说明 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'tiles',
@@ -282,6 +282,7 @@ const routes = [
   {
     path: '/library',
     component: LibraryLayout,
+    meta: { responsiveShell: true },
     children: [
       {
         path: '',
@@ -312,6 +313,7 @@ const routes = [
   {
     path: '/rule-research',
     component: LibraryLayout,
+    meta: { responsiveShell: true },
     children: [
       {
         path: '',

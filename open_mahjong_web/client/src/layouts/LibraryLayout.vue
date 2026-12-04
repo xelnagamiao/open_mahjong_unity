@@ -1,12 +1,12 @@
 <template>
-  <div class="library-shell">
-    <router-view />
-  </div>
+  <SiteShell>
+    <PageShell>
+      <router-view />
+    </PageShell>
+  </SiteShell>
 </template>
 
-<style scoped>
-.library-shell {
-  min-height: 100vh;
-  isolation: isolate;
-}
-</style>
+<script setup>
+import SiteShell from '@/components/SiteShell.vue'
+import PageShell from '@/components/layout/PageShell.vue'
+</script>

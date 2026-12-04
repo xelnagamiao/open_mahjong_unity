@@ -15,7 +15,7 @@
       </div>
     </header>
 
-    <main class="body">
+    <div class="body">
       <template v-if="isSpecial">
         <section class="block resources">
           <div class="block-head">
@@ -53,7 +53,7 @@
       <section class="block forum">
         <LibraryDiscussion :topic-key="topicKey" title="讨论区" />
       </section>
-    </main>
+    </div>
   </div>
 
   <div v-else-if="!loaded" class="missing">
@@ -190,20 +190,24 @@ onMounted(() => {
   --accent: var(--ink);
   --muted: var(--ink-soft);
   position: relative;
-  min-height: 100vh;
+  min-width: 0;
   color: var(--ink-base);
   background: var(--paper);
   font-family: 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* 规则标题/来源长文本自然换行 */
+  overflow-wrap: anywhere;
 }
 
 .rule-bg {
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 0;
   background:
     radial-gradient(ellipse 70% 45% at 90% 0%, color-mix(in srgb, var(--ink) 22%, transparent), transparent 55%),
     linear-gradient(180deg, #e8f1eb 0%, var(--paper) 40%, #d8e6de 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 .grain {
@@ -218,10 +222,10 @@ onMounted(() => {
 .body {
   position: relative;
   z-index: 1;
+  width: 100%;
   max-width: 920px;
-  margin: 0 auto;
-  padding-left: clamp(18px, 4vw, 32px);
-  padding-right: clamp(18px, 4vw, 32px);
+  margin-inline: auto;
+  box-sizing: border-box;
 }
 
 .top {
@@ -259,6 +263,7 @@ onMounted(() => {
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .desc {
@@ -281,14 +286,17 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 22px;
+  min-width: 0;
 }
 
 .block {
+  min-width: 0;
   animation: rise 0.6s ease both;
 }
 
 .block-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
@@ -313,7 +321,7 @@ onMounted(() => {
 
 .res-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 10px;
 }
 
@@ -387,7 +395,7 @@ onMounted(() => {
 }
 
 .missing {
-  min-height: 100vh;
+  min-height: 50vh;
   display: grid;
   place-content: center;
   gap: 10px;
@@ -395,11 +403,35 @@ onMounted(() => {
   background: #dfeae4;
   font-family: 'IBM Plex Sans', sans-serif;
   color: #102820;
+  padding: 24px 16px;
+  box-sizing: border-box;
 }
 
 .missing a {
   color: #1f6b52;
   font-weight: 600;
+}
+
+/* 规则正文里的宽表/长代码只在自己的容器里滚动，不带着整页横移 */
+.body :deep(table) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.body :deep(pre) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.body :deep(img) {
+  max-width: 100%;
+  height: auto;
 }
 
 @keyframes rise {

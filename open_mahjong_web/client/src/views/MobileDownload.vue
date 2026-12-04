@@ -1,31 +1,34 @@
 <template>
-  <div class="mobile-download">
-    <header class="page-banner">
-      <h1>{{ page.title }}</h1>
-      <p>{{ page.description }}</p>
-    </header>
+  <PageShell>
+    <div class="mobile-download">
+      <header class="page-banner">
+        <h1>{{ page.title }}</h1>
+        <p>{{ page.description }}</p>
+      </header>
 
-    <section class="panel">
-      <h2>{{ download.label }}</h2>
-      <p class="platform-hint">{{ download.hint }}</p>
-      <div class="action-row">
-        <el-button type="success" size="large" class="download-btn" :loading="downloading" @click="handleDownload">
-          下载 {{ download.label }}
-        </el-button>
-        <a
-          class="qq-btn"
-          href="https://qm.qq.com/q/MGGZV58hOO"
-          target="_blank"
-          rel="noopener noreferrer"
-        >加入QQ群</a>
-      </div>
-      <p class="download-fallback">如果点击下载无反应，可以点此<a :href="downloadLink" @click.prevent="copyDownloadLink">复制下载链接</a>到其他页面下载</p>
-      <p v-if="downloadError" class="download-error" role="alert">{{ downloadError }}</p>
-    </section>
-  </div>
+      <section class="panel">
+        <h2>{{ download.label }}</h2>
+        <p class="platform-hint">{{ download.hint }}</p>
+        <div class="action-row">
+          <el-button type="success" size="large" class="download-btn" :loading="downloading" @click="handleDownload">
+            下载 {{ download.label }}
+          </el-button>
+          <a
+            class="qq-btn"
+            href="https://qm.qq.com/q/MGGZV58hOO"
+            target="_blank"
+            rel="noopener noreferrer"
+          >加入QQ群</a>
+        </div>
+        <p class="download-fallback">如果点击下载无反应，可以点此<a :href="downloadLink" @click.prevent="copyDownloadLink">复制下载链接</a>到其他页面下载</p>
+        <p v-if="downloadError" class="download-error" role="alert">{{ downloadError }}</p>
+      </section>
+    </div>
+  </PageShell>
 </template>
 
 <script setup>
+import PageShell from '@/components/layout/PageShell.vue'
 import { ref } from 'vue'
 import {
   MOBILE_DOWNLOAD,
@@ -81,18 +84,21 @@ async function handleDownload() {
   --accent: #67c23a;
   --accent-deep: #529b2e;
   color: #333;
+  min-width: 0;
 }
 
 .page-banner {
   background: var(--accent);
   color: #fff;
-  padding: 22px 20px;
+  padding: clamp(var(--space-4), 3vw, 22px) clamp(var(--space-4), 4vw, 20px);
 }
 
 .page-banner h1 {
   margin: 0 0 6px;
   font-size: 1.45rem;
   font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .page-banner p {
@@ -100,14 +106,17 @@ async function handleDownload() {
   font-size: 13px;
   line-height: 1.5;
   opacity: 0.95;
+  overflow-wrap: anywhere;
 }
 
 .panel {
   background: #fff;
   border: 1px solid #e0e0e0;
   border-top: 0;
-  padding: 28px 20px;
+  padding: clamp(var(--space-4), 4vw, 28px) clamp(var(--space-3), 4vw, 20px);
   text-align: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .panel h2 {
@@ -124,12 +133,23 @@ async function handleDownload() {
   line-height: 1.6;
 }
 
+.platform-hint,
+.download-fallback,
+.download-error {
+  overflow-wrap: anywhere;
+}
+
 .action-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.action-row > * {
+  min-width: 0;
 }
 
 .download-btn {
@@ -161,7 +181,8 @@ async function handleDownload() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 120px;
+  min-width: min(120px, 100%);
+  max-width: 100%;
   height: 40px;
   padding: 0 20px;
   border-radius: 4px;
@@ -169,12 +190,21 @@ async function handleDownload() {
   color: #fff;
   font-size: 14px;
   font-weight: 400;
+  text-align: center;
   text-decoration: none;
-  line-height: 1;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 
 .qq-btn:hover {
   background: #0ea5e0;
   color: #fff;
+}
+
+/* 二维码/手机截图等图片一律不超出容器。 */
+.mobile-download img {
+  max-width: 100%;
+  height: auto;
 }
 </style>

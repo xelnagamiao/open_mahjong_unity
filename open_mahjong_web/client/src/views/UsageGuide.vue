@@ -1,5 +1,6 @@
 <!-- 使用说明：仿雀渣 FAQ 目录分节结构，文案来自 Unity AboutUs -->
 <template>
+  <PageShell>
   <div class="usage-guide">
     <header class="page-banner">
       <h1>使用说明</h1>
@@ -8,6 +9,22 @@
 
     <div class="panel">
       <div class="guide-body">
+        <aside class="toc" aria-label="目录导航">
+          <div class="toc-sticky">
+            <div class="toc-title">导航</div>
+            <ul>
+              <li v-for="sec in sections" :key="sec.id">
+                <a
+                  :href="`#${sec.id}`"
+                  :class="{ active: activeId === sec.id }"
+                  @click.prevent="scrollTo(sec.id)"
+                >{{ sec.title }}</a>
+              </li>
+            </ul>
+            <a class="back-top" href="#top" @click.prevent="scrollToTop">返回顶部</a>
+          </div>
+        </aside>
+
         <div class="guide-main">
           <section
             v-for="sec in sections"
@@ -462,22 +479,6 @@
             </template>
           </section>
         </div>
-
-        <aside class="toc" aria-label="目录导航">
-          <div class="toc-sticky">
-            <div class="toc-title">导航</div>
-            <ul>
-              <li v-for="sec in sections" :key="sec.id">
-                <a
-                  :href="`#${sec.id}`"
-                  :class="{ active: activeId === sec.id }"
-                  @click.prevent="scrollTo(sec.id)"
-                >{{ sec.title }}</a>
-              </li>
-            </ul>
-            <a class="back-top" href="#top" @click.prevent="scrollToTop">返回顶部</a>
-          </div>
-        </aside>
       </div>
     </div>
     <el-dialog v-model="regulationsVisible" title="Salasasa-萨拉飒飒麻将平台账户规约"
@@ -488,10 +489,12 @@
       </template>
     </el-dialog>
   </div>
+  </PageShell>
 </template>
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import { locale, tr } from '@/i18n'
 import { accountRegulationsFor } from '@/content/accountRegulations'
 import { usePlatformContent } from '@/composables/usePlatformContent'
@@ -637,24 +640,30 @@ onUnmounted(() => {
 })
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@use '../styles/breakpoints' as bp;
+
 .usage-guide {
   --accent: #5470c6;
   --accent-deep: #3d5aad;
+  /* sticky 顶栏高度 + 呼吸空间：目录 sticky 与锚点滚动共用 */
+  --guide-nav-offset: calc(var(--app-nav-height) + var(--space-4));
+  min-width: 0;
   color: #333;
 }
 
 .page-banner {
   background: var(--accent);
   color: #fff;
-  padding: 22px 20px;
-  margin-bottom: 0;
+  /* 留白流式，不为 padding 加断点 */
+  padding: clamp(18px, 3.5vw, 22px) clamp(14px, 3.5vw, 20px);
 }
 
 .page-banner h1 {
   margin: 0 0 6px;
   font-size: 1.45rem;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .page-banner p {
@@ -665,60 +674,74 @@ onUnmounted(() => {
 }
 
 .panel {
+  min-width: 0;
   background: #fff;
   border: 1px solid #e0e0e0;
   border-top: 0;
-  padding: 16px 20px 28px;
+  padding: clamp(14px, 3vw, 16px) clamp(14px, 3vw, 20px) clamp(20px, 4vw, 28px);
 }
 
+/* 图片不撑破页面（目前本页无图，防御性保留） */
+.usage-guide img {
+  max-width: 100%;
+  height: auto;
+}
+
+/*
+ * 默认单列（目录在上、正文在下）；
+ * “目录并排成侧栏”是拓扑变化，只在 large 档发生，见文件末尾。
+ */
 .guide-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 196px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
   align-items: start;
-}
-
-.guide-main {
   min-width: 0;
 }
 
+.guide-main {
+  grid-column: 1;
+  min-width: 0;
+}
+
+/* ---------- 目录 / 侧栏（堆叠时是换行 chip 列表） ---------- */
 .toc {
+  grid-column: 1;
+  min-width: 0;
   font-size: 13px;
-  position: sticky;
-  top: 72px;
-  align-self: start;
-  z-index: 20;
 }
 
 .toc-sticky {
-  padding: 10px 0 10px 14px;
-  border-left: 1px solid #e8e8e8;
-  max-height: calc(100vh - 88px);
-  overflow-y: auto;
+  min-width: 0;
+  padding: 0 0 var(--space-3);
+  border-bottom: 1px solid #eee;
 }
 
 .toc-title {
+  margin: 0 0 var(--space-2);
   font-size: 13px;
   font-weight: 700;
   color: #555;
-  margin-bottom: 10px;
 }
 
 .toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  min-width: 0;
 }
 
 .toc a {
+  display: inline-block;
+  padding-block: 4px;
   color: var(--accent-deep);
-  text-decoration: none;
   font-size: 13px;
   line-height: 1.45;
-  display: block;
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .toc a:hover {
@@ -731,9 +754,11 @@ onUnmounted(() => {
 }
 
 .faq-section {
+  min-width: 0;
   padding: 18px 0 8px;
   border-bottom: 1px solid #eee;
-  scroll-margin-top: 72px;
+  /* sticky 顶栏 + 呼吸空间，锚点跳转后标题不被遮挡 */
+  scroll-margin-top: var(--guide-nav-offset);
 }
 
 .faq-section:last-of-type {
@@ -749,6 +774,8 @@ onUnmounted(() => {
   border-bottom: 2px solid var(--accent);
   display: inline-block;
   min-width: 8em;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .faq-list {
@@ -772,6 +799,7 @@ onUnmounted(() => {
   margin: 0;
   font-size: 14px;
   line-height: 1.7;
+  overflow-wrap: break-word;
 }
 
 .sponsor-text {
@@ -784,6 +812,7 @@ onUnmounted(() => {
 }
 
 .guide-text-button {
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: transparent;
@@ -791,12 +820,15 @@ onUnmounted(() => {
   font: inherit;
   text-align: left;
   text-decoration: underline;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
 .regulations-body {
   max-height: 58vh;
+  max-height: 58dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 14px;
@@ -815,14 +847,21 @@ onUnmounted(() => {
 
 .sub-list li {
   margin-bottom: 4px;
+  overflow-wrap: break-word;
 }
 
+/* 长代码只在自己的容器里横向滚动，页面永远不跟着滚 */
 .code-block {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
   margin: 10px 0 0;
   padding: 12px 14px;
   background: #f6f8fa;
   border: 1px solid #e8e8e8;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   font-size: 12px;
   line-height: 1.55;
   color: #333;
@@ -839,6 +878,7 @@ onUnmounted(() => {
   background: #f0f2f5;
   padding: 1px 5px;
   border-radius: 2px;
+  overflow-wrap: anywhere;
 }
 
 .thanks-list,
@@ -846,6 +886,7 @@ onUnmounted(() => {
   margin: 0;
   padding: 0;
   list-style: none;
+  min-width: 0;
 }
 
 .thanks-list,
@@ -868,19 +909,17 @@ onUnmounted(() => {
   color: #444;
 }
 
+/* phone 单列：标签在上、内容在下；tablet+ 恢复两列（见文件末尾） */
 .thanks-list li,
 .link-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  align-items: start;
+  padding: 6px 0;
   font-size: 14px;
   line-height: 1.7;
-  padding: 4px 0;
   color: #444;
-}
-
-.thanks-list li {
-  display: grid;
-  grid-template-columns: 7.5em minmax(0, 1fr);
-  column-gap: 8px;
-  align-items: start;
 }
 
 .thanks-list .k {
@@ -893,24 +932,10 @@ onUnmounted(() => {
 }
 
 .link-list .k {
-  display: inline-block;
-  min-width: 7.5em;
-  color: #666;
-  font-weight: 600;
-  margin-right: 8px;
-}
-
-.link-list li {
-  display: grid;
-  grid-template-columns: 7.5em minmax(0, 1fr);
-  gap: 2px 12px;
-  align-items: baseline;
-  padding: 6px 0;
-}
-
-.link-list .k {
   min-width: 0;
   margin: 0;
+  color: #666;
+  font-weight: 600;
 }
 
 .link-list a {
@@ -923,9 +948,8 @@ onUnmounted(() => {
 
 .back-top {
   display: inline-block;
-  margin-top: 14px;
-  padding-top: 10px;
-  border-top: 1px solid #eee;
+  margin-top: var(--space-2);
+  padding-block: 4px;
   font-size: 12px;
   color: #888;
   text-decoration: none;
@@ -936,56 +960,70 @@ onUnmounted(() => {
   text-decoration: underline;
 }
 
-@media (max-width: 860px) {
+/*
+ * 断点只用于拓扑变化，且只来自 breakpoints.scss：
+ * - tablet：鸣谢/链接列表从单列恢复成「标签 + 内容」两列；
+ * - large：目录从顶部换行 chip 变成右侧 sticky 侧栏。
+ * 其余尺寸全部交给 % / auto-fit / clamp / flex-wrap。
+ */
+@include bp.up(tablet) {
+  .thanks-list li,
+  .link-list li {
+    grid-template-columns: minmax(6.5em, 7.5em) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+
+  .link-list li {
+    align-items: baseline;
+  }
+}
+
+@include bp.up(large) {
   .guide-body {
-    grid-template-columns: 1fr;
-    gap: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+    gap: 28px;
+  }
+
+  .guide-main {
+    grid-column: 1;
+    grid-row: 1;
   }
 
   .toc {
-    order: -1;
-    margin-bottom: 12px;
-    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    position: sticky;
+    top: var(--guide-nav-offset);
+    z-index: 20;
   }
 
   .toc-sticky {
-    padding: 0 0 14px;
-    border-left: 0;
-    border-bottom: 1px solid #eee;
-    max-height: none;
-    overflow: visible;
+    padding: 10px 0 10px 14px;
+    border-bottom: 0;
+    border-left: 1px solid #e8e8e8;
+    max-height: calc(100vh - var(--guide-nav-offset) - var(--space-4));
+    max-height: calc(100dvh - var(--guide-nav-offset) - var(--space-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .toc ul {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 6px 14px;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 6px;
   }
 
   .toc a {
-    display: inline;
+    display: block;
+    padding-block: 2px;
   }
 
   .back-top {
     display: block;
-    margin-top: 10px;
-    padding-top: 0;
-    border-top: 0;
-  }
-}
-
-@media (max-width: 640px) {
-  .panel {
-    padding: 14px 14px 24px;
-  }
-
-  .thanks-list li {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .link-list li {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 8px 0;
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid #eee;
   }
 }
 </style>
