@@ -124,10 +124,12 @@
 | 1 审计 | **初版完成** | 已生成 [page-inventory.md](responsive/page-inventory.md)：114 个唯一路由、99 个源码映射、38 个高风险页；逐页布局策略仍需人工复核 |
 | 2 契约 | 完成 | 768/992/1200、tokens、组件形态、验收标准已落地 |
 | 3 基建 | 完成 | `PageShell` / `SplitLayout` / `CardGrid` / `useBreakpoint` / `AppShell` / `AppRail` / `SiteShell` / 验证台 |
-| 4 试点 | **进行中（2/3）** | `Home`、计算器（国标 + 虹雀）已完成；`admin/Users` 未开始 |
+| 4 试点 | **我方范围完成（2/2）** | `Home`、计算器（国标 + 虹雀）完成；`admin/Users` 由后台作者负责，不在本次公开页改造范围 |
 | 5–8 | 未开始 | 批量迁移、特殊场景、回归、治理 |
 
-严格按 Gate 说：**Phase 2 / 3 已完成，Phase 4 已提前做了 2 个试点；Phase 1 的自动清单已落盘，但高风险页策略还没逐页人工复核**。所以“代码状态在 Phase 4，Phase 1 初版完成但 Gate 未全绿”是同时成立的。
+严格按 Gate 说：**Phase 2 / 3 已完成，Phase 4 公开页试点范围已完成；Phase 1 的自动清单已落盘，但高风险页策略还没逐页人工复核**。后台 `admin/Users` 由作者负责，不计入本次试点。
+
+> 交付进度补充：Batch 2 工具页已开始，`/paili*`（国标/青雀/日麻/虹雀牌理）已接入新壳；其余工具页未做。
 
 ### Phase 0：准备与冻结
 
@@ -882,7 +884,7 @@ for (const path of ROUTES) {
 | 批次 | 范围 | 内容 | 粗估 | 依赖/风险 |
 | --- | --- | --- | --- | --- |
 | 0 | 基建 | tokens、breakpoints、PageShell/SplitLayout/CardGrid、`useBreakpoint`、全局兜底 | 3–5 天 | 需要先定断点 |
-| 1 | 试点 | `Home`、`ChineseMahjong`（或 `HongqueCalc`）、`admin/Users` | 3–5 天 | 依赖 Batch 0 |
+| 1 | 试点 | `Home`、`ChineseMahjong`（或 `HongqueCalc`）；`admin/Users` 由作者负责 | 3–5 天 | 依赖 Batch 0 |
 | 2 | 工具页 | `Paili`、`RecordAnalysis`、`RecordConvert`、`Tiles`、`SeedVerify`、`GuessFan` | 6–10 天 | 牌面/图表组件较多 |
 | 3 | 账户与后台 | `AccountLayout`、`AdminLayout`、`EventAdminLayout` + 约 37 个 admin 页 | 12–18 天 | 表格策略必须先定 |
 | 4 | 内容与赛事 | `Library*`、`Events*`、`UsageGuide`、`RuleResearch` | 5–8 天 | 长文/SEO |

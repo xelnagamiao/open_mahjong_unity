@@ -2,6 +2,8 @@
 
 > 自动扫描：路由来自运行中的 `router.getRoutes()`，组件源码路径来自懒加载函数；表格/弹窗/固定宽度/断点来自源码正则。
 > 覆盖 114 个唯一 path（含语言/SEO 别名）。`待映射/静态` 表示静态页或无法从组件函数取到源码。
+> 后台 `admin/*` 的管理员态由作者负责，不在本次公开页改造范围；清单仍保留用于审计。
+> `/paili*` 已在 2026-12-05 接入新壳；其余指标仍是自动扫描结果。
 
 ## 汇总
 
@@ -103,10 +105,10 @@
 | `/menchin/pvp` | MenchinDuel<br>`views/menchin/MenchinDuel.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 2 | 600/900 | 中 | 2 | ⬜ 待迁移 |
 | `/menchin/rankings` | MenchinRankings<br>`views/MenchinTraining.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 2 | 600/900 | 中 | 2 | ⬜ 待迁移 |
 | `/mobile-download` | MobileDownload<br>`views/MobileDownload.vue` | 其他 | DefaultLayout | 0 | 0 | 2 | — | 中 | 4 | ⬜ 待迁移 |
-| `/paili` | Paili<br>`views/PailiView.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 0 | — | 低 | 2 | ⬜ 待迁移 |
-| `/paili/hongque` | PailiHongque<br>`views/PailiView.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 0 | — | 低 | 2 | ⬜ 待迁移 |
-| `/paili/qingque` | PailiQingque<br>`views/PailiView.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 0 | — | 低 | 2 | ⬜ 待迁移 |
-| `/paili/riichi` | PailiRiichi<br>`views/PailiView.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 0 | — | 低 | 2 | ⬜ 待迁移 |
+| `/paili` | Paili<br>`views/PailiView.vue` | 工具/内容 | SiteShell | 0 | 0 | 0 | — | 低 | 2 | ✅ 新壳 |
+| `/paili/hongque` | PailiHongque<br>`views/PailiView.vue` | 工具/内容 | SiteShell | 0 | 0 | 0 | — | 低 | 2 | ✅ 新壳 |
+| `/paili/qingque` | PailiQingque<br>`views/PailiView.vue` | 工具/内容 | SiteShell | 0 | 0 | 0 | — | 低 | 2 | ✅ 新壳 |
+| `/paili/riichi` | PailiRiichi<br>`views/PailiView.vue` | 工具/内容 | SiteShell | 0 | 0 | 0 | — | 低 | 2 | ✅ 新壳 |
 | `/player-data` | PlayerData<br>`views/PlayerData.vue` | 数据 | PlayerDataLayout | 1 | 0 | 13 | 640/720 | 高 | 3 | ⬜ 待迁移 |
 | `/player-data/analysis` | RecordAnalysis<br>`views/RecordAnalysis.vue` | 数据 | PlayerDataLayout | 1 | 0 | 18 | 720 | 高 | 3 | ⬜ 待迁移 |
 | `/player-data/duplicate` | DuplicateData<br>`views/DuplicateData.vue` | 数据 | PlayerDataLayout | 2 | 0 | 2 | 640 | 高 | 3 | ⬜ 待迁移 |

@@ -135,15 +135,17 @@ const routes = [
       {
         path: 'paili',
         name: 'Paili',
-        component: PailiView
+        component: PailiView,
+        meta: { responsiveShell: true }
       },
       {
         path: 'paili/hongque',
         name: 'PailiHongque',
-        component: PailiView
+        component: PailiView,
+        meta: { responsiveShell: true }
       },
-      { path: 'paili/qingque', name: 'PailiQingque', component: PailiView },
-      { path: 'paili/riichi', name: 'PailiRiichi', component: PailiView },
+      { path: 'paili/qingque', name: 'PailiQingque', component: PailiView, meta: { responsiveShell: true } },
+      { path: 'paili/riichi', name: 'PailiRiichi', component: PailiView, meta: { responsiveShell: true } },
       {
         path: 'calc/chinese',
         name: 'CalculatorChinese',
