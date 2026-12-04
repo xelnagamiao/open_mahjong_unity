@@ -635,22 +635,22 @@ const resetAll = () => {
 .page-header {
   text-align: center;
   margin: 0 auto 16px;
-  color: #1f2937;
+  color: #fff;
 }
 
 .page-header h1 {
   font-size: 1.75rem;
   margin: 0 0 6px;
   font-weight: bold;
-  color: #1f2937;
-  text-shadow: none;
+  color: #fff;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.35);
 }
 
 .subtitle {
   margin: 0;
   font-size: 0.9rem;
-  color: #475569;
-  opacity: 1;
+  color: rgba(255, 255, 255, 0.95);
+  opacity: 0.95;
 }
 
 .main-card {

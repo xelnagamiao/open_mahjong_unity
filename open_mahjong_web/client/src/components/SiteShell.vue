@@ -4,6 +4,7 @@
     :rail-items="railItems"
     :active-nav="activeNav"
     :active-rail="activeRail"
+    :main-class="mainTone"
     brand="Salasasa"
     brand-to="/"
     @navigate="onNavigate"
@@ -58,7 +59,19 @@ const navItems = [
 ]
 
 const railItems = [
-  { key: 'calc', label: '计算器', short: '算', icon: DataAnalysis, to: '/calc/chinese', match: (path) => path.startsWith('/calc/') },
+  {
+    key: 'calc',
+    label: '计算器',
+    short: '算',
+    icon: DataAnalysis,
+    match: (path) => path.startsWith('/calc/'),
+    children: [
+      { label: '国标计算器', to: '/calc/chinese' },
+      { label: '青雀计算器', to: '/calc/qingque' },
+      { label: '日麻计算器', to: '/calc/riichi' },
+      { label: '虹雀² 计算器', to: '/calc/hongque' },
+    ],
+  },
   { key: 'paili', label: '牌理', short: '理', icon: Reading, to: '/paili', match: (path) => path.startsWith('/paili') },
   { key: 'rulebook', label: '规则书', short: '规', icon: Notebook, to: '/rulebook', match: (path) => path.startsWith('/rulebook') },
   { key: 'seed', label: '种子验证', short: '种', icon: CircleCheck, to: '/seed-verify', match: (path) => path.startsWith('/seed-verify') },
@@ -73,6 +86,13 @@ const railItems = [
 
 const activeNav = computed(() => navItems.find((item) => item.match?.(route.path))?.key || '')
 const activeRail = computed(() => railItems.find((item) => item.match?.(route.path))?.key || '')
+const mainTone = computed(() => {
+  const path = route.path || ''
+  if (path === '/calc/hongque' || path.startsWith('/calc/hongque/')) return 'app-shell__main--hongque'
+  if (path.startsWith('/calc/')) return 'app-shell__main--chinese'
+  if (path === '/paili' || path.startsWith('/paili/')) return 'app-shell__main--paili'
+  return ''
+})
 
 function onNavigate(item) {
   if (!item) return
@@ -105,5 +125,17 @@ function onNavigate(item) {
 .site-shell__drawer-lang {
   display: flex;
   padding: var(--space-2) var(--space-3);
+}
+
+:deep(.app-shell__main--chinese) {
+  background: #45b7d1;
+}
+
+:deep(.app-shell__main--hongque) {
+  background: linear-gradient(180deg, #1d4ed8 0%, #3b82f6 55%, #60a5fa 100%);
+}
+
+:deep(.app-shell__main--paili) {
+  background: #9b59b6;
 }
 </style>

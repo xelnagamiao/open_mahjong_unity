@@ -2,8 +2,53 @@
   <nav class="app-rail" aria-label="侧栏导航">
     <ul class="app-rail__list">
       <li v-for="item in items" :key="item.key">
+        <el-dropdown
+          v-if="item.children"
+          class="app-rail__dropdown"
+          trigger="click"
+          placement="right-start"
+          @command="navigateChild"
+        >
+          <button
+            type="button"
+            class="app-rail__item"
+            :class="{ 'is-active': item.key === active }"
+            :title="item.label"
+            :aria-label="item.label"
+            aria-haspopup="menu"
+          >
+            <img
+              v-if="item.img"
+              class="app-rail__icon app-rail__icon--img"
+              :src="item.img"
+              alt=""
+              aria-hidden="true"
+            />
+            <el-icon v-else-if="item.icon" class="app-rail__icon">
+              <component :is="item.icon" />
+            </el-icon>
+            <span v-else class="app-rail__icon app-rail__icon--text" aria-hidden="true">
+              {{ item.short || item.label.slice(0, 1) }}
+            </span>
+            <span class="app-rail__label">{{ item.label }}</span>
+            <el-icon class="app-rail__caret"><ArrowDown /></el-icon>
+          </button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-for="child in item.children"
+                :key="child.to"
+                :command="child.to"
+                :class="{ 'is-active': child.to === route.path }"
+              >
+                {{ child.label }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <component
           :is="itemTag(item)"
+          v-else
           v-bind="itemAttrs(item)"
           class="app-rail__item"
           :class="{ 'is-active': item.key === active }"
@@ -37,7 +82,8 @@
 </template>
 
 <script setup>
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { ArrowDown } from '@element-plus/icons-vue'
 
 defineProps({
   items: {
@@ -51,6 +97,13 @@ defineProps({
 })
 
 defineEmits(['select'])
+
+const route = useRoute()
+const router = useRouter()
+
+function navigateChild(to) {
+  if (route.path !== to) router.push(to)
+}
 
 function itemTag(item) {
   if (item.to) return RouterLink
@@ -140,6 +193,19 @@ function itemAttrs(item) {
   font-size: 20px;
 }
 
+.app-rail__dropdown {
+  display: block;
+  width: 100%;
+}
+
+.app-rail__caret {
+  display: none;
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
 .app-rail__icon--img {
   display: block;
   width: 20px;
@@ -173,6 +239,10 @@ function itemAttrs(item) {
 
 /* 文字显示由侧栏自身宽度决定，不再单独看视口 */
 @container (min-width: 140px) {
+  .app-rail__caret {
+    display: inline-flex;
+  }
+
   .app-rail__item {
     justify-content: flex-start;
     padding-inline: 20px;

@@ -47,7 +47,7 @@
         @select="onRailSelect"
       />
 
-      <main id="app-main" class="app-shell__main" tabindex="-1">
+      <main id="app-main" class="app-shell__main" :class="mainClass" tabindex="-1">
         <slot />
       </main>
     </div>
@@ -80,21 +80,35 @@
 
         <template v-if="railItems.length">
           <p class="app-shell__drawer-label">工具</p>
-          <component
-            :is="itemTag(item)"
-            v-for="item in railItems"
-            :key="`drawer-rail-${item.key}`"
-            v-bind="itemAttrs(item)"
-            class="app-shell__drawer-item"
-            :class="{ 'is-active': item.key === currentRail }"
-            :aria-current="item.key === currentRail ? 'page' : undefined"
-            @click="onDrawerClick(item)"
-          >
-            <el-icon v-if="item.icon">
-              <component :is="item.icon" />
-            </el-icon>
-            <span>{{ item.label }}</span>
-          </component>
+          <template v-for="item in railItems" :key="`drawer-rail-${item.key}`">
+            <template v-if="item.children">
+              <p class="app-shell__drawer-label">{{ item.label }}</p>
+              <component
+                :is="RouterLink"
+                v-for="child in item.children"
+                :key="child.to"
+                :to="child.to"
+                class="app-shell__drawer-item"
+                @click="drawerOpen = false"
+              >
+                {{ child.label }}
+              </component>
+            </template>
+            <component
+              v-else
+              :is="itemTag(item)"
+              v-bind="itemAttrs(item)"
+              class="app-shell__drawer-item"
+              :class="{ 'is-active': item.key === currentRail }"
+              :aria-current="item.key === currentRail ? 'page' : undefined"
+              @click="onDrawerClick(item)"
+            >
+              <el-icon v-if="item.icon">
+                <component :is="item.icon" />
+              </el-icon>
+              <span>{{ item.label }}</span>
+            </component>
+          </template>
         </template>
 
         <slot name="drawer-extra" />
@@ -129,6 +143,10 @@ const props = defineProps({
   activeRail: {
     type: String,
     default: undefined,
+  },
+  mainClass: {
+    type: String,
+    default: '',
   },
   brand: {
     type: String,
