@@ -51,11 +51,11 @@
 }
 
 /*
- * 768–991 平板只显示 64px 图标栏；≥992 桌面展开 176px 并显示文字。
+ * 768–991 平板只显示 64px 图标栏；≥992 桌面展开 200px 并显示文字。
  * 这是 App 侧栏的组件行为，断点值仍来自 breakpoints.scss。
  */
 @include bp.up(desktop) {
   :root {
-    --app-rail-width: 176px;
+    --app-rail-width: 200px;
   }
 }

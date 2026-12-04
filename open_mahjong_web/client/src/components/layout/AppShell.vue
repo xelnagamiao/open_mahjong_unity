@@ -29,7 +29,7 @@
             :aria-current="item.key === currentNav ? 'page' : undefined"
             @click="onNavClick(item)"
           >
-            {{ item.label }}
+            <span class="app-shell__link-label">{{ item.label }}</span>
           </component>
         </nav>
 
@@ -213,6 +213,8 @@ function onRailSelect(key) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
   height: 100%;
   padding-inline: clamp(12px, 4vw, 24px);
   box-sizing: border-box;
@@ -259,6 +261,7 @@ function onRailSelect(key) {
   display: none;
   align-items: center;
   align-self: stretch;
+  flex: 1 1 0;
   gap: 2px;
   min-width: 0;
   overflow: hidden;
@@ -268,6 +271,7 @@ function onRailSelect(key) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
   height: 100%;
   padding: 0 12px;
   border: 0;
@@ -278,7 +282,16 @@ function onRailSelect(key) {
   text-align: center;
   text-decoration: none;
   white-space: nowrap;
+  overflow: hidden;
   cursor: pointer;
+}
+
+.app-shell__link-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-shell__link:hover,
@@ -295,6 +308,7 @@ function onRailSelect(key) {
 .app-shell__actions {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: var(--space-2);
   margin-left: auto;
   min-width: 0;

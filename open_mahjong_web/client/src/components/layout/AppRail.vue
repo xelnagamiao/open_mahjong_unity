@@ -107,7 +107,7 @@ function itemAttrs(item) {
   gap: 10px;
   width: 100%;
   min-height: var(--tap-min);
-  padding: 0 10px;
+  padding: 8px 10px;
   border: 0;
   border-left: 3px solid transparent;
   border-radius: var(--radius-sm);
@@ -159,10 +159,11 @@ function itemAttrs(item) {
 
 .app-rail__label {
   display: none;
-  overflow: hidden;
+  min-width: 0;
   font-size: 14px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .app-rail__footer {

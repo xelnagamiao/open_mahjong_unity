@@ -27,7 +27,7 @@ whenToUse: "Use when implementing or reviewing responsive pages, shells, cards, 
 100% + max-width 能解决吗？           → 能，停止
 flex/grid + minmax/auto-fit 能解决吗？ → 能，停止
 容器查询能解决吗？                     → 能，停止
-只有“抽屉↔导航 / 64↔176 侧栏 / 堆叠↔并排 / 表格↔卡片”才加断点
+只有“抽屉↔导航 / 64↔200 侧栏 / 堆叠↔并排 / 表格↔卡片”才加断点
 ```
 
 **规则：写第一条 `@media` 之前，先说明流式布局为什么不够。** 说不出来，就不要写。
@@ -57,7 +57,7 @@ flex/grid + minmax/auto-fit 能解决吗？ → 能，停止
 | --- | --- | --- |
 | `phone` | < 768 | 抽屉导航、无 App 栏、单列、弹窗全屏 |
 | `tablet` | 768–991 | 顶部导航 + 64px App 图标栏 |
-| `desktop` | 992–1199 | 顶部导航 + 176px App 侧栏（图标 + 文字） |
+| `desktop` | 992–1199 | 顶部导航 + 200px App 侧栏（图标 + 文字） |
 | `large` | ≥ 1200 | 页面 1200px 上限、内容侧栏并排 |
 
 补充规则：
@@ -65,6 +65,7 @@ flex/grid + minmax/auto-fit 能解决吗？ → 能，停止
 - **卡片列数不绑定档位**：由 `auto-fit` 和内容区宽度决定；约 583px 两列、约 860px 三列、约 1152px 四列。
 - **表格不按档位硬塞列**：用容器查询/列优先级；宽表放 `.table-scroll`，不要让整页横向滚动。
 - **内容侧栏只在 `large` 并排**：`@media (min-width: 1200px)`；992–1199 桌面档仍堆叠，避免主栏被挤窄。
+- **侧栏标签不要 ellipsis**：用 `white-space: normal` + `overflow-wrap: anywhere`，让俄语/法语等长文案换行；200px 侧栏下最长标签约 3–4 行，仍应完整显示。
 - **弹窗**：`phone` 全屏；`tablet` 及以上保持 560px 上限并留边距。
 - **2D 游戏**是独立布局系统，可保留局部阈值（如 560/900），不要套全局档位。
 
