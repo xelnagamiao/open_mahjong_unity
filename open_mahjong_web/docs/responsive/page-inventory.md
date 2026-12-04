@@ -3,7 +3,7 @@
 > 自动扫描：路由来自运行中的 `router.getRoutes()`，组件源码路径来自懒加载函数；表格/弹窗/固定宽度/断点来自源码正则。
 > 覆盖 114 个唯一 path（含语言/SEO 别名）。`待映射/静态` 表示静态页或无法从组件函数取到源码。
 > 后台 `admin/*` 的管理员态由作者负责，不在本次公开页改造范围；清单仍保留用于审计。
-> `/paili*`、`/tiles`、`/seed-verify`、`/tools/record-convert`、`/duplicate` 已在 2026-12-05 接入新壳；其余指标仍是自动扫描结果。
+> `/paili*`、`/tiles`、`/seed-verify`、`/tools/record-convert`、`/duplicate`、`/guess-fan` 已在 2026-12-05 接入新壳；其余指标仍是自动扫描结果。
 
 ## 汇总
 
@@ -89,7 +89,7 @@
 | `/fr/mcr` | Content-play-mcr-fr<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
 | `/game-unity` | UnityGame<br>`views/UnityGame.vue` | 游戏 | DefaultLayout | 0 | 0 | 3 | — | 中 | 5 | ⬜ 待迁移 |
 | `/github` | GitHub<br>`待映射/静态` | 其他 | DefaultLayout | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
-| `/guess-fan/:playMode(solo\|play)?` | GuessFan<br>`views/guess-fan/GuessFanApp.vue` | 工具/内容 | DefaultLayout | 0 | 2 | 6 | 600/900 | 高 | 2 | ⬜ 待迁移 |
+| `/guess-fan/:playMode(solo\|play)?` | GuessFan<br>`views/guess-fan/GuessFanApp.vue` | 工具/内容 | SiteShell | 0 | 2 | 6 | — | 中 | 2 | ✅ 新壳 |
 | `/guide` | UsageGuide<br>`views/UsageGuide.vue` | 工具/内容 | DefaultLayout | 0 | 1 | 2 | 640/860 | 中 | 4 | ⬜ 待迁移 |
 | `/ios-download` | IosDownload<br>`views/IosDownload.vue` | 其他 | DefaultLayout | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
 | `/lab` | UnitySimLab<br>`views/lab/UnitySimLab.vue` | 其他 | AppShell（验证台） | 0 | 0 | 9 | 1100 | 高 | 0 | 🧪 验证台 |

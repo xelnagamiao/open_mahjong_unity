@@ -236,7 +236,7 @@ const routes = [
         path: 'guess-fan/:playMode(solo|play)?',
         name: 'GuessFan',
         component: GuessFanApp,
-        meta: { title: '猜番对抗 - salasasa.cn', requiresPlayer: true }
+        meta: { title: '猜番对抗 - salasasa.cn', requiresPlayer: true, responsiveShell: true }
       },
       {
         path: 'menchin',
