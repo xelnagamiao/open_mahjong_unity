@@ -131,7 +131,9 @@
 
 > 交付进度补充：Batch 2 工具页已完成：`/paili*`、`/tiles`、`/seed-verify`、`/tools/record-convert`、`/duplicate`、`/guess-fan` 已接入新壳；其中 `/guess-fan` 用真实玩家账号完成了登录后 320/768/992/1200 验收。
 >
-> Batch 4 公开内容页也已完成：`/events*`、`/rulebook*`、`/guide`、`/community`、`/library*`、`/rule-research*`、`/mobile-download`、`/ios-download` 已接入新壳；`/docs`、`/github` 仍是外链跳转。剩余主要是 Batch 3 数据/账户（后台管理员态由作者负责）和 Batch 5 2D。
+> Batch 4 公开内容页也已完成：`/events*`、`/rulebook*`、`/guide`、`/community`、`/library*`、`/rule-research*`、`/mobile-download`、`/ios-download` 已接入新壳；`/docs`、`/github` 仍是外链跳转。
+>
+> 账户面板 `/account` 已接入新壳：8 个模块改为横向标签导航，真实玩家账号完成 320/768/992/1200 验收。剩余主要是 Batch 3 数据页（PlayerData/RecordAnalysis 等；后台管理员态由作者负责）和 Batch 5 2D。
 
 ### Phase 0：准备与冻结
 

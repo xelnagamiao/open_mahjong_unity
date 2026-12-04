@@ -147,7 +147,6 @@
     <footer class="foot">
       <span>Salasasa · Mahjong Library</span>
       <router-link to="/rule-research">规则搜集归档</router-link>
-      <router-link to="/">返回主站</router-link>
     </footer>
   </div>
 </template>
