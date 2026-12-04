@@ -121,13 +121,13 @@
 | 阶段 | 状态 | 实际说明 |
 | --- | --- | --- |
 | 0 准备 | 完成 | 分支、构建基线、断点决策已完成 |
-| 1 审计 | **未完整完成** | 已做 Home、计算器和后台的关键页面分析，但还没有 104 个路由条目全覆盖的 `page-inventory.md`；这是当前欠的 Gate |
+| 1 审计 | **初版完成** | 已生成 [page-inventory.md](responsive/page-inventory.md)：114 个唯一路由、99 个源码映射、38 个高风险页；逐页布局策略仍需人工复核 |
 | 2 契约 | 完成 | 768/992/1200、tokens、组件形态、验收标准已落地 |
 | 3 基建 | 完成 | `PageShell` / `SplitLayout` / `CardGrid` / `useBreakpoint` / `AppShell` / `AppRail` / `SiteShell` / 验证台 |
 | 4 试点 | **进行中（2/3）** | `Home`、计算器（国标 + 虹雀）已完成；`admin/Users` 未开始 |
 | 5–8 | 未开始 | 批量迁移、特殊场景、回归、治理 |
 
-严格按 Gate 说：**Phase 2 / 3 已完成，Phase 4 已提前做了 2 个试点；Phase 1 的完整审计清单还欠着**。所以“代码状态在 Phase 4，流程上 Phase 1 未完全收口”是同时成立的。
+严格按 Gate 说：**Phase 2 / 3 已完成，Phase 4 已提前做了 2 个试点；Phase 1 的自动清单已落盘，但高风险页策略还没逐页人工复核**。所以“代码状态在 Phase 4，Phase 1 初版完成但 Gate 未全绿”是同时成立的。
 
 ### Phase 0：准备与冻结
 
