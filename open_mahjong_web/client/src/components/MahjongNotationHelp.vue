@@ -32,8 +32,9 @@ defineProps({ meldCodes: { type: Boolean, default: false } })
 .notation-collapse :deep(.el-collapse-item__header) {
   font-size: 12px;
   padding: 0 8px;
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #d0d7de;
   border-radius: 6px;
 }
 .notation-collapse :deep(.el-collapse-item__wrap) {

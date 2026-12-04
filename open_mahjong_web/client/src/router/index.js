@@ -147,15 +147,17 @@ const routes = [
       {
         path: 'calc/chinese',
         name: 'CalculatorChinese',
-        component: CalculatorView
+        component: CalculatorView,
+        meta: { responsiveShell: true }
       },
       {
         path: 'calc/hongque',
         name: 'CalculatorHongque',
-        component: CalculatorView
+        component: CalculatorView,
+        meta: { responsiveShell: true }
       },
-      { path: 'calc/qingque', name: 'CalculatorQingque', component: CalculatorView },
-      { path: 'calc/riichi', name: 'CalculatorRiichi', component: CalculatorView },
+      { path: 'calc/qingque', name: 'CalculatorQingque', component: CalculatorView, meta: { responsiveShell: true } },
+      { path: 'calc/riichi', name: 'CalculatorRiichi', component: CalculatorView, meta: { responsiveShell: true } },
       {
         path: 'calc',
         redirect: '/calc/chinese'
