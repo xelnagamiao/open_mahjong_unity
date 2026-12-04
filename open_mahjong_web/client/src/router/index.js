@@ -96,7 +96,7 @@ const routes = [
         path: '',
         name: 'Home',
         component: Home,
-        meta: { title: '欢迎访问 salasasa.cn' }
+        meta: { title: '欢迎访问 salasasa.cn', responsiveShell: true }
       },
       {
         path: 'login',

@@ -51,7 +51,7 @@ const regulationsBody = computed(() => accountRegulationsBody(locale.value))
 .app-footer {
   background-color: #2c3e50;
   color: #ecf0f1;
-  padding: 32px 0 20px;
+  padding: clamp(24px, 4vw, 32px) 0 20px;
   margin-top: auto;
 }
 
@@ -59,9 +59,9 @@ const regulationsBody = computed(() => accountRegulationsBody(locale.value))
   max-width: 1200px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 40px;
-  padding: 0 32px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: clamp(20px, 4vw, 40px);
+  padding: 0 clamp(16px, 4vw, 32px);
 }
 
 .footer-section h3,
@@ -127,13 +127,5 @@ a.footer-link {
   line-height: 1.85;
   color: #303133;
   padding: 0 12px 0 2px;
-}
-
-@media (max-width: 768px) {
-  .footer-content {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    text-align: center;
-  }
 }
 </style>

@@ -15,20 +15,22 @@
           <el-icon><Menu /></el-icon>
         </button>
 
-        <div class="app-shell__brand">{{ brand }}</div>
+        <router-link v-if="brandTo" :to="brandTo" class="app-shell__brand">{{ brand }}</router-link>
+        <div v-else class="app-shell__brand">{{ brand }}</div>
 
         <nav class="app-shell__links" aria-label="主导航">
-          <button
+          <component
+            :is="itemTag(item)"
             v-for="item in navItems"
             :key="item.key"
-            type="button"
+            v-bind="itemAttrs(item)"
             class="app-shell__link"
-            :class="{ 'is-active': item.key === active }"
-            :aria-current="item.key === active ? 'page' : undefined"
-            @click="navigate(item)"
+            :class="{ 'is-active': item.key === currentNav }"
+            :aria-current="item.key === currentNav ? 'page' : undefined"
+            @click="onNavClick(item)"
           >
             {{ item.label }}
-          </button>
+          </component>
         </nav>
 
         <div class="app-shell__actions">
@@ -41,7 +43,7 @@
       <AppRail
         v-if="railItems.length"
         :items="railItems"
-        :active="active"
+        :active="currentRail"
         :brand="brand"
         :brand-short="brandShort"
         @select="onRailSelect"
@@ -67,40 +69,47 @@
         <div class="app-shell__drawer-brand">{{ brand }}</div>
 
         <p class="app-shell__drawer-label">导航</p>
-        <button
+        <component
+          :is="itemTag(item)"
           v-for="item in navItems"
-          :key="item.key"
-          type="button"
+          :key="`drawer-nav-${item.key}`"
+          v-bind="itemAttrs(item)"
           class="app-shell__drawer-item"
-          :class="{ 'is-active': item.key === active }"
-          @click="navigate(item)"
+          :class="{ 'is-active': item.key === currentNav }"
+          :aria-current="item.key === currentNav ? 'page' : undefined"
+          @click="onDrawerClick(item)"
         >
           {{ item.label }}
-        </button>
+        </component>
 
         <template v-if="railItems.length">
           <p class="app-shell__drawer-label">工具</p>
-          <button
+          <component
+            :is="itemTag(item)"
             v-for="item in railItems"
-            :key="item.key"
-            type="button"
+            :key="`drawer-rail-${item.key}`"
+            v-bind="itemAttrs(item)"
             class="app-shell__drawer-item"
-            :class="{ 'is-active': item.key === active }"
-            @click="onRailSelect(item.key)"
+            :class="{ 'is-active': item.key === currentRail }"
+            :aria-current="item.key === currentRail ? 'page' : undefined"
+            @click="onDrawerClick(item)"
           >
             <el-icon v-if="item.icon">
               <component :is="item.icon" />
             </el-icon>
             <span>{{ item.label }}</span>
-          </button>
+          </component>
         </template>
+
+        <slot name="drawer-extra" />
       </div>
     </el-drawer>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { Menu } from '@element-plus/icons-vue'
 import AppRail from './AppRail.vue'
 
@@ -117,9 +126,21 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  activeNav: {
+    type: String,
+    default: undefined,
+  },
+  activeRail: {
+    type: String,
+    default: undefined,
+  },
   brand: {
     type: String,
     default: 'OMU',
+  },
+  brandTo: {
+    type: String,
+    default: '',
   },
   brandShort: {
     type: String,
@@ -129,15 +150,35 @@ const props = defineProps({
 
 const emit = defineEmits(['navigate'])
 const drawerOpen = ref(false)
+const currentNav = computed(() => props.activeNav ?? props.active)
+const currentRail = computed(() => props.activeRail ?? props.active)
 
-function navigate(item) {
+function itemTag(item) {
+  if (item.to) return RouterLink
+  if (item.href) return 'a'
+  return 'button'
+}
+
+function itemAttrs(item) {
+  if (item.to) return { to: item.to }
+  if (item.href) return { href: item.href, target: '_blank', rel: 'noopener noreferrer' }
+  return { type: 'button' }
+}
+
+function onNavClick(item) {
   drawerOpen.value = false
-  emit('navigate', item)
+  if (!item.to && !item.href) emit('navigate', item)
+}
+
+function onDrawerClick(item) {
+  drawerOpen.value = false
+  if (!item.to && !item.href) emit('navigate', item)
 }
 
 function onRailSelect(key) {
+  drawerOpen.value = false
   const item = props.railItems.find((entry) => entry.key === key)
-  navigate(item || { key })
+  if (item && !item.to && !item.href) emit('navigate', item)
 }
 </script>
 
@@ -212,10 +253,13 @@ function onRailSelect(key) {
 
 .app-shell__brand {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
   color: #fff;
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.04em;
+  text-decoration: none;
   white-space: nowrap;
 }
 

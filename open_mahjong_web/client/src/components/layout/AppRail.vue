@@ -7,8 +7,9 @@
 
     <ul class="app-rail__list">
       <li v-for="item in items" :key="item.key">
-        <button
-          type="button"
+        <component
+          :is="itemTag(item)"
+          v-bind="itemAttrs(item)"
           class="app-rail__item"
           :class="{ 'is-active': item.key === active }"
           :title="item.label"
@@ -23,7 +24,7 @@
             {{ item.short || item.label.slice(0, 1) }}
           </span>
           <span class="app-rail__label">{{ item.label }}</span>
-        </button>
+        </component>
       </li>
     </ul>
 
@@ -34,6 +35,8 @@
 </template>
 
 <script setup>
+import { RouterLink } from 'vue-router'
+
 defineProps({
   items: {
     type: Array,
@@ -54,6 +57,18 @@ defineProps({
 })
 
 defineEmits(['select'])
+
+function itemTag(item) {
+  if (item.to) return RouterLink
+  if (item.href) return 'a'
+  return 'button'
+}
+
+function itemAttrs(item) {
+  if (item.to) return { to: item.to }
+  if (item.href) return { href: item.href, target: '_blank', rel: 'noopener noreferrer' }
+  return { type: 'button' }
+}
 </script>
 
 <style lang="scss" scoped>
