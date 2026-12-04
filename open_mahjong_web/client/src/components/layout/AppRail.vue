@@ -170,7 +170,7 @@ function itemAttrs(item) {
   border-left: 3px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: inherit;
+  color: #cfd3d6;
   font: inherit;
   text-align: left;
   text-decoration: none;
@@ -214,7 +214,8 @@ function itemAttrs(item) {
   flex: 0 0 auto;
   margin-left: auto;
   font-size: 12px;
-  color: var(--app-text-muted);
+  color: inherit;
+  opacity: 0.65;
 }
 
 .app-rail__icon--img {
