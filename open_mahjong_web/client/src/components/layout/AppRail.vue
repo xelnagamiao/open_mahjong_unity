@@ -1,10 +1,5 @@
 <template>
   <nav class="app-rail" aria-label="侧栏导航">
-    <div class="app-rail__brand">
-      <span class="app-rail__brand-short" aria-hidden="true">{{ brandShort }}</span>
-      <span class="app-rail__brand-full">{{ brand }}</span>
-    </div>
-
     <ul class="app-rail__list">
       <li v-for="item in items" :key="item.key">
         <component
@@ -45,14 +40,6 @@ defineProps({
   active: {
     type: String,
     default: '',
-  },
-  brand: {
-    type: String,
-    default: 'OMU',
-  },
-  brandShort: {
-    type: String,
-    default: 'O',
   },
 })
 
@@ -95,27 +82,6 @@ function itemAttrs(item) {
   .app-rail {
     display: flex;
   }
-}
-
-.app-rail__brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  margin-bottom: var(--space-4);
-  color: #fff;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.app-rail__brand-short {
-  display: inline;
-}
-
-.app-rail__brand-full {
-  display: none;
 }
 
 .app-rail__list {
@@ -192,14 +158,6 @@ function itemAttrs(item) {
 
 /* 文字显示由侧栏自身宽度决定，不再单独看视口 */
 @container (min-width: 140px) {
-  .app-rail__brand-short {
-    display: none;
-  }
-
-  .app-rail__brand-full {
-    display: inline;
-  }
-
   .app-rail__item {
     justify-content: flex-start;
     padding-inline: 20px;

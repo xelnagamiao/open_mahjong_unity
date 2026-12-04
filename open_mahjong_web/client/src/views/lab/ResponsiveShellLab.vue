@@ -5,7 +5,6 @@
     :rail-items="railItems"
     :active="active"
     brand="OMU"
-    brand-short="O"
     @navigate="onNavigate"
   >
     <template #actions>

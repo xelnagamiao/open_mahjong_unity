@@ -5,7 +5,6 @@
     :active-nav="activeNav"
     :active-rail="activeRail"
     brand="Salasasa"
-    brand-short="S"
     brand-to="/"
     @navigate="onNavigate"
   >

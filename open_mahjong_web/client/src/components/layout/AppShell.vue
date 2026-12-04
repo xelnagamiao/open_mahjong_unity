@@ -44,8 +44,6 @@
         v-if="railItems.length"
         :items="railItems"
         :active="currentRail"
-        :brand="brand"
-        :brand-short="brandShort"
         @select="onRailSelect"
       />
 
@@ -66,8 +64,6 @@
       :with-header="false"
     >
       <div class="app-shell__drawer">
-        <div class="app-shell__drawer-brand">{{ brand }}</div>
-
         <p class="app-shell__drawer-label">导航</p>
         <component
           :is="itemTag(item)"
@@ -141,10 +137,6 @@ const props = defineProps({
   brandTo: {
     type: String,
     default: '',
-  },
-  brandShort: {
-    type: String,
-    default: 'O',
   },
 })
 
@@ -328,14 +320,6 @@ function onRailSelect(key) {
   flex-direction: column;
   gap: 2px;
   padding: var(--space-2);
-}
-
-.app-shell__drawer-brand {
-  padding: var(--space-2) var(--space-3) var(--space-4);
-  color: var(--app-text);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
 }
 
 .app-shell__drawer-label {
