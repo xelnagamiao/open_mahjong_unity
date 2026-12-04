@@ -8,7 +8,7 @@
       <ProfilePanel v-if="activeSection === 'sec-profile'" />
       <InventoryPanel v-if="activeSection === 'sec-inventory'" />
       <MailPanel v-if="activeSection === 'sec-mail'" />
-      <el-card v-show="activeSection === 'sec-account'" id="sec-account" class="block section" data-sec="sec-account">
+      <el-card v-show="activeSection === 'sec-account'" id="sec-account" class="block section account-settings" data-sec="sec-account">
         <template #header>账户信息</template>
         <el-descriptions
           class="account-descriptions"
@@ -31,7 +31,7 @@
             <el-tag v-else type="info" size="small">未绑定</el-tag>
           </el-descriptions-item>
         </el-descriptions>
-        <div class="actions">
+        <div class="actions account-actions">
           <el-button
             type="primary"
             @click="$router.push(`/player-data?q=${encodeURIComponent(auth.username)}`)"
@@ -58,19 +58,21 @@
                 placeholder="6 位验证码"
                 style="width: 160px"
               />
-              <el-button :loading="emailSending" :disabled="sendCooldown > 0" @click="sendEmailCode">
-                {{ sendCooldown > 0 ? `${sendCooldown}s` : '发送验证码' }}
-              </el-button>
-              <el-button type="primary" :loading="emailVerifying" @click="verifyEmail">
-                确认绑定
-              </el-button>
-              <el-button
-                v-if="auth.emailVerified"
-                type="danger"
-                plain
-                :loading="emailUnbinding"
-                @click="unbindEmail"
-              >解除绑定</el-button>
+              <div class="code-actions">
+                <el-button :loading="emailSending" :disabled="sendCooldown > 0" @click="sendEmailCode">
+                  {{ sendCooldown > 0 ? `${sendCooldown}s` : '发送验证码' }}
+                </el-button>
+                <el-button type="primary" :loading="emailVerifying" @click="verifyEmail">
+                  确认绑定
+                </el-button>
+                <el-button
+                  v-if="auth.emailVerified"
+                  type="danger"
+                  plain
+                  :loading="emailUnbinding"
+                  @click="unbindEmail"
+                >解除绑定</el-button>
+              </div>
             </div>
           </el-form-item>
         </el-form>
@@ -87,8 +89,10 @@
             <el-input v-model="pwd.confirm" type="password" show-password autocomplete="new-password" />
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" :loading="pwdLoading" @click="onChangePassword">更新密码</el-button>
-            <el-button @click="$router.push('/forgot-password')">忘记密码</el-button>
+            <div class="account-btn-row password-actions">
+              <el-button type="primary" :loading="pwdLoading" @click="onChangePassword">更新密码</el-button>
+              <el-button @click="$router.push('/forgot-password')">忘记密码</el-button>
+            </div>
           </el-form-item>
         </el-form>
 
@@ -110,10 +114,12 @@
             <el-checkbox :model-value="true" disabled>追溯历史牌谱记录</el-checkbox>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" :loading="renameLoading" :disabled="!canRename" @click="onRename">
-              改名
-            </el-button>
-            <span v-if="!canRename" class="rename-disabled-hint">{{ renameDisabledHint }}</span>
+            <div class="account-btn-row rename-actions">
+              <el-button type="primary" :loading="renameLoading" :disabled="!canRename" @click="onRename">
+                改名
+              </el-button>
+              <span v-if="!canRename" class="rename-disabled-hint">{{ renameDisabledHint }}</span>
+            </div>
           </el-form-item>
         </el-form>
       </el-card>
@@ -930,6 +936,94 @@ async function submitApplication() {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.code-actions,
+.account-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-btn-row {
+  align-items: center;
+  min-width: 0;
+}
+
+@media (max-width: 1199.98px) {
+  .account-actions,
+  .code-actions,
+  .password-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .account-actions .el-button,
+  .code-actions .el-button,
+  .password-actions .el-button {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    min-height: 40px;
+    margin-left: 0;
+    padding-inline: 4px;
+    font-size: 13px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  .code-row {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .code-row .el-input {
+    width: 100% !important;
+  }
+
+  .code-actions {
+    width: 100%;
+  }
+
+  .rename-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .rename-actions .el-button {
+    width: 100%;
+    min-height: 40px;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .account-settings :deep(.el-form-item) {
+    display: block;
+  }
+
+  .account-settings :deep(.el-form-item__label) {
+    display: block;
+    width: 100% !important;
+    height: auto;
+    padding: 0 0 4px;
+    line-height: 1.4;
+    text-align: left;
+  }
+
+  .account-settings :deep(.el-form-item__content) {
+    display: block;
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  .account-settings .bind-form > .hint {
+    padding-left: 0;
+  }
 }
 .hint {
   margin: 0 0 12px;
