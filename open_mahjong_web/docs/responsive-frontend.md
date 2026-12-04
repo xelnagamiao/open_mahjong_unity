@@ -34,7 +34,7 @@
 | --- | --- | --- |
 | 主容器是固定桌面稿 | `src/layouts/DefaultLayout.vue` 的 `.layout-main { max-width: 1100px }`，窄屏只改 padding | 1100px 以下只是“变窄”，没有信息层级变化 |
 | 断点不是系统 | 全项目 128 处 `@media`，出现 **21 种不同的 `max-width` 值**（420/480/500/560/600/620/640/650/700/720/760/768/800/850/860/900/960/980/1000/1100/1200），另有 561/861/901 三种 `min-width` | 同一屏宽在不同页面命中不同规则，无法预测、无法维护 |
-| 移动端靠 JS 单阈值 | `useMobile()` 只判断 `(max-width: 768px)`，被 6 个布局/组件使用 | 768 不是内容断点；首屏渲染与静态壳可能不一致 |
+| 移动端靠 JS 单阈值 | `useMobile()` 只判断 `(max-width: 768px)`，被 6 个布局/组件使用 | 768 被当成唯一开关；768–899 的档内布局无法用 CSS 流式处理 |
 | 宽内容靠滚动和锁宽 | 43 个页面使用 `el-table`，56 处 `overflow: auto/x-auto`；`styles/admin-form.css` 给 `html/body/#app` 加 `overflow-x: hidden`；`usePanelViewportLock()` 在 3 个布局里锁视口 | 横向滚动被当成兜底；`overflow-x: hidden` 还会掩盖真正的溢出 bug |
 | 写死尺寸多 | 325 处 3–4 位像素宽度（`width` / `min-width` / `max-width`），70 处内联样式写宽度，147 处 `white-space: nowrap`，45 处 `!important` | 内容一长（尤其中英德法俄西切换）就撑破或截断 |
 | 高度单位混用 | 25 处 `100vh`，25 处 `100dvh` | 移动端浏览器地址栏/键盘弹出时跳动 |
@@ -89,7 +89,7 @@
 | 原则 | 含义 | 反例 |
 | --- | --- | --- |
 | Fluid first | 默认用 `%`、`fr`、`minmax()`、`clamp()` 自适应 | 先写 1200px 再补 768px |
-| Content-driven | 断点取“内容开始坏掉”的宽度 | 按 iPhone 型号取断点 |
+| Content-aware | 设备档位可以按用户设备定，但档内布局必须由内容决定 | 480–599 硬塞两列；768 硬塞 240px 侧栏 |
 | Mobile-first source order | DOM 顺序 = 阅读顺序，窄屏优先 | 桌面三栏 DOM，移动端用 `order` 硬排 |
 | Progressive enhancement | 小屏换形态，不删功能 | `display: none` 隐藏筛选 |
 | Single source of truth | 断点/间距/字号只有一个定义处 | 每个页面各写 768/720/640 |
@@ -120,7 +120,7 @@
 **动作**：
 1. 从最新 `origin/master` 切 `feat/responsive-layout` 分支（命名跟随仓库现有 `fix/*` / `feat/*` 习惯）；每个批次单独 PR，不直接堆在长分支上。
 2. 先跑一次 `cd client && npm run build`，确认 Vite + `prerender-seo.mjs` 基线正常。
-3. 用浏览器在 320 / 375 / 768 / 1024 / 1440 五个宽度给核心页截图，存 `docs/responsive/baseline/`（目录可后续建）。
+3. 用浏览器在 320 / 480 / 768 / 1024 / 1440 五个宽度给核心页截图，存 `docs/responsive/baseline/`（目录可后续建）。
 4. 明确本阶段**不做**：不改业务逻辑、不改视觉风格、不动 2D 规则、不升级依赖。
 
 **Gate**：构建成功；基线截图可对比；任意一批可独立 revert。
@@ -230,7 +230,7 @@ src/composables/useBreakpoint.js
 
 1. 手动矩阵（第 6.1 节）+ 真机（至少 iOS Safari、Android Chrome）。
 2. 引入 Playwright 冒烟（第 6.3 节）：检测横向溢出、元素越界、点击目标过小、关键页截图。
-3. CI：PR 跑 360/768/1440 三档冒烟；夜间跑完整矩阵。
+3. CI：PR 跑 360/480/768/1440 四档冒烟；夜间跑完整矩阵。
 4. Lighthouse mobile：性能、可访问性不低于约定阈值（建议 Performance ≥ 80，Accessibility ≥ 90，按现状调整）。
 5. 回归清单：登录、路由跳转、弹窗、表格分页、文件上传、WebSocket 对局。
 
@@ -246,71 +246,83 @@ src/composables/useBreakpoint.js
 
 ## 4. 响应式系统设计（建议契约）
 
-### 4.1 断点：4 档足够
+### 4.1 断点：按设备分层 480 / 768
 
-| 名称 | 范围 | 典型形态 |
-| --- | --- | --- |
-| `compact` | 0–599px | 单列、抽屉导航、卡片列表、全屏弹窗 |
-| `medium` | 600–899px | 双列/紧凑双栏、侧栏可折叠 |
-| `wide` | 900–1199px | 主内容 + 侧栏、完整表格 |
-| `ultra` | ≥ 1200px | 最大宽度容器、更多留白 |
+> **决策（2026-12-05）**：以用户设备为准，采用 **480 / 768** 两条全局分界线，形成手机 / 平板 / 桌面三档。
+> 早期草案按内容推导过 600/900，现降级为**组件级阈值**，不再作为全局档位。
+> 代价：480–599 放不下两列，768–899 放不下 240px 常驻侧栏。
+> 补偿：档内继续流式布局；768–899 侧栏折叠为 64px 图标栏；卡片列数由 auto-fit 决定。
 
-#### 这三个边界是怎么算出来的
-
-它们不是按 iPhone/iPad 的型号选的，而是按当前布局 token 解不等式得到的。设视口宽 `W`、页面留白 `g = clamp(12px, 4vw, 32px)`：
-
-| 边界 | 形态变化 | 算式 | 结果 |
+| 档位 | 范围 | 典型设备 | 骨架形态 |
 | --- | --- | --- | --- |
-| 600 | 单列 → 双列卡片/两列表单 | `W ≥ 2g + 2×260 + 16`；`W < 800` 时 `g = 0.04W` | `W ≥ 582.6` → 取 600 |
-| 900 | 无侧栏 → 主栏 + 侧栏 | `W ≥ 2×32 + 240 + 16 + 580` | 900 |
-| 1200 | 3 列 → 4 列 / 页面达到最大宽度 | `W ≥ 2×32 + 4×260 + 3×16`，且 `--page-max: 1200` | 1152 → 取 1200 |
+| `phone` | < 480px | 手机竖屏 | 单列、抽屉/底部导航、全屏弹窗 |
+| `tablet` | 480–767px | 大手机横屏、小平板 | 抽屉导航、1–2 列自适应、侧面板抽屉、近全屏弹窗 |
+| `desktop` | ≥ 768px | iPad 竖屏、平板横屏、PC | 顶部导航、侧栏可折叠（768–899 图标栏 64px，≥900 展开 240px）、标准弹窗 |
 
-其中三个内容最小值来自这个项目本身：
+#### 档位是产品分层，不是每个组件的开关
 
-- **260px**：卡片/统计格的最小舒适宽度，再窄标题和数字就开始挤。600px 时内容区约 552px，两列各 268px，刚好放得下；实际算出来两列在约 583px 就成立，600 是取整后的安全值，也给卡片留一点余量。
-- **580px**：工具页主栏要放一行 14 张牌（约 530px）加左右内边距；这是主栏的保守下限。
-- **240px**：后台/工具侧栏的下限；现有侧栏是 196/220px，240px 才能放下图标 + 4 个汉字菜单项而不换行。
+- 480/768 决定导航形态、侧栏存在方式、弹窗形态、表格策略这些**骨架行为**。
+- 卡片不绑定档位：`repeat(auto-fit, minmax(260px, 1fr))`，约 583px 两列、约 860px 三列、约 1152px 四列，自然发生。
+- 表格用容器查询/列优先级：< 600px 横向滚动或卡片；≥ 600px 完整列。不要因为档位是 tablet 就硬塞。
+- 表单用 `auto-fit`，每列最小 260px；480–599px 仍然单列，不要为了“平板档”硬塞两列。
+- 弹窗：< 480px 全屏；480–767px 近全屏（`calc(100vw - 32px)`）；≥ 768px 标准 560–720px。
+- 2D 游戏保留局部阈值（560/900），不强行套全局档位；它的侧轨/牌桌约束不同。
 
-**这些数字会跟着 token 变。** 比如卡片最小宽度改成 240px，两列边界会降到约 542px；主栏最小需求改成 640px，主栏+侧栏的边界就应该从 900 改成 960（`64 + 240 + 16 + 640`）。断点不是神圣数字，是“内容放不下”的那个点。
+#### 480 / 768 能成立的前提
 
-#### 为什么不是 768 / 1024 / 1280
+| 视口 | 内容区 | 两列每列 | 有 240px 侧栏时主栏 | 结论 |
+| --- | --- | --- | --- | --- |
+| 480 | 442 | 213 | 186 | 两列太窄；tablet 档内仍单列 |
+| 768 | 707 | 345 | 451 | 240px 侧栏放不下；64px 图标栏 → 主栏 627 |
+| 900 | 836 | 410 | 580 | 侧栏可展开到 240px |
+| 1200 | 1136 | 272（4 列） | 880 | 页面封顶，4 列自然出现 |
 
-- **768**：768px 时内容区约 704px，减去 240px 侧栏和 16px 间距，主栏只剩 448px，放不下一行牌或一张像样的表。768 本身已经是 `medium` 的中段，不是 `wide` 的起点。它是 iPad 竖屏的常见值，不是这个项目的内容边界。
-- **1024**：主栏+侧栏在 900px 就已经成立（主栏 580px），等到 1024px 才切 `wide`，会让 900–1023px 的平板白白多挤一档。
-- **1280**：页面最大宽度是 1200px，1280px 以后内容不再变宽，断点会变成空状态。除非以后把 `--page-max` 调到 1320 之类，否则不需要 1280。
-- **640**：两列卡片在约 583px 就已经放得下，640 比真实边界晚 57px。640 不是错，但它是一个“圆整的设备宽度”，不是这个项目算出来的拓扑变化点。现有代码里 640 出现最多（39 处），更多是历史路径依赖。
+- 768 进 desktop 的前提：**768–899 的侧栏必须是 64px 图标栏**，不是 240px 常驻栏；否则主栏只有 451px，放不下一行牌。
+- 480 进 tablet 的前提：**480–599 不强行两列**；到 583px 以上由 auto-fit 自然两列。
+- 900 不是全局档位，只是侧栏组件的展开点；1200 不是断点，只是 `--page-max`。
 
-说明：
-
-- **不按设备型号定断点**。768px 只是 iPad 竖屏的常见值，不是内容边界；现有代码大量使用 768，是历史补丁，不应继续扩散。
-- 迁移期允许旧页面暂时保留 768，但**新代码只能使用 4 档命名**；旧值在页面迁移时删除。
-- 组件级断点用容器查询，不用视口断点（见 4.4）。
-- 现有代码里的 560/640/720/760/768/860/900 不是另一套体系，而是各页面分别补出来的：560 多来自 2D 牌桌侧轨，640 来自统计网格 4→2，768 来自导航折叠，720/760 是页面作者各自微调。它们只差 20–40px，正好说明没有统一公式。迁移时不要给每个旧值找理由，统一到 4 档或容器查询。
+#### 实现
 
 ```scss
 // src/styles/breakpoints.scss（示意）
 @use 'sass:map';
 
 $breakpoints: (
-  compact: 599.98px,
-  medium: 899.98px,
-  wide: 1199.98px,
+  tablet: 480px,
+  desktop: 768px,
 );
 
 @mixin up($name) {
-  @media (min-width: map.get($breakpoints, $name) + 0.02px) {
-    @content;
-  }
+  @media (min-width: map.get($breakpoints, $name)) { @content; }
 }
 
 @mixin down($name) {
-  @media (max-width: map.get($breakpoints, $name)) {
-    @content;
-  }
+  @media (max-width: map.get($breakpoints, $name) - 0.02px) { @content; }
 }
 ```
 
-> 为什么用 `599.98px`：避免 600px 同时命中 `max-width: 599.98` 和 `min-width: 600` 的边界重叠。
+组件级阈值单独定义，不放进全局 map：
+
+```scss
+// 仅 desktop 档内使用
+$rail-expand: 900px;   // 侧栏从 64px 图标栏展开到 240px
+$two-column: 600px;    // 表单/表格的两列阈值
+```
+
+```css
+:root { --rail-width: 64px; }
+@media (min-width: 900px) { :root { --rail-width: 240px; } }
+```
+
+> 边界用 `-0.02px`，避免 480/768 同时命中 `max-width` 和 `min-width`。
+
+#### 迁移映射
+
+- `< 480px` 的旧规则 → `phone`，保留。
+- `480–767px` 的旧规则 → `tablet`；其中的 560/640/720/760 页面级值，能删就删，改用 auto-fit/容器查询。
+- `≥ 768px` 的旧规则 → `desktop`；但 768–899px 的 240px 侧栏必须改成 64px 图标栏。
+- 860/900px 的旧规则 → 组件级阈值（侧栏展开、表格列），不要升级成全局档位。
+- 1024/1200px 的旧规则 → 页面封顶/内容分栏，按组件处理。
 
 ### 4.2 Tokens：尺寸也必须有单一来源
 
@@ -372,15 +384,16 @@ $breakpoints: (
   gap: var(--space-4);
 }
 
-@include up(wide) {
+/* desktop 档才有侧栏；768–899 是 64px 图标栏，≥900 由侧栏组件展开 */
+@include up(desktop) {
   .split {
-    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+    grid-template-columns: minmax(0, 1fr) var(--rail-width, 64px);
     align-items: start;
   }
 }
 ```
 
-关键：`minmax(0, 1fr)` 防止内容撑破；侧栏用 `minmax(240px, 300px)` 而不是固定 280px。
+关键：`minmax(0, 1fr)` 防止内容撑破；侧栏宽度用 `--rail-width` 控制，默认 64px，`$rail-expand`（900px）处改成 240px。不要在 768px 就写死 240px。
 
 **CardGrid：卡片/统计格**
 
@@ -481,13 +494,13 @@ $breakpoints: (
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const QUERIES = {
-  compact: '(max-width: 599.98px)',
-  medium: '(min-width: 600px) and (max-width: 899.98px)',
-  wide: '(min-width: 900px)',
+  phone: '(max-width: 479.98px)',
+  tablet: '(min-width: 480px) and (max-width: 767.98px)',
+  desktop: '(min-width: 768px)',
 }
 
 export function useBreakpoint() {
-  const matches = ref({ compact: false, medium: false, wide: true })
+  const matches = ref({ phone: false, tablet: false, desktop: true })
   const mqls = []
 
   function sync() {
@@ -513,13 +526,14 @@ export function useBreakpoint() {
 
   return {
     matches,
-    isCompact: computed(() => matches.value.compact),
-    isWide: computed(() => matches.value.wide),
+    isPhone: computed(() => matches.value.phone),
+    isTablet: computed(() => matches.value.tablet),
+    isDesktop: computed(() => matches.value.desktop),
   }
 }
 ```
 
-> 首屏默认值取“宽屏”，保证静态壳和桌面端不闪；不要默认 `isCompact: false` 后又立刻在 mounted 改布局导致跳动。能用 CSS 的地方仍然优先 CSS。
+> 首屏默认值取 `desktop`，保证静态壳和桌面端不闪；不要默认 `isPhone: false` 后又立刻在 mounted 改布局导致跳动。能用 CSS 的地方仍然优先 CSS。
 
 ---
 
@@ -527,7 +541,7 @@ export function useBreakpoint() {
 
 ### 5.1 通用 8 步（每个页面都按这个顺序）
 
-1. **截图基线**：320 / 375 / 768 / 1024 / 1440，另加 en、ja 各一张关键页。
+1. **截图基线**：320 / 480 / 768 / 1024 / 1440，另加 en/de/fr/ru/es/ja 至少各一张关键页。
 2. **拆支架**：临时删掉页面级 `@media`，在 320px 下看“自然坏点”在哪里；坏点就是内容断点。
 3. **分区**：把页面拆成 shell / 主内容 / 侧栏 / 工具条 / 列表 / 表单 / 弹窗。
 4. **重建骨架**：用 `PageShell` + `SplitLayout` + `CardGrid`，DOM 顺序按移动端阅读顺序写。
@@ -564,7 +578,7 @@ export function useBreakpoint() {
 
 ### 5.4 表单与弹窗
 
-- label 置顶；输入框 `width: 100%`；一行两个字段只在 `min-width: 600px` 以上出现。
+- label 置顶；输入框 `width: 100%`；一行两个字段只在容器 ≥ 600px 时出现（组件阈值，不是全局档位；480–599 仍单列）。
 - 操作按钮：窄屏全宽或 sticky 底部；主按钮在右/下，符合拇指可达。
 - 弹窗：窄屏全屏；内容区 `overflow-y: auto`；底部按钮固定；键盘弹出时输入框不被遮住。
 - 日期范围：窄屏不要并排两个面板；用单面板或底部抽屉。
@@ -642,14 +656,14 @@ Canvas 的“响应式”不是 CSS 断点，而是：
   .bd { grid-template-columns: 1fr; }
 }
 
-/* after：内容驱动，宽屏才分栏 */
+/* after：desktop 档才分栏；768–899 用 64px 图标栏 */
 .bd {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
-@include up(wide) {
-  .bd { grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); }
+@include up(desktop) {
+  .bd { grid-template-columns: minmax(0, 1fr) var(--rail-width, 64px); }
 }
 ```
 
@@ -680,8 +694,9 @@ Canvas 的“响应式”不是 CSS 断点，而是：
 | 小手机 | 320×568、360×640 | 最小可用宽度；按钮不挤成两行 |
 | 主流手机 | 375×667、390×844、414×896、430×932 | 竖屏主场景；键盘弹出 |
 | 手机横屏 | 667×375、844×390 | 导航/弹窗/游戏 |
-| 平板 | 768×1024、820×1180、1024×768 | 双栏/侧栏切换 |
-| 桌面 | 1280×720、1366×768、1440×900、1920×1080 | 最大宽度、留白 |
+| 平板 | 480×800、600×960、768×1024、820×1180、1024×768 | tablet 档；768 边界两侧 |
+| 桌面 | 1280×720、1366×768、1440×900、1920×1080 | desktop 档；768–899 图标栏 |
+| 档位边界 | 479/480、767/768、899/900 | 切换处不闪、不挤、侧栏不跳变 |
 | 缩放 | 200% 浏览器缩放 | 等价于更窄视口，但不能丢内容 |
 | 语言 | zh-CN / zh-TW / zh-HK / en / ja / fr / de / ru / es | 德/法/俄/西长文本优先压测，日文/中文也有长词 |
 | 输入 | 触摸 / 鼠标 / 键盘 | hover 不能是唯一入口 |
@@ -712,7 +727,7 @@ Canvas 的“响应式”不是 CSS 断点，而是：
 import { test, expect } from '@playwright/test'
 
 const ROUTES = ['/', '/calc/chinese', '/player-data', '/events']
-const WIDTHS = [320, 375, 768, 1024, 1440]
+const WIDTHS = [320, 480, 768, 1024, 1440]
 
 for (const path of ROUTES) {
   for (const width of WIDTHS) {
@@ -750,7 +765,7 @@ for (const path of ROUTES) {
 
 - `overflow-x: hidden` 会让 `scrollWidth` 看起来正常，所以**元素矩形检查不能省**；测试时也可临时把根元素 `overflow-x` 设为 `visible` 再测。
 - 需要登录的路由用 Playwright `storageState`，不要在每个用例里重复登录。
-- CI 上先跑 360/768/1440 三档；全矩阵放夜间。
+- CI 上先跑 360/480/768/1440 四档；全矩阵放夜间。
 - 截图 diff 初期只对 3 个试点页开启，阈值放宽，避免字体渲染差异造成噪声。
 
 ### 6.4 真机与浏览器
@@ -778,15 +793,15 @@ for (const path of ROUTES) {
 
 ### 7.1 新增页面流程
 
-1. 先用文字/线框定义 320、768、1440 三种形态的**行为**（不是三张静态图）。
+1. 先用文字/线框定义 320、480、768、1440 四种宽度（三档 + 两条边界）的**行为**（不是四张静态图）。
 2. 用 `PageShell` / `SplitLayout` / `CardGrid` 拼装，不先写页面级 `max-width`。
 3. 需要新原语时，先确认已有原语为何不够；新原语必须能被 3 个页面复用。
-4. 自测 6.2 清单，附 320/768/1440 截图。
+4. 自测 6.2 清单，附 320/480/768/1440 截图。
 5. PR 描述写清：改了哪些断点、删了哪些旧规则、遗留什么债务。
 
 ### 7.2 禁止清单
 
-- 新增 `@media (max-width: 768px)` 这类页面级魔法数字。
+- 新增页面级 `@media` 魔法数字；全局档位只能用 `480/768`，组件阈值（600/900 等）必须集中定义并注明用途。
 - 在布局容器上写 `width: 1200px` / `min-width: 1100px`。
 - 用 `transform: scale()` 或根字号缩放模拟响应式。
 - 设置 `user-scalable=no` / `maximum-scale=1`。
@@ -800,7 +815,7 @@ for (const path of ROUTES) {
 
 ```markdown
 ## 响应式
-- [ ] 320 / 375 / 768 / 1024 / 1440 截图（或说明为何不适用）
+- [ ] 320 / 480 / 768 / 1024 / 1440 截图（或说明为何不适用）
 - [ ] 无意外横向滚动；表格滚动已标注
 - [ ] en / de / fr / ru / es / ja 长文本检查
 - [ ] 200% 缩放检查
@@ -912,10 +927,18 @@ Batch 7 自动化（可在 Batch 1 后开始搭，随批次补路由）
 
 | Token | 值 | 用途 |
 | --- | --- | --- |
-| `compact` | ≤ 599.98px | 手机竖屏 |
-| `medium` | 600–899.98px | 大手机横屏 / 小平板 |
-| `wide` | 900–1199.98px | 平板横屏 / 小桌面 |
-| `ultra` | ≥ 1200px | 桌面 |
+| `phone` | < 480px | 手机竖屏 |
+| `tablet` | 480–767px | 大手机横屏 / 小平板 |
+| `desktop` | ≥ 768px | iPad 竖屏 / 平板横屏 / PC；768–899 图标栏，≥900 展开 |
+
+组件级阈值（不放进全局 map）：
+
+| 值 | 用途 |
+| --- | --- |
+| 600px | 表单/表格两列 |
+| 900px | 侧栏从 64px 图标栏展开到 240px |
+| 1152px | 4 列卡片自然出现（auto-fit，无需断点） |
+| 1200px | `--page-max`，不是断点 |
 
 组件容器查询建议：`420px`（窄面板）、`640px`（卡片）、`820px`（双栏面板）。
 
