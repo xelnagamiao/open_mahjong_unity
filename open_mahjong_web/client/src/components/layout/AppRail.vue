@@ -73,6 +73,7 @@ defineEmits(['select'])
   top: var(--app-nav-height);
   overflow-y: auto;
   overscroll-behavior: contain;
+  container-type: inline-size;
 }
 
 @include bp.up(tablet) {
@@ -173,8 +174,8 @@ defineEmits(['select'])
   padding-top: var(--space-3);
 }
 
-/* 992 是桌面档：App 图标栏从 64 展开到 240，并显示文字 */
-@include bp.up(desktop) {
+/* 文字显示由侧栏自身宽度决定，不再单独看视口 */
+@container (min-width: 180px) {
   .app-rail__brand-short {
     display: none;
   }

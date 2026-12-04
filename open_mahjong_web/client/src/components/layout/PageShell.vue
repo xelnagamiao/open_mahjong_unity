@@ -18,13 +18,13 @@ defineProps({
 })
 </script>
 
-<style lang="scss" scoped>
-@use '../../styles/breakpoints' as bp;
-
+<style scoped>
 .page-shell {
   width: min(calc(100% - 2 * var(--app-gutter)), var(--app-page-max));
   margin-inline: auto;
-  padding-block: var(--space-5) var(--space-8);
+  /* 上下留白也流式：不为了 padding 加断点 */
+  padding-block: clamp(var(--space-4), 2.5vw, var(--space-5))
+    clamp(var(--space-6), 5vw, var(--space-8));
   min-width: 0;
   box-sizing: border-box;
 }
@@ -39,11 +39,5 @@ defineProps({
 
 .page-shell--flush {
   padding-block: 0;
-}
-
-@include bp.down(tablet) {
-  .page-shell {
-    padding-block: var(--space-4) var(--space-6);
-  }
 }
 </style>

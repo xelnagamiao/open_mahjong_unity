@@ -5,6 +5,7 @@
 > 基线提交：`706530a9`（`dev ver 0.5.94.4`，2026-12-02）
 > 适用读者：前端开发、Code Review、后续接手维护者
 > 更新日期：2026-12-05
+> 配套 skill：[fluid-responsive-layout](skills/fluid-responsive-layout/SKILL.md)（先流式、后断点；实现或评审前先加载）
 
 ---
 
@@ -361,10 +362,12 @@ $breakpoints: (
 .page-shell {
   width: min(calc(100% - 2 * var(--page-gutter)), var(--page-max));
   margin-inline: auto;
+  padding-block: clamp(var(--space-4), 2.5vw, var(--space-5))
+    clamp(var(--space-6), 5vw, var(--space-8));
 }
 ```
 
-替代 `max-width: 1100px` + 各处手写 padding。需要更窄的阅读页时传 `--page-max: 920px`，而不是改页面。
+替代 `max-width: 1100px` + 各处手写 padding。留白也用 `clamp()`，不要为 padding 单独加断点。需要更窄的阅读页时传 `--page-max: 920px`，而不是改页面。
 
 **SplitLayout：主内容 + 侧栏**
 
