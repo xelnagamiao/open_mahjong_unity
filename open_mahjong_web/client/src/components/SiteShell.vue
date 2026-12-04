@@ -37,10 +37,13 @@ import {
   Collection,
   DataAnalysis,
   Document,
+  Grid,
   Guide,
   Iphone,
+  MagicStick,
   Notebook,
   Reading,
+  Sunny,
 } from '@element-plus/icons-vue'
 import AppFooter from '@/components/AppFooter.vue'
 import LanguageSelect from '@/components/LanguageSelect.vue'
@@ -66,10 +69,10 @@ const railItems = [
     icon: DataAnalysis,
     match: (path) => path.startsWith('/calc/'),
     children: [
-      { label: '国标计算器', to: '/calc/chinese' },
-      { label: '青雀计算器', to: '/calc/qingque' },
-      { label: '日麻计算器', to: '/calc/riichi' },
-      { label: '虹雀² 计算器', to: '/calc/hongque' },
+      { label: '国标计算器', to: '/calc/chinese', icon: DataAnalysis },
+      { label: '青雀计算器', to: '/calc/qingque', icon: Grid },
+      { label: '日麻计算器', to: '/calc/riichi', icon: Sunny },
+      { label: '虹雀² 计算器', to: '/calc/hongque', icon: MagicStick },
     ],
   },
   { key: 'paili', label: '牌理', short: '理', icon: Reading, to: '/paili', match: (path) => path.startsWith('/paili') },

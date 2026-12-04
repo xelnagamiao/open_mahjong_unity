@@ -86,17 +86,36 @@
           <p class="app-shell__drawer-label">工具</p>
           <template v-for="item in railItems" :key="`drawer-rail-${item.key}`">
             <template v-if="item.children">
-              <p class="app-shell__drawer-label">{{ item.label }}</p>
-              <component
-                :is="RouterLink"
-                v-for="child in item.children"
-                :key="child.to"
-                :to="child.to"
-                class="app-shell__drawer-item"
-                @click="drawerOpen = false"
+              <el-dropdown
+                class="app-shell__drawer-calc"
+                trigger="click"
+                placement="bottom-start"
+                @command="onDrawerCalcCommand"
               >
-                {{ child.label }}
-              </component>
+                <button type="button" class="app-shell__drawer-item">
+                  <el-icon v-if="item.icon">
+                    <component :is="item.icon" />
+                  </el-icon>
+                  <span>{{ item.label }}</span>
+                  <el-icon class="app-shell__drawer-caret"><ArrowDown /></el-icon>
+                </button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item
+                      v-for="child in item.children"
+                      :key="child.to"
+                      :command="child.to"
+                    >
+                      <span class="app-shell__drawer-calc-option">
+                        <el-icon v-if="child.icon">
+                          <component :is="child.icon" />
+                        </el-icon>
+                        <span>{{ child.label }}</span>
+                      </span>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </template>
             <component
               v-else
@@ -123,9 +142,11 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
-import { Menu } from '@element-plus/icons-vue'
+import { RouterLink, useRouter } from 'vue-router'
+import { ArrowDown, Menu } from '@element-plus/icons-vue'
 import AppRail from './AppRail.vue'
+
+const router = useRouter()
 
 const props = defineProps({
   navItems: {
@@ -187,6 +208,11 @@ function onNavClick(item) {
 function onDrawerClick(item) {
   drawerOpen.value = false
   if (!item.to && !item.href) emit('navigate', item)
+}
+
+function onDrawerCalcCommand(to) {
+  drawerOpen.value = false
+  if (router.currentRoute.value.path !== to) router.push(to)
 }
 
 function onRailSelect(key) {
@@ -380,6 +406,26 @@ function onRailSelect(key) {
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+}
+
+.app-shell__drawer-calc {
+  display: block;
+  width: 100%;
+}
+
+.app-shell__drawer-calc .app-shell__drawer-item {
+  width: 100%;
+}
+
+.app-shell__drawer-caret {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.app-shell__drawer-calc-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .app-shell__drawer-item:hover,

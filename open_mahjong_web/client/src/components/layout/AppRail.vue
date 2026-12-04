@@ -41,7 +41,12 @@
                 :command="child.to"
                 :class="{ 'is-active': child.to === route.path }"
               >
-                {{ child.label }}
+                <span class="app-rail__dropdown-option">
+                  <el-icon v-if="child.icon">
+                    <component :is="child.icon" />
+                  </el-icon>
+                  <span>{{ child.label }}</span>
+                </span>
               </el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -196,6 +201,12 @@ function itemAttrs(item) {
 .app-rail__dropdown {
   display: block;
   width: 100%;
+}
+
+.app-rail__dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .app-rail__caret {
