@@ -162,7 +162,11 @@ def test_independent_atomic_settlement_and_retry(db,queue):
         else:
             assert data['ratings'][spec.rating_rule]['elo']==result[str(uid)]['elo_after']
     if spec.rule!='guobiao':assert get_rank_data(db,USERS[0])['guobiao_score']==812.34
-    assert len(get_rule_leaderboard(db,spec.rating_rule))==spec.player_count
+    leaderboard = get_rule_leaderboard(db,spec.rating_rule)
+    if spec.graded:
+        assert all(row['rank_score'] >= 10 for row in leaderboard)
+    else:
+        assert len(leaderboard)==spec.player_count
     if spec.graded:
         assert db.sql('SELECT COUNT(*) FROM rule_ratings WHERE elo IS NOT NULL')[0][0]==0
         assert all('elo' not in row for row in get_rule_leaderboard(db,spec.rating_rule))
@@ -244,6 +248,29 @@ def test_grade_and_elo_leaderboard_sort_independently(db):
     assert get_rule_leaderboard(db,'guobiao')[0]['user_id']==USERS[0]
     assert not get_rule_leaderboard(db,'riichi')
     with pytest.raises(ValueError):get_rule_leaderboard(db,"riichi'; DROP TABLE users;")
+
+@pytest.mark.parametrize('rule', ['guobiao', 'riichi', 'riichi_sanma'])
+def test_grade_leaderboard_requires_ten_pt(db, rule):
+    if rule == 'guobiao':
+        db.sql("UPDATE rank_data SET guobiao_rank='10级',guobiao_score=9.99 WHERE user_id=%s", (USERS[0],))
+        db.sql("INSERT INTO rank_data(user_id,guobiao_rank,guobiao_score) VALUES(%s,'10级',10)", (USERS[1],))
+        db.sql("INSERT INTO rank_data(user_id,guobiao_rank,guobiao_score) VALUES(%s,'10级',25)", (USERS[2],))
+    else:
+        db.sql("""INSERT INTO rule_ratings(user_id,rule,rank_name,rank_score,elo,games)
+            VALUES(%s,%s,'10级',9.99,NULL,1),(%s,%s,'10级',10,NULL,1),(%s,%s,'10级',25,NULL,1)""",
+            (USERS[0],rule,USERS[1],rule,USERS[2],rule))
+
+    board = get_rule_leaderboard(db, rule)
+    assert [row['user_id'] for row in board] == [USERS[2], USERS[1]]
+    assert all(row['rank_score'] >= 10 for row in board)
+
+def test_elo_leaderboard_requires_a_completed_match(db):
+    db.sql("""INSERT INTO rule_ratings(user_id,rule,elo,games)
+        VALUES(%s,'qingque',1800,0),(%s,'qingque',1500,1)""", (USERS[0],USERS[1]))
+
+    board = get_rule_leaderboard(db, 'qingque')
+    assert [row['user_id'] for row in board] == [USERS[1]]
+    assert board[0]['games'] == 1
 
 def test_record_filter_before_limit_and_custom_exclusion(db):
     for i,rule in enumerate(RULES):

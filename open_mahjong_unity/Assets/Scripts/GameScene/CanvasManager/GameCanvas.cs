@@ -779,7 +779,7 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
     }
 
     /// <summary>
-    /// 摸切快捷 / 自动出牌：优先打出摸牌张，否则打出 handSortIndex 最大的手牌；
+    /// 摸切快捷 / 自动出牌：优先打出摸牌张，否则打出主手牌排序最右侧的牌；
     /// 只在族允许打出（IGameState.CanCutTile，如四川定缺先打）的牌里选。
     /// </summary>
     public bool TriggerMoqieHandCardClick() {
@@ -793,8 +793,6 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
         bool restricted = false;
 
         TileCard drawTileCard = null;
-        TileCard rightmostTileCard = null;
-        int maxHandSortIndex = -1;
 
         for (int i = 0; i < handCardsContainer.childCount; i++) {
             TileCard tileCard = handCardsContainer.GetChild(i).GetComponent<TileCard>();
@@ -806,13 +804,18 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
             if (tileCard.currentGetTile) {
                 drawTileCard = tileCard;
             }
-            if (tileCard.handSortIndex > maxHandSortIndex) {
-                maxHandSortIndex = tileCard.handSortIndex;
-                rightmostTileCard = tileCard;
-            }
         }
 
-        TileCard targetTileCard = drawTileCard ?? rightmostTileCard;
+        TileCard targetTileCard = drawTileCard;
+        if (targetTileCard == null) {
+            List<TileCard> orderedHand = GetMainHandCardsOrdered();
+            for (int i = orderedHand.Count - 1; i >= 0; i--) {
+                if (state == null || state.CanCutTile(orderedHand[i].tileId)) {
+                    targetTileCard = orderedHand[i];
+                    break;
+                }
+            }
+        }
         if (targetTileCard == null || !targetTileCard.IsSelectableForCut()) {
             Debug.LogWarning("自动出牌失败：手牌容器中没有可出的牌");
             return false;

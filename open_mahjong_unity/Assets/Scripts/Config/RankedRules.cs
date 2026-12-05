@@ -32,6 +32,16 @@ public static class RankedRules {
         foreach (string rule in Ids) if (queue != null && queue.StartsWith(rule + "_", StringComparison.Ordinal)) return rule;
         return "guobiao";
     }
+    public static string ProfileRule(string roomRule, string subRule, string matchQueueType = null) {
+        if (!string.IsNullOrEmpty(matchQueueType)) {
+            string queueRule = QueueRule(matchQueueType);
+            if (queueRule != "guobiao" || roomRule == "guobiao") return queueRule;
+        }
+        if (subRule == "riichi/sanma") return RiichiSanmaRankConfig.Rule;
+        if (subRule == "sichuan/xueliu_exchange") return XueliuExchangeRule;
+        if (subRule == "sichuan/doubles") return DoublesRule;
+        return Supports(roomRule) ? roomRule : "guobiao";
+    }
     public static string Name(string rule) { int i=Array.IndexOf(Ids,rule); return i<0?rule:Names[i]; }
     public static string Next(string rule) => Ids[(Array.IndexOf(Ids,rule)+1)%Ids.Length];
     public static RuleRating Get(IDictionary<string,RuleRating> ratings, string rule) =>

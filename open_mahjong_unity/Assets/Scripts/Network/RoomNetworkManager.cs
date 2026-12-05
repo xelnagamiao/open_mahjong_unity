@@ -40,6 +40,13 @@ public partial class RoomNetworkManager : MonoBehaviour {
     /// </summary>
     public void HandleRoomMessage(Response response) {
         switch (response.type) {
+            case "room/minecraft_reveal_prompt":
+                if (!string.IsNullOrEmpty(response.request_id))
+                    NotificationManager.Instance?.ShowModal(
+                        "公开当前手牌？", "Minecraft 实体桌旁的所有玩家都能看到你的当前手牌。之后的摸牌不会自动公开。",
+                        new MessageAction("公开", () => RespondMinecraftHandReveal(response.request_id, true)),
+                        new MessageAction("拒绝", () => RespondMinecraftHandReveal(response.request_id, false)));
+                break;
             case "room/create_room_done":
                 HandleCreateRoomResponse(response);
                 break;
@@ -61,6 +68,16 @@ public partial class RoomNetworkManager : MonoBehaviour {
             default:
                 Debug.LogWarning($"未知的房间消息类型: {response.type}");
                 break;
+        }
+    }
+
+    private async void RespondMinecraftHandReveal(string requestId, bool accept) {
+        try {
+            await GetWebSocket().SendText(JsonConvert.SerializeObject(new {
+                type = "room/minecraft_reveal_response", request_id = requestId, accept
+            }));
+        } catch (Exception error) {
+            Debug.LogWarning("手牌公开响应发送失败: " + error.Message);
         }
     }
 
@@ -1056,31 +1073,6 @@ public partial class RoomNetworkManager : MonoBehaviour {
     /// <summary>
     /// 从房间移除玩家（仅房主可用）
     /// </summary>
-    public async void MoveMinecraftSeat(RoomInfo room, int source, int target) {
-        try {
-            await GetWebSocket().SendText(JsonConvert.SerializeObject(new {
-                type = "room/minecraft_move_seat", room_id = room.room_id, instance_id = room.instance_id,
-                source_seat = source, target_seat = target, roster_revision = room.roster_revision
-            }));
-        } catch (Exception e) {
-            Debug.LogWarning("请求换座失败: " + e.Message);
-            NotificationManager.Instance.ShowTip("move_seat", false, "请求换座失败");
-        }
-    }
-
-    public async void TransferMinecraftHost(RoomInfo room, int targetUserId) {
-        try {
-            await GetWebSocket().SendText(JsonConvert.SerializeObject(new {
-                type = "room/minecraft_transfer_host", room_id = room.room_id,
-                instance_id = room.instance_id, roster_revision = room.roster_revision,
-                target_user_id = targetUserId
-            }));
-        } catch (Exception e) {
-            Debug.LogWarning("转让房主失败: " + e.Message);
-            NotificationManager.Instance.ShowTip("transfer_host", false, "转让房主失败");
-        }
-    }
-
     public async void KickPlayerFromRoom(string roomId, int targetUserId, int? seatIndex = null) {
         try {
             var request = new KickPlayerFromRoomRequest {

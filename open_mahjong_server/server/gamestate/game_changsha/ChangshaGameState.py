@@ -1117,7 +1117,7 @@ class ChangshaGameState:
         actions = check_action_hand_action(self, self.current_player_index, is_get_gang_tile=True)
         filtered = filter_open_kong_replacement_actions(actions.get(self.current_player_index, []))
         filtered = [action for action in filtered if action != "hu_self"]
-        if "angang" in filtered:
+        if "angang" in filtered or "jiagang" in filtered:
             if "cut" not in filtered:
                 filtered.append("cut")
             filtered.append("pass")

@@ -28,6 +28,7 @@ public partial class RoomPanel : MonoBehaviour {
 
     bool selfReady = false; // 当前玩家（非房主）的准备状态
     private RoomInfo lastRoomInfo;
+    public string PlayerProfileRule => RankedRules.ProfileRule(lastRoomInfo?.room_rule, lastRoomInfo?.sub_rule);
 
     // Start is called before the first frame update
     void Start() {
@@ -129,8 +130,6 @@ public partial class RoomPanel : MonoBehaviour {
 
             panels[i].SetPlayer(displayName, userId, canRemove);
             panels[i].SetReady(seatReady);
-            panels[i].SetHostTransfer(roomInfo.minecraft_table && !roomInfo.is_game_running
-                && canRemove && userId > 10 ? roomInfo : null);
             if (seatHost && hostNameText) {
                 hostNameText.transform.SetParent(panels[i].transform, false);
                 hostNameText.gameObject.SetActive(true);

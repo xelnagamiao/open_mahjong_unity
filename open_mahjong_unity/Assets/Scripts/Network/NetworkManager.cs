@@ -934,6 +934,7 @@ public partial class NetworkManager : MonoBehaviour {
                 case "room/sync_not_in_room":
                 case "room/join_room_done":
                 case "room/leave_room_done":
+                case "room/minecraft_reveal_prompt":
                     RoomNetworkManager.Instance.HandleRoomMessage(response);
                     break;
                 // 数据相关消息交由 DataNetworkManager 处理

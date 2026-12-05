@@ -187,6 +187,11 @@ def settle_rated_game(db, game_id, queue_type, players, ended_at=None, rating_al
 def get_rule_leaderboard(db, rule='guobiao', limit=100):
     if rule not in RULES:
         raise ValueError('不支持的匹配规则')
+    graded = rule in GRADE_RULES
+    eligibility = ("(CASE WHEN %s='guobiao' THEN COALESCE(n.guobiao_score,0) "
+                   "ELSE COALESCE(r.rank_score,0) END) >= 10" if graded
+                   else "COALESCE(r.games,0)>0")
+    params = (rule, rule, rule, rule) if graded else (rule, rule, rule)
     conn = db._get_connection()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -198,7 +203,7 @@ def get_rule_leaderboard(db, rule='guobiao', limit=100):
                 FROM users u LEFT JOIN user_settings s ON s.user_id=u.user_id
                 LEFT JOIN rank_data n ON n.user_id=u.user_id
                 LEFT JOIN rule_ratings r ON r.user_id=u.user_id AND r.rule=%s
-                WHERE u.user_id>10000000 AND (COALESCE(r.games,0)>0 OR (%s='guobiao' AND n.guobiao_rank<>'10级'))""", (rule,rule,rule,rule))
+                WHERE u.user_id>10000000 AND """ + eligibility, params)
             rows = [dict(row) for row in cur.fetchall()]
         rows.sort(key=lambda r: (-get_rank_index(r['rank_name']),-r['rank_score'],r['user_id']) if rule in GRADE_RULES else (-r['elo'],-r['games'],r['user_id']))
         for i,row in enumerate(rows[:limit],1):

@@ -266,8 +266,8 @@ def check_action_after_gang_forced_cut(self, cut_tile):
 
 
 def filter_open_kong_replacement_actions(actions: list) -> list:
-    """开杠补牌阶段只允许自摸、继续暗杠和补牌摸切。"""
-    allowed = {"hu_self", "angang", "cut"}
+    """开杠补牌阶段只允许自摸、续杠和补牌摸切。"""
+    allowed = {"hu_self", "angang", "jiagang", "cut"}
     return [action for action in actions or [] if action in allowed]
 
 

@@ -235,6 +235,33 @@ class ChangshaConfirmedRulesTests(unittest.IsolatedAsyncioTestCase):
         cut_actions_keep_going = check_action_after_cut(state, 12)
         self.assertIn("gang", cut_actions_keep_going[1])
 
+    async def test_locked_jiagang_is_available_after_open_kong_replacements(self):
+        state = make_batch_state(hand=[11, 12, 13, 31, 32, 33, 15, 15, 25, 25, 17])
+        state.calculation_service = _real_calc_service()
+        player = state.player_list[0]
+        player.combination_tiles = ["k17"]
+        player.combination_mask = [[1, 17, 0, 17, 0, 17]]
+        player.has_draw_slot = True
+        player.open_kong_locked = True
+        player.user_id = 100
+        state.game_server = SimpleNamespace(players={"conn-0": SimpleNamespace(user_id=100)})
+        state.current_player_index = 0
+        state.forced_cut_tiles = [17]
+        state.waiting_players_list = [0]
+
+        await ChangshaGameState.continue_after_gang_replacement_ron(state)
+
+        self.assertEqual(state.game_status, "waiting_hand_action")
+        self.assertIn("jiagang", state.action_dict[0])
+        self.assertIn("cut", state.action_dict[0])
+
+        await real_get_action(state, "conn-0", "jiagang", None, None, None, None)
+        with patch.object(changsha_wait_module, "broadcast_do_action", AsyncMock()):
+            await state.wait_action()
+
+        self.assertEqual(player.combination_tiles, ["g17"])
+        self.assertEqual(state.game_status, "deal_card_after_gang")
+
     async def test_classic_and_exchange_six_liuju_dealer_and_fixed_seats_across_winds(self):
         # 经典双鸟：甲(0)打出倒数第二张，原定乙(1)摸海底；乙未听，丙(2)与丁(3)听牌但都选过 -> 丙(2)坐下一庄。
         state = make_batch_state(hand=[11, 12, 13])

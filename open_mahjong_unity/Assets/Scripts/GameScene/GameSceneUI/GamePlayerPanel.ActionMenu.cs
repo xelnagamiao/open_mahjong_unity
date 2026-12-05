@@ -32,7 +32,7 @@ public partial class GamePlayerPanel {
 
         if (_boundState == "gamestate" && IsSelfPanel()) {
             GameCanvas.Instance?.HideAllPlayerActionMenus();
-            ProfileOnClick.OpenPlayerInfo(_boundUserId);
+            ProfileOnClick.OpenPlayerInfo(_boundUserId, CurrentProfileRule(false));
             return true;
         }
 
@@ -80,7 +80,16 @@ public partial class GamePlayerPanel {
             NotificationManager.Instance?.ShowTip("玩家资料", false, "外部牌谱玩家，无本站资料");
             return;
         }
-        ProfileOnClick.OpenPlayerInfo(_boundUserId);
+        ProfileOnClick.OpenPlayerInfo(_boundUserId, CurrentProfileRule(_boundState == "record"));
+    }
+
+    static string CurrentProfileRule(bool useRecordContext) {
+        GameRecordManager record = GameRecordManager.Instance;
+        if (useRecordContext && record != null
+            && record.TryGetActiveRecordRuleContext(out string roomRule, out string subRule, out string matchQueueType))
+            return RankedRules.ProfileRule(roomRule, subRule, matchQueueType);
+        return RankedRules.ProfileRule(GameSession.Current?.RoomRule, GameSession.Current?.SubRule,
+            GameSession.Current?.MatchQueueType);
     }
 
     void OnMuteClicked() {

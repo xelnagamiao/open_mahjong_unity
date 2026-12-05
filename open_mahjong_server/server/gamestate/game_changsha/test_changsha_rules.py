@@ -1749,14 +1749,14 @@ class ChangshaRulesTest(unittest.TestCase):
         self.assertEqual(state.result_dict["hu_self"], (3, ["清一色", "杠上开花", "杠上开花"]))
 
 
-    def test_open_kong_replacement_actions_keep_hu_angang_and_cut(self):
+    def test_open_kong_replacement_actions_keep_hu_kongs_and_cut(self):
         self.assertEqual(
             filter_open_kong_replacement_actions(["cut", "buzhang", "angang", "jiagang"]),
-            ["cut", "angang"],
+            ["cut", "angang", "jiagang"],
         )
         self.assertEqual(
             filter_open_kong_replacement_actions(["hu_self", "cut", "buzhang", "angang", "jiagang"]),
-            ["hu_self", "cut", "angang"],
+            ["hu_self", "cut", "angang", "jiagang"],
         )
 
     def test_replacement_one_dot_with_three_in_hand_offers_continuation_kong(self):

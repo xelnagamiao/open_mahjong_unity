@@ -959,7 +959,7 @@ class RoomManager:
                 return Response(type="tips", success=False, message="房主无需准备")
 
             from .room_teams import validate_revision
-            if is_team_sub_rule(room_data.get("sub_rule")) or (room_data.get("minecraft_table") and roster_revision is not None):
+            if is_team_sub_rule(room_data.get("sub_rule")):
                 validate_revision(room_data, roster_revision)
             ready_list = room_data.setdefault("ready_list", [])
             if ready:
@@ -1047,11 +1047,6 @@ class RoomManager:
             apply_bot_tactical_policy(room_data)
         player_list = room_data.get("player_list") or []
         host_user_id = next((user_id for user_id in player_list if user_id > 10), 0)
-        if room_data.get("minecraft_table"):
-            if room_data.get("minecraft_host") in player_list:
-                host_user_id = room_data["minecraft_host"]
-            else:
-                room_data.pop("minecraft_host", None)
         room_data["host_user_id"] = host_user_id
         host_settings = room_data.get("player_settings", {}).get(host_user_id, {})
         room_data["host_name"] = host_settings.get("username", f"用户{host_user_id}") if host_user_id else ""
@@ -1066,7 +1061,7 @@ class RoomManager:
         room.pop("active_gamestate_id", None)
         room["is_game_running"] = False
         room["ready_list"] = []
-        if is_team_sub_rule(room.get("sub_rule")) or room.get("minecraft_table"):
+        if is_team_sub_rule(room.get("sub_rule")):
             from .room_teams import invalidate_ready
             invalidate_ready(room)
         # A player who left the socket only to reconnect the active game is

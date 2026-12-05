@@ -34,9 +34,6 @@ def ensure_teams(room):
 
 
 def roster_changed(room, seat_index, joined):
-    if room.get("minecraft_table"):
-        invalidate_ready(room)
-        return
     teams = ensure_teams(room)
     if teams is None:
         return
@@ -72,8 +69,6 @@ def validate_revision(room, revision):
 def validate_team_start(room, revision=None):
     teams = ensure_teams(room)
     if teams is None:
-        if room.get("minecraft_table") and revision is not None:
-            validate_revision(room, revision)
         return
     validate_revision(room, revision)
     if len(room["seat_list"]) != 4 or any(uid < 0 for uid in room["seat_list"]):
