@@ -322,6 +322,16 @@ class SichuanRoomValidator(BaseModel):
 class ChangshaRoomValidator(BaseModel):
     exchange_selection_seconds: int = 30
     first_exchange_wait_seconds: int = 2
+    exchange_round_count: Optional[int] = None
+
+    @field_validator('exchange_round_count', mode="before")
+    @classmethod
+    def validate_exchange_round_count(cls, v):
+        if v is None:
+            return None
+        if type(v) is not int or not 1 <= v <= 99:
+            raise ValueError('换六张局数必须为1到99之间的整数')
+        return v
 
     @field_validator('first_exchange_wait_seconds', mode="before")
     @classmethod

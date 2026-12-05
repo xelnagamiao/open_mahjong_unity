@@ -224,12 +224,13 @@ async def create_changsha_room(
     event_id: Optional[str] = None, count_tips: bool = False, pointer_tips: bool = True,
     small_hu_self_draw_only: bool = False, score_cap_type: str = "none",
     score_cap_value: int = 0, exchange_selection_seconds: int = 30,
-    first_exchange_wait_seconds: int = 2,
+    first_exchange_wait_seconds: int = 2, exchange_round_count: Optional[int] = None,
 ) -> Response:
     try:
         player, profile, event_id, err = _prepare_host(manager, player_id, event_id=event_id)
         if err:
             return err
+        from ..gamestate.game_changsha.exchange_six_config import SUB_RULE, normalize_config
         room_config = {
             "room_name": room_name, "game_round": gameround,
             "round_timer": roundTimerValue, "step_timer": stepTimerValue,
@@ -245,8 +246,8 @@ async def create_changsha_room(
             "score_cap_type": score_cap_type, "score_cap_value": score_cap_value,
             "exchange_selection_seconds": exchange_selection_seconds,
             "first_exchange_wait_seconds": first_exchange_wait_seconds,
+            "exchange_round_count": exchange_round_count if sub_rule == SUB_RULE else None,
         }
-        from ..gamestate.game_changsha.exchange_six_config import normalize_config
         room_config = normalize_config(room_config, sub_rule)
         try:
             validated = manager.room_validators["changsha"](**room_config)

@@ -98,6 +98,7 @@ def _build_game_start_payload_for_viewer(self, viewer_index: int) -> dict:
             'open_kong_wall_positions': list(getattr(self, 'open_kong_wall_positions', [])),
             'open_kong_player': self.current_player_index if getattr(self, 'forced_cut_tiles', []) else None,
             'open_kong_tiles': list(getattr(self, 'forced_cut_tiles', [])),
+            **({'exchange_round_count': self.exchange_round_count} if getattr(self, 'exchange_round_count', None) is not None else {}),
         },
         'isPlayerSetRandomSeed': self.isPlayerSetRandomSeed, # 是否玩家设置了随机种子
         'players_info': [] # ↓玩家信息

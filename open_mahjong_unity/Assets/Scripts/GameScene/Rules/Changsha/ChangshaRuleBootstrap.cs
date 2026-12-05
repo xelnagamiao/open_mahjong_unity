@@ -21,6 +21,7 @@ internal static class ChangshaRuleBootstrap {
             FanValueText = ChangshaFanText.FanValue,
             RoundName = ChangshaFanText.RoundName,
             MaxRoundText = ChangshaFanText.MaxRoundText,
+            MaxRoundInfoText = ChangshaFanText.MaxRoundInfoText,
             ScoreboardFanText = ChangshaFanText.ScoreboardFanText,
             SettlementTotal = ChangshaFanText.SettlementTotal,
             ActionCaption = ChangshaActionCaption,

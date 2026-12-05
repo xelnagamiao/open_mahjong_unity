@@ -172,3 +172,44 @@ test('second exchange uses current hands and records the completed rounds and ti
  const oldRound = {action_ticks: initial.map(t => t[0] === 'changsha_exchange_six' ? t.slice(0, 5) : t)}
  assert.equal(exchangeSixInfoAt(oldRound, oldRound.action_ticks.length).completedRounds, 1)
 })
+
+test('exchange six accepts custom round count 1-99 while classic stays 4/8/16', async () => {
+ const { statisticsModeLabel } = await import('../src/utils/statisticsCatalog.js')
+ const { changshaRoundText } = await import('../src/utils/changshaRoomConfig.js')
+ const { eventRoomSettingsRows, eventRoomSettingsSummary } = await import('../src/utils/eventRoomSettings.js')
+ for (const [rounds, expectedCircle] of [[1, 4], [4, 1], [6, 4], [8, 2], [16, 4], [99, 4]]) {
+  const form = loadChangshaForm({}, { sub_rule: 'changsha/exchange_six', exchange_round_count: rounds })
+  const copy = structuredClone(form)
+  const payload = buildChangshaRoomPayload(form)
+  const node = normalizeRoomConfig('changsha', payload.room_config)
+  assert.equal(payload.room_config.exchange_round_count, rounds)
+  assert.equal(payload.room_config.game_round, expectedCircle)
+  assert.equal(node.exchange_round_count, rounds)
+  assert.equal(node.game_round, expectedCircle)
+  assert.equal(changshaRoundText(form), `${rounds}局`)
+  assert.equal(changshaRows(form).filter(row => row.label === '局数').length, 0)
+  const summaryRows = eventRoomSettingsRows({ room_rule: 'changsha', room_config: payload.room_config })
+  assert.deepEqual(summaryRows.filter(row => row.label === '局数'), [{ label: '局数', value: `${rounds}局` }])
+  assert.ok(eventRoomSettingsSummary({ room_rule: 'changsha', room_config: payload.room_config }).includes(`· ${rounds}局 ·`))
+  assert.deepEqual(form, copy)
+ }
+ const legacyForm = loadChangshaForm({}, { sub_rule: 'changsha/exchange_six', game_round: 2 })
+ assert.equal(legacyForm.exchange_round_count, 8)
+ const legacyNode = normalizeRoomConfig('changsha', { sub_rule: 'changsha/exchange_six', game_round: 2 })
+ assert.equal(legacyNode.game_round, 2)
+ assert.equal('exchange_round_count' in legacyNode, false)
+
+ for (const invalid of [0, -1, 100, 6.5, true, '6', null]) {
+  const badForm = loadChangshaForm({}, { sub_rule: 'changsha/exchange_six' })
+  badForm.exchange_round_count = invalid
+  assert.throws(() => buildChangshaRoomPayload(badForm))
+  assert.throws(() => normalizeRoomConfig('changsha', { sub_rule: 'changsha/exchange_six', exchange_round_count: invalid }))
+ }
+ assert.throws(() => normalizeRoomConfig('changsha', { sub_rule: 'changsha/classic_double_bird', exchange_round_count: 6 }))
+ const classicPayload = buildChangshaRoomPayload(loadChangshaForm({}, { sub_rule: 'changsha/classic_double_bird', game_round: 2 }))
+ assert.equal(classicPayload.room_config.game_round, 2)
+ assert.equal('exchange_round_count' in classicPayload.room_config, false)
+
+ assert.equal(statisticsModeLabel('changsha/exchange_six', '6h/4'), '6局')
+ assert.equal(statisticsModeLabel('changsha/exchange_six', '99h/4'), '99局')
+})

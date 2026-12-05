@@ -687,6 +687,16 @@ function subRuleDisplayName(subRule: unknown): string {
 }
 
 function roundModeLabel(maxRound: unknown, queueType: unknown): string {
+  if (detail.value?.rule === 'changsha') {
+    const title = detail.value?.record?.game_title || {}
+    const subRule = title.sub_rule ?? detail.value?.sub_rule
+    const customHands = Number(title.exchange_round_count ?? title.detailed_config?.exchange_round_count)
+    if (subRule === 'changsha/exchange_six' && Number.isInteger(customHands) && customHands > 0) {
+      return tr('{count} 局', { count: customHands })
+    }
+    const count = Number(maxRound)
+    return Number.isFinite(count) && count > 0 ? tr('{count} 局', { count: Math.trunc(count) * 4 }) : '—'
+  }
   if (detail.value?.rule === 'fuzhou') return tr('{count} 局', { count: Math.max(1, Number(maxRound) || 1) * (isFuzhouV2(detail.value?.record?.game_title?.rule_version) ? 4 : 6) })
   if (detail.value?.rule === 'shanxi') {
     const count = Number(maxRound)
@@ -761,7 +771,9 @@ const gameInfoRows = computed<GameInfoRow[]>(() => {
     push('子规则', subRuleDisplayName(title.sub_rule ?? detail.value?.sub_rule))
   }
   if (detail.value?.match_type && detail.value?.rule !== 'fuzhou') {
-    push('对局类型', String(detail.value.match_type).includes('rank') ? '排位对局' : detail.value.match_type)
+    const rawMatchType = String(detail.value.match_type)
+    const customHandMatch = /^([1-9][0-9]*)h\/4$/.exec(rawMatchType)
+    push('对局类型', rawMatchType.includes('rank') ? '排位对局' : customHandMatch ? tr('{count} 局', { count: Number(customHandMatch[1]) }) : detail.value.match_type)
   }
   if (hasGameTitleField(title, 'match_tier') || queueTier) {
     push('场次', matchTierLabel(title.match_tier ?? queueTier))

@@ -588,6 +588,8 @@ class GameStateManager:
                     total_rounds = 0
                 elif getattr(game_state, "duplicate_round_count", None) is not None:
                     total_rounds = game_state.duplicate_round_count
+                elif sub_rule == "changsha/exchange_six" and type(getattr(game_state, "exchange_round_count", None)) is int and game_state.exchange_round_count > 0:
+                    total_rounds = game_state.exchange_round_count
                 elif max_round is not None and max_round > 0:
                     # 虹雀的 max_round 已是副数；其他规则保存圈数，三麻每圈三副。
                     total_rounds = max_round if rule == "hongque" else max_round * required_players

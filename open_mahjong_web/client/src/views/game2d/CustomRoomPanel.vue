@@ -312,6 +312,12 @@ function roomConfigSummary(room) {
   const round = Number(room?.game_round || room?.gameround)
   const roundLabel = room?.unlimited_rounds ? tr('无固定时限')
     : room?.room_rule === 'hongque' ? tr('{count} 局', { count: round })
+    : room?.room_rule === 'changsha'
+    ? tr('{count} 局', {
+        count: room?.sub_rule === 'changsha/exchange_six' && Number.isInteger(room?.exchange_round_count) && room.exchange_round_count > 0
+          ? room.exchange_round_count
+          : round * 4,
+      })
     : room?.is_duplicate || room?.duplicate_wall_type
     ? tr('复式 {count} 局', { count: room.duplicate_round_count || 1 })
     : room?.room_rule === 'sichuan' ? tr('{count} 副', { count: round * 4 })

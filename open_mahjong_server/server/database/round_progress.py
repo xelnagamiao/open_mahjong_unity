@@ -89,6 +89,12 @@ def round_progress(record, match_type=None):
         unit, planned = 'unlimited', None
     elif type(title.get('duplicate_round_count')) is int and title['duplicate_round_count'] > 0:
         unit, planned = 'hands', title['duplicate_round_count']
+    elif (
+        title.get('sub_rule') == 'changsha/exchange_six'
+        and type(title.get('exchange_round_count')) is int
+        and title['exchange_round_count'] > 0
+    ):
+        unit, planned = 'hands', title['exchange_round_count']
     elif title.get('rule') == 'hongque':
         unit, planned = 'hands', limit
         # Older metadata sometimes encoded wind circles for Hongque. It has no

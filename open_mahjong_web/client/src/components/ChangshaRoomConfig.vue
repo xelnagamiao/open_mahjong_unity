@@ -5,7 +5,8 @@
     <div class="settings">
       <el-form-item label="子规则" class="room-sub-rule-field"><el-select v-model="form.sub_rule"><el-option label="经典双鸟" value="changsha/classic_double_bird" /><el-option label="换六张" :value="exchangeSixRule" /></el-select></el-form-item>
       <el-form-item v-if="form.sub_rule === exchangeSixRule" label="换牌时间（秒）"><el-input-number v-model="form.exchange_selection_seconds" :min="10" :max="60" :precision="0" /></el-form-item>
-      <el-form-item label="局数"><el-select v-model="form.game_round"><el-option v-for="round in [1,2,4]" :key="round" :value="round" :label="`${round * 4}局`" /></el-select></el-form-item>
+      <el-form-item v-if="form.sub_rule === exchangeSixRule" label="局数"><el-input-number v-model="form.exchange_round_count" :min="1" :max="99" :precision="0" /></el-form-item>
+      <el-form-item v-else label="局数"><el-select v-model="form.game_round"><el-option v-for="round in [1,2,4]" :key="round" :value="round" :label="`${round * 4}局`" /></el-select></el-form-item>
       <el-form-item label="局时储备（秒）"><el-input-number v-model="form.round_timer" :min="0" :max="1000" :precision="0" /></el-form-item>
       <el-form-item label="步时（秒）"><el-input-number v-model="form.step_timer" :min="0" :max="100" :precision="0" /></el-form-item>
       <el-form-item v-if="showPassword" label="房间密码"><el-input v-model="form.password" type="password" show-password clearable /></el-form-item>
@@ -28,6 +29,11 @@ import { changshaOptions, exchangeSixRule } from '@/utils/changshaRoomConfig.js'
 const props = defineProps({ form: { type: Object, required: true }, showPassword: { type: Boolean, default: true } })
 watch(() => props.form.score_cap_type, value => {
   if (value !== 'none' && !(props.form.score_cap_value > 0)) props.form.score_cap_value = value === 'big_hu' ? 4 : 64
+})
+watch(() => props.form.sub_rule, value => {
+  if (value === exchangeSixRule && (!Number.isInteger(props.form.exchange_round_count) || props.form.exchange_round_count < 1 || props.form.exchange_round_count > 99)) {
+    props.form.exchange_round_count = ([1, 2, 4].includes(props.form.game_round) ? props.form.game_round : 4) * 4
+  }
 })
 </script>
 <style scoped>

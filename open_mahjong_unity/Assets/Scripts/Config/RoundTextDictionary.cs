@@ -81,7 +81,12 @@ public static class RoundTextDictionary {
             normalized = normalized.Substring(0, normalized.Length - "_rank".Length);
         }
         int slash = normalized.IndexOf('/');
-        if (slash < 0 || !int.TryParse(normalized.Substring(0, slash), out int rounds)) {
+        if (slash < 0) return "";
+        string prefix = normalized.Substring(0, slash);
+        if (prefix.EndsWith("h") && int.TryParse(prefix.Substring(0, prefix.Length - 1), out int hands) && hands > 0) {
+            return $"{hands}局";
+        }
+        if (!int.TryParse(prefix, out int rounds)) {
             return "";
         }
         return GetMaxRoundText(rule, rounds);
