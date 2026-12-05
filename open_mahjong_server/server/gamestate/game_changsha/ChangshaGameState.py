@@ -26,7 +26,7 @@ from ..public.claim_protection import begin_claim_protection_interval
 from ..public.tactical_claim import add_tactical_force_pass_options
 from .init_tiles import init_changsha_tiles
 from .open_kong import normalize_open_kong_count, roll_open_kong_dice, open_kong_tile_positions
-from ..public.next_game_round import next_game_round_random_switchseat as next_game_round_changsha_switchseat
+from ..public.next_game_round import next_game_round_classical_switchseat as next_game_round_changsha_switchseat
 from ..public.round_end_timing import (
     hu_result_ready_wait_seconds,
     liuju_ready_wait_seconds,
@@ -186,6 +186,8 @@ class ChangshaGameState:
         self.tourist_limit = room_data.get("tourist_limit", False) # 游客限制
         self.allow_spectator_config = room_data.get("allow_spectator", True) # 允许观战配置
         self.open_kong_replacement_count = normalize_open_kong_count(room_data.get("open_kong_replacement_count", 2))
+        # 经典开杠锁手后直杠默认不改原听牌；预留“一杠到底”扩展开关。
+        self.kong_keep_going = bool(room_data.get("kong_keep_going", False))
         self.bird_count = int(room_data.get("bird_count", 2))
         if self.bird_count not in (0, 1, 2, 4):
             self.bird_count = 2
@@ -247,7 +249,11 @@ class ChangshaGameState:
         self.accepted_discard_ron_results = []
         self.current_claim_cut_tile = None
         self.initial_hu_types = {}
+        self.unclaimed_initial_hu_types = {}
+        self.initial_hu_active_reveals = {}
         self.sea_bottom_player_index = None
+        self.sea_bottom_default_player_index = None
+        self.sea_bottom_first_pass_player_index = None
         self.sea_bottom_candidates = []
         self.player_passed_hu_base = {}
 
@@ -532,8 +538,12 @@ class ChangshaGameState:
         self.accepted_discard_ron_results = []
         self.current_claim_cut_tile = None
         self.sea_bottom_player_index = None
+        self.sea_bottom_default_player_index = None
+        self.sea_bottom_first_pass_player_index = None
         self.sea_bottom_candidates = []
         self.initial_hu_types = {}
+        self.unclaimed_initial_hu_types = {}
+        self.initial_hu_active_reveals = {}
         self.player_passed_hu_base = {}
         self.player_passed_hu_until_draw = set()
         for player in self.player_list:
@@ -621,13 +631,15 @@ class ChangshaGameState:
         bird_origin = self._changsha_bird_origin(winner)
         bird_seats = [self._initial_hu_dice_seat(bird_origin, die) for die in dice]
         payers = [p.player_index for p in self.player_list if p.player_index != winner]
+        # 同一次申报的多个起手胡按份数叠加底分，共用本次两颗骰子的中鸟倍数，且不受封顶限制。
+        hu_count = max(1, len(hu_types or []))
         total_win = 0
         total_base = 0
         payer_details = []
 
         for payer in payers:
             dealer_related = winner == 0 or payer == 0
-            base = self._changsha_base_from_fans(["小胡"], dealer_related)
+            base = self._changsha_base_from_fans(["小胡"], dealer_related) * hu_count
             hit_count = sum(1 for seat in bird_seats if seat in (winner, payer))
             multiplier = 2 ** hit_count
             payment = base * multiplier
@@ -658,16 +670,57 @@ class ChangshaGameState:
             "payer_details": payer_details,
         }
 
-    async def _settle_initial_hu(self, player_index: int) -> None:
-        hu_types = list(self.initial_hu_types.get(player_index, []))
-        if not hu_types:
+    @staticmethod
+    def _select_initial_hu_subset(available_types: List[str], selected_types: Optional[List[str]]) -> tuple[List[str], List[str]]:
+        """校验起手胡拆分申报子集；未指定时默认申报全部已命中项。"""
+        if selected_types is None:
+            return list(available_types), []
+        remaining = list(available_types)
+        chosen: List[str] = []
+        for item in selected_types:
+            if item in remaining:
+                remaining.remove(item)
+                chosen.append(item)
+        return chosen, remaining
+
+    def _tick_initial_hu_reveals(self) -> None:
+        """经典起手胡亮牌在牌桌展示一圈（4 次出牌）后收回。"""
+        active = getattr(self, "initial_hu_active_reveals", None)
+        if not active:
             return
+        expired = []
+        for seat, reveal in active.items():
+            reveal["remaining_turns"] = int(reveal.get("remaining_turns", 0)) - 1
+            if reveal["remaining_turns"] <= 0:
+                expired.append(seat)
+        for seat in expired:
+            active.pop(seat, None)
+
+    async def _settle_initial_hu(self, player_index: int, selected_types: Optional[List[str]] = None) -> None:
+        available_types = list(self.initial_hu_types.get(player_index, []))
+        hu_types, unclaimed_types = ChangshaGameState._select_initial_hu_subset(available_types, selected_types)
+        if not hu_types:
+            if selected_types is not None:
+                logger.warning("起手胡拆分选择无效，跳过结算: player=%s selected=%s available=%s", player_index, selected_types, available_types)
+            return
+        if unclaimed_types:
+            if not hasattr(self, "unclaimed_initial_hu_types"):
+                self.unclaimed_initial_hu_types = {}
+            self.unclaimed_initial_hu_types[player_index] = unclaimed_types
         scores_before = {player.original_player_index: player.score for player in self.player_list}
         score_info = self._score_initial_hu(player_index, hu_types)
         winner = self._player_by_index(player_index)
         winner.record_counter.zimo_times += 1
         winner.record_counter.recorded_fans.append(score_info["fan_display"])
         winner.record_counter.win_score += score_info["actual_hu_score"]
+        reveal_tiles = changsha_initial_hu_reveal_tiles(winner.hand_tiles, hu_types)
+        if not hasattr(self, "initial_hu_active_reveals"):
+            self.initial_hu_active_reveals = {}
+        self.initial_hu_active_reveals[player_index] = {
+            "tiles": list(reveal_tiles),
+            "fans": list(hu_types),
+            "remaining_turns": 4,
+        }
         # 起手胡不结束回合，单独保留已结算番种供实时统计和历史重建共用。
         round_record = (getattr(self, "game_record", {}).get("game_round") or {}).get(
             f"round_index_{getattr(self, 'round_index', 0)}")
@@ -682,7 +735,7 @@ class ChangshaGameState:
             hu_score=score_info["actual_hu_score"],
             hu_fan=score_info["fan_display"],
             hu_class="initial_hu",
-            hepai_player_hand=changsha_initial_hu_reveal_tiles(winner.hand_tiles, hu_types),
+            hepai_player_hand=reveal_tiles,
             hepai_player_huapai=winner.huapai_list,
             hepai_player_combination_mask=winner.combination_mask,
             score_changes=score_changes_dict,
@@ -1146,6 +1199,8 @@ class ChangshaGameState:
             return
         ChangshaGameState._record_gang_replacement_discards(self, discard_tiles)
         self.clear_hu_pass_after_own_discard(self.current_player_index)
+        if hasattr(self, "_tick_initial_hu_reveals"):
+            self._tick_initial_hu_reveals()
         if self.current_player_index == 0:
             self.xunmu += 1
         await self.broadcast_do_action(
@@ -1167,6 +1222,8 @@ class ChangshaGameState:
         self.forced_cut_tiles = []
         self.pending_gang_forced_discard = False
         self.clear_hu_pass_after_own_discard(self.current_player_index)
+        if hasattr(self, "_tick_initial_hu_reveals"):
+            self._tick_initial_hu_reveals()
         if self.current_player_index == 0:
             self.xunmu += 1
         await self.broadcast_do_action(
@@ -1198,6 +1255,8 @@ class ChangshaGameState:
         self.pending_gang_replacement_hu_hand = None
 
         self.clear_hu_pass_after_own_discard(self.current_player_index)
+        if hasattr(self, "_tick_initial_hu_reveals"):
+            self._tick_initial_hu_reveals()
         if self.current_player_index == 0:
             self.xunmu += 1
         refresh_waiting_tiles(self, self.current_player_index)
@@ -1481,19 +1540,36 @@ class ChangshaGameState:
                 await asyncio.sleep(hu_result_ready_wait_seconds(len(fan_display)))
 
         self.result_dict = {}
+        distinct_winners = list(dict.fromkeys(event["winner"] for event in events))
         return {
             "total_hu_score": total_hu_score,
             "last_fan_display": last_fan_display,
             "score_changes": build_score_changes_dict(self.player_list, scores_before),
             "result_count": len(events),
-            "single_winner": events[0]["winner"] if len(events) == 1 else None,
+            "distinct_winners": distinct_winners,
+            "single_winner": distinct_winners[0] if len(distinct_winners) == 1 else None,
         }
 
     def _advance_after_gang_replacement_ron(self, settlement: Dict[str, Any]) -> None:
-        """单个补牌荣和由赢家坐庄；批次存在多个结果时保留原庄。"""
-        if settlement.get("result_count") == 1:
-            self._make_player_next_dealer(settlement["single_winner"])
+        """开杠补牌荣和按不同赢家人数定庄：仅一位赢家（含胡多张）由赢家坐庄，多位赢家由开杠者坐庄。"""
+        distinct_winners = settlement.get("distinct_winners")
+        if distinct_winners is None:
+            single_winner = settlement.get("single_winner")
+            next_dealer = single_winner if single_winner is not None else getattr(self, "current_player_index", 0)
+        elif len(distinct_winners) == 1:
+            next_dealer = distinct_winners[0]
+        else:
+            next_dealer = getattr(self, "current_player_index", 0)
+        self._make_player_next_dealer(next_dealer)
         next_game_round_changsha_switchseat(self, keep_dealer_seat=True)
+
+    def _resolve_liuju_next_dealer(self) -> Optional[int]:
+        """流局下一庄（两模式统一）：要海底者 > 首个听牌选过者 > 原定摸海底者。"""
+        if getattr(self, "sea_bottom_player_index", None) is not None:
+            return self.sea_bottom_player_index
+        if getattr(self, "sea_bottom_first_pass_player_index", None) is not None:
+            return self.sea_bottom_first_pass_player_index
+        return getattr(self, "sea_bottom_default_player_index", None)
 
     def _advance_after_discard_multi_ron(self) -> None:
         self._make_player_next_dealer(self.current_player_index)
@@ -1590,6 +1666,8 @@ class ChangshaGameState:
                             if self.exchange_six is not None:
                                 await self.exchange_six.sea_bottom(start=(self.current_player_index + 1) % 4)
                                 continue
+                            self.sea_bottom_default_player_index = (self.current_player_index + 1) % 4
+                            self.sea_bottom_first_pass_player_index = None
                             self.sea_bottom_candidates = self._sea_bottom_waiting_candidates()
                             if not self._prepare_next_sea_bottom_choice():
                                 self.game_status = "END"
@@ -1863,9 +1941,13 @@ class ChangshaGameState:
                 elif self.hu_class in ["hu_self","hu_first","hu_second","hu_third"] and hepai_player_index is not None:
                     self._make_player_next_dealer(self.exchange_six.next_dealer if self.exchange_six is not None else hepai_player_index)
                     next_game_round_changsha_switchseat(self, keep_dealer_seat=True)
-                elif self.hu_class == "liuju" and self.sea_bottom_player_index is not None:
-                    self._make_player_next_dealer(self.sea_bottom_player_index)
-                    next_game_round_changsha_switchseat(self, keep_dealer_seat=True)
+                elif self.hu_class == "liuju":
+                    liuju_dealer = self._resolve_liuju_next_dealer()
+                    if liuju_dealer is not None:
+                        self._make_player_next_dealer(liuju_dealer)
+                        next_game_round_changsha_switchseat(self, keep_dealer_seat=True)
+                    else:
+                        next_game_round_changsha_switchseat(self)
                 else:
                     next_game_round_changsha_switchseat(self)
                 logger.info(f"重新开始下一局")

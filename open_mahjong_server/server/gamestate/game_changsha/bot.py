@@ -74,9 +74,10 @@ def _best_cut(hand, melds, visible):
     return best[3], best[4], best[0]
 
 
-def _choose_hand_action(hand, melds, visible, actions):
+def _choose_hand_action(hand, melds, visible, actions, locked=False):
     hand, melds, actions = list(hand), list(melds), set(actions)
     baseline = _score(hand, melds, visible)
+    drawn_tile = hand[-1] if hand else None
     for action in ("buzhang", "angang", "jiagang"):
         if action not in actions:
             continue
@@ -86,6 +87,8 @@ def _choose_hand_action(hand, melds, visible, actions):
                     try:
                         tile = int(code[1:])
                     except ValueError:
+                        continue
+                    if locked and action == "jiagang" and tile != drawn_tile:
                         continue
                     if tile in hand:
                         rest = hand[:]
@@ -161,8 +164,9 @@ async def changsha_smart_bot_action(game_state, player_index: int, action_list: 
         hand = list(player.hand_tiles)
         melds = list(getattr(player, "combination_tiles", []))
         visible = count_visible_tiles(game_state, player_index)
+        locked = bool(getattr(player, "open_kong_locked", False))
         action, tile, cut_index = await run_room_bot_cpu(
-            game_state, _choose_hand_action, tuple(hand), tuple(melds), tuple(visible), tuple(action_list)
+            game_state, _choose_hand_action, tuple(hand), tuple(melds), tuple(visible), tuple(action_list), locked
         )
         if not bot_action_is_current(game_state, player_index, expected_tick):
             return

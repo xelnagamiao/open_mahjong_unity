@@ -41,7 +41,8 @@ def hand_fans(hand, melds):
         fans.append("清一色")
     if _is_all_triplets(hand, melds):
         fans.append("碰碰胡")
-    if _is_quanqiuren(hand, melds) and all(meld[0] in ("s", "k", "g") for meld in melds):
+    # 长沙麻将暗杠也计入全求人副露，且允许自摸。
+    if _is_quanqiuren(hand, melds) and all(meld[0] in ("s", "k", "g", "G") for meld in melds):
         fans.append("全求人")
     if counts and all(tile in JIANG_TILES for tile in counts):
         fans.append("将将胡")
