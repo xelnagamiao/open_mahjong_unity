@@ -261,6 +261,20 @@ test('all seven supported rules have the correct common defaults and rule change
   assert.equal('tactical_call' in riichi.manual.room_config, false);
   assert.throws(() => change(doc, 'manual', { room_rule: 'unknown' }), errorStatus(400));
   assert.throws(() => change(doc, 'manual', { room_rule: 'changsha', room_config: { game_round: 3 } }), errorStatus(400));
+  const customExchange = change(doc, 'manual', {
+    room_rule: 'changsha',
+    room_config: { sub_rule: 'changsha/exchange_six', exchange_round_count: 12 },
+  }).settings.manual.room_config;
+  assert.equal(customExchange.exchange_round_count, 12);
+  assert.equal(customExchange.game_round, 4);
+  assert.throws(() => change(doc, 'manual', {
+    room_rule: 'changsha',
+    room_config: { sub_rule: 'changsha/exchange_six', exchange_round_count: 100 },
+  }), errorStatus(400));
+  assert.throws(() => change(doc, 'manual', {
+    room_rule: 'changsha',
+    room_config: { sub_rule: 'changsha/classic_double_bird', exchange_round_count: 6 },
+  }), errorStatus(400));
 });
 
 test('Sichuan doubles defaults use 30+10 and paired rooms use 120+10 with pointer tips off', () => {

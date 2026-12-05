@@ -15,6 +15,8 @@ export const statisticRuleKey = row => row.sub_rule
 
 export function statisticsGameType(key, mode) {
   if (statisticsSelection(key)?.rule === 'qingque' && mode === 'unlimited/4_rank') return 'unlimited';
+  const customHands = /^([1-9][0-9]*)h\/4(?:_rank)?$/.exec(String(mode || ''));
+  if (customHands) return `hands${customHands[1]}`;
   const hongque = statisticsSelection(key)?.rule === 'hongque';
   const length = Number.parseInt(mode, 10);
   if (hongque || statisticsSelection(key)?.key === 'sanhua') return [4,8,12,16].includes(length) ? `hands${length}` : null;

@@ -274,8 +274,10 @@ public partial class ScoreHistoryPanel : MonoBehaviour, IPointerClickHandler
         // 只有实时对局预测赛程；牌谱即使缺少 max_round，也不能借用上一场对局的配置或结算。
         if (fromRecord || TableMirror.Current.UnlimitedRounds) totalRounds = 0;
         else if (totalRounds <= 0 && mgr != null) {
-            totalRounds = RoundTextDictionary.ToTotalHands(
-                ScoreHistorySettlementHelper.ResolveSubRule(rule, subRuleFallback), mgr.maxRound);
+            totalRounds = resolvedSubRule == ChangshaGameState.ExchangeSixSubRule
+                && ChangshaGameState.Active?.RuleSettings?.exchange_round_count is int exchangeRounds && exchangeRounds > 0
+                ? exchangeRounds
+                : RoundTextDictionary.ToTotalHands(resolvedSubRule, mgr.maxRound);
         }
 
         List<int> roundNumberHistory = sorted[0].round_number_history ?? new List<int>();

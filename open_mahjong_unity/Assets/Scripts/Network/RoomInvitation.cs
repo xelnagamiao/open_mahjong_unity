@@ -56,7 +56,9 @@ public static class RoomInvitation {
     public static string RuleSummary(RoomInfo info) {
         string rule = RuleNameDictionary.GetWholeName(string.IsNullOrEmpty(info.sub_rule) ? info.room_rule : info.sub_rule);
         string length = info.unlimited_rounds ? PlatformText.Get("无固定时限")
-            : PlatformText.Get(RoundTextDictionary.GetMaxRoundText(info.room_rule, info.game_round));
+            : info.room_rule == ChangshaGameState.RuleId
+                ? PlatformText.Get(ChangshaFanText.MaxRoundText(info))
+                : PlatformText.Get(RoundTextDictionary.GetMaxRoundText(info.room_rule, info.game_round));
         return rule + " · " + length;
     }
 
