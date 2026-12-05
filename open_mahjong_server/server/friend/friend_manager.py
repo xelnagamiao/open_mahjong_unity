@@ -49,14 +49,12 @@ class PendingRealtimeRequest:
     timer_task: Optional[asyncio.Task] = field(default=None, repr=False)
 
 
-from . import minecraft_relay
 
 
 class FriendManager:
     """好友/关注的运行时状态管理（持久化部分在 DatabaseManager）。"""
 
     def __init__(self, game_server: "GameServer"):
-        self.minecraft_relays = {}
         self.game_server = game_server
         # 每用户最近一次发起实时观战请求的时间戳
         self.last_request_at: Dict[int, float] = {}
@@ -94,7 +92,7 @@ class FriendManager:
         conn = self.game_server.user_id_to_connection.get(friend_user_id)
         if conn is None:
             return {"state": "offline", "gamestate_id": None}
-        game_state = minecraft_relay.by_user(self, friend_user_id)
+        game_state = self.game_server.gamestate_manager.get_game_state_by_user_id(friend_user_id)
         if game_state is None:
             return {"state": "online", "gamestate_id": None}
         if hasattr(game_state, "player_list"):
@@ -213,7 +211,7 @@ class FriendManager:
                 success=False,
                 message="对方当前不在线",
             )
-        game_state = minecraft_relay.by_user(self, target_user_id)
+        game_state = self.game_server.gamestate_manager.get_game_state_by_user_id(target_user_id)
         if game_state is None:
             return Response(
                 type="friend/realtime_request_result",
@@ -434,10 +432,6 @@ class FriendManager:
 
         game_state = self.game_server.gamestate_manager.get_game_state_by_gamestate_id(req.gamestate_id)
         if game_state is None:
-            local = self.minecraft_relays.get(req.to_user_id)
-            if local and local.ready and local.gamestate_id == req.gamestate_id:
-                game_state = local
-        if game_state is None:
             await self._send_to_user(
                 req.from_user_id,
                 Response(
@@ -501,7 +495,6 @@ class FriendManager:
 
     async def leave_spectating_for_event(self, user_id: int):
         """Clear subscriptions and requests before the event/seated transition."""
-        await minecraft_relay.close(self, user_id)
         request_id = self.outgoing_by_from.get(user_id)
         if request_id:
             await self._cancel_pending(request_id, notify_target=True)
@@ -511,7 +504,7 @@ class FriendManager:
     async def exit_realtime(self, user_id: int) -> Response:
         """A 主动退出当前所有实时观战。"""
         removed_any = False
-        for game_state in list(self.game_server.gamestate_manager.gamestate_id_to_game_state.values()) + list(self.minecraft_relays.values()):
+        for game_state in list(self.game_server.gamestate_manager.gamestate_id_to_game_state.values()):
             spectators = getattr(game_state, "realtime_spectators", None)
             if not spectators:
                 continue
@@ -528,7 +521,7 @@ class FriendManager:
 
     async def kick_realtime(self, host_user_id: int, spectator_user_id: int) -> Response:
         """B 端踢出一个实时观战者；仅可踢出挂在自己座位的观战者。"""
-        game_state = minecraft_relay.by_user(self, host_user_id)
+        game_state = self.game_server.gamestate_manager.get_game_state_by_user_id(host_user_id)
         if game_state is None:
             return Response(
                 type="friend/realtime_kick_result",
@@ -568,8 +561,7 @@ class FriendManager:
 
     async def on_player_disconnect(self, user_id: int):
         """玩家断开时清理：作为实时观战者从所有游戏移除；作为对局玩家时整桌实时观战者也散场。"""
-        await minecraft_relay.close(self, user_id)
-        for game_state in list(self.game_server.gamestate_manager.gamestate_id_to_game_state.values()) + list(self.minecraft_relays.values()):
+        for game_state in list(self.game_server.gamestate_manager.gamestate_id_to_game_state.values()):
             spectators: List[RealtimeSpectator] = getattr(game_state, "realtime_spectators", [])
             if not spectators:
                 continue

@@ -10,6 +10,7 @@ from server.friend.friend_manager import (
     PendingRealtimeRequest,
     RealtimeSpectator,
 )
+from server.friend.friend_router import handle_friend_message
 
 
 class RealtimeLifecycleTest(unittest.IsolatedAsyncioTestCase):
@@ -45,6 +46,22 @@ class RealtimeLifecycleTest(unittest.IsolatedAsyncioTestCase):
             for call in self.websockets[user_id].send_json.await_args_list
             if call.args[0]["type"] == message_type
         ]
+
+    async def test_minecraft_public_spectating_routes_are_no_longer_dispatched(self):
+        actor = SimpleNamespace(user_id=202, username="viewer", websocket=self.websockets[202])
+        server = self.manager.game_server
+        server.players = {"viewer": actor}
+        original = self.game.realtime_spectators.copy()
+        for op in ("friend/minecraft_publish", "friend/minecraft_watch"):
+            with self.assertLogs("server.friend.friend_router", level="WARNING") as log:
+                await handle_friend_message(
+                    server, "viewer",
+                    dict(type=op, target_user_id=101, gamestate_id=self.game.gamestate_id, enabled=True),
+                    actor.websocket,
+                )
+            self.assertIn("未知的好友消息路径", log.output[0])
+        self.assertEqual(self.game.realtime_spectators, original)
+        actor.websocket.send_json.assert_not_awaited()
 
     def assert_host_list_empty(self, user_id=101):
         messages = self.messages(user_id, "friend/realtime_spectators_changed")

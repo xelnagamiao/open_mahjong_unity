@@ -221,15 +221,6 @@ async def lifespan(app: FastAPI):
 # 创建游戏服务器实例
 app = FastAPI(lifespan=lifespan)
 
-@app.post("/game/local-watch-ticket")
-async def consume_local_watch_ticket(body: dict):
-    from .friend.minecraft_local_ticket import consume
-    from fastapi.responses import JSONResponse
-    ok = bool(game_server and consume(game_server, body.get("challenge"), body.get("ticket")))
-    return JSONResponse({"verified": ok}, status_code=200 if ok else 403,
-                        headers={"Cache-Control": "no-store"})
-
-
 @app.post("/game/minecraft-table")
 async def minecraft_table_request(body: dict):
     from .room.minecraft_table import registry
@@ -239,6 +230,35 @@ async def minecraft_table_request(body: dict):
         return JSONResponse(dict(ok=True, **result), headers={"Cache-Control": "no-store"})
     except (KeyError, TypeError, ValueError) as exc:
         return JSONResponse(dict(ok=False, message=str(exc)), status_code=400, headers={"Cache-Control": "no-store"})
+
+
+@app.websocket("/game/minecraft-display/stream")
+async def minecraft_display_stream(websocket: WebSocket):
+    import secrets
+    from fastapi import WebSocketDisconnect
+    from .room.minecraft_table import registry
+
+    await websocket.accept()
+    try:
+        auth = await asyncio.wait_for(websocket.receive_json(), 5)
+        if not isinstance(auth, dict):
+            await websocket.close(code=1008)
+            return
+        table, token = auth.get("table"), auth.get("token")
+        if not isinstance(table, str) or not isinstance(token, str) or not token.isascii():
+            await websocket.close(code=1008)
+            return
+        display = registry(game_server).displays.get(table)
+        if display is None or not secrets.compare_digest(display.token, token):
+            await websocket.close(code=1008)
+            return
+        await display.stream(websocket)
+        if websocket.client_state.name == "CONNECTED" and websocket.application_state.name == "CONNECTED":
+            await websocket.close()
+    except WebSocketDisconnect:
+        pass
+    except (ValueError, TimeoutError):
+        await websocket.close(code=1008)
 
 
 @app.get("/client-version")

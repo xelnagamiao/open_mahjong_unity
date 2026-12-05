@@ -1,5 +1,8 @@
-"""Bind individually authenticated players to a physical MC table. Only public seat data leaves the platform."""
+"""Transfer a Minecraft waiting lobby to a platform-owned room exactly once."""
+import asyncio
 from contextvars import ContextVar
+from hashlib import sha256
+import json
 import re
 import secrets
 import time
@@ -22,8 +25,9 @@ class TableRegistry:
         self.server = server
         self.tickets = {}
         self.bindings = {}
-        self.tables = {}
-        self.sequence = 0
+        self.receipts = {}
+        self.displays = {}
+        self.handoff_lock = asyncio.Lock()
 
     def prune(self):
         now = time.monotonic()
@@ -31,10 +35,12 @@ class TableRegistry:
             for key, entry in list(records.items()):
                 if entry["end"] <= now or self.server.user_id_to_connection.get(entry["uid"]) is not entry["actor"]:
                     del records[key]
-        rooms = self.server.room_manager.rooms
-        for key, entry in list(self.tables.items()):
-            if rooms.get(entry["room"]["room_id"]) is not entry["room"]:
-                del self.tables[key]
+        for key, receipt in list(self.receipts.items()):
+            if receipt["end"] <= now:
+                del self.receipts[key]
+        for key, display in list(self.displays.items()):
+            if not display.alive():
+                del self.displays[key]
 
     def issue(self, connection_id, msg):
         self.prune()
@@ -62,7 +68,7 @@ class TableRegistry:
         for key in [k for k, v in self.bindings.items() if v["actor"] is entry["actor"]]:
             del self.bindings[key]
         lease = secrets.token_urlsafe(32)
-        entry["end"] = time.monotonic() + 180
+        entry["end"] = time.monotonic() + 1800
         self.bindings[lease] = entry
         return dict(lease=lease, uid=entry["uid"], name=entry["actor"].username)
 
@@ -70,10 +76,9 @@ class TableRegistry:
         e = self.bindings.get(lease) if _valid(_secret, lease) else None
         if not e or e["table"] != table:
             raise ValueError("座位登录已失效，请重新登录")
-        e["end"] = time.monotonic() + 180
         return e
 
-    async def publish(self, table, key, body):
+    async def _create_platform_room(self, table, body):
         from .room_router import _dispatch_room_message, _reject_room_entry
         seats, config = body.get("seats"), body.get("config")
         if not isinstance(seats, list) or len(seats) != 4 or not isinstance(config, dict):
@@ -107,27 +112,28 @@ class TableRegistry:
                 self.value = value
         try:
             response = Reply()
-            await _dispatch_room_message(self.server, owner["connection"], dict(config, tourist_limit=True), response)
+            await _dispatch_room_message(self.server, owner["connection"], config, response)
             if not response.value or not response.value.get("success") or not response.value.get("room_info"):
                 raise ValueError((response.value or {}).get("message", "平台建房失败"))
             room = manager.rooms[response.value["room_info"]["room_id"]]
-            for member in filter(None, members):
-                if member is owner:
+            seats = get_seats(room)
+            start = seats.index(owner["uid"])
+            target = members.index(owner)
+            seats[start], seats[target] = seats[target], seats[start]
+            for index, member in enumerate(members):
+                if member is None or member is owner:
                     continue
-                joined = await manager.join_room(member["connection"], room["room_id"], config.get("password", ""))
+                joined = await manager.join_room(member["connection"], room["room_id"], config.get("password", ""),
+                                                 seat_index=index)
                 if not joined.success:
                     raise ValueError(joined.message)
-            room["minecraft_table"] = True
             if "bot_speed" in config:
                 from ..gamestate.public.ai.pacing import normalize_bot_speed
                 room["bot_speed"] = normalize_bot_speed(config["bot_speed"])
-            room["seat_list"] = [a["uid"] if a else -1 for a in members]
             for index, kind in bots.items():
                 added = await manager._add_room_bot(owner["connection"], room["room_id"], kind, index)
                 if not added.success:
                     raise ValueError(added.message)
-            room["roster_revision"] = 1
-            self.tables[key] = dict(table=table, room=room)
         except BaseException:
             if room is not None:
                 for a in filter(None, members):
@@ -138,92 +144,49 @@ class TableRegistry:
             raise
         finally:
             staging.reset(token)
-        await manager._broadcast_room_info(room["room_id"])
         return room
 
-    def snapshot(self, room):
-        from ..gamestate.public.ai.pacing import normalize_bot_speed
-        seats = get_seats(room)
-        profiles = room.get("player_settings", {})
-        def profile(uid):
-            p = profiles.get(uid, profiles.get(str(uid), {}))
-            return dict(uid=uid, name=p.get("username", ""), ready=uid in room.get("ready_list", []))
-        self.sequence += 1
-        result = dict(sequence=self.sequence, room_id=room["room_id"], instance_id=room["instance_id"], owner=room.get("host_user_id", 0),
-                      roster_revision=room.get("roster_revision", 0),
-                      seats=[profile(uid) if uid >= 0 else None for uid in seats],
-                      playing=bool(room.get("is_game_running")), bot_speed=normalize_bot_speed(room.get("bot_speed")))
-        if result["playing"]:
-            state = self.server.gamestate_manager.gamestate_id_to_game_state.get(room.get("active_gamestate_id"))
-            if state is not None and len(state.player_list) == 4:
-                result["game"] = state.gamestate_id
-                result["winds"] = [p.user_id for p in sorted(state.player_list, key=lambda p: p.player_index)]
-        return result
-
     async def handle(self, body):
-        self.prune()
-        op, table, key = body.get("op"), body.get("table"), body.get("key")
-        if not _valid(_hex, table) or not _valid(_secret, key):
+        op, table = body.get("op"), body.get("table")
+        if not _valid(_hex, table):
             raise ValueError("牌桌标识无效")
         if op == "bind":
+            self.prune()
             return self.bind(body)
-        if op == "check":
-            leases = body.get("seats")
-            if not isinstance(leases, list) or len(leases) != 4:
-                raise ValueError("座位无效")
-            return dict(valid=[self.account(table, t)["uid"] if _valid(_secret, t) and
-                               t in self.bindings and self.bindings[t]["table"] == table else 0 for t in leases])
-        entry = self.tables.get(key)
-        if entry and entry["table"] != table:
-            raise ValueError("牌桌标识已变化")
-        if not entry and op == "publish":
-            room = await self.publish(table, key, body)
-        elif not entry:
-            return dict(closed=True)
-        else:
-            room = entry["room"]
-        manager = self.server.room_manager
-        if op in ("join", "leave", "transfer"):
-            player = self.account(table, body.get("lease"))
-            uid, rid = player["uid"], room["room_id"]
-            if room.get("is_game_running"):
-                raise ValueError("对局已经开始，参赛座位已锁定")
-            if op == "join" and uid not in room["player_list"]:
-                seat = body.get("seat")
-                if type(seat) is not int or seat not in range(4) or get_seats(room)[seat] != -1:
-                    raise ValueError("这个位置已有玩家")
-                joined = await manager.join_room(player["connection"], rid, manager.room_passwords.get(rid, ""),
-                                                 expected_instance_id=room["instance_id"], seat_index=seat)
-                if not joined.success:
-                    raise ValueError(joined.message)
-            if op == "leave" and uid in room["player_list"]:
-                left = await manager.leave_room(player["connection"], rid)
-                if not left.success:
-                    raise ValueError(left.message)
-            if op == "transfer":
-                await transfer(manager, room, uid, body.get("target"))
-        if manager.rooms.get(room["room_id"]) is not room:
-            return dict(closed=True)
-        return self.snapshot(room)
+        key = body.get("key")
+        if op != "handoff" or not _valid(_secret, key):
+            raise ValueError("牌桌操作无效")
+        fingerprint = sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).digest()
+        async with self.handoff_lock:
+            self.prune()
+            receipt = self.receipts.get(key)
+            if receipt:
+                if receipt["fingerprint"] != fingerprint:
+                    raise ValueError("交接请求与原请求不一致")
+                return receipt["result"]
+            if len(self.receipts) >= 4096:
+                raise ValueError("请稍后重试")
+            room = await self._create_platform_room(table, body)
+            result = dict(handed_off=True, room_id=room["room_id"], instance_id=room["instance_id"])
+            if body.get("display") is True:
+                from .minecraft_display import TableDisplay
+                display = self.displays[table] = TableDisplay(self.server, room)
+                result["display_token"] = display.token
+            self.receipts[key] = dict(fingerprint=fingerprint, result=result, end=time.monotonic() + 1800)
+            for lease in body["seats"]:
+                if isinstance(lease, str):
+                    self.bindings.pop(lease, None)
+        # Save the receipt before sending state. Retries never create a second room.
+        await self.server.room_manager._broadcast_room_info(room["room_id"])
+        return result
 
-
-async def transfer(manager, room, uid, target):
-    if (not room.get("minecraft_table") or room.get("is_game_running") or uid != room.get("host_user_id") or
-            type(target) is not int or target <= 10 or target not in room["player_list"]):
-        raise ValueError("只有准备中的房主可以转让给房内真人")
-    room["minecraft_host"] = target
-    manager._sync_room_host(room)
-    await manager._broadcast_room_info(room["room_id"])
-
-
-async def move_seat(manager, room, uid, message):
-    from .room_seats import move_waiting_seat
-    if not room.get("minecraft_table"):
-        raise ValueError("该房间未连接 Minecraft 牌桌")
-    manager._sync_room_host(room)
-    move_waiting_seat(room, uid, message.get("source_seat"), message.get("target_seat"), message.get("roster_revision"))
-    await manager._broadcast_room_info(room["room_id"])
-
+    def respond_display(self, connection_id, message):
+        nonce = message.get("request_id")
+        actor = self.server.players.get(connection_id)
+        if not isinstance(nonce, str) or len(nonce) != 32 or actor is None:
+            return False
+        return any(display.open and display.respond(actor, nonce, message.get("accept"))
+                   for display in self.displays.values())
 
 def registry(server):
     if not hasattr(server, "minecraft_table_registry"):

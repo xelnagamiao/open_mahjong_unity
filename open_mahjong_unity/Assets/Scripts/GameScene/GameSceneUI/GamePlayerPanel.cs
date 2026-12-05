@@ -283,6 +283,7 @@ public partial class GamePlayerPanel : MonoBehaviour {
             ProfileOnClick profileOnClick = playerProfilePicture.gameObject.GetComponent<ProfileOnClick>();
             if (profileOnClick != null) {
                 profileOnClick.user_id = playerInfo.user_id;
+                profileOnClick.ratingRule = CurrentProfileRule(state == "record");
             }
         }
 

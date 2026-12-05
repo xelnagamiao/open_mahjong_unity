@@ -83,18 +83,11 @@ async def _dispatch_room_message(game_server, Connect_id: str, message: dict, we
         from .minecraft_table import registry
         await websocket.send_json(registry(game_server).issue(Connect_id, message))
         return
-    if message_type in ("room/minecraft_transfer_host", "room/minecraft_move_seat"):
-        from .minecraft_table import move_seat, transfer
-        room = game_server.room_manager.rooms.get(str(message.get("room_id")))
-        if not room or room.get("instance_id") != message.get("instance_id"):
-            raise ValueError("房间已变更，请刷新")
-        actor = game_server.players.get(Connect_id)
-        if not actor or actor.is_tourist or game_server.user_id_to_connection.get(actor.user_id) is not actor:
-            raise ValueError("请先登录")
-        if message_type == "room/minecraft_move_seat":
-            await move_seat(game_server.room_manager, room, actor.user_id, message)
-        else:
-            await transfer(game_server.room_manager, room, actor.user_id, message.get("target_user_id"))
+    if message_type == "room/minecraft_reveal_response":
+        from .minecraft_table import registry
+        ok = registry(game_server).respond_display(Connect_id, message)
+        if not ok:
+            raise ValueError("手牌公开请求已失效")
         return
     
     # 根据完整路径分发

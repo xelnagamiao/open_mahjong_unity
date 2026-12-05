@@ -1375,11 +1375,17 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
     /// 牌谱/观战激活时，从 gameTitle 读取 rule/sub_rule，供报声与操作文案与对局逻辑对齐。
     /// </summary>
     public bool TryGetActiveRecordRuleContext(out string roomRule, out string subRule) {
+        return TryGetActiveRecordRuleContext(out roomRule, out subRule, out _);
+    }
+
+    public bool TryGetActiveRecordRuleContext(out string roomRule, out string subRule, out string matchQueueType) {
         roomRule = null;
         subRule = null;
+        matchQueueType = null;
         if (!gameObject.activeSelf || gameRecord?.gameTitle == null) return false;
         roomRule = ReadGameTitleString(gameRecord.gameTitle, "rule", "").ToLowerInvariant();
         subRule = ReadGameTitleString(gameRecord.gameTitle, "sub_rule", "").ToLowerInvariant();
+        matchQueueType = ReadGameTitleString(gameRecord.gameTitle, "match_queue_type", "").ToLowerInvariant();
         return !string.IsNullOrEmpty(roomRule) || !string.IsNullOrEmpty(subRule);
     }
 

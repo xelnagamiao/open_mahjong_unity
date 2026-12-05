@@ -110,7 +110,7 @@ public sealed class SichuanDuplicateLobbyView : MonoBehaviour {
 
     void ChooseSeat(int target) {
         int uid = room.seat_list[target];
-        if (!editable) { if (uid > 10) ProfileOnClick.OpenPlayerInfo(uid); return; }
+        if (!editable) { if (uid > 10) ProfileOnClick.OpenPlayerInfo(uid, RankedRules.ProfileRule(room.room_rule, room.sub_rule)); return; }
         if (uid < 0 || (host && sourceSeat >= 0 && sourceSeat != target)) {
             Send("seat", target, sourceSeat >= 0 ? sourceSeat : (int?)null,
                 waitingUser > 10 ? waitingUser : UserDataManager.Instance.UserId);
@@ -118,7 +118,7 @@ public sealed class SichuanDuplicateLobbyView : MonoBehaviour {
             sourceSeat = sourceSeat == target ? -1 : target;
             waitingUser = -1;
             Selection();
-        } else if (uid > 10) ProfileOnClick.OpenPlayerInfo(uid);
+        } else if (uid > 10) ProfileOnClick.OpenPlayerInfo(uid, RankedRules.ProfileRule(room.room_rule, room.sub_rule));
     }
 
     void ChooseWaiter(int index) {
@@ -127,7 +127,7 @@ public sealed class SichuanDuplicateLobbyView : MonoBehaviour {
             waitingUser = waitingUser == uid ? -1 : uid;
             sourceSeat = -1;
             Selection();
-        } else ProfileOnClick.OpenPlayerInfo(uid);
+        } else ProfileOnClick.OpenPlayerInfo(uid, RankedRules.ProfileRule(room.room_rule, room.sub_rule));
     }
 
     void Selection() {

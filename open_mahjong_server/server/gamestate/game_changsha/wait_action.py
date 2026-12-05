@@ -693,6 +693,8 @@ async def wait_action(self):
                             hand[-1] if hand else None,
                         )
                         return
+                    if getattr(self, "forced_cut_tiles", []):
+                        await self.discard_unused_gang_replacements_for_kong(normal_jia)
                     is_mo_gang = resolve_is_mo_gang(hand, normal_jia, draw_slot=draw_slot)
                     actual_jia = remove_cut_tile(hand, jiagang_tile, is_mo_gang, draw_slot=draw_slot)
                     clear_draw_slot(player)

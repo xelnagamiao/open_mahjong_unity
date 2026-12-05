@@ -56,7 +56,6 @@ public class SichuanDuplicateLobbyInfo {
 }
 
 public class RoomInfo {
-    public bool minecraft_table;
     public bool real_time;
     public int tactical_grace_seconds = 5;
     public string wall_source;
