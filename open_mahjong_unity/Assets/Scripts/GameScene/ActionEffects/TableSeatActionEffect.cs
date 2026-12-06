@@ -6,6 +6,7 @@ public sealed class TableSeatActionEffect : MonoBehaviour
 {
     public string ActionId { get; private set; }
     public string SourceCaption { get; private set; }
+    public bool IsFlowerGroup { get; private set; }
     RectTransform anchor, rect;
     Canvas canvas;
     CanvasGroup opacity;
@@ -17,33 +18,72 @@ public sealed class TableSeatActionEffect : MonoBehaviour
     int seat;
     float start;
 
-    internal static void Play(RectTransform anchor, Vector3 origin, int seat, TableActionCatalog.Action action, string caption, string rule)
+    internal static bool TryExtendFlower(RectTransform anchor, TableActionCatalog.Action action, string caption)
     {
-        var group = TableActionAppearance.GroupFor(action);
-        foreach (var previous in anchor.GetComponentsInChildren<TableSeatActionEffect>(false))
+        if (!anchor || action == null || TableActionAppearance.GroupFor(action) != ActionButtonVisualRegistry.Group.Flower)
+            return false;
+        foreach (var existing in anchor.GetComponentsInChildren<TableSeatActionEffect>(false))
         {
-            previous.gameObject.SetActive(false);
-            Destroy(previous.gameObject);
+            if (existing && existing.IsFlowerGroup && existing.ActionId == action.Id && existing.SourceCaption == caption)
+            {
+                float now = Time.unscaledTime;
+                existing.start = now - Mathf.Min(now - existing.start, .12f);
+                existing.LateUpdate();
+                return true;
+            }
         }
+        return false;
+    }
+
+    internal static bool TryPlay(RectTransform anchor, Vector3 origin, int seat, TableActionCatalog.Action action, string caption, string rule)
+    {
+        if (!anchor || action == null) return false;
+        var group = TableActionAppearance.GroupFor(action);
+        var rootCanvas = anchor.GetComponentInParent<Canvas>()?.rootCanvas;
+        if (!rootCanvas) return false;
+
         var view = TableActionEffectView.Create(anchor, "Action-" + action.Id, 1);
-        TableActionAppearance.Draw(view, action, caption, rule);
-        var effect = view.gameObject.AddComponent<TableSeatActionEffect>();
-        effect.view = view;
-        effect.ActionId = action.Id;
-        effect.SourceCaption = caption;
-        effect.anchor = anchor;
-        effect.rect = (RectTransform)view.transform;
-        effect.canvas = anchor.GetComponentInParent<Canvas>().rootCanvas;
-        effect.opacity = view.gameObject.AddComponent<CanvasGroup>();
-        effect.opacity.blocksRaycasts = false;
-        effect.slide = TableCallMotion.Slides(group);
-        effect.ink = TableActionAppearance.Ink(group);
-        effect.ground = TableActionAppearance.Ground;
-        effect.origin = origin;
-        effect.offset = TableActionAppearance.SeatOffset(seat);
-        effect.seat = seat;
-        effect.start = Time.unscaledTime;
-        effect.LateUpdate();
+        view.gameObject.SetActive(false);
+        try
+        {
+            TableActionAppearance.Draw(view, action, caption, rule);
+            var effect = view.gameObject.AddComponent<TableSeatActionEffect>();
+            effect.view = view;
+            effect.ActionId = action.Id;
+            effect.SourceCaption = caption;
+            effect.IsFlowerGroup = group == ActionButtonVisualRegistry.Group.Flower;
+            effect.anchor = anchor;
+            effect.rect = (RectTransform)view.transform;
+            effect.canvas = rootCanvas;
+            effect.opacity = view.gameObject.AddComponent<CanvasGroup>();
+            effect.opacity.blocksRaycasts = false;
+            effect.slide = TableCallMotion.Slides(group);
+            effect.ink = TableActionAppearance.Ink(group);
+            effect.ground = TableActionAppearance.Ground;
+            effect.origin = origin;
+            effect.offset = TableActionAppearance.SeatOffset(seat);
+            effect.seat = seat;
+            effect.start = Time.unscaledTime;
+            foreach (var previous in anchor.GetComponentsInChildren<TableSeatActionEffect>(false))
+            {
+                if (previous == effect) continue;
+                previous.gameObject.SetActive(false);
+                Destroy(previous.gameObject);
+            }
+            view.gameObject.SetActive(true);
+            effect.LateUpdate();
+            return true;
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogError($"[TableSeatActionEffect] Failed to render action '{action.Id}' ({caption}): {ex}");
+            if (view)
+            {
+                view.gameObject.SetActive(false);
+                Destroy(view.gameObject);
+            }
+            return false;
+        }
     }
     void LateUpdate()
     {

@@ -12,8 +12,12 @@ from .room_seats import get_seats
 staging = ContextVar("minecraft_table_staging", default=False)
 _hex = re.compile(r"[a-f0-9]{32}")
 _secret = re.compile(r"[A-Za-z0-9_-]{43}")
-_rules = {"room/create_GB_room": {"guobiao/standard"}, "room/create_Riichi_room": {"riichi/standard"},
-          "room/create_Sichuan_room": {"sichuan/standard", "sichuan/xuezhan_exchange"}}
+_bot_kinds = (0, 2, 3)
+_blocked_sub_rules = frozenset({
+    "riichi/washizu_doubles",
+    "sichuan/xuezhan_duplicate",
+    "sichuan/xueliu_duplicate",
+})
 
 
 def _valid(regex, value):
@@ -70,7 +74,31 @@ class TableRegistry:
         lease = secrets.token_urlsafe(32)
         entry["end"] = time.monotonic() + 1800
         self.bindings[lease] = entry
-        return dict(lease=lease, uid=entry["uid"], name=entry["actor"].username)
+        return dict(lease=lease, uid=entry["uid"], name=entry["actor"].username,
+                    capabilities=self.capabilities())
+
+    def capabilities(self):
+        from .room_router import supported_create_room_types
+        return dict(
+            protocol=2,
+            create_types=supported_create_room_types(),
+            blocked_sub_rules=sorted(_blocked_sub_rules),
+            seat_counts=[2, 3, 4],
+            bot_kinds=list(_bot_kinds),
+        )
+
+    @staticmethod
+    def _fit_seats(raw_slots, seat_count):
+        if len(raw_slots) == seat_count:
+            return list(raw_slots)
+        if len(raw_slots) < seat_count:
+            return list(raw_slots) + [None] * (seat_count - len(raw_slots))
+        occupied = [slot for slot in raw_slots if slot is not None]
+        if len(occupied) > seat_count:
+            raise ValueError(f"当前规则最多支持 {seat_count} 个座位")
+        if all(slot is None for slot in raw_slots[seat_count:]):
+            return list(raw_slots[:seat_count])
+        return occupied + [None] * (seat_count - len(occupied))
 
     def account(self, table, lease):
         e = self.bindings.get(lease) if _valid(_secret, lease) else None
@@ -79,27 +107,34 @@ class TableRegistry:
         return e
 
     async def _create_platform_room(self, table, body):
-        from .room_router import _dispatch_room_message, _reject_room_entry
+        from .room_router import _dispatch_room_message, _reject_room_entry, is_create_room_type
         seats, config = body.get("seats"), body.get("config")
-        if not isinstance(seats, list) or len(seats) != 4 or not isinstance(config, dict):
-            raise ValueError("请重新确认四个座位和规则")
-        members, bots = [], {}
-        for index, slot in enumerate(seats):
+        if not isinstance(seats, list) or not 2 <= len(seats) <= 4 or not isinstance(config, dict):
+            raise ValueError("请重新确认座位和规则")
+        raw_slots = []
+        for slot in seats:
             if isinstance(slot, dict):
                 kind = slot.get("bot")
-                if set(slot) != {"bot"} or type(kind) is not int or kind not in (0, 2, 3):
+                if set(slot) != {"bot"} or type(kind) is not int or kind not in _bot_kinds:
                     raise ValueError("机器人配置无效")
-                bots[index] = kind
-                members.append(None)
+                raw_slots.append(("bot", kind))
+            elif slot is None:
+                raw_slots.append(None)
             else:
-                members.append(self.account(table, slot) if slot is not None else None)
-        uids = [a["uid"] for a in members if a]
+                raw_slots.append(("human", self.account(table, slot)))
+        members_all = [item[1] for item in raw_slots if item and item[0] == "human"]
+        uids = [a["uid"] for a in members_all]
         owner = self.account(table, body.get("owner"))
         if len(set(uids)) != len(uids) or owner["uid"] not in uids:
             raise ValueError("每名在座玩家必须使用自己的账号")
-        if config.get("sub_rule") not in _rules.get(config.get("type"), set()) or config.get("event_id") or config.get("duplicate_key"):
+        sub_rule = config.get("sub_rule")
+        if (not is_create_room_type(config.get("type"))
+                or (isinstance(sub_rule, str) and sub_rule in _blocked_sub_rules)
+                or config.get("event_id")
+                or config.get("duplicate_key")
+                or config.get("is_duplicate")):
             raise ValueError("牌桌暂不支持此规则")
-        for actor in filter(None, members):
+        for actor in members_all:
             blocked = _reject_room_entry(self.server, actor["actor"])
             if blocked:
                 raise ValueError(blocked.message)
@@ -116,10 +151,15 @@ class TableRegistry:
             if not response.value or not response.value.get("success") or not response.value.get("room_info"):
                 raise ValueError((response.value or {}).get("message", "平台建房失败"))
             room = manager.rooms[response.value["room_info"]["room_id"]]
-            seats = get_seats(room)
-            start = seats.index(owner["uid"])
+            if room.get("is_duplicate") or room.get("event_id") or room.get("is_team_room") or room.get("team_mode"):
+                raise ValueError("牌桌暂不支持此规则")
+            room_seats = get_seats(room)
+            fitted = self._fit_seats(raw_slots, len(room_seats))
+            members = [item[1] if item and item[0] == "human" else None for item in fitted]
+            bots = {index: item[1] for index, item in enumerate(fitted) if item and item[0] == "bot"}
+            start = room_seats.index(owner["uid"])
             target = members.index(owner)
-            seats[start], seats[target] = seats[target], seats[start]
+            room_seats[start], room_seats[target] = room_seats[target], room_seats[start]
             for index, member in enumerate(members):
                 if member is None or member is owner:
                     continue
@@ -136,7 +176,7 @@ class TableRegistry:
                     raise ValueError(added.message)
         except BaseException:
             if room is not None:
-                for a in filter(None, members):
+                for a in members_all:
                     if a["actor"].current_room_id == room["room_id"]:
                         a["actor"].current_room_id = None
                 manager.rooms.pop(room["room_id"], None)

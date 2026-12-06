@@ -215,6 +215,8 @@ public partial class Game3DManager {
         Queue<HandAnimOp> queue = _handAnimQueues[playerPosition];
         while (generation == _handAnimationGeneration && queue.Count > 0) {
             HandAnimOp op = queue.Dequeue();
+            // 队列积压时自动快进旧手牌动画，避免后续出牌/操作产生明显视觉延迟
+            if (queue.Count > 0) op.FastForward = true;
             yield return ExecuteHandAnimOp(op);
             if (generation == _handAnimationGeneration) op.AfterWork?.Invoke();
         }

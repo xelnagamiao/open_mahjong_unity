@@ -10,7 +10,7 @@ using UnityEngine;
 public partial class NormalGameStateManager {
     // 询问手牌操作 手牌操作包括 切牌 补花 胡 暗杠 加杠
     public void AskHandAction(int remaining_time, int playerIndex, string[] action_list, string dealTileType = null,
-                              int stepTimeOverride = -1) {
+                              int stepTimeOverride = -1, bool consolidateOnActorChange = true) {
         string GetCardPlayer = indexToPosition[playerIndex];
         // 如果行动者是自己
         if (playerIndex == selfIndex){
@@ -24,7 +24,7 @@ public partial class NormalGameStateManager {
             }
         }
         // 切换行动者
-        TurnClock.Current.BeginHandAsk(GetCardPlayer, remaining_time, playerIndex, dealTileType, stepTimeOverride);
+        TurnClock.Current.BeginHandAsk(GetCardPlayer, remaining_time, playerIndex, dealTileType, stepTimeOverride, consolidateOnActorChange);
     }
 
     // 询问鸣牌操作 鸣牌操作包括 吃 碰 杠 胡 跳过

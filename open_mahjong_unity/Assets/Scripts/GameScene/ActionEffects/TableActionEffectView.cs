@@ -31,12 +31,18 @@ public sealed class TableActionEffectView : MonoBehaviour {
         r.offsetMin=r.offsetMax=Vector2.zero;im.raycastTarget=false;return im;
     }
     static Material BrushInk(TMP_FontAsset font){
+        if(!font || !font.material) return null;
         if(!brushInks.TryGetValue(font,out var brushMaterial) || !brushMaterial){
-            brushInks[font]=brushMaterial=new Material(font.material);
-            brushMaterial.SetColor("_OutlineColor",new Color32(38,35,43,255));
-            brushMaterial.SetFloat("_OutlineWidth",.17f);brushMaterial.EnableKeyword("UNDERLAY_ON");
-            brushMaterial.SetColor("_UnderlayColor",new Color32(38,35,43,220));
-            brushMaterial.SetFloat("_UnderlayOffsetY",-.45f);
+            try{
+                brushInks[font]=brushMaterial=new Material(font.material);
+                brushMaterial.SetColor("_OutlineColor",new Color32(38,35,43,255));
+                brushMaterial.SetFloat("_OutlineWidth",.17f);brushMaterial.EnableKeyword("UNDERLAY_ON");
+                brushMaterial.SetColor("_UnderlayColor",new Color32(38,35,43,220));
+                brushMaterial.SetFloat("_UnderlayOffsetY",-.45f);
+            }catch(System.Exception ex){
+                Debug.LogWarning($"[TableActionEffectView] BrushInk material failed for '{font.name}': {ex.Message}");
+                return font.material;
+            }
         }
         return brushMaterial;
     }
@@ -46,9 +52,14 @@ public sealed class TableActionEffectView : MonoBehaviour {
         else{
             bool chinese=language==AppLanguage.SimplifiedChinese||language==AppLanguage.TraditionalChinese;
             var font=TableCaptionFont.For(language,text);
-            if(!font)font=TMP_Settings.defaultFontAsset;
-            TableCaptionFont.ReportMissing(font,text,language);
-            label.font=font;label.fontSharedMaterial=chinese?BrushInk(font):font.material;
+            if(!font || !font.material) font=PlatformTypography.ChineseRegular;
+            if(!font || !font.material) font=TMP_Settings.defaultFontAsset;
+            if(font) TableCaptionFont.ReportMissing(font,text,language);
+            if(font){
+                label.font=font;
+                var mat=chinese?BrushInk(font):font.material;
+                if(mat) label.fontSharedMaterial=mat;
+            }
             bool cjkCaption=(chinese||language==AppLanguage.Japanese) && PlatformTypography.HasCjk(text);
             float scale=cjkCaption && text.Length==2 ? .88f : cjkCaption && text.Length==3 ? .93f : 1f;
             label.rectTransform.localScale=Vector3.one*scale;

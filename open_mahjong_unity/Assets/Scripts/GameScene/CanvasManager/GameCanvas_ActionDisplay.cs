@@ -67,19 +67,28 @@ public partial class GameCanvas{
         if (string.IsNullOrEmpty(displayText)) displayText = registered?.Announcement;
         if (string.IsNullOrEmpty(displayText)) return;
         if (registered == null) TableActionCatalog.ReportMissing("宣告", ruleId, actionType);
+        if (registered?.Id=="baoting_initial" || registered?.Id=="ding_initial") displayText=registered.Announcement;
+        var anchorRect = displayPos as RectTransform;
+        if (registered != null && anchorRect && TableSeatActionEffect.TryExtendFlower(anchorRect, registered, displayText)) {
+            SoundManager.Instance?.QueueActionAnnouncement(playerPosition, TableActionVoice.Key(registered, ruleId, displayText));
+            return;
+        }
         // 同一座位上若已有操作文本（含未走完渐隐协程的残留），先清掉再显示，避免叠字/卡死
         ClearActionDisplayAt(displayPos);
-        if (registered?.Id=="baoting_initial" || registered?.Id=="ding_initial") displayText=registered.Announcement;
         if (TryRenderAnnouncement(playerPosition, registered, displayText, ruleId)) return;
-        // 实例化操作显示文本
-        GameObject actionTextObj = Instantiate(ActionDisplayText, displayPos);
+        try {
+            // 实例化操作显示文本
+            GameObject actionTextObj = Instantiate(ActionDisplayText, displayPos);
 
-        // 设置文本内容
-        TMP_Text actionText = actionTextObj.GetComponent<TMP_Text>();
-        actionText.text = displayText;
+            // 设置文本内容
+            TMP_Text actionText = actionTextObj.GetComponent<TMP_Text>();
+            actionText.text = displayText;
 
-        // 启动渐变消失协程
-        StartCoroutine(FadeOutActionDisplay(actionTextObj,displayPos));
+            // 启动渐变消失协程
+            StartCoroutine(FadeOutActionDisplay(actionTextObj,displayPos));
+        } catch (System.Exception ex) {
+            Debug.LogError($"[GameCanvas] Fallback ActionDisplayText failed for '{actionType}' ({displayText}): {ex}");
+        }
     }
     readonly Dictionary<RectTransform,Vector3[]> actionInkCenters = new Dictionary<RectTransform,Vector3[]>();
     internal Vector3[] MeasureActionInk(RectTransform anchor) {
@@ -102,16 +111,22 @@ public partial class GameCanvas{
     }
     bool TryRenderAnnouncement(string seat, TableActionCatalog.Action action, string sourceText, string rule) {
         if (action?.Announcement == null) return false;
-        if (ActionAnnouncementRenderer?.Invoke(seat, action, sourceText, rule) == true) return true;
-        if (TableCatchupMode.IsFastForwarding) return true;
-        var anchor = GetActionDisplayPos(seat) as RectTransform;
-        int player = System.Array.IndexOf(TableActionAppearance.Seats, seat);
-        if (!anchor || player < 0) return false;
-        int glyph = action.Id == "chi" ? 0 : action.Id == "gang" ? 2 : 1;
-        TableSeatActionEffect.Play(anchor, MeasureActionInk(anchor)[glyph], player, action, sourceText, rule);
-        if (!(action.Id == "riichi" && rule == "riichi"))
-            SoundManager.Instance?.QueueActionAnnouncement(seat, TableActionVoice.Key(action, rule, sourceText));
-        return true;
+        try {
+            if (ActionAnnouncementRenderer?.Invoke(seat, action, sourceText, rule) == true) return true;
+            if (TableCatchupMode.IsFastForwarding) return true;
+            var anchor = GetActionDisplayPos(seat) as RectTransform;
+            int player = System.Array.IndexOf(TableActionAppearance.Seats, seat);
+            if (!anchor || player < 0) return false;
+            int glyph = action.Id == "chi" ? 0 : action.Id == "gang" ? 2 : 1;
+            if (!TableSeatActionEffect.TryPlay(anchor, MeasureActionInk(anchor)[glyph], player, action, sourceText, rule))
+                return false;
+            if (!(action.Id == "riichi" && rule == "riichi"))
+                SoundManager.Instance?.QueueActionAnnouncement(seat, TableActionVoice.Key(action, rule, sourceText));
+            return true;
+        } catch (System.Exception ex) {
+            Debug.LogError($"[GameCanvas] TryRenderAnnouncement failed for '{action.Id}' ({sourceText}): {ex}");
+            return false;
+        }
     }
     /// <summary>四川刮风下雨：各座位 ActionDisplayPos 飘字 +/- 分（默认杠字后 0.3s）。</summary>
     public void ShowGangScoreFloats(Dictionary<int, int> changesBySeat, float delaySeconds = GangScoreFloatDelaySeconds) {

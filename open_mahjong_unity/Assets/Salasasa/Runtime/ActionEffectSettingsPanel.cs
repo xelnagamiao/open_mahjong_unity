@@ -44,14 +44,23 @@ namespace Salasasa.Home
             var random = Control("Randomize", 2 * Gutter + col, col, out randomLabel);
             random.onClick.AddListener(Randomize);
 
-            var groups = TableActionCatalog.All.Where(a => a.Announcement != null)
-                .GroupBy(TableActionAppearance.GroupFor).OrderBy(g => g.Key).ToArray();
-            int columns = Mathf.Max(1, (groups.Length + 1) / 2);
-            float slot = (Section.rect.width - 2 * Gutter) / columns;
-            for (int i = 0; i < groups.Length; i++)
+            var grouped = new List<(Group group, TableActionCatalog.Action[] actions)>();
+            foreach (Group group in Enum.GetValues(typeof(Group)))
             {
-                var g = groups[i];
-                Group group = g.Key;
+                var bucket = new List<TableActionCatalog.Action>();
+                foreach (var action in TableActionCatalog.All)
+                {
+                    if (action.Announcement != null && TableActionAppearance.GroupFor(action) == group)
+                        bucket.Add(action);
+                }
+                if (bucket.Count > 0) grouped.Add((group, bucket.ToArray()));
+            }
+            int columns = Mathf.Max(1, (grouped.Count + 1) / 2);
+            float slot = (Section.rect.width - 2 * Gutter) / columns;
+            for (int i = 0; i < grouped.Count; i++)
+            {
+                Group group = grouped[i].group;
+                var actions = grouped[i].actions;
                 var card = new GameObject("Sample-" + group, typeof(RectTransform), typeof(Image), typeof(Button)).GetComponent<Image>();
                 card.transform.SetParent(Section, false);
                 SettingsStyleCollection.Place(card.rectTransform, Gutter + i % columns * slot,
@@ -71,8 +80,7 @@ namespace Salasasa.Home
                 rect.anchoredPosition = new Vector2(0, -28);
                 var label = Label(card.transform, "Group", 16, TextAlignmentOptions.Center);
                 SettingsStyleCollection.Place(label.rectTransform, 3, 49, slot - 12, 24);
-                var actions = g.ToArray();
-                samples.Add(new Sample { group = g.Key, actions = actions, index = UnityEngine.Random.Range(0, actions.Length), view = view, label = label });
+                samples.Add(new Sample { group = group, actions = actions, index = UnityEngine.Random.Range(0, actions.Length), view = view, label = label });
             }
             Refresh();
         }

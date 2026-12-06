@@ -232,9 +232,17 @@ public sealed class ActionPlayback {
         string seat = action.Seat;
         Mirror.Info(seat).huapai_list.Add(buhuaTileId);
         if (seat == "self") {
-            Mirror.SelfHandTiles.Remove(buhuaTileId);
-            // 摸补/手补统一走 RemoveBuhuaCard：摸牌区花牌会转为 RemoveBuhuaGetCard，不触发全手收拢
-            GameCanvas.Instance.ChangeHandCards("RemoveBuhuaCard", buhuaTileId, null, null);
+            if (action.IsMoBuhua && Mirror.SelfHandTiles.Count > 0
+                && Mirror.SelfHandTiles[Mirror.SelfHandTiles.Count - 1] == buhuaTileId) {
+                Mirror.SelfHandTiles.RemoveAt(Mirror.SelfHandTiles.Count - 1);
+            } else {
+                Mirror.SelfHandTiles.Remove(buhuaTileId);
+            }
+            if (action.IsMoBuhua || Mirror.LastDealTileId == buhuaTileId) {
+                Mirror.LastDealTileId = 0;
+            }
+            // 传入移除花牌后的镜像快照作为一致性校验基准，防止任何时序偏差导致 2D 手牌多牌（大相公）
+            GameCanvas.Instance.ChangeHandCards("RemoveBuhuaCard", buhuaTileId, Mirror.SelfHandTiles.ToArray(), null);
         } else {
             Mirror.Info(seat).hand_tiles_count--;
         }
