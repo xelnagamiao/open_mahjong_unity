@@ -3,7 +3,7 @@
 > 自动扫描：路由来自运行中的 `router.getRoutes()`，组件源码路径来自懒加载函数；表格/弹窗/固定宽度/断点来自源码正则。
 > 覆盖 114 个唯一 path（含语言/SEO 别名）。`待映射/静态` 表示静态页或无法从组件函数取到源码。
 > 后台 `admin/*` 的管理员态由作者负责，不在本次公开页改造范围；清单仍保留用于审计。
-> 公开内容页、工具页、猜番、Menchin、认证页已接入新壳；账户面板、数据站、赛事主办方端使用各自独立布局。McrLanding 是预渲染静态文档，不按 SPA 迁移；2D/Unity 与 /admin 后台不在本轮范围。
+> 公开内容页、工具页、猜番、Menchin、认证页已接入新壳；账户面板、数据站、赛事主办方端使用各自独立布局。McrLanding 是预渲染静态文档，不按 SPA 迁移；2D/Unity 与 /admin 后台不在本轮范围。赛事主办方列表/登录入口已并入账户页，`/event-admin` 与 `/event-admin/login` 会重定向到账户面板；仅赛事详情管理路由在赛事管理员登录后保留。
 
 ## 汇总
 
@@ -77,9 +77,9 @@
 | `/en/mahjong/taiwanese` | Content-rules-taiwanese-en<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
 | `/en/mcr` | Content-play-mcr-en<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
 | `/en/riichi` | Content-play-riichi-en<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
-| `/event-admin` | EventAdminEvents<br>`views/event-admin/Events.vue` | 后台 | EventAdminLayout | 1 | 0 | 0 | — | 高 | 3 | ✅ 独立布局 |
+| `/event-admin` | EventAdminEvents<br>`views/event-admin/Events.vue` | 后台 | EventAdminLayout | 1 | 0 | 0 | — | 高 | 3 | ↪ 重定向账户 |
 | `/event-admin/events/:eventId` | EventAdminEventDetail<br>`views/event-admin/EventDetail.vue` | 后台 | EventAdminLayout | 0 | 0 | 0 | — | 中 | 3 | ✅ 独立布局 |
-| `/event-admin/login` | EventAdminLogin<br>`views/event-admin/Login.vue` | 后台 | EventAdminLayout | 0 | 0 | 1 | — | 中 | 3 | ✅ 独立布局 |
+| `/event-admin/login` | EventAdminLogin<br>`views/event-admin/Login.vue` | 后台 | EventAdminLayout | 0 | 0 | 1 | — | 中 | 3 | ↪ 重定向账户 |
 | `/events` | EventsList<br>`views/EventsList.vue` | 内容/赛事 | SiteShell | 0 | 0 | 0 | — | 中 | 4 | ✅ 新壳 |
 | `/events/:eventId` | EventDetail<br>`views/EventDetail.vue` | 内容/赛事 | SiteShell | 0 | 0 | 0 | — | 中 | 4 | ✅ 新壳 |
 | `/forgot-password` | ForgotPassword<br>`views/ForgotPassword.vue` | 认证 | SiteShell | 0 | 0 | 2 | 420 | 中 | 3 | ✅ 新壳 |
