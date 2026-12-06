@@ -77,6 +77,7 @@ def test_multiple_ron_real_settlement_awards_honba_and_deposits_once(dealer_incl
 @pytest.mark.parametrize('status',['waiting_hand_action','onlycut_after_action'])
 def test_timed_out_player_discards_safely_and_never_cuts_kuikae_tile(status):
     g=game();g.game_status=status;g.step_time=0
+    g.room_type='match'
     for p in g.player_list:p.remaining_time=0
     p=g.player_list[0];p.hand_tiles=[11,12,13];p.has_draw_slot=status=='waiting_hand_action'
     p.kuikae_forbidden_tiles=[] if p.has_draw_slot else [13]
@@ -87,6 +88,7 @@ def test_timed_out_player_discards_safely_and_never_cuts_kuikae_tile(status):
     assert p.discard_tiles[0]==13 if status=='waiting_hand_action' else p.discard_tiles[0]!=13
     assert not p.has_draw_slot
     assert broadcast.await_args.kwargs['is_timeout_action']
+    assert p.involuntary_discards == 1
 
 
 @pytest.mark.parametrize('permanent',[False,True])
@@ -106,6 +108,7 @@ def test_timeout_pass_still_commits_riichi_and_sets_correct_furiten(permanent,fo
 
 def test_human_riichi_auto_cut_timeout_uses_drawn_tile():
     g=game();g.game_status='waiting_hand_action';g.current_player_index=0
+    g.room_type='match'
     p=g.player_list[0];p.tag_list=['riichi'];p.hand_tiles=[11,12,13];p.has_draw_slot=True
     g.action_dict={0:['cut'],1:[],2:[],3:[]}
     async def expire(awaitable,timeout):
@@ -115,6 +118,7 @@ def test_human_riichi_auto_cut_timeout_uses_drawn_tile():
         asyncio.run(wait_action(g))
     assert p.discard_tiles==[13] and p.hand_tiles==[11,12]
     assert not p.has_draw_slot
+    assert not getattr(p, 'involuntary_discards', 0)
 
 
 def test_ready_timeout_clears_all_waiters_and_broadcasts_once():

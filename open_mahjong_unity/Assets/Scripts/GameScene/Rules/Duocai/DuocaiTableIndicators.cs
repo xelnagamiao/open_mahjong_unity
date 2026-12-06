@@ -35,10 +35,10 @@ public static class DuocaiTableIndicators {
     private static int WallRingIndex(int position)=>((4-position/36)%4)*36+(position%36/2)*2+(position%2==1?0:1);
     public static RoundIndicatorDisplay FieldState(DuocaiInfo info, string subRule) {
         bool riichi = info?.variant == "riichi" || (string.IsNullOrEmpty(info?.variant) && subRule == "duocai/riichi");
-        string status = info == null ? "" : $"第{info.hand_number}副 · {(info.deck == 0 ? "红" : "蓝")}牌组";
         if (riichi)
-            return RoundIndicatorDisplay.Riichi(info?.honba ?? 0, info?.riichi_sticks ?? 0, info?.indicators, status: status);
-        if (info?.reserves?.Length == 2) status += $"\n待选赖子 红背{info.reserves[1]} · 蓝背{info.reserves[0]}";
+            return RoundIndicatorDisplay.Riichi(info?.honba ?? 0, info?.riichi_sticks ?? 0, info?.indicators);
+        string status = info?.reserves?.Length == 2
+            ? $"待选赖子 红{info.reserves[1]} · 蓝{info.reserves[0]}" : null;
         return new RoundIndicatorDisplay(Array.Empty<RoundIndicatorTile>(), status);
     }
     public static int[] CaptureHandBackState(string seat)=>Players?.FirstOrDefault(p=>SeatOf(p.player_index)==seat)?.duocai_hand_backs?.ToArray();

@@ -1,3 +1,4 @@
+from ..public.disconnect_score import track_automatic_discard
 from ..public.action_window import (
     expire_optional_claims, highest_action_decided, prepare_action_window, start_waiting_clocks,
 )
@@ -408,6 +409,7 @@ async def wait_action(self):
                 from ..game_riichi.realtime_hand import note_cut
                 player._realtime_cut_key = note_cut(self, player, tile_id, is_moqie)
                 self.player_list[self.current_player_index].discard_tiles.append(tile_id)
+                track_automatic_discard(self, player)
                 player_action_record_cut(self,cut_tile = tile_id,is_moqie = is_moqie)
                 # 广播摸切操作
                 refresh_waiting_tiles(self, self.current_player_index)
@@ -629,6 +631,7 @@ async def wait_action(self):
                 player._realtime_cut_key = note_cut(self, player, tile_id, is_moqie)
                 self.player_list[self.current_player_index].discard_tiles.append(tile_id) # 将出牌加入弃牌堆
                 # 牌谱记录摸切
+                track_automatic_discard(self, player)
                 player_action_record_cut(self,cut_tile = tile_id,is_moqie = is_moqie)
                 refresh_waiting_tiles(self, self.current_player_index)
                 pre_action_dict = await evaluate_actions(self, check_action_after_cut, tile_id)

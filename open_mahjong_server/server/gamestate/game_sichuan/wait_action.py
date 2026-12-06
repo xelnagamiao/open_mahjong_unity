@@ -1,3 +1,4 @@
+from ..public.disconnect_score import track_automatic_discard
 """四川麻将等待/处理玩家操作。
 
 事件/优先级引擎沿用古典实现；动作处理替换为四川逻辑：
@@ -443,6 +444,7 @@ async def wait_action(self):
                 await _handle_cut_shunhe(self, player, was_tenpai)
                 player.discard_tiles.append(tile_id)
                 player.discard_moqie_flags.append(bool(is_moqie))
+                track_automatic_discard(self, player)
                 player_action_record_cut(self, cut_tile=tile_id, is_moqie=is_moqie)
                 if self.current_player_index == self.dealer_index:
                     self.xunmu += 1
@@ -637,6 +639,7 @@ async def wait_action(self):
                 await _handle_cut_shunhe(self, player, was_tenpai)
                 player.discard_tiles.append(tile_id)
                 player.discard_moqie_flags.append(False)
+                track_automatic_discard(self, player)
                 player_action_record_cut(self, cut_tile=tile_id, is_moqie=False)
                 self.last_action_was_gang = False
                 refresh_waiting_tiles(self, self.current_player_index)

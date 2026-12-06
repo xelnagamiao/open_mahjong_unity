@@ -20,6 +20,7 @@ public sealed class IndicatorRoundPanel : MonoBehaviour {
     [SerializeField] private StaticCard[] indicatorSlots;
 
     private CanvasGroup[] slotVisibility;
+    private RoundDiceGraphic diceGraphic;
 
     public void UpdateRoomInfo(GameInfo gameInfo, string roomType, RuleManifest manifest) {
         if (ruleText) {
@@ -75,5 +76,34 @@ public sealed class IndicatorRoundPanel : MonoBehaviour {
             slot.SetTileOnlyImage(tile);
         }
         if (indicatorSlots[0]) TileFaceFit.FitRowHeight(indicatorSlots[0].transform.parent);
+        RefreshDice(display);
+    }
+
+    private void RefreshDice(RoundIndicatorDisplay display) {
+        int last = display.Tiles.Count - 1;
+        if (!display.Dice.HasValue || last < 0 || last >= indicatorSlots.Length || !indicatorSlots[last]) {
+            if (diceGraphic) diceGraphic.gameObject.SetActive(false);
+            return;
+        }
+
+        Transform parent = indicatorSlots[last].transform;
+        if (!diceGraphic) {
+            var node = new GameObject("RoundDice", typeof(RectTransform));
+            diceGraphic = node.AddComponent<RoundDiceGraphic>();
+            diceGraphic.raycastTarget = false;
+        }
+        RectTransform rect = diceGraphic.rectTransform;
+        if (rect.parent != parent) {
+            rect.SetParent(parent, false);
+            // 以末张牌的宽度为尺度，横排两骰，跟随牌身中心及换肤后的高度。
+            rect.anchorMin = new Vector2(1.21f, 0f);
+            rect.anchorMax = new Vector2(2.69f, 1f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            rect.localScale = Vector3.one;
+            rect.localRotation = Quaternion.identity;
+        }
+        var (first, second) = display.Dice.Value;
+        diceGraphic.SetFaces(first, second);
+        diceGraphic.gameObject.SetActive(true);
     }
 }

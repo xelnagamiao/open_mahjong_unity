@@ -288,3 +288,26 @@ def test_failed_ask_delivery_keeps_timeout_fallback(caplog):
         finally:
             await cancel_auxiliary_tasks(state)
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("status", ["waiting_hand_action", "onlycut_after_action"])
+def test_match_timeout_tracks_one_accepted_discard(status):
+    async def run():
+        state = game()
+        state.room_type = "match"
+        state.game_status = status
+        state.current_player_index = 0
+        state.step_time = 0
+        state.action_dict = {0: ["cut"], 1: [], 2: [], 3: []}
+        player = state.player_list[0]
+        player.remaining_time = 0
+        player.has_draw_slot = status == "waiting_hand_action"
+        try:
+            await state.broadcast_ask_hand_action()
+            await asyncio.wait_for(wait_action(state), 1)
+            assert len(player.discard_tiles) == 2
+            assert player.involuntary_discards == 1
+        finally:
+            await cancel_auxiliary_tasks(state)
+
+    asyncio.run(run())

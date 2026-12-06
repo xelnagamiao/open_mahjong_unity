@@ -14,10 +14,12 @@ from ...game_calculation.test_lanshi_v4 import tiles
 @pytest.mark.parametrize('draw_slot', [False, True])
 def test_timeout_cuts_one_tile_and_preserves_draw_slot_meaning(monkeypatch, draw_slot):
     gs, sent = prepared(monkeypatch)
+    gs.room_type = 'match'
     gs.current_player_index = 0
     gs.game_status = 'waiting_hand_action'
     gs.step_time = 0
     p = gs.player_list[0]
+    p.user_id = 101
     p.hand_tiles = tiles('123456m345p678s1z2m')
     p.has_draw_slot = draw_slot
     p.last_drawn_tile = 12 if draw_slot else None
@@ -32,6 +34,7 @@ def test_timeout_cuts_one_tile_and_preserves_draw_slot_meaning(monkeypatch, draw
     assert not p.has_draw_slot
     assert sent.await_args.kwargs['is_timeout_action'] is True
     assert sent.await_args.kwargs['cut_class'] is draw_slot
+    assert p.involuntary_discards == 1
 
 
 @pytest.mark.parametrize('phase,after', [

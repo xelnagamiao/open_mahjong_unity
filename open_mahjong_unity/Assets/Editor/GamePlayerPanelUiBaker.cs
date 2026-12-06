@@ -56,20 +56,25 @@ public static class GamePlayerPanelUiBaker {
         if (migrating) {
             group = CreateRect("PlayerVariables", panel.transform);
             group.anchorMin = group.anchorMax = new Vector2(.5f, .5f);
-            group.pivot = new Vector2(downward ? 0f : .5f, downward ? 1f : 0f);
-            group.anchoredPosition = wave.anchoredPosition + new Vector2(downward ? -rowSize.x * .5f : 0f,
-                rowSize.y * (downward ? .5f : -.5f));
             group.sizeDelta = rowSize;
         }
         if (downward) {
             var edge = (UnityEngine.UI.Image)serialized.FindProperty("playerProfileEdgePicture").objectReferenceValue;
             Bounds avatarBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(panel.transform, edge.rectTransform);
-            // 对家紧贴头像框右侧 4px，首项底边对齐头像底边并向下排列；用户名和头衔宽度不参与定位。
-            group.anchoredPosition = new Vector2(avatarBounds.max.x + 4f, avatarBounds.min.y + rowSize.y);
+            // 右上角贴在对家头像左侧，保留 4px 间距，起点比原基准下移 5px。
+            group.pivot = Vector2.one;
+            group.anchoredPosition = new Vector2(avatarBounds.min.x - 4f, avatarBounds.min.y + rowSize.y - 5f / AvatarScale);
+            var statusCanvas = group.GetComponent<Canvas>() ?? Undo.AddComponent<Canvas>(group.gameObject);
+            var parentCanvas = UiCanvasLayers.SortingCanvas(panel.transform);
+            if (parentCanvas) statusCanvas.additionalShaderChannels = parentCanvas.additionalShaderChannels;
+            UiCanvasLayers.Apply(statusCanvas, UiCanvasLayers.Board, 1);
+        } else if (migrating) {
+            group.pivot = new Vector2(.5f, 0f);
+            group.anchoredPosition = wave.anchoredPosition - new Vector2(0f, rowSize.y * .5f);
         }
         var layout = group.GetComponent<UnityEngine.UI.VerticalLayoutGroup>()
             ?? Undo.AddComponent<UnityEngine.UI.VerticalLayoutGroup>(group.gameObject);
-        layout.childAlignment = downward ? TextAnchor.UpperLeft : TextAnchor.LowerCenter;
+        layout.childAlignment = downward ? TextAnchor.UpperRight : TextAnchor.LowerCenter;
         layout.reverseArrangement = !downward;
         layout.spacing = 4f;
         layout.childControlWidth = layout.childControlHeight = false;
@@ -147,8 +152,9 @@ public static class GamePlayerPanelUiBaker {
                 var edge = (UnityEngine.UI.Image)serialized.FindProperty("playerProfileEdgePicture").objectReferenceValue;
                 Bounds avatar = RectTransformUtility.CalculateRelativeRectTransformBounds(panel.transform, edge.rectTransform);
                 if (downward) {
-                    rect.pivot = new Vector2(1f, 0f);
-                    rect.anchoredPosition = new Vector2(avatar.min.x - 8f, avatar.min.y);
+                    // 状态组占用头像左侧，牌谱听牌条放在右侧。
+                    rect.pivot = Vector2.zero;
+                    rect.anchoredPosition = new Vector2(avatar.max.x + 8f, avatar.min.y);
                 } else {
                     Bounds title = RectTransformUtility.CalculateRelativeRectTransformBounds(panel.transform, panel.transform.Find("Title"));
                     rect.pivot = new Vector2(.5f, 1f);

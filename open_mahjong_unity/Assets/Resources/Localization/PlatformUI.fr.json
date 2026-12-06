@@ -270,6 +270,10 @@
       "text": "Salle amicale"
     },
     {
+      "key": "友人场",
+      "text": "Salle amicale"
+    },
+    {
       "key": "赛事场",
       "text": "Salle de compétition"
     },
@@ -22396,6 +22400,10 @@
     {
       "key": "待选赖子 {0}",
       "text": "Joker à choisir {0}"
+    },
+    {
+      "key": "待选赖子 红{0} · 蓝{1}",
+      "text": "Jokers disponibles : rouges {0} · bleus {1}"
     },
     {
       "key": "左混儿皮儿  右混儿",

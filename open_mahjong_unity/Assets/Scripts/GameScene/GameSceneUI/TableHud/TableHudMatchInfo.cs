@@ -26,7 +26,7 @@ public sealed class TableHudMatchInfo : MonoBehaviour {
         RefreshLayout();
     }
     public void RefreshInfo(GameInfo info) {
-        string venue = Venue(info?.room_type, info?.match_queue_type, info?.match_tier);
+        string venue = Venue(info?.room_type, info?.match_queue_type, info?.match_tier, info?.sub_rule);
         if (venueLabels != null) foreach (var label in venueLabels) if (label) TableText.Set(label, venue);
         if (info?.unlimited_rounds == true && formatLabels != null)
             foreach (var label in formatLabels) if (label) TableText.Set(label, "无固定时限");
@@ -149,8 +149,8 @@ public sealed class TableHudMatchInfo : MonoBehaviour {
         r.anchoredPosition = new Vector2(x, y); r.sizeDelta = new Vector2(w, h);
     }
 
-    public static string Venue(string roomType, string queue, string tier = null) {
-        if (roomType == "custom") return "友人房";
+    public static string Venue(string roomType, string queue, string tier = null, string subRule = null) {
+        if (roomType == "custom") return subRule == "duocai/guobiao" ? "友人场" : "友人房";
         if (roomType == "events" || roomType == "event") return "赛事场";
         string tokens = "_" + (tier ?? "").ToLowerInvariant() + "_" + (queue ?? "").ToLowerInvariant() + "_";
         if (tokens.Contains("_beginner_")) return "初级场";

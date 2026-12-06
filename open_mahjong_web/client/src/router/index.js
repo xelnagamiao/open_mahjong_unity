@@ -46,6 +46,7 @@ const AdminDashboard = () => import('@/views/admin/Dashboard.vue')
 const AdminUsers = () => import('@/views/admin/Users.vue')
 const AdminSponsors = () => import('@/views/admin/Sponsors.vue')
 const AdminAccountBans = () => import('@/views/admin/AccountBans.vue')
+const AdminDisconnectScores = () => import('@/views/admin/DisconnectScores.vue')
 const AdminChatHistory = () => import('@/views/admin/ChatHistory.vue')
 const AdminTitles = () => import('@/views/admin/Titles.vue')
 const AdminRedemption = () => import('@/views/admin/Redemption.vue')
@@ -446,6 +447,7 @@ const routes = [
       { path: 'users', name: 'AdminUsers', component: AdminUsers, meta: { title: '用户管理' } },
       { path: 'sponsors', name: 'AdminSponsors', component: AdminSponsors, meta: { title: '赞助玩家和特殊设定' } },
       { path: 'account-bans', name: 'AdminAccountBans', component: AdminAccountBans, meta: { title: '账号封禁名单' } },
+      { path: 'disconnect-scores', name: 'AdminDisconnectScores', component: AdminDisconnectScores, meta: { title: '掉线异常名单' } },
       { path: 'chat-history', name: 'AdminChatHistory', component: AdminChatHistory, meta: { title: '聊天记录' } },
       { path: 'titles', name: 'AdminTitles', component: AdminTitles, meta: { title: '头衔管理' } },
       { path: 'inventory', name: 'AdminInventory', component: AdminInventory, meta: { title: '物品管理' } },

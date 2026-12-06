@@ -335,7 +335,7 @@ async def _timeout_hand_action(game_state, player) -> None:
                 if player.drawn_tile in player.hand
                 else player.hand[-1]
             )
-        await apply_discard(game_state, player, code)
+        await apply_discard(game_state, player, code, timed_out=True)
         return
     if (game_state.game_status == "onlycut_after_action"
             and player.supplements < 2 and game_state.wall):
@@ -478,10 +478,13 @@ async def open_claim_window(game_state) -> None:
             await handle_claim_action(game_state, player, "pass", None)
 
 
-async def apply_discard(game_state, player, code: str) -> None:
+async def apply_discard(game_state, player, code: str, *, timed_out=False) -> None:
     """权威出牌：广播切牌后进入 resolving_discard，由主循环开鸣牌窗。"""
     game_state.events = []
     player.hand.remove(code)
+    if timed_out:
+        from ..public.disconnect_score import track_automatic_discard
+        track_automatic_discard(game_state, player)
     player.discards.append(code)
     cut_class = code == player.drawn_tile
     player.drawn_tile = None

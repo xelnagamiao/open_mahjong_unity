@@ -153,6 +153,9 @@ async def get_ai_action(game_state, player_index: int, action_type: str, cutClas
                 "cutIndex": cutIndex,
                 "_action_tick": getattr(game_state, "server_action_tick", None),
             }
+            # This queue writer is used for robots and server takeover of humans.
+            if getattr(game_state, "room_type", None) == "match" and current_player.user_id > 10:
+                action_data_to_queue["_server_automatic_discard"] = True
             logger.info(f"机器人放入队列: player_index={player_index}, action_data={action_data_to_queue}")
             await game_state.action_queues[player_index].put(action_data_to_queue)
             # 设置事件

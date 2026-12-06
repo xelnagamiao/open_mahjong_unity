@@ -79,7 +79,7 @@ namespace Salasasa.Home
 
         void BuildSamples()
         {
-            var entries = ActionButtonVisualRegistry.PreviewActions().ToLookup(p => p.Value.group);
+            var entries = ActionButtonVisualRegistry.PreviewActions().ToArray();
             float slot = (gallery.rect.width - 2 * Padding) / Columns;
             int index = 0;
             foreach (Group group in Enum.GetValues(typeof(Group)))
@@ -92,7 +92,7 @@ namespace Salasasa.Home
                     samples.Add(button);
                 }
                 var label = button.GetComponentInChildren<LocalizedPlatformLabel>();
-                var candidates = entries[group].ToArray();
+                var candidates = entries.Where(p => p.Value.group == group).ToArray();
                 var alternatives = candidates.Where(p => p.Value.previewCaption != label.Source).ToArray();
                 var pool = alternatives.Length > 0 ? alternatives : candidates;
                 var sample = pool[random.Next(pool.Length)];

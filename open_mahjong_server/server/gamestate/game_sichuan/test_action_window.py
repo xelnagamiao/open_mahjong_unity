@@ -409,6 +409,7 @@ def test_reconnect_can_submit_before_wait_starts(mode):
 def test_timeout_advances_without_consuming_stale_packets(mode, status):
     async def run():
         state, _ = make_state(mode)
+        state.room_type = "match"
         try:
             state.step_time = 0
             for player in state.player_list:
@@ -425,6 +426,9 @@ def test_timeout_advances_without_consuming_stale_packets(mode, status):
                 await state.broadcast_ask_other_action()
             await asyncio.wait_for(wait_action(state), 1)
             assert not state.player_list[1].combination_tiles
+            assert [getattr(p, "involuntary_discards", 0) for p in state.player_list] == [
+                int(status == "waiting_hand_action"), 0, 0, 0,
+            ]
             if status == "waiting_hand_action":
                 assert len(state.player_list[0].discard_tiles) == 2
             elif status == "waiting_ready":

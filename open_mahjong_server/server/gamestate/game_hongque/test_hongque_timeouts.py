@@ -19,6 +19,7 @@ module = importlib.import_module("server.gamestate.game_hongque.HongqueGameState
 def test_disconnected_turn_timeout_discards_once_and_remains_reconnectable(stage, clock_missing):
     async def run():
         game, server = await stage_fixture(stage)
+        game.room_type = "match"
         player = game.players[game.current_player_index]
         expected = player.drawn_tile or player.hand[-1]
         before = len(player.hand)
@@ -30,6 +31,7 @@ def test_disconnected_turn_timeout_discards_once_and_remains_reconnectable(stage
         try:
             await asyncio.wait_for(game.wait_action(), 2)
             assert player.discards[-1] == expected and len(player.hand) == before-1
+            assert player.involuntary_discards == 1
             assert game.state_machine.status == HongqueStatus.RESOLVING_DISCARD
             await game._drive_local()
             await game.player_reconnect(player.user_id)

@@ -263,9 +263,20 @@ def test_real_loop_last_draw_can_win_or_continue_until_next_empty_draw(win_on_la
     state.max_round = max(1, round_count // 4)
     state._duplicate_round_tiles = tuple(state._duplicate_tiles for _ in range(round_count))
     state.run_hu_result_ready_phase = AsyncMock()
-    monkeypatch.setattr(module, "liuju_ready_wait_seconds", lambda: 0)
+    monkeypatch.setattr(module, "liuju_ready_wait_seconds", lambda **_: 0)
     state.claim_protection = False
     state.calculation_service.GB_tingpai_check.return_value = set()
+    verify_draw_waits = not win_on_last and round_count == 1
+    evaluate = module.evaluate_actions
+
+    async def evaluate_end_of_hand(gs, action, *args, **kwargs):
+        if verify_draw_waits and gs.hu_class == "liuju" and action is module.refresh_waiting_tiles:
+            player = gs.player_list[args[0]]
+            player.waiting_tiles = {45} if player.original_player_index == 0 else set()
+            return
+        return await evaluate(gs, action, *args, **kwargs)
+
+    monkeypatch.setattr(module, "evaluate_actions", evaluate_end_of_hand)
     state.spectator_manager.send_final_record_and_close = AsyncMock()
     sockets = []
     for player in state.player_list:
@@ -308,6 +319,11 @@ def test_real_loop_last_draw_can_win_or_continue_until_next_empty_draw(win_on_la
     for socket in sockets:
         assert messages(socket, "do_action_info")[0]["duplicate_remaining_tiles"][1] == 0
         assert 0 in messages(socket, "game_end_info")[-1]["duplicate_remaining_tiles"]
+        if verify_draw_waits:
+            assert all("tenpai_hands" not in info for info in messages(socket, "do_action_info"))
+            settlement = messages(socket, "show_result_info")[-1]
+            assert settlement["tenpai_tiles"] == {0: [45]}
+            assert set(settlement["tenpai_hands"]) == {0}
         for call in socket.send_json.call_args_list:
             import json
             assert state.duplicate_key not in json.dumps(call.args[0], default=str)

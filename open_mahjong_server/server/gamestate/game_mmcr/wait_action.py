@@ -1,3 +1,4 @@
+from ..public.disconnect_score import track_automatic_discard
 from ..public.action_window import (
     expire_optional_claims, highest_action_decided, prepare_action_window, start_waiting_clocks,
 )
@@ -279,6 +280,7 @@ async def wait_action(self):
                 remove_cut_tile(hand, tile_id, is_moqie, draw_slot=draw_slot)
                 clear_draw_slot(player)
                 self.player_list[self.current_player_index].discard_tiles.append(tile_id)
+                track_automatic_discard(self, player)
                 player_action_record_cut(self,cut_tile = tile_id,is_moqie = is_moqie)
                 # 广播摸切操作
                 if self.current_player_index == 0:
@@ -473,6 +475,7 @@ async def wait_action(self):
                 clear_draw_slot(player)
                 self.player_list[self.current_player_index].discard_tiles.append(tile_id)
                 # 牌谱记录摸切
+                track_automatic_discard(self, player)
                 player_action_record_cut(self,cut_tile = tile_id,is_moqie = is_moqie)
                 refresh_waiting_tiles(self,self.current_player_index) # 更新听牌
                 pre_action_dict = check_action_after_cut(self,tile_id)
