@@ -3,7 +3,7 @@
 > 自动扫描：路由来自运行中的 `router.getRoutes()`，组件源码路径来自懒加载函数；表格/弹窗/固定宽度/断点来自源码正则。
 > 覆盖 114 个唯一 path（含语言/SEO 别名）。`待映射/静态` 表示静态页或无法从组件函数取到源码。
 > 后台 `admin/*` 的管理员态由作者负责，不在本次公开页改造范围；清单仍保留用于审计。
-> 公开内容页、工具页、猜番已接入新壳；账户面板使用独立 AccountLayout，不渲染主站导航。其余指标仍是自动扫描结果。
+> 公开内容页、工具页、猜番、Menchin、认证页已接入新壳；账户面板、数据站、赛事主办方端使用各自独立布局。McrLanding 是预渲染静态文档，不按 SPA 迁移；2D/Unity 与 /admin 后台不在本轮范围。
 
 ## 汇总
 
@@ -77,12 +77,12 @@
 | `/en/mahjong/taiwanese` | Content-rules-taiwanese-en<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
 | `/en/mcr` | Content-play-mcr-en<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
 | `/en/riichi` | Content-play-riichi-en<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
-| `/event-admin` | EventAdminEvents<br>`views/event-admin/Events.vue` | 后台 | EventAdminLayout | 1 | 0 | 0 | — | 高 | 3 | ⬜ 待迁移 |
-| `/event-admin/events/:eventId` | EventAdminEventDetail<br>`views/event-admin/EventDetail.vue` | 后台 | EventAdminLayout | 0 | 0 | 0 | — | 中 | 3 | ⬜ 待迁移 |
-| `/event-admin/login` | EventAdminLogin<br>`views/event-admin/Login.vue` | 后台 | EventAdminLayout | 0 | 0 | 1 | — | 中 | 3 | ⬜ 待迁移 |
+| `/event-admin` | EventAdminEvents<br>`views/event-admin/Events.vue` | 后台 | EventAdminLayout | 1 | 0 | 0 | — | 高 | 3 | ✅ 独立布局 |
+| `/event-admin/events/:eventId` | EventAdminEventDetail<br>`views/event-admin/EventDetail.vue` | 后台 | EventAdminLayout | 0 | 0 | 0 | — | 中 | 3 | ✅ 独立布局 |
+| `/event-admin/login` | EventAdminLogin<br>`views/event-admin/Login.vue` | 后台 | EventAdminLayout | 0 | 0 | 1 | — | 中 | 3 | ✅ 独立布局 |
 | `/events` | EventsList<br>`views/EventsList.vue` | 内容/赛事 | SiteShell | 0 | 0 | 0 | — | 中 | 4 | ✅ 新壳 |
 | `/events/:eventId` | EventDetail<br>`views/EventDetail.vue` | 内容/赛事 | SiteShell | 0 | 0 | 0 | — | 中 | 4 | ✅ 新壳 |
-| `/forgot-password` | ForgotPassword<br>`views/ForgotPassword.vue` | 认证 | DefaultLayout | 0 | 0 | 2 | 420 | 中 | 3 | ⬜ 待迁移 |
+| `/forgot-password` | ForgotPassword<br>`views/ForgotPassword.vue` | 认证 | SiteShell | 0 | 0 | 2 | 420 | 中 | 3 | ✅ 新壳 |
 | `/fr/guide` | Content-guide-fr<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 中 | 4 | ⬜ 待迁移 |
 | `/fr/mahjong-rules` | Content-rules-hub-fr<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
 | `/fr/mahjong/mcr` | Content-rules-mcr-fr<br>`views/McrLanding.vue` | SEO/静态 | SEO 静态 | 0 | 0 | 0 | — | 低 | 4 | ⬜ 待迁移 |
@@ -98,23 +98,23 @@
 | `/library/:rule` | LibraryRule<br>`views/LibraryRule.vue` | 内容/赛事 | SiteShell | 0 | 0 | 1 | — | 中 | 4 | ✅ 新壳 |
 | `/library/lineage` | LibraryLineage<br>`views/LibraryLineage.vue` | 内容/赛事 | SiteShell | 0 | 0 | 0 | — | 中 | 4 | ✅ 新壳 |
 | `/library/lineage/related` | LibraryRelatedness<br>`views/LibraryLineage.vue` | 内容/赛事 | SiteShell | 0 | 0 | 0 | — | 中 | 4 | ✅ 新壳 |
-| `/login` | Login<br>`views/Login.vue` | 认证 | DefaultLayout | 0 | 0 | 3 | — | 中 | 3 | ⬜ 待迁移 |
-| `/menchin` | MenchinTraining<br>`views/MenchinTraining.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 2 | 600/900 | 中 | 2 | ⬜ 待迁移 |
-| `/menchin/challenge` | MenchinChallenge<br>`views/MenchinTraining.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 2 | 600/900 | 中 | 2 | ⬜ 待迁移 |
-| `/menchin/practice` | MenchinPractice<br>`views/MenchinTraining.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 2 | 600/900 | 中 | 2 | ⬜ 待迁移 |
-| `/menchin/pvp` | MenchinDuel<br>`views/menchin/MenchinDuel.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 2 | 600/900 | 中 | 2 | ⬜ 待迁移 |
-| `/menchin/rankings` | MenchinRankings<br>`views/MenchinTraining.vue` | 工具/内容 | DefaultLayout | 0 | 0 | 2 | 600/900 | 中 | 2 | ⬜ 待迁移 |
+| `/login` | Login<br>`views/Login.vue` | 认证 | SiteShell | 0 | 0 | 3 | — | 中 | 3 | ✅ 新壳 |
+| `/menchin` | MenchinTraining<br>`views/MenchinTraining.vue` | 工具/内容 | SiteShell | 0 | 0 | 2 | 600/900 | 中 | 2 | ✅ 新壳 |
+| `/menchin/challenge` | MenchinChallenge<br>`views/MenchinTraining.vue` | 工具/内容 | SiteShell | 0 | 0 | 2 | 600/900 | 中 | 2 | ✅ 新壳 |
+| `/menchin/practice` | MenchinPractice<br>`views/MenchinTraining.vue` | 工具/内容 | SiteShell | 0 | 0 | 2 | 600/900 | 中 | 2 | ✅ 新壳 |
+| `/menchin/pvp` | MenchinDuel<br>`views/menchin/MenchinDuel.vue` | 工具/内容 | SiteShell | 0 | 0 | 2 | 600/900 | 中 | 2 | ✅ 新壳 |
+| `/menchin/rankings` | MenchinRankings<br>`views/MenchinTraining.vue` | 工具/内容 | SiteShell | 0 | 0 | 2 | 600/900 | 中 | 2 | ✅ 新壳 |
 | `/mobile-download` | MobileDownload<br>`views/MobileDownload.vue` | 其他 | SiteShell | 0 | 0 | 1 | — | 中 | 4 | ✅ 新壳 |
 | `/paili` | Paili<br>`views/PailiView.vue` | 工具/内容 | SiteShell | 0 | 0 | 0 | — | 低 | 2 | ✅ 新壳 |
 | `/paili/hongque` | PailiHongque<br>`views/PailiView.vue` | 工具/内容 | SiteShell | 0 | 0 | 0 | — | 低 | 2 | ✅ 新壳 |
 | `/paili/qingque` | PailiQingque<br>`views/PailiView.vue` | 工具/内容 | SiteShell | 0 | 0 | 0 | — | 低 | 2 | ✅ 新壳 |
 | `/paili/riichi` | PailiRiichi<br>`views/PailiView.vue` | 工具/内容 | SiteShell | 0 | 0 | 0 | — | 低 | 2 | ✅ 新壳 |
-| `/player-data` | PlayerData<br>`views/PlayerData.vue` | 数据 | PlayerDataLayout | 1 | 0 | 13 | 640/720 | 高 | 3 | ⬜ 待迁移 |
-| `/player-data/analysis` | RecordAnalysis<br>`views/RecordAnalysis.vue` | 数据 | PlayerDataLayout | 1 | 0 | 18 | 720 | 高 | 3 | ⬜ 待迁移 |
-| `/player-data/duplicate` | DuplicateData<br>`views/DuplicateData.vue` | 数据 | PlayerDataLayout | 2 | 0 | 2 | 640 | 高 | 3 | ⬜ 待迁移 |
-| `/player-data/fun` | FunData<br>`views/FunData.vue` | 数据 | PlayerDataLayout | 0 | 0 | 4 | 720 | 高 | 3 | ⬜ 待迁移 |
-| `/player-data/platform` | PlatformData<br>`views/PlatformData.vue` | 数据 | PlayerDataLayout | 2 | 0 | 5 | 720 | 高 | 3 | ⬜ 待迁移 |
-| `/register` | Register<br>`views/Register.vue` | 认证 | DefaultLayout | 0 | 1 | 2 | — | 中 | 3 | ⬜ 待迁移 |
+| `/player-data` | PlayerData<br>`views/PlayerData.vue` | 数据 | PlayerDataLayout | 1 | 0 | 13 | 640/720 | 高 | 3 | ✅ 独立布局 |
+| `/player-data/analysis` | RecordAnalysis<br>`views/RecordAnalysis.vue` | 数据 | PlayerDataLayout | 1 | 0 | 18 | 720 | 高 | 3 | ✅ 独立布局 |
+| `/player-data/duplicate` | DuplicateData<br>`views/DuplicateData.vue` | 数据 | PlayerDataLayout | 2 | 0 | 2 | 640 | 高 | 3 | ✅ 独立布局 |
+| `/player-data/fun` | FunData<br>`views/FunData.vue` | 数据 | PlayerDataLayout | 0 | 0 | 4 | 720 | 高 | 3 | ✅ 独立布局 |
+| `/player-data/platform` | PlatformData<br>`views/PlatformData.vue` | 数据 | PlayerDataLayout | 2 | 0 | 5 | 720 | 高 | 3 | ✅ 独立布局 |
+| `/register` | Register<br>`views/Register.vue` | 认证 | SiteShell | 0 | 1 | 2 | — | 中 | 3 | ✅ 新壳 |
 | `/rule-research` | RuleResearchIndex<br>`views/RuleResearch.vue` | 内容/赛事 | SiteShell | 0 | 0 | 1 | — | 中 | 4 | ✅ 新壳 |
 | `/rule-research/:slug` | RuleResearch<br>`views/RuleResearch.vue` | 内容/赛事 | SiteShell | 0 | 0 | 1 | — | 中 | 4 | ✅ 新壳 |
 | `/rulebook/:rule?` | Rulebook<br>`views/Rulebook.vue` | 工具/内容 | SiteShell | 0 | 0 | 0 | — | 中 | 4 | ✅ 新壳 |

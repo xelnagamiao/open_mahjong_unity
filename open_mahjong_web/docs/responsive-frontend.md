@@ -133,7 +133,9 @@
 >
 > Batch 4 公开内容页也已完成：`/events*`、`/rulebook*`、`/guide`、`/community`、`/library*`、`/rule-research*`、`/mobile-download`、`/ios-download` 已接入新壳；`/docs`、`/github` 仍是外链跳转。
 >
-> 账户面板 `/account` 已改为独立账户布局：不再渲染主站 `SiteShell`，使用自己的顶部栏 + 账户模块侧栏（手机底部导航 + “更多”底部面板），8 个模块保留；真实玩家账号完成 320/768/992/1200 验收。剩余主要是 Batch 3 数据页（PlayerData/RecordAnalysis 等；后台管理员态由作者负责）和 Batch 5 2D。
+> 账户面板 `/account` 已改为独立账户布局：不再渲染主站 `SiteShell`，使用自己的顶部栏 + 账户模块侧栏（手机底部导航 + “更多”底部面板），8 个模块保留；真实玩家账号完成 320/768/992/1200 验收。
+>
+> 补充完成：Menchin 5 条、登录/注册/找回密码 3 条已接入新壳；PlayerData 5 条与赛事主办方端 3 条改为各自独立布局，全部完成 320/768/992/1200 无横向溢出回归。剩余：2D/Unity（明确不改）、`/admin` 后台（作者负责）、McrLanding 预渲染静态文档（非 SPA）。
 
 ### Phase 0：准备与冻结
 

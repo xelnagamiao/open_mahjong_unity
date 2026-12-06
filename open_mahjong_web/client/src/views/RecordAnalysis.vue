@@ -478,39 +478,41 @@
           <p class="result-note">共 {{ fanHits.length }} 次和牌。2D：/2d/record/牌谱ID?round=第几局&amp;node=节点。3D：/game-unity?recordId=牌谱ID&amp;round=第几局&amp;node=节点（局从 1 计，node 从 0 计）。</p>
           <div v-if="!fanHits.length" class="bar-empty">当前筛选的已下载牌谱里没有这个番。</div>
           <div v-else class="fan-table-wrap">
-            <table class="fan-table">
-              <thead>
-                <tr>
-                  <th>对局时间</th>
-                  <th>牌谱</th>
-                  <th>小局</th>
-                  <th>巡</th>
-                  <th>node</th>
-                  <th>番数</th>
-                  <th>番种</th>
-                  <th>和牌张</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(row, idx) in pagedFanHits" :key="row.game_id + '-' + row.round + '-' + row.node + '-' + idx">
-                  <td class="mono">{{ formatWinTime(row.created_at) }}</td>
-                  <td class="mono">{{ shortId(row.game_id) }}</td>
-                  <td>第 {{ row.round }} 局</td>
-                  <td>{{ row.xunmu }}</td>
-                  <td class="mono">{{ row.node }}</td>
-                  <td>{{ row.fanScore }}</td>
-                  <td class="yaku-cell">{{ row.yakuText }}</td>
-                  <td><TileMiniGlyph v-if="row.winTile" :tile-id="row.winTile" /></td>
-                  <td class="fan-ops">
-                    <a :href="sharePathForWin(row)" target="_blank" rel="noopener">打开2D</a>
-                    <button type="button" class="linkish" @click="copyWinLink(row, '2d')">复制2D</button>
-                    <a :href="sharePathForWin3d(row)" target="_blank" rel="noopener">打开3D</a>
-                    <button type="button" class="linkish" @click="copyWinLink(row, '3d')">复制3D</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll">
+              <table class="fan-table">
+                <thead>
+                  <tr>
+                    <th>对局时间</th>
+                    <th>牌谱</th>
+                    <th>小局</th>
+                    <th>巡</th>
+                    <th>node</th>
+                    <th>番数</th>
+                    <th>番种</th>
+                    <th>和牌张</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(row, idx) in pagedFanHits" :key="row.game_id + '-' + row.round + '-' + row.node + '-' + idx">
+                    <td class="mono">{{ formatWinTime(row.created_at) }}</td>
+                    <td class="mono">{{ shortId(row.game_id) }}</td>
+                    <td>第 {{ row.round }} 局</td>
+                    <td>{{ row.xunmu }}</td>
+                    <td class="mono">{{ row.node }}</td>
+                    <td>{{ row.fanScore }}</td>
+                    <td class="yaku-cell">{{ row.yakuText }}</td>
+                    <td><TileMiniGlyph v-if="row.winTile" :tile-id="row.winTile" /></td>
+                    <td class="fan-ops">
+                      <a :href="sharePathForWin(row)" target="_blank" rel="noopener">打开2D</a>
+                      <button type="button" class="linkish" @click="copyWinLink(row, '2d')">复制2D</button>
+                      <a :href="sharePathForWin3d(row)" target="_blank" rel="noopener">打开3D</a>
+                      <button type="button" class="linkish" @click="copyWinLink(row, '3d')">复制3D</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <el-pagination
               v-if="fanHits.length > fanPageSize"
               class="fan-pager"
@@ -531,84 +533,86 @@
           <span class="section-title">对局记录</span>
           <span class="records-total">共 {{ recordsTotal }} 局</span>
         </div>
-        <el-table
-          :data="gameRecords"
-          size="small"
-          class="records-table"
-          v-loading="recordsLoading"
-          empty-text="暂无对局记录"
-        >
-            <el-table-column label="牌谱 ID" min-width="140">
-              <template #default="{ row }">
-                <span class="cell-game-id" :title="row.game_id">{{ row.game_id }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="时间" width="150">
-              <template #default="{ row }">
-                <span class="cell-time">{{ formatRecordDate(row.created_at) }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="场次" min-width="120">
-              <template #default="{ row }">
-                <span class="cell-scene">{{ sceneLabel(row) }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="局制" width="80">
-              <template #default="{ row }">
-                <span class="cell-mode">{{ gameTypeLabel(row.match_type) }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="顺位" width="64">
-              <template #default="{ row }">
-                <span class="rank-badge" :class="`rank-${myRank(row)}`">{{ myRank(row) || '-' }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="得分" width="80">
-              <template #default="{ row }">
-                <span class="cell-score" :class="scoreClass(myScore(row))">
-                  {{ formatScore(myScore(row)) }}
-                </span>
-              </template>
-            </el-table-column>
-            <el-table-column label="同桌" min-width="180">
-              <template #default="{ row }">
-                <el-tooltip effect="dark" placement="top">
-                  <template #content>
-                    <div v-for="p in row.players" :key="p.user_id" class="tip-player">
-                      <span class="rank-badge" :class="`rank-${p.rank}`">{{ p.rank }}</span>
-                      {{ p.username }}
-                      <span :class="p.score > 0 ? 'pos' : (p.score < 0 ? 'neg' : '')">{{ p.score > 0 ? '+' : '' }}{{ p.score }}</span>
-                    </div>
-                  </template>
-                  <span class="cell-players">{{ playersSummary(row) }}</span>
-                </el-tooltip>
-              </template>
-            </el-table-column>
-            <el-table-column label="操作" width="168" fixed="right">
-              <template #default="{ row }">
-                <el-button
-                  v-if="['guobiao', 'hongzhong', 'jiujiang'].includes(row.rule)"
-                  link
-                  type="warning"
-                  size="small"
-                  tag="a"
-                  :href="`/2d/record/${encodeURIComponent(row.game_id)}`"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >2D</el-button>
-                <el-button
-                  link
-                  type="success"
-                  size="small"
-                  tag="a"
-                  :href="`/game-unity?recordId=${encodeURIComponent(row.game_id)}`"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >3D</el-button>
-                <el-button link type="primary" size="small" @click="downloadRecordJson(row.game_id)">JSON</el-button>
-              </template>
-            </el-table-column>
-        </el-table>
+        <div class="table-scroll">
+          <el-table
+            :data="gameRecords"
+            size="small"
+            class="records-table"
+            v-loading="recordsLoading"
+            empty-text="暂无对局记录"
+          >
+              <el-table-column label="牌谱 ID" min-width="140">
+                <template #default="{ row }">
+                  <span class="cell-game-id" :title="row.game_id">{{ row.game_id }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="时间" width="150">
+                <template #default="{ row }">
+                  <span class="cell-time">{{ formatRecordDate(row.created_at) }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="场次" min-width="120">
+                <template #default="{ row }">
+                  <span class="cell-scene">{{ sceneLabel(row) }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="局制" width="80">
+                <template #default="{ row }">
+                  <span class="cell-mode">{{ gameTypeLabel(row.match_type) }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="顺位" width="64">
+                <template #default="{ row }">
+                  <span class="rank-badge" :class="`rank-${myRank(row)}`">{{ myRank(row) || '-' }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="得分" width="80">
+                <template #default="{ row }">
+                  <span class="cell-score" :class="scoreClass(myScore(row))">
+                    {{ formatScore(myScore(row)) }}
+                  </span>
+                </template>
+              </el-table-column>
+              <el-table-column label="同桌" min-width="180">
+                <template #default="{ row }">
+                  <el-tooltip effect="dark" placement="top">
+                    <template #content>
+                      <div v-for="p in row.players" :key="p.user_id" class="tip-player">
+                        <span class="rank-badge" :class="`rank-${p.rank}`">{{ p.rank }}</span>
+                        {{ p.username }}
+                        <span :class="p.score > 0 ? 'pos' : (p.score < 0 ? 'neg' : '')">{{ p.score > 0 ? '+' : '' }}{{ p.score }}</span>
+                      </div>
+                    </template>
+                    <span class="cell-players">{{ playersSummary(row) }}</span>
+                  </el-tooltip>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="168" fixed="right">
+                <template #default="{ row }">
+                  <el-button
+                    v-if="['guobiao', 'hongzhong', 'jiujiang'].includes(row.rule)"
+                    link
+                    type="warning"
+                    size="small"
+                    tag="a"
+                    :href="`/2d/record/${encodeURIComponent(row.game_id)}`"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >2D</el-button>
+                  <el-button
+                    link
+                    type="success"
+                    size="small"
+                    tag="a"
+                    :href="`/game-unity?recordId=${encodeURIComponent(row.game_id)}`"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >3D</el-button>
+                  <el-button link type="primary" size="small" @click="downloadRecordJson(row.game_id)">JSON</el-button>
+                </template>
+              </el-table-column>
+          </el-table>
+        </div>
         <div class="records-foot">
           <el-pagination
             v-model:current-page="recordsPage.current"
@@ -1718,7 +1722,7 @@ onMounted(async () => {
 .ra-panel {
   background: #fff;
   border: 1px solid #dcdfe6;
-  padding: 14px 16px;
+  padding: clamp(10px, 2.5vw, 14px) clamp(10px, 4vw, 16px);
   min-width: 0;
 }
 .ra-status {
@@ -1753,7 +1757,8 @@ onMounted(async () => {
   margin-bottom: 10px;
 }
 .search-label { font-size: 13px; color: #64748b; }
-.player-search-input { width: 220px; max-width: 100%; }
+.player-search-input { flex: 1 1 200px; width: auto; min-width: 0; max-width: 100%; }
+.player-search-bar .el-button + .el-button { margin-left: 0; }
 .cached-players { margin-bottom: 10px; }
 .cached-label {
   display: block;
@@ -1827,8 +1832,8 @@ onMounted(async () => {
 }
 .filter-row.with-date { justify-content: space-between; }
 .tier-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.event-select { width: 200px; }
-.scene-filter-row :deep(.filter-date) { width: 260px !important; flex: 0 0 260px; min-width: 0; max-width: 100%; }
+.event-select { flex: 0 1 200px; width: auto; min-width: 0; max-width: 100%; }
+.scene-filter-row :deep(.filter-date) { width: 100% !important; flex: 1 1 240px; min-width: 0; max-width: 100%; }
 .scene-filter-row :deep(.filter-date .el-range-input) { min-width: 0; }
 .chip {
   appearance: none;
@@ -1908,9 +1913,10 @@ onMounted(async () => {
 }
 .tool-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 2px 8px;
   font-size: 14px;
   font-weight: 700;
   color: #1e293b;
@@ -1924,10 +1930,10 @@ onMounted(async () => {
 .fan-select { width: 220px; max-width: 100%; }
 .result-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .result-note { margin: 0 0 10px; font-size: 12px; color: #64748b; line-height: 1.6; }
-.stats-table.nested { margin-bottom: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stats-table.nested { margin-bottom: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
 .adv-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -1935,7 +1941,7 @@ onMounted(async () => {
 .bar-list { display: flex; flex-direction: column; gap: 6px; }
 .bar-row {
   display: grid;
-  grid-template-columns: 7.5em 1fr 7em;
+  grid-template-columns: minmax(0, 6.5em) minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   border: 0;
@@ -1949,7 +1955,7 @@ onMounted(async () => {
 .bar-row.clickable:hover .bar-lab { color: #409eff; }
 .bar-row.coufan .bar-track i { background: #e6a23c; }
 .bar-row.menduanping .bar-track i { background: #9b59b6; }
-.bar-lab { font-size: 12px; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-lab { font-size: 12px; color: #475569; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .bar-track {
   height: 8px;
   background: #eef0f3;
@@ -1966,6 +1972,7 @@ onMounted(async () => {
   color: #64748b;
   font-family: Consolas, Menlo, monospace;
   text-align: right;
+  white-space: nowrap;
 }
 .tile-freq { display: flex; flex-direction: column; gap: 8px; }
 .tile-freq-row { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -1979,7 +1986,11 @@ onMounted(async () => {
 .tile-freq-cell.zero { opacity: 0.28; }
 .tile-n { font-size: 11px; font-weight: 700; font-family: Consolas, Menlo, monospace; color: #1e293b; }
 .tile-p { font-size: 10px; color: #94a3b8; font-family: Consolas, Menlo, monospace; }
-.fan-table-wrap { overflow-x: auto; }
+.fan-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
 .fan-table {
   width: 100%;
   border-collapse: collapse;
@@ -2007,7 +2018,7 @@ onMounted(async () => {
 .fan-pager { margin-top: 10px; justify-content: flex-end; }
 .stats-table {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 1px;
   background: #dcdfe6;
   border: 1px solid #dcdfe6;
@@ -2020,22 +2031,27 @@ onMounted(async () => {
   background: #fff;
   padding: 6px 9px;
 }
-.stats-label { font-size: 11px; color: #64748b; line-height: 1.2; }
+.stats-label { font-size: 11px; color: #64748b; line-height: 1.2; overflow-wrap: anywhere; }
 .stats-value {
   font-size: 0.95rem;
   font-weight: 700;
   color: #1e293b;
   font-family: Consolas, Menlo, monospace;
+  overflow-wrap: anywhere;
 }
-.charts-panel { display: flex; gap: 12px; }
+.charts-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
 .chart-box {
   border: 1px solid #eef0f3;
   padding: 8px 10px;
 }
 .xun-end-box { margin-bottom: 12px; }
 .fun-tags {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
   gap: 10px;
   margin: 0 0 12px;
 }
@@ -2043,7 +2059,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 168px;
+  min-width: 0;
   padding: 8px 12px;
   border: 1px solid #eef0f3;
   background: #fafbfc;
@@ -2053,7 +2069,7 @@ onMounted(async () => {
 .fun-tag-name { font-size: 12px; font-weight: 700; color: #475569; }
 .fun-tag strong { font-size: 20px; line-height: 1.2; color: #1e293b; font-family: Consolas, Menlo, monospace; }
 .fun-tag-note { font-size: 11px; color: #94a3b8; }
-.chart-pie { width: 280px; max-width: 100%; }
+.chart-pie { min-width: 0; width: 100%; max-width: 360px; justify-self: start; }
 .chart-title { font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
 .pie-wrap { display: flex; align-items: center; gap: 10px; min-height: 74px; }
 .pie-svg { width: 80px; height: 80px; flex-shrink: 0; }
@@ -2061,25 +2077,27 @@ onMounted(async () => {
 .pie-legend { display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #475569; }
 .legend-dot { width: 8px; height: 8px; flex-shrink: 0; }
-.legend-label { flex: 1; white-space: nowrap; }
+.legend-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .legend-pct { font-weight: 700; font-family: Consolas, Menlo, monospace; }
 .fan-collapse { margin: 6px 0 10px; }
 :deep(.fan-collapse .el-collapse-item__header) { font-size: 13px; font-weight: 600; }
 .fan-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 4px;
 }
 .fan-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  min-width: 0;
   padding: 4px 8px;
   background: #f5f7fa;
   border: 1px solid #eef0f3;
   font-size: 12px;
 }
-.fan-name { color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fan-name { color: #475569; min-width: 0; overflow-wrap: anywhere; }
 .fan-pts { color: #94a3b8; font-weight: 400; }
 .fan-value { font-weight: 700; color: #409eff; font-family: 'Consolas', 'Menlo', monospace; }
 .records-panel .records-head {
@@ -2089,6 +2107,13 @@ onMounted(async () => {
   margin-bottom: 8px;
 }
 .records-total { font-size: 12px; color: #94a3b8; }
+.table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
 .records-table { width: 100%; }
 :deep(.records-table .el-table__cell) { padding: 4px 0; }
 :deep(.records-table th.el-table__cell) {
@@ -2139,19 +2164,9 @@ onMounted(async () => {
   margin-top: 10px;
 }
 .records-foot :deep(.el-pagination) { flex-wrap: wrap; row-gap: 8px; max-width: 100%; }
-@media (max-width: 720px) {
-  .filter-row.with-date { flex-direction: column; align-items: flex-start; }
-  .scene-filter-row :deep(.filter-date) { width: 100% !important; flex-basis: auto; }
-  .stats-table { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .chart-pie { width: auto; flex: 1 1 100%; }
-  .tool-card { max-width: none; }
-  .adv-grid { grid-template-columns: 1fr; }
-  .stats-table.nested { grid-template-columns: 1fr; }
-  .bar-row { grid-template-columns: 5.5em 1fr 6.5em; }
-  .account-meta { flex-direction: column; }
-  .player-search-input { width: auto; flex: 1; min-width: 100px; }
-  .player-search-bar > .el-button + .el-button { margin-left: 0; }
-  .records-foot { justify-content: flex-start; }
-  .records-foot :deep(.el-pagination) { justify-content: flex-start; }
+/* 触屏设备放大点击目标（输入方式判断，不是视口断点） */
+@media (pointer: coarse) {
+  .chip { min-height: 44px; padding-inline: 12px; }
+  .quota-help-button { width: 44px; height: 44px; }
 }
 </style>

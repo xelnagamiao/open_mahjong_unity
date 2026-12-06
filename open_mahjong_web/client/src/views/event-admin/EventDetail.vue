@@ -21,7 +21,11 @@ onMounted(() => {
 
 <style scoped>
 .redirect-tip {
-  padding: 24px;
+  max-width: 60ch;
+  padding: clamp(16px, 4vw, 24px);
   color: #909399;
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 </style>

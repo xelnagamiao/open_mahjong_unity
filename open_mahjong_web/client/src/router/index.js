@@ -102,19 +102,19 @@ const routes = [
         path: 'login',
         name: 'Login',
         component: Login,
-        meta: { title: '玩家登录 - salasasa.cn' }
+        meta: { title: '玩家登录 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'register',
         name: 'Register',
         component: Register,
-        meta: { title: '玩家注册 - salasasa.cn' }
+        meta: { title: '玩家注册 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'forgot-password',
         name: 'ForgotPassword',
         component: ForgotPassword,
-        meta: { title: '找回密码 - salasasa.cn', noindex: true }
+        meta: { title: '找回密码 - salasasa.cn', noindex: true, responsiveShell: true }
       },
       {
         path: 'events',
@@ -242,34 +242,34 @@ const routes = [
         path: 'menchin',
         name: 'MenchinTraining',
         component: MenchinTraining,
-        meta: { title: '门清大战 - salasasa.cn' }
+        meta: { title: '门清大战 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'menchin/practice',
         name: 'MenchinPractice',
         component: MenchinTraining,
         props: { page: 'practice' },
-        meta: { title: '休闲训练 - 门清大战 - salasasa.cn' }
+        meta: { title: '休闲训练 - 门清大战 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'menchin/challenge',
         name: 'MenchinChallenge',
         component: MenchinTraining,
         props: { page: 'challenge' },
-        meta: { title: '限时挑战 - 门清大战 - salasasa.cn' }
+        meta: { title: '限时挑战 - 门清大战 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'menchin/pvp',
         name: 'MenchinDuel',
         component: MenchinDuel,
-        meta: { title: '双人万字对战 - 门清大战 - salasasa.cn' }
+        meta: { title: '双人万字对战 - 门清大战 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'menchin/rankings',
         name: 'MenchinRankings',
         component: MenchinTraining,
         props: { page: 'rankings' },
-        meta: { title: '挑战排行榜 - 门清大战 - salasasa.cn' }
+        meta: { title: '挑战排行榜 - 门清大战 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'tools/record-convert',

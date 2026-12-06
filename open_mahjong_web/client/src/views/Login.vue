@@ -1,42 +1,45 @@
 <template>
-  <div class="player-login-page">
-    <div class="login-card">
-      <h1>玩家登录</h1>
-      <p class="hint">使用已注册的游戏账号登录（与对战平台同一账户）</p>
-      <form @submit.prevent="onSubmit">
-        <label>
-          <span>用户名 / 邮箱</span>
-          <input v-model="form.username" name="username" autocomplete="username" />
-        </label>
-        <label>
-          <span>密码</span>
-          <input v-model="form.password" name="password" type="password" autocomplete="current-password" />
-        </label>
-        <div class="login-options">
-          <label class="option-checkbox">
-            <input v-model="form.rememberPassword" type="checkbox" @change="saveLoginPreferences(form)" />
-            <span>记住密码</span>
+  <PageShell>
+    <div class="auth-page">
+      <div class="auth-card">
+        <h1>玩家登录</h1>
+        <p class="hint">使用已注册的游戏账号登录（与对战平台同一账户）</p>
+        <form @submit.prevent="onSubmit">
+          <label>
+            <span>用户名 / 邮箱</span>
+            <input v-model="form.username" name="username" autocomplete="username" />
           </label>
-          <label class="option-checkbox">
-            <input v-model="form.keepLoggedIn" type="checkbox" @change="saveLoginPreferences(form)" />
-            <span>保持登录状态 30 天</span>
+          <label>
+            <span>密码</span>
+            <input v-model="form.password" name="password" type="password" autocomplete="current-password" />
           </label>
-        </div>
-        <button type="submit" :disabled="loading">{{ loading ? '登录中…' : '登录' }}</button>
-      </form>
-      <p v-if="error" class="err">{{ error }}</p>
-      <p class="switch-page"><router-link to="/forgot-password">忘记密码？</router-link></p>
-      <p class="switch-page">
-        还没有账号？
-        <router-link :to="registerTarget">立即注册</router-link>
-      </p>
+          <div class="login-options">
+            <label class="option-checkbox">
+              <input v-model="form.rememberPassword" type="checkbox" @change="saveLoginPreferences(form)" />
+              <span>记住密码</span>
+            </label>
+            <label class="option-checkbox">
+              <input v-model="form.keepLoggedIn" type="checkbox" @change="saveLoginPreferences(form)" />
+              <span>保持登录状态 30 天</span>
+            </label>
+          </div>
+          <button type="submit" :disabled="loading">{{ loading ? '登录中…' : '登录' }}</button>
+        </form>
+        <p v-if="error" class="err">{{ error }}</p>
+        <p class="switch-page"><router-link to="/forgot-password">忘记密码？</router-link></p>
+        <p class="switch-page">
+          还没有账号？
+          <router-link :to="registerTarget">立即注册</router-link>
+        </p>
+      </div>
     </div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import PageShell from '@/components/layout/PageShell.vue'
 import { usePlayerAuthStore } from '@/stores/playerAuth'
 import { loadLoginPreferences, saveLoginPreferences, saveBrowserPassword, getBrowserPassword } from '@/utils/loginPreferences'
 
@@ -95,78 +98,114 @@ async function onSubmit() {
 </script>
 
 <style scoped>
-.player-login-page {
-  max-width: 420px;
-  margin: 24px auto;
+/* 认证页：单列，卡片宽度流式收敛，不写断点 */
+.auth-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: min(50dvh, 520px);
+  min-width: 0;
 }
-.login-card {
+
+.auth-card {
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  min-width: 0;
+  padding: clamp(var(--space-4), 4vw, var(--space-5)) clamp(var(--space-3), 4vw, var(--space-5));
   background: #fff;
   border: 1px solid #e0e0e0;
-  padding: 24px 22px;
+  overflow-wrap: anywhere;
 }
-.login-card h1 {
-  margin: 0 0 8px;
-  font-size: 1.3rem;
+
+.auth-card h1 {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.5rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
+
 .hint {
+  margin: 0 0 var(--space-4);
   color: #888;
-  font-size: 13px;
-  margin-bottom: 18px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
-label {
+
+.auth-card form > label {
   display: block;
-  margin-bottom: 12px;
-  font-size: 13px;
+  margin: 0 0 var(--space-3);
+  min-width: 0;
   color: #555;
+  font-size: var(--text-sm);
 }
-label span {
+
+.auth-card form > label > span {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
-input {
-  width: 100%;
+
+input:not([type='checkbox']) {
   box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
   padding: 8px 10px;
   border: 1px solid #ddd;
+  border-radius: 3px;
   font: inherit;
 }
-button {
+
+.auth-card form > button {
   width: 100%;
-  margin-top: 8px;
+  min-height: var(--tap-min);
+  margin-top: var(--space-2);
   padding: 10px;
   border: 0;
+  border-radius: 3px;
   background: #409eff;
   color: #fff;
   font-weight: 700;
+  font-size: var(--text-sm);
+  line-height: 1.4;
   cursor: pointer;
 }
-button:disabled {
+
+.auth-card form > button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
 .err {
+  margin: var(--space-3) 0 0;
   color: #c00;
-  font-size: 13px;
-  margin-top: 12px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
+
 .login-options {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  margin: 14px 0 4px;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 var(--space-1);
 }
+
 .option-checkbox {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 28px;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  min-width: 0;
   margin: 0;
   color: #606266;
-  line-height: 20px;
+  font-size: var(--text-sm);
+  line-height: 1.4;
   cursor: pointer;
 }
+
 .option-checkbox input {
   appearance: none;
   display: inline-grid;
@@ -182,6 +221,7 @@ button:disabled {
   cursor: pointer;
   transition: border-color 0.15s, background-color 0.15s;
 }
+
 .option-checkbox input::before {
   content: '';
   width: 7px;
@@ -191,33 +231,55 @@ button:disabled {
   transform: translateY(-1px) rotate(-45deg);
   opacity: 0;
 }
+
 .option-checkbox:hover input {
   border-color: #409eff;
 }
+
 .option-checkbox input:checked {
   border-color: #409eff;
   background: #409eff;
 }
+
 .option-checkbox input:checked::before {
   opacity: 1;
 }
+
 .option-checkbox input:focus-visible {
   outline: 3px solid #c6e2ff;
   outline-offset: 2px;
 }
+
 .option-checkbox span {
   display: inline;
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
+
 .switch-page {
-  margin: 16px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  margin: var(--space-4) 0 0;
   color: #777;
-  font-size: 13px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
   text-align: center;
+  overflow-wrap: anywhere;
 }
+
+/* 跳转链接保留 44px 触控高度，长文案自然换行 */
 .switch-page a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  min-width: 0;
   color: #1677c8;
   font-weight: 700;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 </style>
