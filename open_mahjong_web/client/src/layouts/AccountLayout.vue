@@ -1,7 +1,26 @@
 <template>
-  <SiteShell>
-    <PageShell>
-      <div class="account-shell">
+  <div class="account-layout">
+    <header class="account-topbar">
+      <router-link to="/" class="account-brand">
+        Salasasa <span>账户面板</span>
+      </router-link>
+      <div class="account-top-actions">
+        <router-link to="/" class="account-home">返回主站</router-link>
+        <template v-if="auth.isLoggedIn">
+          <span class="account-user">{{ auth.username }}</span>
+          <el-button link type="danger" @click="onLogout">退出</el-button>
+        </template>
+        <el-button
+          v-else
+          type="primary"
+          link
+          @click="$router.push({ path: '/login', query: { redirect: route.fullPath } })"
+        >去登录</el-button>
+      </div>
+    </header>
+
+    <div class="account-body">
+      <aside class="account-aside">
         <nav class="account-nav" aria-label="账户面板">
           <router-link
             v-for="item in menuItems"
@@ -17,25 +36,27 @@
             </span>
           </router-link>
         </nav>
-        <div class="account-main">
-          <router-view />
-        </div>
-      </div>
-    </PageShell>
-  </SiteShell>
+      </aside>
+
+      <main class="account-main">
+        <router-view />
+      </main>
+    </div>
+  </div>
 </template>
 
 <script setup>
 import { computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import SiteShell from '@/components/SiteShell.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import { useRoute, useRouter } from 'vue-router'
 import { usePlayerAuthStore } from '@/stores/playerAuth'
 import { usePlayerAssetsStore } from '@/stores/playerAssets'
+import { useEventAdminAuthStore } from '@/stores/eventAdminAuth'
 
 const route = useRoute()
+const router = useRouter()
 const auth = usePlayerAuthStore()
 const assets = usePlayerAssetsStore()
+const eventAuth = useEventAdminAuthStore()
 
 const menuItems = [
   { index: 'sec-profile', label: '个人资料' },
@@ -64,6 +85,12 @@ const activeMenu = computed(() => {
   return 'sec-profile'
 })
 
+function onLogout() {
+  auth.logout()
+  eventAuth.logout()
+  router.replace('/')
+}
+
 function refreshMail() {
   if (auth.isLoggedIn && !document.hidden) assets.refreshSummary().catch(() => {})
 }
@@ -86,49 +113,125 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.account-shell {
+.account-layout {
+  min-height: 100dvh;
+  background: #f5f7fa;
+  color: #303133;
+}
+
+.account-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-height: 56px;
+  padding: 8px clamp(12px, 4vw, 24px);
+  background: #fff;
+  border-bottom: 1px solid #e4e7ed;
+}
+
+.account-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: #303133;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-brand span {
+  color: #909399;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.account-top-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.account-home {
+  color: #606266;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.account-user {
+  max-width: 160px;
+  color: #606266;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  min-width: 0;
+  grid-template-columns: 196px minmax(0, 1fr);
+  align-items: start;
+  min-height: calc(100dvh - 56px);
+}
+
+.account-aside {
+  position: sticky;
+  top: 56px;
+  align-self: start;
+  height: calc(100dvh - 56px);
+  overflow-y: auto;
+  padding: 12px 8px;
+  background: #fff;
+  border-right: 1px solid #e4e7ed;
 }
 
 .account-nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .account-nav-item {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 6px 12px;
-  border: 1px solid #dcdfe6;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
   border-radius: 6px;
-  background: #fff;
   color: #303133;
   font-size: 14px;
   line-height: 1.3;
   text-decoration: none;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
 .account-nav-item:hover {
   color: #409eff;
-  border-color: #c6e2ff;
+  background: #f5f7fa;
 }
 
 .account-nav-item.active {
   color: #409eff;
-  border-color: #409eff;
   background: #ecf5ff;
 }
 
+.account-main {
+  min-width: 0;
+  padding: clamp(12px, 3vw, 24px);
+}
+
+.account-main :deep(.account-page) {
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .mail-badge {
-  margin-left: 2px;
   padding: 0 6px;
   border-radius: 10px;
   background: #e7efe7;
@@ -137,25 +240,49 @@ onBeforeUnmount(() => {
   line-height: 19px;
 }
 
-.account-main {
-  min-width: 0;
-}
+@media (max-width: 767.98px) {
+  .account-topbar {
+    min-height: auto;
+  }
 
-@media (min-width: 768px) {
-  .account-shell {
-    grid-template-columns: 180px minmax(0, 1fr);
-    align-items: start;
+  .account-user {
+    display: none;
+  }
+
+  .account-body {
+    display: block;
+    min-height: 0;
+  }
+
+  .account-aside {
+    position: static;
+    height: auto;
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: 1px solid #e4e7ed;
   }
 
   .account-nav {
-    position: sticky;
-    top: calc(var(--app-nav-height) + 16px);
-    flex-direction: column;
-    flex-wrap: nowrap;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .account-nav-item {
-    width: 100%;
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1px solid #dcdfe6;
+    background: #fff;
+  }
+
+  .account-nav-item.active {
+    border-color: #409eff;
+    background: #ecf5ff;
+  }
+
+  .account-main {
+    padding: 12px;
   }
 }
 </style>

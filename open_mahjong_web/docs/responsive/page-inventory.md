@@ -3,7 +3,7 @@
 > 自动扫描：路由来自运行中的 `router.getRoutes()`，组件源码路径来自懒加载函数；表格/弹窗/固定宽度/断点来自源码正则。
 > 覆盖 114 个唯一 path（含语言/SEO 别名）。`待映射/静态` 表示静态页或无法从组件函数取到源码。
 > 后台 `admin/*` 的管理员态由作者负责，不在本次公开页改造范围；清单仍保留用于审计。
-> 公开内容页、工具页、猜番、账户面板已在 2026-12-05 接入新壳；其余指标仍是自动扫描结果。
+> 公开内容页、工具页、猜番已接入新壳；账户面板使用独立 AccountLayout，不渲染主站导航。其余指标仍是自动扫描结果。
 
 ## 汇总
 
@@ -26,7 +26,7 @@
 | `/2d/game` | Game2D<br>`views/game2d/LiveTable.vue` | 游戏 | 2D 独立布局 | 0 | 0 | 0 | — | 高 | 5 | ⬜ 待迁移 |
 | `/2d/player/:id` | Game2DPlayer<br>`views/game2d/Player.vue` | 游戏 | 2D 独立布局 | 0 | 0 | 0 | — | 低 | 5 | ⬜ 待迁移 |
 | `/2d/record/:gameId` | Game2DRecord<br>`views/game2d/Replay.vue` | 游戏 | 2D 独立布局 | 0 | 0 | 0 | — | 低 | 5 | ⬜ 待迁移 |
-| `/account` | Account<br>`views/Account.vue` | 账户 | SiteShell | 1 | 1 | 17 | 480/768/1200 | 高 | 3 | ✅ 新壳 |
+| `/account` | Account<br>`views/Account.vue` | 账户 | AccountLayout | 1 | 1 | 17 | 480/768/1200 | 高 | 3 | ✅ 独立布局 |
 | `/admin` | AdminDashboard<br>`views/admin/Dashboard.vue` | 后台 | AdminLayout | 0 | 0 | 1 | 768 | 中 | 3 | ⬜ 待迁移 |
 | `/admin/account-bans` | AdminAccountBans<br>`views/admin/AccountBans.vue` | 后台 | AdminLayout | 1 | 0 | 1 | — | 高 | 3 | ⬜ 待迁移 |
 | `/admin/activities` | AdminActivities<br>`views/admin/Activities.vue` | 后台 | AdminLayout | 1 | 0 | 9 | 960 | 高 | 3 | ⬜ 待迁移 |

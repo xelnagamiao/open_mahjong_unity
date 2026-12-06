@@ -133,7 +133,7 @@
 >
 > Batch 4 公开内容页也已完成：`/events*`、`/rulebook*`、`/guide`、`/community`、`/library*`、`/rule-research*`、`/mobile-download`、`/ios-download` 已接入新壳；`/docs`、`/github` 仍是外链跳转。
 >
-> 账户面板 `/account` 已接入新壳：8 个模块改为横向标签导航，真实玩家账号完成 320/768/992/1200 验收。剩余主要是 Batch 3 数据页（PlayerData/RecordAnalysis 等；后台管理员态由作者负责）和 Batch 5 2D。
+> 账户面板 `/account` 已改为独立账户布局：不再渲染主站 `SiteShell`，使用自己的顶部栏 + 账户模块侧栏（手机横向模块栏），8 个模块保留；真实玩家账号完成 320/768/992/1200 验收。剩余主要是 Batch 3 数据页（PlayerData/RecordAnalysis 等；后台管理员态由作者负责）和 Batch 5 2D。
 
 ### Phase 0：准备与冻结
 

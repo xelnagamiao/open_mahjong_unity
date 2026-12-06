@@ -332,7 +332,6 @@ const routes = [
   {
     path: '/account',
     component: AccountLayout,
-    meta: { responsiveShell: true },
     children: [
       {
         path: '',
