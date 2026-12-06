@@ -4,15 +4,6 @@
  */
 html {
   -webkit-text-size-adjust: 100%;
-  /* 始终预留竖向滚动条槽，避免切页时滚动条出现/消失导致内容宽度抖动 */
-  scrollbar-gutter: stable;
-}
-
-/* 不支持 scrollbar-gutter 的旧浏览器：让滚动条常驻，效果等价 */
-@supports not (scrollbar-gutter: stable) {
-  html {
-    overflow-y: scroll;
-  }
 }
 
 .u-min-0 {
