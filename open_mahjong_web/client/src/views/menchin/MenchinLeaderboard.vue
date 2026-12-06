@@ -65,10 +65,12 @@ const entries = computed(() => (showDuel.value ? props.duelRows : props.rows) ||
 <style scoped>
 .board { min-width: 0; }
 .sec-h { margin-bottom: 12px; padding: 6px 12px; background: rgba(0, 0, 0, .75); color: white; font-size: 13px; }
+/* 标题栏随内容变高：窄屏/放大后标签换行时不被共享的 38px 定高裁切 */
+.sec-h.rank-sec-h { height: auto; min-height: var(--lobby-title-height, 38px); flex-wrap: wrap; }
 .rank-sec-h, .rank-tabs { display: flex; align-items: center; }
 .rank-sec-h { justify-content: space-between; gap: 8px; }
-.rank-tabs { gap: 6px; min-width: 0; }
-.rank-label { margin: 0 4px 0 0; font: inherit; font-weight: 400; white-space: nowrap; }
+.rank-tabs { flex-wrap: wrap; gap: 6px; min-width: 0; }
+.rank-label { margin: 0 4px 0 0; font: inherit; font-weight: 400; min-width: 0; overflow-wrap: anywhere; }
 .rank-tab { padding: 4px 10px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 14px; background: transparent; color: white; font-family: inherit; font-size: 12px; font-weight: 400; cursor: pointer; white-space: nowrap; }
 .elo-help { flex-shrink: 0; width: 20px; height: 20px; padding: 0; border: 1px solid rgba(255, 255, 255, .55); border-radius: 50%; background: transparent; color: white; font-size: 12px; font-weight: 800; line-height: 1; cursor: help; }
 .rank-tab:hover, .elo-help:hover { border-color: white; background: rgba(255, 255, 255, .12); }
@@ -76,15 +78,30 @@ const entries = computed(() => (showDuel.value ? props.duelRows : props.rows) ||
 .tip { max-width: min(360px, 75vw); line-height: 1.7; }
 .rank-box { padding: 12px 14px; background: white; border: 1px solid #e0e0e0; }
 .rank-list { list-style: none; margin: 0; padding: 0; }
-.rank-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #eee; font-size: 13px; }
+.rank-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 8px; height: auto; min-height: var(--lobby-rank-row-height, 50px); padding: 9px 0; border-bottom: 1px solid #eee; font-size: 13px; }
 .rk { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #f0f2f5; color: #909399; font-weight: 700; }
 .rk.top-1 { background: #f5c451; color: #6f4c00; }
 .rk.top-2 { background: #d8dde5; color: #4f5968; }
 .rk.top-3 { background: #d9a676; color: #6f3818; }
 .rank-player, .rank-score { display: flex; flex-direction: column; min-width: 0; }
-.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rank-player small { color: #909399; font-size: 10px; }
+/* 玩家名不省略：长名/长 locale 换行显示 */
+.nm { min-width: 0; overflow-wrap: anywhere; }
+.rank-player small { color: #909399; font-size: 10px; overflow-wrap: anywhere; }
 .rank-score { align-items: flex-end; color: #409eff; }
 .empty { padding: 12px 0; text-align: center; color: #999; font-size: 13px; }
 .retry { padding: 3px 8px; border: 1px solid #ccc; background: white; color: #333; font: inherit; cursor: pointer; }
+
+/* 触控设备放大可点区域；不是宽度断点 */
+@media (pointer: coarse) {
+  .rank-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--tap-min, 44px);
+    min-height: var(--tap-min, 44px);
+    padding-inline: 12px;
+  }
+  .elo-help { width: var(--tap-min, 44px); height: var(--tap-min, 44px); font-size: 16px; }
+  .retry { min-height: var(--tap-min, 44px); padding-inline: 14px; }
+}
 </style>

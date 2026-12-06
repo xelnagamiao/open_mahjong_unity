@@ -133,19 +133,27 @@ function moveLabel(move) {
 </script>
 
 <style scoped>
-.duel-table { --line: #d9d9d9; background: #fff; border: 1px solid var(--line); }
+.duel-table { --line: #d9d9d9; min-width: 0; background: #fff; border: 1px solid var(--line); }
 .duel-table :deep(.tile-chip) { pointer-events: none; }
-.scoreline, .turn, .result, .wall-row, .river-row, .side { padding: 9px 14px; }
-.scoreline, .turn, .result, .wall-row, .river-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+/* 内边距/间距随视口流式收缩，窄屏不再另写宽度断点 */
+.scoreline, .turn, .result, .wall-row, .river-row, .side {
+  padding: clamp(7px, 2.25vw, 9px) clamp(8px, 2.5vw, 14px);
+}
+.scoreline, .turn, .result, .wall-row, .river-row {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: clamp(5px, 1.4vw, 8px) clamp(8px, 3.4vw, 14px);
+}
 .scoreline { background: #444; color: white; }
 .timer { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .timer.urgent { color: #a6302a; }
 .side h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; font-size: 15px; font-weight: 400; margin: 0 0 8px; overflow-wrap: anywhere; }
 .side small, .meld > span { color: #686868; font-size: 13px; }
-.opponent-hand, .wall { display: flex; gap: 1px; align-items: center; }
+.opponent-hand { display: flex; gap: 1px; align-items: center; }
+.wall { display: flex; flex-wrap: wrap; gap: 1px; align-items: center; min-width: 0; }
 .opponent-hand img { width: min(17px, 4.2vw); height: auto; aspect-ratio: 43/60; }
 .wall-row { min-height: 30px; background: #f4f4f4; }
-.wall-row > span, .river-row > span { min-width: 5.4em; }
+/* 牌河/牌山标签宽度流式收窄，窄屏与放大时不挤占牌面 */
+.wall-row > span, .river-row > span { min-width: min(5.4em, 40%); }
 .wall img { width: 14px; height: auto; aspect-ratio: 43/60; }
 .river-row { border-bottom: 1px solid #eee; flex-wrap: nowrap; }
 .river, .melds, .meld { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: 2px; }
@@ -158,8 +166,13 @@ function moveLabel(move) {
 .meld { gap: 1px; }
 .melds :deep(.tile-chip.sm), .meld-back { width: 23px; height: 32px; }
 .self .melds { margin-bottom: 8px; }
-.my-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 2px; }
-.my-hand button { display: block; box-sizing: border-box; width: 41px; padding: 0; border: 0; background: white; cursor: pointer; }
+.my-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 2px; min-width: 0; }
+/* 手牌按钮固定 44px 可点宽度（牌面按 43/60 比例，高度自然 ≥44px） */
+.my-hand button {
+  display: block; box-sizing: border-box;
+  width: var(--tap-min, 44px); min-height: var(--tap-min, 44px);
+  padding: 0; border: 0; background: white; cursor: pointer;
+}
 .my-hand button:disabled { opacity: 1; cursor: default; }
 .my-hand :deep(.tile-chip.lg) { display: flex; width: 100%; max-width: 100%; height: auto; aspect-ratio: 43/60; }
 .my-hand .drawn { margin-left: 5px; }
@@ -177,12 +190,4 @@ function moveLabel(move) {
 .open-hand { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; flex-basis: 100%; }
 .open-hand > span { margin-right: 6px; }
 .open-hand .winning { margin-left: 5px; outline: 1px solid #757575; }
-@media (max-width: 620px) {
-  .scoreline, .turn, .result, .wall-row, .river-row, .side { padding: 7px 8px; }
-  .scoreline, .turn, .wall-row, .river-row { gap: 5px 8px; }
-  .river-row > span { min-width: 4.2em; }
-  .river :deep(.tile-chip.sm) { width: 22px; height: 30px; }
-  .my-hand { max-width: calc(7 * 44px + 18px); }
-  .my-hand button { width: min(44px, calc((100% - 18px) / 7)); }
-}
 </style>
