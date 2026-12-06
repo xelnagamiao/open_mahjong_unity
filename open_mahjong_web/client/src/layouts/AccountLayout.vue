@@ -42,12 +42,71 @@
         <router-view />
       </main>
     </div>
+
+    <nav class="account-bottom-nav" aria-label="账户导航">
+      <router-link
+        v-for="item in mobilePrimary"
+        :key="item.index"
+        class="account-bottom-item"
+        :class="{ active: activeMenu === item.index }"
+        :to="{ path: '/account', hash: `#${item.index}` }"
+        :aria-current="activeMenu === item.index ? 'page' : undefined"
+      >
+        <el-icon><component :is="item.icon" /></el-icon>
+        <span>{{ item.label }}</span>
+        <span v-if="item.index === 'sec-mail' && assets.unread" class="bottom-badge">
+          {{ assets.unread > 99 ? '99+' : assets.unread }}
+        </span>
+      </router-link>
+      <button
+        type="button"
+        class="account-bottom-item"
+        :class="{ active: moreActive }"
+        @click="moreOpen = true"
+      >
+        <el-icon><Menu /></el-icon>
+        <span>更多</span>
+      </button>
+    </nav>
+
+    <div v-if="moreOpen" class="account-more-mask" @click.self="moreOpen = false">
+      <section class="account-more-sheet" role="dialog" aria-modal="true" aria-label="更多账户功能">
+        <header class="account-more-head">
+          <strong>更多账户功能</strong>
+          <button type="button" class="account-more-close" @click="moreOpen = false">关闭</button>
+        </header>
+        <nav class="account-more-nav">
+          <router-link
+            v-for="item in mobileMore"
+            :key="item.index"
+            class="account-more-link"
+            :class="{ active: activeMenu === item.index }"
+            :to="{ path: '/account', hash: `#${item.index}` }"
+            @click="moreOpen = false"
+          >
+            <el-icon><component :is="item.icon" /></el-icon>
+            <span>{{ item.label }}</span>
+          </router-link>
+        </nav>
+      </section>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import {
+  Box,
+  CopyDocument,
+  Menu,
+  Message,
+  Setting,
+  Ticket,
+  Trophy,
+  UploadFilled,
+  User,
+} from '@element-plus/icons-vue'
 import { usePlayerAuthStore } from '@/stores/playerAuth'
 import { usePlayerAssetsStore } from '@/stores/playerAssets'
 import { useEventAdminAuthStore } from '@/stores/eventAdminAuth'
@@ -59,15 +118,20 @@ const assets = usePlayerAssetsStore()
 const eventAuth = useEventAdminAuthStore()
 
 const menuItems = [
-  { index: 'sec-profile', label: '个人资料' },
-  { index: 'sec-inventory', label: '物品栏' },
-  { index: 'sec-mail', label: '邮件' },
-  { index: 'sec-account', label: '账户设置' },
-  { index: 'sec-redeem', label: '兑换码' },
-  { index: 'sec-uploads', label: '上传内容' },
-  { index: 'sec-duplicate-personal', label: '复式管理' },
-  { index: 'sec-manage-event', label: '赛事与基地' },
+  { index: 'sec-profile', label: '个人资料', icon: User },
+  { index: 'sec-inventory', label: '物品栏', icon: Box },
+  { index: 'sec-mail', label: '邮件', icon: Message },
+  { index: 'sec-account', label: '账户设置', icon: Setting },
+  { index: 'sec-redeem', label: '兑换码', icon: Ticket },
+  { index: 'sec-uploads', label: '上传内容', icon: UploadFilled },
+  { index: 'sec-duplicate-personal', label: '复式管理', icon: CopyDocument },
+  { index: 'sec-manage-event', label: '赛事与基地', icon: Trophy },
 ]
+
+const mobilePrimary = computed(() => menuItems.slice(0, 4))
+const mobileMore = computed(() => menuItems.slice(4))
+const moreActive = computed(() => mobileMore.value.some((item) => item.index === activeMenu.value))
+const moreOpen = ref(false)
 
 const LEGACY_HASH = {
   'sec-apply': 'sec-manage-event',
@@ -181,11 +245,8 @@ onBeforeUnmount(() => {
 }
 
 .account-aside {
-  position: sticky;
-  top: 56px;
   align-self: start;
-  height: calc(100dvh - 56px);
-  overflow-y: auto;
+  min-height: calc(100dvh - 56px);
   padding: 12px 8px;
   background: #fff;
   border-right: 1px solid #e4e7ed;
@@ -240,6 +301,89 @@ onBeforeUnmount(() => {
   line-height: 19px;
 }
 
+.account-bottom-nav {
+  display: none;
+}
+
+.account-more-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.account-more-sheet {
+  width: 100%;
+  max-height: 80dvh;
+  overflow-y: auto;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  background: #fff;
+  border-radius: 16px 16px 0 0;
+}
+
+.account-more-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.account-more-head strong {
+  font-size: 15px;
+}
+
+.account-more-close {
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: #409eff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.account-more-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0 0;
+}
+
+.account-more-title {
+  margin: 0 0 8px;
+  color: #909399;
+  font-size: 13px;
+}
+
+.account-more-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: #303133;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.account-more-link.active {
+  color: #409eff;
+  background: #ecf5ff;
+}
+
+@media (min-width: 768px) {
+  .account-topbar {
+    height: 56px;
+    min-height: 56px;
+    flex-wrap: nowrap;
+  }
+}
+
 @media (max-width: 767.98px) {
   .account-topbar {
     min-height: auto;
@@ -255,34 +399,67 @@ onBeforeUnmount(() => {
   }
 
   .account-aside {
-    position: static;
-    height: auto;
-    padding: 8px 12px;
-    border-right: 0;
-    border-bottom: 1px solid #e4e7ed;
-  }
-
-  .account-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .account-nav-item {
-    flex: 0 0 auto;
-    min-height: 40px;
-    padding: 6px 10px;
-    border: 1px solid #dcdfe6;
-    background: #fff;
-  }
-
-  .account-nav-item.active {
-    border-color: #409eff;
-    background: #ecf5ff;
+    display: none;
   }
 
   .account-main {
     padding: 12px;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .account-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid #e4e7ed;
+  }
+
+  .account-bottom-item {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px;
+    border: 0;
+    background: transparent;
+    color: #606266;
+    font: inherit;
+    font-size: 11px;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .account-bottom-item .el-icon {
+    font-size: 20px;
+  }
+
+  .account-bottom-item.active {
+    color: #409eff;
+  }
+
+  .bottom-badge {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 4px);
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: #f56c6c;
+    color: #fff;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
   }
 }
 </style>
