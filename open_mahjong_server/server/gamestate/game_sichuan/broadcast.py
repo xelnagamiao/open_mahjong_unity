@@ -71,7 +71,7 @@ def _build_players_info(self, viewer_user_id: Optional[int]):
                 viewer_index = p.player_index
                 break
     retired = {}
-    if getattr(self, "is_doubles", False):
+    if getattr(self, "blood_battle", False) and not getattr(self, "is_xueliu", False):
         retired = {win["winner"]: win for win in getattr(self, "deferred_hu_settlements", ())}
     players_info = []
     for player in self.player_list:

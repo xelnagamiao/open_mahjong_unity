@@ -32,6 +32,29 @@ test('same framework updates content, matching content skips downloading', async
   const m = await response.json(); assert.equal(m.status, 'available'); assert.equal(m.sha256, f.m.sha256);
   assert.equal((await (await f.check(1, 33)).json()).status, 'current');
 });
+test('default version lookup uses the configured game server', async t => {
+  const candidate = express();
+  candidate.get('/client-version', (_req, res) => res.json({ baseVersion: 3, releaseVersion: 40 }));
+  const game = await new Promise(resolve => {
+    const server = candidate.listen(0, '127.0.0.1', () => resolve(server));
+  });
+  const previous = process.env.CALC_SERVER_URL;
+  process.env.CALC_SERVER_URL = `http://127.0.0.1:${game.address().port}/`;
+  t.after(() => {
+    if (previous === undefined) delete process.env.CALC_SERVER_URL;
+    else process.env.CALC_SERVER_URL = previous;
+    return new Promise(resolve => game.close(resolve));
+  });
+  const web = express();
+  web.use('/android', createRouter());
+  const site = await new Promise(resolve => {
+    const server = web.listen(0, '127.0.0.1', () => resolve(server));
+  });
+  t.after(() => new Promise(resolve => site.close(resolve)));
+  const response = await fetch(`http://127.0.0.1:${site.address().port}/android/version`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { baseVersion: 3, releaseVersion: 40 });
+});
 test('base mismatch requires APK; newer clients never auto-downgrade', async t => {
   const f = await fixture(t);
   f.setTarget({ baseVersion: 2, releaseVersion: 33 });

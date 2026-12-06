@@ -983,6 +983,17 @@ class GuobiaoGameState:
                 liuju_score_changes = build_score_changes_dict(self.player_list, scores_before)
                 from .combination_mask_view import build_revealed_angang_masks
                 revealed_angang = None if transparent.enabled(self) else build_revealed_angang_masks(self.player_list)
+                tenpai_tiles = {}
+                tenpai_hands = {}
+                if self.sub_rule == "guobiao/standard":
+                    for player in self.player_list:
+                        if "peida" in player.tag_list:
+                            continue
+                        index = player.player_index
+                        await evaluate_actions(self, refresh_waiting_tiles, index)
+                        if player.waiting_tiles:
+                            tenpai_tiles[index] = sorted(player.waiting_tiles)
+                            tenpai_hands[index] = list(player.hand_tiles)
                 await broadcast_result(self,
                                        hepai_player_index = None, # 和牌玩家索引
                                        player_to_score = None, # 所有玩家分数
@@ -994,6 +1005,8 @@ class GuobiaoGameState:
                                        hepai_player_combination_mask = None, # 和牌玩家组合掩码
                                        score_changes = liuju_score_changes,
                                        revealed_angang_masks = revealed_angang,
+                                       tenpai_tiles = tenpai_tiles or None,
+                                       tenpai_hands = tenpai_hands or None,
                                        next_status = self.next_status,
                                        )
 
@@ -1030,7 +1043,7 @@ class GuobiaoGameState:
             # 局终：ready → 下一局或整场结束
             if self.next_status != "match_end":
                 if self.hu_class == "liuju":
-                    await asyncio.sleep(liuju_ready_wait_seconds())
+                    await asyncio.sleep(liuju_ready_wait_seconds(include_hand_reveal=bool(tenpai_hands)))
                 else:
                     fan_count = len(hu_fan) if hu_fan else 0
                     await self.run_hu_result_ready_phase(fan_count)

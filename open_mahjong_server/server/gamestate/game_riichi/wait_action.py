@@ -125,7 +125,10 @@ async def wait_action(self):
             if not self.action_queues[cur].empty():
                 action_data = await self.action_queues[cur].get()
                 if action_data.get("action_type") == "cut" and _is_valid_cut_action(self, cur, action_data):
-                    await _do_cut(self, cur, dict(action_data), is_riichi=False)
+                    cut = dict(action_data)
+                    # Forced post-riichi discards are normal play for this window.
+                    cut.pop("_server_automatic_discard", None)
+                    await _do_cut(self, cur, cut, is_riichi=False)
                     return
             forced_tile = _pick_timeout_cut_tile(cur_player)
             draw_slot = has_draw_slot(cur_player)
@@ -551,6 +554,9 @@ async def _execute_cut(
     player.kuikae_forbidden_tiles = []
     player.riichi_marker_pending = False
     from .realtime_hand import note_cut
+    if is_timeout_action:
+        from ..public.disconnect_score import track_automatic_discard
+        track_automatic_discard(self, player)
     player._realtime_cut_key = note_cut(self, player, tile_id, is_moqie, cut_tile_index)
     player_action_record_cut(self, cut_tile=tile_id, is_moqie=is_moqie, is_riichi_horizontal=horizontal_flag)
 

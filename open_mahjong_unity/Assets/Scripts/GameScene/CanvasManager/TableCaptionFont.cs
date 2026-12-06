@@ -10,6 +10,7 @@ public static class TableCaptionFont
     static TMP_FontAsset chinese, latin, kai;
     static Font kaiSource, latinSource;
     static readonly Dictionary<(Font, uint), bool> coverage = new Dictionary<(Font, uint), bool>();
+    static readonly Dictionary<Font, TMP_FontAsset> supplementaryFaces = new Dictionary<Font, TMP_FontAsset>();
     static readonly HashSet<string> reported = new HashSet<string>();
 
     static TMP_FontAsset Dynamic(Font source, int size, params TMP_FontAsset[] fallbacks)
@@ -26,7 +27,7 @@ public static class TableCaptionFont
         return font;
     }
 
-    // Check the original typeface without allocating letters in a GPU atlas.
+    // Use the source face, without querying fallback fonts.
     // Build validation uses the same decision when there is no live canvas.
     public static Font SourceFor(AppLanguage language, string caption)
     {
@@ -49,12 +50,19 @@ public static class TableCaptionFont
     }
     public static bool SourceContains(Font source, uint code)
     {
-        if (!source) return false;
+        if (!source || code > 0x10FFFF) return false;
         var key = (source, code);
         if (!coverage.TryGetValue(key, out bool found))
         {
-            found = FontEngine.LoadFontFace(source, 106) == FontEngineError.Success &&
-                FontEngine.TryGetGlyphWithUnicodeValue(code, GlyphLoadFlags.LOAD_NO_BITMAP, out var glyph) && glyph.index != 0;
+            if (code <= char.MaxValue) found = source.HasCharacter((char)code);
+            else
+            {
+                if (!supplementaryFaces.TryGetValue(source, out var face))
+                    supplementaryFaces[source] = face = Dynamic(source, 106);
+                var glyph = face ? TMP_FontAssetUtilities.GetCharacterFromFontAsset(code, face, false,
+                    FontStyles.Normal, FontWeight.Regular, out _) : null;
+                found = glyph != null && glyph.glyphIndex != 0;
+            }
             coverage[key] = found;
         }
         return found;

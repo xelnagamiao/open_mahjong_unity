@@ -3,7 +3,8 @@ const { createContentStore, integer, hashPattern } = require('../services/androi
 const { createAndroidUpdateStore, releaseDirectory } = require('../services/androidUpdate');
 
 async function gameTarget() {
-  const response = await fetch('http://127.0.0.1:8081/client-version', { signal: AbortSignal.timeout(5000) });
+  const gameServer = (process.env.CALC_SERVER_URL || 'http://127.0.0.1:8081').replace(/\/+$/, '');
+  const response = await fetch(`${gameServer}/client-version`, { signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error('Version service unavailable');
   const target = await response.json();
   if (!integer(target.baseVersion) || !integer(target.releaseVersion)) throw new Error('Invalid target version');

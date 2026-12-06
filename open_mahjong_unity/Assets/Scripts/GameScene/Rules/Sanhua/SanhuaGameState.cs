@@ -70,7 +70,7 @@ public sealed class SanhuaGameState : TurnBasedGameState {
         var tiles = new List<RoundIndicatorTile> { new RoundIndicatorTile(info.indicator, "指") };
         if (info.indicator != info.skin) tiles.Add(new RoundIndicatorTile(info.skin, "皮"));
         tiles.Add(new RoundIndicatorTile(info.joker, "赖"));
-        return new RoundIndicatorDisplay(tiles);
+        return new RoundIndicatorDisplay(tiles, dice: info.dice);
     }
     private static SanhuaInfo Display {
         get {
@@ -97,12 +97,13 @@ public sealed class SanhuaGameState : TurnBasedGameState {
     }
 
     public override bool HandleMessage(string suffix, Response response) {
-        int? previousIndicator = Info?.indicator;
+        SanhuaInfo previous = Info;
         if(response.game_info?.sanhua!=null) Info=response.game_info.sanhua;
         bool handled=base.HandleMessage(suffix,response);
         if (suffix != "game_start" && response.game_info?.sanhua != null)
             RefreshLiveWall(response.game_info);
-        if (Info?.indicator != previousIndicator)
+        if (Info?.indicator != previous?.indicator ||
+            !(previous?.dice ?? Array.Empty<int>()).SequenceEqual(Info?.dice ?? Array.Empty<int>()))
             RoundPanel.Instance?.RefreshIndicators(SubRule, Indicators(Info));
         ShowFans(GameCanvas.Instance, Info, Mirror.IndexToPosition);
         return handled;

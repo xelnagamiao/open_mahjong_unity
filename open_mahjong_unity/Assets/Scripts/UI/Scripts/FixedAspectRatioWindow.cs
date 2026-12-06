@@ -3,9 +3,11 @@
 #endif
 
 using System;
+#if USE_WINAPI
 using System.Diagnostics;
-using UnityEngine;
 using System.Runtime.InteropServices;
+#endif
+using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
@@ -17,6 +19,7 @@ public class FixedAspectRatio : MonoBehaviour {
     [SerializeField] private Canvas[] viewportCanvases;
 
     private const string BlackBarCanvasName = "FixedAspectRatio Black Bars";
+#if USE_WINAPI
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT {
         public int left, top, right, bottom;
@@ -58,6 +61,7 @@ public class FixedAspectRatio : MonoBehaviour {
 
     private IntPtr hwnd;
     private IntPtr originalWndProc;
+#endif
     private RectTransform[] blackBars;
     private Rect lastBarRect = new Rect(-1f, -1f, 0f, 0f);
     private Camera[] cameraBuffer = Array.Empty<Camera>();
@@ -78,10 +82,9 @@ public class FixedAspectRatio : MonoBehaviour {
         ApplyCameraViewport();
     }
 
-    private void OnDestroy() {
 #if USE_WINAPI
+    private void OnDestroy() {
         UnhookWindowProc();
-#endif
     }
 
     private void HookWindowProc() {
@@ -184,6 +187,7 @@ public class FixedAspectRatio : MonoBehaviour {
         int nonClientHeight = GetRectHeight(windowRect) - GetRectHeight(clientRect);
         return new Vector2Int(nonClientWidth, nonClientHeight);
     }
+#endif
 
     private void SetupBlackBars() {
         GameObject canvasObject = new GameObject(BlackBarCanvasName);
@@ -260,14 +264,6 @@ public class FixedAspectRatio : MonoBehaviour {
         return new Rect(0f, (1f - height) * 0.5f, 1f, height);
     }
 
-    private int GetRectWidth(RECT rect) {
-        return rect.right - rect.left;
-    }
-
-    private int GetRectHeight(RECT rect) {
-        return rect.bottom - rect.top;
-    }
-
     private bool ShouldLetterbox() {
         if (MobileViewportLayout.Enabled) return false;
 #if UNITY_ANDROID || UNITY_IOS
@@ -275,6 +271,15 @@ public class FixedAspectRatio : MonoBehaviour {
 #else
         return false;
 #endif
+    }
+
+#if USE_WINAPI
+    private int GetRectWidth(RECT rect) {
+        return rect.right - rect.left;
+    }
+
+    private int GetRectHeight(RECT rect) {
+        return rect.bottom - rect.top;
     }
 
     private void ResizeHeightFromCenter(ref RECT rect, int targetHeight) {
@@ -296,4 +301,5 @@ public class FixedAspectRatio : MonoBehaviour {
 
         return new IntPtr(SetWindowLong32(hWnd, nIndex, dwNewLong.ToInt32()));
     }
+#endif
 }

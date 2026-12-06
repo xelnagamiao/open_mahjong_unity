@@ -42,6 +42,7 @@ def checkpoint_state(state, final=False):
     ordered = sorted(state.player_list, key=lambda p: (-p.score, p.original_player_index))
     places = {p.user_id: rank for rank, p in enumerate(ordered, 1)}
     players = [dict(user_id=p.user_id, username=p.username, net_points=p.score,
+                    involuntary_discards=getattr(p, "involuntary_discards", 0),
                     original_player_index=p.original_player_index, place=places[p.user_id],
                     avatar_frame_used=getattr(p, 'avatar_frame_used', 0),
                     **{key: getattr(p, key, None) for key in

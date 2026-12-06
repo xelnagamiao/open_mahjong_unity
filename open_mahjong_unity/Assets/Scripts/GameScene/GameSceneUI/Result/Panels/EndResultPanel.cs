@@ -564,7 +564,7 @@ public partial class EndResultPanel : MonoBehaviour {
             GameObject fanCountInstance = Instantiate(FanCountPrefab, FanCountContainer);
             FanCount fanCount = fanCountInstance.GetComponent<FanCount>();
             if (fanCount != null) {
-                fanCount.SetFanCount(fanLabel, fanDisplay);
+                fanCount.SetFanCount(fanLabel, fanDisplay, ChangshaFanText.IsChangshaRule(roomRuleForFan));
                 fanCount.ApplyFanColor();
             }
         }
@@ -785,7 +785,7 @@ public partial class EndResultPanel : MonoBehaviour {
         FanCount fanCount = fanCountInstance.GetComponent<FanCount>();
         if (fanCount == null) return;
         string fanLabel = FanTextDictionary.GetFanNameDisplayText(roomType, fanKey);
-        fanCount.SetFanCount(fanLabel, FanTextDictionary.GetFanDisplayText(roomType, fanKey));
+        fanCount.SetFanCount(fanLabel, FanTextDictionary.GetFanDisplayText(roomType, fanKey), ChangshaFanText.IsChangshaRule(roomType));
         fanCount.ApplyFanColor();
     }
 

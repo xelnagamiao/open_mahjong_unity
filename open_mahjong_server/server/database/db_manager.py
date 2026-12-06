@@ -836,6 +836,8 @@ class DatabaseManager:
                     fan_stats JSONB
                 );
             """)
+            from .player_reliability import ensure_tables as ensure_player_reliability_tables
+            ensure_player_reliability_tables(cursor)
             cursor.execute(
                 "CREATE INDEX IF NOT EXISTS idx_game_player_metrics_created_at "
                 "ON game_player_metrics (created_at);"

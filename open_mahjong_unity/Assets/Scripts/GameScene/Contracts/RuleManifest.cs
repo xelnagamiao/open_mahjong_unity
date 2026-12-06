@@ -389,12 +389,16 @@ public sealed class RoundIndicatorDisplay {
     public string Status { get; }
     public int? Honba { get; }
     public int? RiichiSticks { get; }
+    public (int First, int Second)? Dice { get; }
 
-    public RoundIndicatorDisplay(IReadOnlyList<RoundIndicatorTile> tiles, string status = null, int? honba = null, int? riichiSticks = null) {
+    public RoundIndicatorDisplay(IReadOnlyList<RoundIndicatorTile> tiles, string status = null, int? honba = null,
+        int? riichiSticks = null, IReadOnlyList<int> dice = null) {
         Tiles = tiles ?? Array.Empty<RoundIndicatorTile>();
         Status = status;
         Honba = honba;
         RiichiSticks = riichiSticks;
+        if (dice?.Count == 2 && dice[0] >= 1 && dice[0] <= 6 && dice[1] >= 1 && dice[1] <= 6)
+            Dice = (dice[0], dice[1]);
     }
 
     public static RoundIndicatorDisplay Riichi(int honba, int riichiSticks, IReadOnlyList<int> dora, IReadOnlyList<int> kanDora = null, string status = null) {

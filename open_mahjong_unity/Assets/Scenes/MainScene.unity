@@ -236324,7 +236324,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: V0.5.93.3 2026.11.27
+  m_text: V0.5.94.6 2026.12.6
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 19567a3535823f743a8a4d01195f483a, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: fb89efde63e5a104791c34dde073afef, type: 2}
@@ -741418,7 +741418,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6334468920058105821, guid: c807d87b167f3c54ba520f10c59bea13, type: 3}
       propertyPath: m_Pivot.x
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6334468920058105821, guid: c807d87b167f3c54ba520f10c59bea13, type: 3}
       propertyPath: m_Pivot.y
@@ -741478,7 +741478,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6334468920058105821, guid: c807d87b167f3c54ba520f10c59bea13, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -63.000015
+      value: 62.999985
       objectReference: {fileID: 0}
     - target: {fileID: 6334468920058105821, guid: c807d87b167f3c54ba520f10c59bea13, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -1171186,6 +1171186,7 @@ GameObject:
   - component: {fileID: 1945167969}
   - component: {fileID: 1945167971}
   - component: {fileID: 1945167970}
+  - component: {fileID: 1945167972}
   m_Layer: 12
   m_Name: PlayerVariables
   m_TagString: Untagged
@@ -1171223,9 +1171224,32 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 59.000015, y: 33.26197}
+  m_AnchoredPosition: {x: -59.000015, y: 28.63234}
   m_SizeDelta: {x: 110, y: 0}
-  m_Pivot: {x: 0, y: 1}
+  m_Pivot: {x: 1, y: 1}
+--- !u!223 &1945167972
+Canvas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1945167968}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_RenderMode: 2
+  m_Camera: {fileID: 0}
+  m_PlaneDistance: 100
+  m_PixelPerfect: 0
+  m_ReceivesEvents: 0
+  m_OverrideSorting: 1
+  m_OverridePixelPerfect: 0
+  m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
+  m_AdditionalShaderChannelsFlag: 25
+  m_UpdateRectTransformForStandalone: 0
+  m_SortingLayerID: 1243528903
+  m_SortingOrder: 1
+  m_TargetDisplay: 0
 --- !u!114 &1945167970
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1171257,7 +1171281,7 @@ MonoBehaviour:
     m_Right: 0
     m_Top: 0
     m_Bottom: 0
-  m_ChildAlignment: 0
+  m_ChildAlignment: 2
   m_Spacing: 4
   m_ChildForceExpandWidth: 0
   m_ChildForceExpandHeight: 0

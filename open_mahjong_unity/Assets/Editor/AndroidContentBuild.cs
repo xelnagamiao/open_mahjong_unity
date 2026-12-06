@@ -150,7 +150,8 @@ public static class AndroidContentBuild {
     }
     static int AllocateApkCode(int lastCode) {
         string receiptPath = Arg("-omUnpublishedApkReceipt");
-        if (receiptPath == null) return checked(Math.Max(lastCode, PlayerSettings.Android.bundleVersionCode) + 1);
+        // A manually raised Player Settings code is already the requested next code.
+        if (receiptPath == null) return Math.Max(checked(lastCode + 1), PlayerSettings.Android.bundleVersionCode);
         var repo = new DirectoryInfo(Work);
         while (repo != null && !File.Exists(Path.Combine(repo.FullName, "other/UnityBatchBuild/outputs.json"))) repo = repo.Parent;
         if (repo == null || Validation) throw new BuildFailedException("Unpublished APK replacement requires a private release build.");
@@ -263,6 +264,7 @@ public static class AndroidContentBuild {
                 ContentIndex index = Pack(staging, metadataSource, metadata, native);
                 // Reject new AOT API references absent from the archived framework.
                 CheckAotReferences(staging, baseRoot, freshFramework);
+                SealContentIndex(staging, index);
                 string publication = Path.Combine(Output, "hotupdate", ConfigManager.base_version.ToString(), ConfigManager.releaseVersion.ToString());
                 Directory.CreateDirectory(publication);
                 string zip = Path.Combine(staging, "../content-" + Guid.NewGuid().ToString("N") + ".zip");
@@ -532,15 +534,34 @@ public static class AndroidContentBuild {
         var ordered = SortAssemblies(names, dllRoot);
         foreach (var name in ordered) File.Copy(Path.Combine(dllRoot, name), Path.Combine(staging, "code", name), true);
         foreach (var name in metadata) File.Copy(Path.Combine(metadataSource, name), Path.Combine(staging, "metadata", name), true);
-        var index = new ContentIndex { baseVersion = ConfigManager.base_version, releaseVersion = ConfigManager.releaseVersion, baseline = baseline,
+        return new ContentIndex { baseVersion = ConfigManager.base_version, releaseVersion = ConfigManager.releaseVersion, baseline = baseline,
             scene = "Assets/Scenes/MainScene.unity", assemblies = ordered, metadata = metadata,
             bundles = builds.Select(b => "bundles/" + b.assetBundleName).ToArray(), resources = resources.ToArray(),
             initializers = CollectInitializers(ordered, dllRoot) };
+    }
+    static void SealContentIndex(string staging, ContentIndex index) {
+        // Store short filenames after native dependency verification. Android's
+        // loader uses the identity inside each DLL and reads paths from the index.
+        index.assemblies = ShortenAssemblyFilenames(Path.Combine(staging, "code"), index.assemblies);
+        index.metadata = ShortenAssemblyFilenames(Path.Combine(staging, "metadata"), index.metadata);
         index.files = Directory.GetFiles(staging, "*", SearchOption.AllDirectories).Select(f => new ContentFile {
             path = f.Substring(staging.Length + 1).Replace('\\', '/'), size = new FileInfo(f).Length, sha256 = ContentManifest.HashFile(f),
         }).OrderBy(f => f.path, StringComparer.Ordinal).ToArray();
         File.WriteAllText(Path.Combine(staging, "content-index.json"), JsonUtility.ToJson(index, true));
-        return index;
+    }
+    static string[] ShortenAssemblyFilenames(string directory, string[] names) {
+        var reserved = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+        var shortNames = new string[names.Length];
+        int number = 0;
+        for (int i = 0; i < names.Length; i++) {
+            string filename;
+            do {
+                filename = "a" + (number++).ToString("D2", System.Globalization.CultureInfo.InvariantCulture) + ".dll";
+            } while (!reserved.Add(filename));
+            File.Move(Path.Combine(directory, names[i]), Path.Combine(directory, filename));
+            shortNames[i] = filename;
+        }
+        return shortNames;
     }
     static ContentInitializer[] CollectInitializers(string[] assemblies, string root) {
         var result = new List<ContentInitializer>();

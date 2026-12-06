@@ -107,6 +107,9 @@ def _publish_record(db, cursor, record, players, room_type, match_type, id_facto
                      match_tier=tier, event_id=event_id, match_type=match_type), cursor=cursor)
     from .commerce import settle_game_reward
     settle_game_reward(cursor, game_id, payload)
+    if room_type == 'match' and not (duplicate or training or title.get('finish_reason')):
+        from .player_reliability import apply_completed_game
+        apply_completed_game(cursor, game_id, players)
     return game_id, payload
 
 

@@ -302,6 +302,10 @@
       "text": "Sala de amigos"
     },
     {
+      "key": "友人场",
+      "text": "Sala de amigos"
+    },
+    {
       "key": "赛事场",
       "text": "Sala de torneo"
     },
@@ -22420,6 +22424,10 @@
     {
       "key": "待选赖子 {0}",
       "text": "Comodín pendiente: {0}"
+    },
+    {
+      "key": "待选赖子 红{0} · 蓝{1}",
+      "text": "Comodines disponibles: rojos {0} · azules {1}"
     },
     {
       "key": "左混儿皮儿  右混儿",

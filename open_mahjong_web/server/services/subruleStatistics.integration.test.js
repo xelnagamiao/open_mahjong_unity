@@ -8,7 +8,9 @@ const { INFO_FAN_DICT } = require('../constants/playerFanDicts');
 
 test('all supported fan profiles have a complete independent display catalog', () => {
   const enabled = STATISTICS_RULES.filter(rule => rule.fan_stats);
-  assert.equal(enabled.length, 31);
+  assert.equal(enabled.length, 32);
+  assert.ok(enabled.some(rule => rule.sub_rule === 'nanchang/standard'));
+  assert.equal(INFO_FAN_DICT['nanchang/standard']['平胡'], '平胡');
   assert.equal(INFO_FAN_DICT['new_chinese/sanhua']['开口番'], '开口番');
   assert.equal(INFO_FAN_DICT['guangdong/mil2023-doubles']['鸡和'], '鸡和');
   assert(!INFO_FAN_DICT['guangdong/mil2023']?.['鸡和']);

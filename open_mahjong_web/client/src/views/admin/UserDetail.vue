@@ -463,7 +463,8 @@ import { addDays, getSponsorStatus, ladderPassOptions, toPickerValue } from '@/u
 const route = useRoute()
 const router = useRouter()
 function backToList() {
-  returnToAdminList(router, route.query.from === 'bans' ? '/admin/account-bans' : '/admin/users')
+  const sourcePages = { bans: '/admin/account-bans', 'disconnect-scores': '/admin/disconnect-scores' }
+  returnToAdminList(router, Object.hasOwn(sourcePages, route.query.from) ? sourcePages[route.query.from] : '/admin/users')
 }
 
 const loading = ref(true)

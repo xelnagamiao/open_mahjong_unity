@@ -29,7 +29,7 @@ public class FanCount : MonoBehaviour {
         ConfigureText(FanValue, 16f);
     }
 
-    public void SetFanCount(string name, string valueDisplay) {
+    public void SetFanCount(string name, string valueDisplay, bool allowMultiline = false) {
         ConfigureText(FanName, 18f);
         ConfigureText(FanValue, 16f);
         SplitLongChangshaDetail(ref name, ref valueDisplay);
@@ -45,6 +45,19 @@ public class FanCount : MonoBehaviour {
             boundary = shuheweiPanel != null ? shuheweiPanel.transform : null;
         }
         LayoutHierarchyRebuilder.RebuildUpwards(transform, boundary);
+        if (allowMultiline) {
+            WrapTruncatedText(FanName);
+            WrapTruncatedText(FanValue);
+        }
+    }
+
+    private static void WrapTruncatedText(TMP_Text text) {
+        if (text == null) return;
+        text.ForceMeshUpdate();
+        if (!text.isTextTruncated) return;
+        text.textWrappingMode = TextWrappingModes.Normal;
+        text.fontSizeMin = 12f;
+        text.ForceMeshUpdate();
     }
 
     private static void SplitLongChangshaDetail(ref string name, ref string valueDisplay) {

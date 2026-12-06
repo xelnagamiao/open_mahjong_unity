@@ -288,6 +288,41 @@ router.get('/bans', async (req, res) => {
   }
 });
 
+router.get('/disconnect-scores', async (req, res) => {
+  const requestedPage = Number(req.query.page);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
+  try {
+    const result = await pool.query(
+      `WITH tally AS (
+         SELECT COUNT(*)::int AS total FROM player_reliability_scores WHERE score < 0
+       ), listing AS (
+         SELECT total, LEAST($1::bigint, GREATEST(1, CEIL(total::numeric / $2::int)))::int AS page
+         FROM tally
+       )
+       SELECT total, page, COALESCE(
+         jsonb_agg(to_jsonb(item) ORDER BY item.score, item.user_id::bigint)
+           FILTER (WHERE item.user_id IS NOT NULL), '[]'::jsonb
+       ) AS items
+       FROM listing
+       LEFT JOIN LATERAL (
+         SELECT u.user_id::text AS user_id, u.username, s.score, s.completed_games,
+                s.automatic_discards, s.updated_at
+         FROM player_reliability_scores s JOIN users u USING (user_id)
+         WHERE s.score < 0
+         ORDER BY s.score, s.user_id
+         LIMIT $2 OFFSET ((listing.page - 1)::bigint * $2)
+       ) item ON true
+       GROUP BY total, page`,
+      [page, limit]
+    );
+    res.json({ success: true, data: { ...result.rows[0], limit } });
+  } catch (err) {
+    console.error('admin negative disconnect score list:', err);
+    return res.status(503).json({ success: false, message: '暂时无法读取掉线异常名单' });
+  }
+});
+
 router.get('/geography', async (req, res) => {
   try {
     res.json({ success: true, data: await getAccountGeography().distribution() });

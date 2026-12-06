@@ -48,6 +48,7 @@ def replay_db(db):
     from ..records.store import ensure_tables as ensure_match_record_tables
     from .inventory import ensure_inventory_tables
     from .player_recent_records import ensure_schema
+    from .player_reliability import ensure_tables as ensure_reliability_tables
     from .riichi.record_stats import BASE_KEYS
     fields = [key for key in BASE_KEYS if key != 'total_games']
     db.sql("""ALTER TABLE users ADD COLUMN is_tourist BOOLEAN NOT NULL DEFAULT FALSE;
@@ -63,6 +64,7 @@ def replay_db(db):
         ensure_match_record_tables(cur)
         ensure_schema(cur)
         ensure_inventory_tables(cur)
+        ensure_reliability_tables(cur)
     conn.commit(); db._put_connection(conn)
     return db
 
@@ -100,12 +102,14 @@ def test_restart_settles_last_complete_hand_publishes_replay_and_statistics_once
     assert finish_checkpoint(replay_db, 'durable-game')[1] == cloud_id
     assert replay_db.sql('SELECT count(*) FROM game_record_tables') == [(1,)]
     assert replay_db.sql('SELECT games FROM rule_ratings') == [(1,)]*4
+    assert replay_db.sql('SELECT count(*) FROM player_reliability_scores') == [(0,)]
 
 
 def test_replay_failure_retries_without_second_rating_and_frozen_scores_cannot_change(replay_db, monkeypatch):
     from ..match.qingque_session import checkpoint_state, finish_checkpoint
     from .qingque import store_qingque
     state = checkpoint_game(replay_db)
+    state.player_list[0].involuntary_discards = 41
     checkpoint_state(state, final=True)
     writer = store_qingque.store_qingque_game_record
     monkeypatch.setattr(store_qingque, 'store_qingque_game_record', lambda *args: None)
@@ -117,6 +121,10 @@ def test_replay_failure_retries_without_second_rating_and_frozen_scores_cannot_c
     result, cloud_id, _ = finish_checkpoint(replay_db, 'durable-game')
     assert result[str(USERS[0])]['rating_net_points'] == 300
     assert cloud_id and replay_db.sql('SELECT games FROM rule_ratings') == [(1,)]*4
+    assert finish_checkpoint(replay_db, 'durable-game')[1] == cloud_id
+    assert replay_db.sql(
+        'SELECT score, completed_games, automatic_discards FROM player_reliability_scores ORDER BY user_id'
+    ) == [(-10, 1, 41), (300, 1, 0), (300, 1, 0), (300, 1, 0)]
 
 
 def test_zero_completed_hands_do_not_create_rating_checkpoint(replay_db):

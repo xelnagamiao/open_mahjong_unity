@@ -30,8 +30,9 @@ class PtRecordTests(unittest.TestCase):
         db._put_connection.assert_called_once_with(conn)
         records = []
         for call in cursor.execute.call_args_list:
-            sql, params = call.args
+            sql = call.args[0]
             if "INSERT INTO game_player_records" in sql:
+                params = call.args[1]
                 columns = sql.split("(", 1)[1].split(")", 1)[0].split(",")
                 records.append(dict(zip((column.strip() for column in columns), params)))
         return records

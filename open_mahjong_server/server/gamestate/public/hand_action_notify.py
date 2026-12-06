@@ -138,6 +138,9 @@ async def apply_player_cut(
         return None
 
     clear_draw_slot(player)
+    if action_data.get("_server_automatic_discard") is True:
+        from .disconnect_score import track_automatic_discard
+        track_automatic_discard(gamestate, player)
     if getattr(gamestate, "sub_rule", "") == "guobiao/transparent_realtime":
         from ..game_riichi.realtime_hand import note_cut
         player._realtime_cut_key = note_cut(gamestate, player, removed, is_moqie, cut_index)

@@ -270,6 +270,10 @@
       "text": "Freundesraum"
     },
     {
+      "key": "友人场",
+      "text": "Freundesraum"
+    },
+    {
       "key": "赛事场",
       "text": "Turnierspiel"
     },
@@ -22396,6 +22400,10 @@
     {
       "key": "待选赖子 {0}",
       "text": "Jokerwahl ausstehend: {0}"
+    },
+    {
+      "key": "待选赖子 红{0} · 蓝{1}",
+      "text": "Verbleibende Joker: rot {0} · blau {1}"
     },
     {
       "key": "左混儿皮儿  右混儿",
