@@ -404,6 +404,7 @@ function onRailSelect(key) {
   background: transparent;
   color: var(--app-text);
   font: inherit;
+  font-size: var(--text-base);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -427,6 +428,7 @@ function onRailSelect(key) {
   display: flex;
   align-items: center;
   gap: 8px;
+  font-size: var(--text-base);
 }
 
 .app-shell__drawer-item:hover,
