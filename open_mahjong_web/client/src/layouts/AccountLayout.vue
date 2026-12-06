@@ -1,22 +1,26 @@
 <template>
   <SiteShell>
     <PageShell>
-      <nav class="account-tabs" aria-label="账户面板">
-        <router-link
-          v-for="item in menuItems"
-          :key="item.index"
-          class="account-tab"
-          :class="{ active: activeMenu === item.index }"
-          :to="{ path: '/account', hash: `#${item.index}` }"
-          :aria-current="activeMenu === item.index ? 'page' : undefined"
-        >
-          <span>{{ item.label }}</span>
-          <span v-if="item.index === 'sec-mail' && assets.unread" class="mail-badge">
-            {{ assets.unread > 99 ? '99+' : assets.unread }}
-          </span>
-        </router-link>
-      </nav>
-      <router-view />
+      <div class="account-shell">
+        <nav class="account-nav" aria-label="账户面板">
+          <router-link
+            v-for="item in menuItems"
+            :key="item.index"
+            class="account-nav-item"
+            :class="{ active: activeMenu === item.index }"
+            :to="{ path: '/account', hash: `#${item.index}` }"
+            :aria-current="activeMenu === item.index ? 'page' : undefined"
+          >
+            <span>{{ item.label }}</span>
+            <span v-if="item.index === 'sec-mail' && assets.unread" class="mail-badge">
+              {{ assets.unread > 99 ? '99+' : assets.unread }}
+            </span>
+          </router-link>
+        </nav>
+        <div class="account-main">
+          <router-view />
+        </div>
+      </div>
     </PageShell>
   </SiteShell>
 </template>
@@ -82,14 +86,21 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.account-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
+.account-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
 }
 
-.account-tab {
+.account-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.account-nav-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -105,12 +116,12 @@ onBeforeUnmount(() => {
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
-.account-tab:hover {
+.account-nav-item:hover {
   color: #409eff;
   border-color: #c6e2ff;
 }
 
-.account-tab.active {
+.account-nav-item.active {
   color: #409eff;
   border-color: #409eff;
   background: #ecf5ff;
@@ -124,5 +135,27 @@ onBeforeUnmount(() => {
   color: #4a7458;
   font-size: 11px;
   line-height: 19px;
+}
+
+.account-main {
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .account-shell {
+    grid-template-columns: 180px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .account-nav {
+    position: sticky;
+    top: calc(var(--app-nav-height) + 16px);
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .account-nav-item {
+    width: 100%;
+  }
 }
 </style>
