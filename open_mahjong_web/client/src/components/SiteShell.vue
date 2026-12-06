@@ -85,8 +85,6 @@ const railItems = [
   { key: 'docs', label: '开发手册', short: '开', icon: Document, to: '/docs', match: (path) => path.startsWith('/docs') },
   { key: 'library', label: '图书馆', short: '书', icon: Collection, to: '/library', match: (path) => path.startsWith('/library') },
   { key: 'tiles', label: '牌面', short: '面', icon: Picture, to: '/tiles', match: (path) => path.startsWith('/tiles') },
-  { key: 'steam', label: 'Steam商店', short: 'S', img: '/icons/steam.png', href: 'https://store.steampowered.com/app/4565740/Salasasa/' },
-  { key: 'github', label: 'GitHub', short: 'G', img: '/icons/github.png', href: 'https://github.com/xelnagamiao/open_mahjong_unity' },
 ]
 
 const activeNav = computed(() => navItems.find((item) => item.match?.(route.path))?.key || '')

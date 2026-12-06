@@ -174,6 +174,27 @@
     </section>
 
     <section class="sec">
+      <div class="sec-h">■ 项目相关</div>
+      <div class="grid g4">
+        <a
+          v-for="item in projectLinks"
+          :key="item.href"
+          class="card project-card"
+          :style="{ background: item.color }"
+          :href="item.href"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img class="project-card__icon" :src="item.icon" alt="" aria-hidden="true" />
+          <div class="project-card__body">
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.description }}</p>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section class="sec">
       <div class="sec-h">■ 牌理、计算器与猜番</div>
       <div class="grid g4">
         <router-link
@@ -286,13 +307,24 @@ watch([activeRule, activeScene], () => {
   }
 })
 
-const battleLinks = [
+const projectLinks = [
   {
     href: 'https://store.steampowered.com/app/4565740/Salasasa/',
     title: 'Steam商店',
-    description: '转至平台steam商店页面',
+    description: '转至平台 Steam 商店页面',
     color: '#1b2838',
+    icon: '/icons/steam.png',
   },
+  {
+    href: 'https://github.com/xelnagamiao/open_mahjong_unity',
+    title: 'GitHub项目',
+    description: '查看 open_mahjong_unity 开源项目',
+    color: '#24292e',
+    icon: '/icons/github.png',
+  },
+]
+
+const battleLinks = [
   { to: '/mobile-download?platform=android', title: '手机版下载', description: 'Android APK', color: '#67c23a' },
   { to: '/ios-download', title: 'iOS下载', description: 'iPhone / iPad 测试版与安装说明', color: '#596579' },
   {
@@ -307,7 +339,6 @@ const battleLinks = [
 const calcLinks = [
   { to: '/paili', title: '牌理', description: '分析手牌是否听牌，以及听牌的向听数或待牌。', color: '#9b59b6' },
   { to: '/calc/chinese', title: '麻雀计算器', description: '根据手牌、副露、花牌、和牌方式计算番种、得分与全部和牌拆解形态。', color: '#45B7D1' },
-  { to: '/github', title: 'Github项目', description: '转至github项目页面', color: '#6699cc' },
   { to: '/guess-fan', title: '猜番对抗', description: '单人训练或开房对战', color: '#c0392b' },
   { to: '/menchin', title: '门清大战', description: '听牌训练、限时挑战与双人万字对战', color: '#177866' },
 ]
@@ -854,6 +885,23 @@ onMounted(() => {
   display: grid;
   gap: 16px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
+}
+
+.project-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.project-card__icon {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.project-card__body {
+  min-width: 0;
 }
 
 .card {
