@@ -238,3 +238,106 @@ def test_published_bot_speed_uses_native_pacing(monkeypatch,speed,expected):
     publish, _, _, _, lease, _ = setup_table(monkeypatch)
     room = publish([{"bot":0},lease,None,None],bot_speed=speed)
     assert room["bot_speed"]==expected
+
+
+def test_bind_returns_server_capabilities(monkeypatch):
+    _, _, registry, owner, _, _ = setup_table(monkeypatch)
+    owner.is_tourist = False
+    table, challenge = "a" * 32, "b" * 32
+    ticket = registry.issue("100", dict(table=table, challenge=challenge))["ticket"]
+    reply = asyncio.run(registry.handle(dict(op="bind", table=table, challenge=challenge, ticket=ticket)))
+    caps = reply["capabilities"]
+    assert caps["protocol"] == 2
+    assert set(["room/create_GB_room", "room/create_Riichi_room", "room/create_Sichuan_room",
+                "room/create_Qingque_room", "room/create_Hongque_room"]).issubset(set(caps["create_types"]))
+    assert "riichi/washizu_doubles" in caps["blocked_sub_rules"]
+    assert caps["seat_counts"] == [2, 3, 4]
+
+
+@pytest.mark.parametrize("create_type,sub_rule", [
+    ("room/create_Qingque_room", "qingque/standard"),
+    ("room/create_Hongque_room", "hongque/standard"),
+    ("room/create_Changsha_room", "changsha/standard"),
+])
+def test_handoff_accepts_any_standard_create_route(monkeypatch, create_type, sub_rule):
+    _, rooms, registry, owner, lease, visible = setup_table(monkeypatch)
+    request = dict(
+        op="handoff", table="a" * 32, key="k" * 43, owner=lease,
+        seats=[lease, {"bot": 0}, None, {"bot": 3}],
+        config={"type": create_type, "sub_rule": sub_rule},
+    )
+    result = asyncio.run(registry.handle(request))
+    assert result["handed_off"] is True
+    assert rooms.rooms[result["room_id"]]["seat_list"] == [100, 0, -1, 3]
+    assert visible == [[100, 0, -1, 3]]
+
+
+@pytest.mark.parametrize("bad_config", [
+    {"type": "room/join_room"},
+    {"type": "room/create_GB_room", "sub_rule": "guobiao/standard", "event_id": 7},
+    {"type": "room/create_GB_room", "sub_rule": "guobiao/standard", "duplicate_key": "abc"},
+    {"type": "room/create_Riichi_room", "sub_rule": "riichi/washizu_doubles"},
+])
+def test_handoff_blocks_non_create_event_duplicate_and_blocked_sub_rules(monkeypatch, bad_config):
+    _, rooms, registry, owner, lease, visible = setup_table(monkeypatch)
+    request = dict(
+        op="handoff", table="a" * 32, key="k" * 43, owner=lease,
+        seats=[lease, None, None, None], config=bad_config,
+    )
+    with pytest.raises(ValueError, match="牌桌暂不支持此规则"):
+        asyncio.run(registry.handle(request))
+    assert not rooms.rooms and not visible and owner.current_room_id is None
+
+
+@pytest.mark.parametrize("slots,expected", [
+    (["owner", {"bot": 0}, None], [100, 0, -1]),
+    (["owner", {"bot": 2}, {"bot": 3}, None], [100, 2, 3]),
+    ([None, "owner", {"bot": 2}, {"bot": 3}], [100, 2, 3]),
+])
+def test_handoff_supports_three_seat_rules(monkeypatch, slots, expected):
+    _, rooms, registry, owner, lease, visible = setup_table(monkeypatch)
+    room_3 = dict(
+        room_id="300", instance_id="sanma", room_rule="riichi", max_player=3,
+        host_user_id=100, player_list=[100], seat_list=[100, -1, -1],
+        players_ready={100: False}, bot_speed="fast",
+    )
+
+    async def create_three(server, connection, config, reply):
+        rooms.rooms["300"] = room_3
+        owner.current_room_id = "300"
+        await reply.send_json(dict(success=True, room_info=dict(room_id="300")))
+
+    monkeypatch.setattr(room_router, "_dispatch_room_message", create_three)
+    request = dict(
+        op="handoff", table="a" * 32, key="k" * 43, owner=lease,
+        seats=[lease if x == "owner" else x for x in slots],
+        config={"type": "room/create_Riichi_room", "sub_rule": "riichi/sanma", "max_player": 3},
+    )
+    result = asyncio.run(registry.handle(request))
+    assert result["room_id"] == "300"
+    assert room_3["seat_list"] == expected
+    assert visible == [expected]
+
+
+def test_handoff_rolls_back_when_four_occupants_exceed_three_seat_rule(monkeypatch):
+    _, rooms, registry, owner, lease, visible = setup_table(monkeypatch)
+    room_3 = dict(
+        room_id="301", instance_id="sanma", room_rule="riichi", max_player=3,
+        host_user_id=100, player_list=[100], seat_list=[100, -1, -1],
+        players_ready={100: False}, bot_speed="fast",
+    )
+
+    async def create_three(server, connection, config, reply):
+        rooms.rooms["301"] = room_3
+        owner.current_room_id = "301"
+        await reply.send_json(dict(success=True, room_info=dict(room_id="301")))
+
+    monkeypatch.setattr(room_router, "_dispatch_room_message", create_three)
+    request = dict(
+        op="handoff", table="a" * 32, key="k" * 43, owner=lease,
+        seats=[lease, {"bot": 0}, {"bot": 2}, {"bot": 3}],
+        config={"type": "room/create_Riichi_room", "sub_rule": "riichi/sanma", "max_player": 3},
+    )
+    with pytest.raises(ValueError, match="最多支持 3 个座位"):
+        asyncio.run(registry.handle(request))
+    assert not rooms.rooms and not visible and owner.current_room_id is None

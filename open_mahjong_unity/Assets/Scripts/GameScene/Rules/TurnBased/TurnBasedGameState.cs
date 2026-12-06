@@ -81,6 +81,8 @@ public class TurnBasedGameState : GameStateBase {
     // 询问
     // =====================================================================
 
+    protected virtual bool ShouldConsolidateOnHandAsk(AskHandActionGBInfo info) => true;
+
     protected virtual void OnAskHandAction(Response response) {
         Debug.Log($"收到手牌轮操作信息: {response.ask_hand_action_info}");
         AskHandActionGBInfo info = response.ask_hand_action_info;
@@ -92,7 +94,8 @@ public class TurnBasedGameState : GameStateBase {
         Clock.KongCandidates = info.kong_candidates;
         OnHandAskReceived(info);
         var budget = AskBudget(response, info.remaining_time, info.step_remaining ?? Session.RoomStepTime);
-        Manager.AskHandAction(budget.bank, info.player_index, info.action_list, info.deal_tile_type, budget.step);
+        Manager.AskHandAction(budget.bank, info.player_index, info.action_list, info.deal_tile_type, budget.step,
+            ShouldConsolidateOnHandAsk(info));
         if (budget.expired && Clock.IsSelfActionRequired) Clock.Timeout();
     }
 

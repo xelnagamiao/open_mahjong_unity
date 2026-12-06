@@ -218,6 +218,12 @@ const routes = [
         meta: { title: 'iOS下载 - salasasa.cn' }
       },
       {
+        path: 'minecraft-download',
+        name: 'MinecraftDownload',
+        component: () => import('@/views/MinecraftDownload.vue'),
+        meta: { title: 'Salasasa for Minecraft - salasasa.cn' }
+      },
+      {
         path: 'guide',
         name: 'UsageGuide',
         component: UsageGuide,

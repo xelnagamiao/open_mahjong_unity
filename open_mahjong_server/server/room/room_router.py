@@ -1,9 +1,90 @@
 # 房间路由处理器
+from importlib import import_module
 import logging
 from typing import Optional
 from ..response import Response
 
 logger = logging.getLogger(__name__)
+
+# 标准建房消息路由表（规范 type -> (模块名或 None 表示本模块, 处理函数名)）
+CREATE_ROOM_ROUTES = {
+    "room/create_GB_room": (None, "handle_create_GB_room"),
+    "room/create_Qingque_room": (None, "handle_create_Qingque_room"),
+    "room/create_Changsha_room": (None, "handle_create_Changsha_room"),
+    "room/create_Zhongyong_room": (None, "handle_create_Zhongyong_room"),
+    "room/create_Hongque_room": (None, "handle_create_Hongque_room"),
+    "room/create_Free_room": (None, "handle_create_Free_room"),
+    "room/create_Classical_room": (None, "handle_create_Classical_room"),
+    "room/create_Shanghai_room": (None, "handle_create_Shanghai_room"),
+    "room/create_Sichuan_room": (None, "handle_create_Sichuan_room"),
+    "room/create_Shenyang_room": (".shenyang_room", "handle_create_shenyang_room"),
+    "room/create_Shanxi_room": (".shanxi_room", "handle_create_shanxi_room"),
+    "room/create_Changchun_room": (".changchun_room", "handle_create_changchun_room"),
+    "room/create_Tuidao_room": (".tuidao_room", "handle_create_tuidao_room"),
+    "room/create_Guangdong_room": (".guangdong_room", "handle_create_guangdong_room"),
+    "room/create_Guizhou_room": (".guizhou_room", "handle_create_guizhou_room"),
+    "room/create_Singapore_room": (".singapore_room", "handle_create_singapore_room"),
+    "room/create_Jiujiang_room": (".jiujiang_room", "handle_create_jiujiang_room"),
+    "room/create_Malaysia_room": (".malaysia_room", "handle_create_malaysia_room"),
+    "room/create_Wuhan_room": (".wuhan_room", "handle_create_wuhan_room"),
+    "room/create_Hongzhong_room": (".hongzhong_room", "handle_create_hongzhong_room"),
+    "room/create_Hangzhou_room": (".hangzhou_room", "handle_create_hangzhou_room"),
+    "room/create_NewChinese_room": (".new_chinese_room", "handle_create_new_chinese_room"),
+    "room/create_Beijing_room": (".beijing_room", "handle_create_beijing_room"),
+    "room/create_Shangrao_room": (".shangrao_room", "handle_create_shangrao_room"),
+    "room/create_Duocai_room": (".duocai_room", "handle_create_duocai_room"),
+    "room/create_Nanchang_room": (".nanchang_room", "handle_create_nanchang_room"),
+    "room/create_Wenzhou_room": (".wenzhou_room", "handle_create_wenzhou_room"),
+    "room/create_Fuzhou_room": (".fuzhou_room", "handle_create_fuzhou_room"),
+    "room/create_Nanjing_room": (".nanjing_room", "handle_create_nanjing_room"),
+    "room/create_Yixing_room": (".yixing_room", "handle_create_yixing_room"),
+    "room/create_Filipino_room": (".filipino_room", "handle_create_filipino_room"),
+    "room/create_Vietnamese_room": (".vietnamese_room", "handle_create_vietnamese_room"),
+    "room/create_HongKong_room": (".hongkong_room", "handle_create_hongkong_room"),
+    "room/create_Taiwan_room": (None, "handle_create_Taiwan_room"),
+    "room/create_Riichi_room": (None, "handle_create_Riichi_room"),
+}
+
+_CREATE_ROOM_ALIASES = {
+    "room/create_shenyang_room": "room/create_Shenyang_room",
+    "room/create_changchun_room": "room/create_Changchun_room",
+    "room/create_singapore_room": "room/create_Singapore_room",
+    "room/create_jiujiang_room": "room/create_Jiujiang_room",
+    "room/create_malaysia_room": "room/create_Malaysia_room",
+    "room/create_wuhan_room": "room/create_Wuhan_room",
+    "room/create_hongzhong_room": "room/create_Hongzhong_room",
+    "room/create_hangzhou_room": "room/create_Hangzhou_room",
+    "room/create_new_chinese_room": "room/create_NewChinese_room",
+    "room/create_beijing_room": "room/create_Beijing_room",
+    "room/create_shangrao_room": "room/create_Shangrao_room",
+    "room/create_duocai_room": "room/create_Duocai_room",
+    "room/create_nanchang_room": "room/create_Nanchang_room",
+    "room/create_fuzhou_room": "room/create_Fuzhou_room",
+    "room/create_nanjing_room": "room/create_Nanjing_room",
+}
+
+
+def canonical_create_room_type(message_type) -> Optional[str]:
+    if not isinstance(message_type, str):
+        return None
+    normalized = message_type.strip("/")
+    normalized = _CREATE_ROOM_ALIASES.get(normalized, normalized)
+    return normalized if normalized in CREATE_ROOM_ROUTES else None
+
+
+def is_create_room_type(message_type) -> bool:
+    return canonical_create_room_type(message_type) is not None
+
+
+def supported_create_room_types() -> list[str]:
+    return sorted(CREATE_ROOM_ROUTES.keys())
+
+
+def _resolve_create_room_handler(canonical_type: str):
+    module_name, fn_name = CREATE_ROOM_ROUTES[canonical_type]
+    if module_name is None:
+        return globals()[fn_name]
+    return getattr(import_module(module_name, package=__package__), fn_name)
 
 def _reject_room_entry(game_server, player) -> Optional[Response]:
     """创建/加入房间前的统一拦截：已在房间，或仍在进行中的对局内。"""
@@ -91,100 +172,10 @@ async def _dispatch_room_message(game_server, Connect_id: str, message: dict, we
         return
     
     # 根据完整路径分发
-    if message_type == "room/create_GB_room":
-        await handle_create_GB_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Qingque_room":
-        await handle_create_Qingque_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Changsha_room":
-        await handle_create_Changsha_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Zhongyong_room"}:
-        await handle_create_Zhongyong_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Hongque_room":
-        await handle_create_Hongque_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Free_room":
-        await handle_create_Free_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Classical_room":
-        await handle_create_Classical_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Shanghai_room":
-        await handle_create_Shanghai_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Sichuan_room":
-        await handle_create_Sichuan_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Shenyang_room", "room/create_shenyang_room"}:
-        from .shenyang_room import handle_create_shenyang_room
-        await handle_create_shenyang_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Shanxi_room":
-        from .shanxi_room import handle_create_shanxi_room
-        await handle_create_shanxi_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Changchun_room", "room/create_changchun_room"}:
-        from .changchun_room import handle_create_changchun_room
-        await handle_create_changchun_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Tuidao_room":
-        from .tuidao_room import handle_create_tuidao_room
-        await handle_create_tuidao_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Guangdong_room":
-        from .guangdong_room import handle_create_guangdong_room
-        await handle_create_guangdong_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Guizhou_room":
-        from .guizhou_room import handle_create_guizhou_room
-        await handle_create_guizhou_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Singapore_room", "room/create_singapore_room"}:
-        from .singapore_room import handle_create_singapore_room
-        await handle_create_singapore_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Jiujiang_room", "room/create_jiujiang_room"}:
-        from .jiujiang_room import handle_create_jiujiang_room
-        await handle_create_jiujiang_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Malaysia_room", "room/create_malaysia_room"}:
-        from .malaysia_room import handle_create_malaysia_room
-        await handle_create_malaysia_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Wuhan_room", "room/create_wuhan_room"}:
-        from .wuhan_room import handle_create_wuhan_room
-        await handle_create_wuhan_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Hongzhong_room", "room/create_hongzhong_room"}:
-        from .hongzhong_room import handle_create_hongzhong_room
-        await handle_create_hongzhong_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Hangzhou_room", "room/create_hangzhou_room"}:
-        from .hangzhou_room import handle_create_hangzhou_room
-        await handle_create_hangzhou_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_NewChinese_room", "room/create_new_chinese_room"}:
-        from .new_chinese_room import handle_create_new_chinese_room
-        await handle_create_new_chinese_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Beijing_room", "room/create_beijing_room"}:
-        from .beijing_room import handle_create_beijing_room
-        await handle_create_beijing_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Shangrao_room", "room/create_shangrao_room"}:
-        from .shangrao_room import handle_create_shangrao_room
-        await handle_create_shangrao_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Duocai_room", "room/create_duocai_room"}:
-        from .duocai_room import handle_create_duocai_room
-        await handle_create_duocai_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Nanchang_room", "room/create_nanchang_room"}:
-        from .nanchang_room import handle_create_nanchang_room
-        await handle_create_nanchang_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Wenzhou_room":
-        from .wenzhou_room import handle_create_wenzhou_room
-        await handle_create_wenzhou_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Fuzhou_room", "room/create_fuzhou_room"}:
-        from .fuzhou_room import handle_create_fuzhou_room
-        await handle_create_fuzhou_room(game_server, Connect_id, message, websocket)
-    elif message_type in {"room/create_Nanjing_room", "room/create_nanjing_room"}:
-        from .nanjing_room import handle_create_nanjing_room
-        await handle_create_nanjing_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Yixing_room":
-        from .yixing_room import handle_create_yixing_room
-        await handle_create_yixing_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Filipino_room":
-        from .filipino_room import handle_create_filipino_room
-        await handle_create_filipino_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Vietnamese_room":
-        from .vietnamese_room import handle_create_vietnamese_room
-        await handle_create_vietnamese_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_HongKong_room":
-        from .hongkong_room import handle_create_hongkong_room
-        await handle_create_hongkong_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Taiwan_room":
-        await handle_create_Taiwan_room(game_server, Connect_id, message, websocket)
-    elif message_type == "room/create_Riichi_room":
-        await handle_create_Riichi_room(game_server, Connect_id, message, websocket)
+    create_type = canonical_create_room_type(message_type)
+    if create_type is not None:
+        handler = _resolve_create_room_handler(create_type)
+        await handler(game_server, Connect_id, message, websocket)
     elif message_type == "room/get_room_list":
         await handle_get_room_list(game_server, Connect_id, message, websocket)
     elif message_type == "room/join_room":

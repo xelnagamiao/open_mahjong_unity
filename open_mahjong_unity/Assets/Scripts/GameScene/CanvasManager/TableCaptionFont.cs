@@ -16,9 +16,22 @@ public static class TableCaptionFont
     static TMP_FontAsset Dynamic(Font source, int size, params TMP_FontAsset[] fallbacks)
     {
         if (!source) return null;
-        var font = TMP_FontAsset.CreateFontAsset(source, size, 12, GlyphRenderMode.SDFAA, 1024, 1024,
-            AtlasPopulationMode.Dynamic, true);
-        if (!font) return null;
+        TMP_FontAsset font = null;
+        try
+        {
+            font = TMP_FontAsset.CreateFontAsset(source, size, 12, GlyphRenderMode.SDFAA, 1024, 1024,
+                AtlasPopulationMode.Dynamic, true);
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogWarning($"[TableCaptionFont] CreateFontAsset failed for '{source.name}': {ex.Message}");
+            return null;
+        }
+        if (!font || !font.material)
+        {
+            if (font) Object.Destroy(font);
+            return null;
+        }
         font.name = source.name;
         font.hideFlags = HideFlags.DontSave;
         font.fallbackFontAssetTable = new List<TMP_FontAsset>();
@@ -78,13 +91,13 @@ public static class TableCaptionFont
             if (!source) return regular;
             if (source == PlatformTypography.TableBrushSource)
             {
-                if (!chinese || !chinese.atlasTexture) chinese = Dynamic(source, 106);
-                return chinese;
+                if (!chinese || !chinese.atlasTexture || !chinese.material) chinese = Dynamic(source, 106, regular);
+                return chinese ? chinese : regular;
             }
-            if (!kai || !kai.atlasTexture) kai = Dynamic(source, 106, regular);
-            return kai;
+            if (!kai || !kai.atlasTexture || !kai.material) kai = Dynamic(source, 106, regular);
+            return kai ? kai : regular;
         }
-        if (!latin || !latin.atlasTexture) latin = Dynamic(source, 84, PlatformTypography.ChineseRegular);
+        if (!latin || !latin.atlasTexture || !latin.material) latin = Dynamic(source, 84, PlatformTypography.ChineseRegular);
         return latin ? latin : PlatformTypography.ChineseRegular;
     }
 

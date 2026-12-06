@@ -82,7 +82,8 @@ class TableDisplay:
     async def request(self, seat):
         self.snapshot()
         state, now = self.state(), time.monotonic()
-        if type(seat) is not int or not 0 <= seat < 4 or state is None:
+        seat_count = len(get_seats(self.room))
+        if type(seat) is not int or not 0 <= seat < seat_count or state is None:
             raise ValueError("平台牌桌尚未开局")
         if now - self.last_request < 2 or any(r.seat == seat for r in self.pending.values()):
             raise ValueError("请勿重复申请公开手牌")

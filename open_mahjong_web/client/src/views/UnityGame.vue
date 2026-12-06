@@ -8,10 +8,10 @@
           role="progressbar" :aria-label="loadingText.progress" aria-valuemin="0" aria-valuemax="100"
           :aria-valuenow="loadingPercent" :aria-valuetext="loadingPercent + '% · ' + loadingCaption"
           :class="{ 'is-error': loadingPhase === 'error' }">
-          <div id="unity-progress-bar-full" class="unity-progress-bar-full" :style="{ width: loadingPercent + '%' }"></div>
+          <div :key="loadingStage" id="unity-progress-bar-full" class="unity-progress-bar-full" :style="{ width: loadingPercent + '%' }"></div>
         </div>
         <div class="unity-loading-caption">
-          <span><span role="status">{{ loadingText[loadingPhase] }}</span><span v-if="downloadSizeText" class="unity-download-size">{{ downloadSizeText }}</span></span>
+          <span><span role="status">{{ loadingStep }}{{ loadingText[loadingPhase] }}</span><span v-if="downloadSizeText" class="unity-download-size">{{ downloadSizeText }}</span></span>
           <span class="unity-loading-percent" aria-hidden="true">{{ loadingPercent }}%</span>
         </div>
         <button v-if="loadingPhase === 'error'" class="unity-loading-retry" @click="reloadGame">{{ loadingText.retry }}</button>
@@ -36,18 +36,19 @@ import { onBeforeRouteLeave } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { locale } from '@/i18n'
 import { prepareUnityContent } from '@/utils/unityContent.js'
-import { unityEnginePercent, unityLoadingText, formatLoadingBytes, unityBundleProgress } from '@/utils/unityLoading.js'
+import { unityDownloadPercent, unityEnginePercent, unityLoadingText, formatLoadingBytes, unityBundleProgress } from '@/utils/unityLoading.js'
 
 const unityCanvas = ref(null)
 const loadingVisible = ref(true)
+const loadingStage = ref(0)
 const loadingPhase = ref('checking')
 const loadingPercent = ref(0)
 const loadingText = computed(() => unityLoadingText(locale.value))
+const loadingStep = computed(() => loadingStage.value ? loadingStage.value + '/2 · ' : '')
 const artDownload = ref(null)
 const downloadSizeText = computed(() => loadingPhase.value === 'artDownload' && artDownload.value
   ? formatLoadingBytes(artDownload.value) : '')
-const loadingCaption = computed(() => [loadingText.value[loadingPhase.value], downloadSizeText.value].filter(Boolean).join(' '))
-let splitContent = false
+const loadingCaption = computed(() => loadingStep.value + [loadingText.value[loadingPhase.value], downloadSizeText.value].filter(Boolean).join(' '))
 let mountingArt = false
 let sceneReady = false
 let readyTimer = null
@@ -72,7 +73,7 @@ function stopLoadingMonitor() {
 }
 
 function revealWhenLoaded() {
-  if (!loadingVisible.value || !unityInstance || (splitContent && !sceneReady) ||
+  if (!loadingVisible.value || !unityInstance || (loadingStage.value === 2 && !sceneReady) ||
       loadingPhase.value === 'error' || loadingPhase.value === 'ready') return
   loadingPercent.value = 100
   loadingPhase.value = 'ready'
@@ -88,16 +89,16 @@ function revealWhenLoaded() {
 }
 
 function onBundleProgress({ detail }) {
-  if (!splitContent || !loadingVisible.value || loadingPhase.value === 'error' || leavingByHardNav || !detail) return
+  if (loadingStage.value !== 2 || !loadingVisible.value || leavingByHardNav || !detail ||
+      loadingPhase.value === 'error' || loadingPhase.value === 'ready') return
   if (detail.phase === 4) return failLoading('WebGL resource bundle failed')
-  if (loadingPhase.value === 'ready') return
   mountingArt = true
   if (detail.phase === 0) {
     loadingPercent.value = Math.max(loadingPercent.value, unityBundleProgress(detail))
   } else if (detail.phase === 1) {
     loadingPercent.value = Math.max(loadingPercent.value, 95)
   } else if (detail.phase === 2) {
-    loadingPercent.value = 98
+    loadingPercent.value = Math.max(loadingPercent.value, 98)
   } else if (detail.phase === 3) {
     sceneReady = true
     revealWhenLoaded()
@@ -319,6 +320,7 @@ async function loadUnityGame(gen) {
   const fullscreenButton = document.querySelector('#unity-fullscreen-button')
 
   loadingVisible.value = true
+  loadingStage.value = 0
   loadingPhase.value = 'checking'
   loadingPercent.value = 0
   artDownload.value = null
@@ -345,23 +347,30 @@ async function loadUnityGame(gen) {
     showBanner: unityShowBanner
   }
 
-  splitContent = !!fileConfig.content
+  const splitContent = !!fileConfig.content
   if (splitContent) noticeUrl.value = fileConfig.noticeUrl
   if (splitContent) {
+    loadingStage.value = 1
     try {
       const content = await prepareUnityContent(fileConfig.content, { signal,
-        onProgress({ loaded, total }) {
-          if (gen !== unityMountGeneration || signal.aborted) return
-          loadingPercent.value = Math.max(loadingPercent.value, Math.floor(40 * loaded / total))
-        },
         onDownloadProgress({ loaded, total }) {
           if (gen !== unityMountGeneration || signal.aborted) return
           loadingPhase.value = total > 0 ? 'artDownload' : 'checking'
           artDownload.value = total > 0 ? { loaded, total } : null
+          loadingPercent.value = unityDownloadPercent(loadingPercent.value, { loaded, total })
         }
       })
       if (gen !== unityMountGeneration || signal.aborted) { content.dispose(); return }
       config.omWebContent = preparedContent = content
+      loadingPercent.value = 100
+      loadingPhase.value = 'artReady'
+      artDownload.value = null
+      // Paint the finished download before resetting the fill for startup on the same track.
+      await nextTick()
+      await new Promise(resolve => setTimeout(resolve, 300))
+      if (gen !== unityMountGeneration || signal.aborted) return
+      loadingStage.value = 2
+      loadingPercent.value = 0
     } catch (error) {
       if (gen === unityMountGeneration && !signal.aborted) failLoading(error)
       return
@@ -372,7 +381,7 @@ async function loadUnityGame(gen) {
   const script = document.createElement('script')
   script.id = UNITY_LOADER_SCRIPT_ID
   script.src = fileConfig.loaderUrl
-  loadingPhase.value = splitContent ? 'artReady' : 'starting'
+  loadingPhase.value = 'starting'
   script.onload = () => {
     if (gen !== unityMountGeneration) return
     requestAnimationFrame(() => {

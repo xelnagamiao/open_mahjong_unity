@@ -1,5 +1,5 @@
 {
-  "git_head": "497650ebd4d02ebfc3983c59b67e9f2e09a530c7",
+  "git_head": "7dad0bc4721b26d951d586dc66feaebaf99142f3",
   "sim_client_version": 7,
   "protocol_sha256": "de0492240c9183b405c8bc2b2e2e14a148c8087af9e8bc4cf2db7c2b8c1aefc0",
   "files": {
@@ -60,8 +60,8 @@
       "size": 21861
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/GameSceneUI/Result/Panels/EndResultPanel.cs": {
-      "sha256": "b6f158513d17089c4340c86fd39c7464c2f6f5aa706927474707262cf3c78290",
-      "size": 67734
+      "sha256": "3dcea3c45858d1f129a4361020f43d5f6d90c8a980132d05577fc067fde74f67",
+      "size": 67824
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/Record/GameRecordJsonDecoder.cs": {
       "sha256": "e66c77987d0277208123df7e234990a522b1370e929d3fc99494cdc6a58bd23e",

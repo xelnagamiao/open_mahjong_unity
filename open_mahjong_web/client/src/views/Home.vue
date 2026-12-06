@@ -290,12 +290,18 @@ const battleLinks = [
     color: '#12b7f5',
     footerHref: '/community',
   },
+  {
+    to: '/minecraft-download',
+    title: 'Salasasa for Minecraft',
+    description: '安装Mod，在Minecraft中进行Salasasa对局',
+    color: '#3c8527',
+  },
+  { to: '/github', title: 'Github项目', description: '转至github项目页面', color: '#6699cc' },
 ]
 
 const calcLinks = [
   { to: '/paili', title: '牌理', description: '分析手牌是否听牌，以及听牌的向听数或待牌。', color: '#9b59b6' },
   { to: '/calc/chinese', title: '麻雀计算器', description: '根据手牌、副露、花牌、和牌方式计算番种、得分与全部和牌拆解形态。', color: '#45B7D1' },
-  { to: '/github', title: 'Github项目', description: '转至github项目页面', color: '#6699cc' },
   { to: '/guess-fan', title: '猜番对抗', description: '单人训练或开房对战', color: '#c0392b' },
   { to: '/menchin', title: '门清大战', description: '听牌训练、限时挑战与双人万字对战', color: '#177866' },
 ]

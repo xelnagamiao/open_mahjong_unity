@@ -81,12 +81,15 @@ public sealed class TurnClock {
     /// 他家时只清本家输入并更新行动者指示。
     /// </summary>
     public void BeginHandAsk(string seat, int remainingTime, int askHandPlayerIndex,
-                             string dealTileType = null, int stepTimeOverride = -1) {
+                             string dealTileType = null, int stepTimeOverride = -1,
+                             bool consolidateOnActorChange = true) {
         if (IsRetainedClaimAsk) GameCanvas.Instance.StopTimeRunning();
         IsRetainedClaimAsk = false;
         int displayStepTime = stepTimeOverride >= 0 ? stepTimeOverride : Session.RoomStepTime;
-        // 仅行动者换人时收拢：首次 ask、同玩家连补花后的再次 ask 均不收拢，保留摸牌区以区分手切/摸切
-        bool shouldConsolidateHands = LastAskHandPlayerIndex >= 0 && askHandPlayerIndex != LastAskHandPlayerIndex;
+        // 仅行动者换人且允许收拢时收拢：首次 ask、同玩家连补花后的再次 ask、以及国标开局补花轮均不收拢
+        bool shouldConsolidateHands = consolidateOnActorChange
+            && LastAskHandPlayerIndex >= 0
+            && askHandPlayerIndex != LastAskHandPlayerIndex;
         if (shouldConsolidateHands) {
             // 3D：跳过当前行动者，避免刚摸牌的家被收拢进主列（2D 侧轮到自己本就不 ReSetHandCards）
             Game3DManager.Instance.CheckAndRearrangeAllPlayersHandCards(seat);

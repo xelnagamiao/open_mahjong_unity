@@ -25,6 +25,20 @@ public partial class GuobiaoGameState {
         return base.HandleMessage(suffix, response);
     }
 
+    protected override bool ShouldConsolidateOnHandAsk(AskHandActionGBInfo info) {
+        if (info == null) return true;
+        // 国标开局补花轮：各家依次补花时禁止换人触发全桌收拢/排序，等待开局补花结束统一收拢。
+        if (!openingFlowersCompleted && info.opening_buhua_complete != true) {
+            if (info.action_list == null || info.action_list.Length == 0) return false;
+            bool onlyBuhua = true;
+            foreach (string act in info.action_list) {
+                if (act != "buhua") { onlyBuhua = false; break; }
+            }
+            if (onlyBuhua) return false;
+        }
+        return true;
+    }
+
     protected override void OnAskHandAction(Response response) {
         if (response.ask_hand_action_info?.opening_buhua_complete != true || openingFlowersCompleted) {
             base.OnAskHandAction(response);

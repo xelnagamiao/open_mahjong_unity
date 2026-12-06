@@ -128,9 +128,10 @@ public static class TableActionAppearance
 
     public static void Draw(TableActionEffectView view, TableActionCatalog.Action action, string caption, string rule)
     {
-        if (artwork == null)
+        if (artwork == null || artwork.Length < 7 || !artwork[0])
         {
             var sheet = Resources.Load<Texture2D>("TableActionEffects/Announcements");
+            if (!sheet) throw new InvalidOperationException("Missing Resources/TableActionEffects/Announcements");
             int w = sheet.width / 4, h = sheet.height / 2;
             artwork = new Sprite[7];
             for (int i = 0; i < artwork.Length; i++)

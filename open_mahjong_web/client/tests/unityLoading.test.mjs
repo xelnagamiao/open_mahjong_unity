@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { unityEnginePercent, unityLoadingText, formatLoadingBytes, unityBundleProgress } from '../src/utils/unityLoading.js'
+import { unityDownloadPercent, unityEnginePercent, unityLoadingText, formatLoadingBytes, unityBundleProgress } from '../src/utils/unityLoading.js'
 import { SUPPORTED_LOCALES } from '../src/i18n/locale-utils.js'
 
 test('engine progress stays within the dedicated startup range until readiness is confirmed', () => {
-  for (const [split, start, mid, end] of [[true, 40, 60, 81], [false, 0, 49, 98]]) {
-    assert.equal(unityEnginePercent(0, 0, split), start)
-    assert.equal(unityEnginePercent(start, 0.5, split), mid)
+  for (const [split, mid, end] of [[true, 40, 80], [false, 49, 98]]) {
+    assert.equal(unityEnginePercent(0, 0, split), 0)
+    assert.equal(unityEnginePercent(0, 0.5, split), mid)
     for (const value of [0, -1, NaN, null, undefined, Infinity]) {
       assert.equal(unityEnginePercent(mid, value, split), mid)
     }
@@ -15,10 +15,19 @@ test('engine progress stays within the dedicated startup range until readiness i
 })
 
 test('the same bar continues through mounting without counting completed bundles twice', () => {
-  assert.equal(unityBundleProgress({ completed: 0, total: 5, progress: 0 }), 82)
-  assert.equal(unityBundleProgress({ completed: 2, total: 5, progress: 1 }), 86)
-  assert.equal(unityBundleProgress({ completed: 2, total: 5, progress: 0.5 }), 88)
+  assert.equal(unityBundleProgress({ completed: 0, total: 5, progress: 0 }), 80)
+  assert.equal(unityBundleProgress({ completed: 2, total: 5, progress: 1 }), 85)
+  assert.equal(unityBundleProgress({ completed: 2, total: 5, progress: 0.5 }), 87)
   assert.equal(unityBundleProgress({ completed: 5, total: 5, progress: 1 }), 94)
+  assert.equal(unityEnginePercent(94, 1, true), 94)
+})
+
+test('download uses the whole bar and waits for verification before claiming completion', () => {
+  assert.equal(unityDownloadPercent(0, { loaded: 17, total: 68 }), 25)
+  assert.equal(unityDownloadPercent(25, { loaded: 34, total: 68 }), 50)
+  assert.equal(unityDownloadPercent(50, { loaded: 68, total: 68 }), 99)
+  assert.equal(unityDownloadPercent(50, { loaded: 17, total: 68 }), 50)
+  assert.equal(unityDownloadPercent(50, { loaded: 0, total: 0 }), 50)
 })
 
 test('download copy uses received bytes and the actual download total', () => {

@@ -1,19 +1,25 @@
 import { normalizeLocale } from '../i18n/locale-utils.js'
 
+const clampFraction = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0
+const bundleMountStart = 80
+
+// Wait for verification, not just the last chunk, before calling the download complete.
+export function unityDownloadPercent(previous, { loaded, total }) {
+  const fraction = Number.isFinite(total) && total > 0 ? clampFraction(loaded / total) : 0
+  return Math.max(previous, Math.min(99, Math.floor(100 * fraction)))
+}
+
 // The instance promise (and the split build's scene-ready event), not the loader
 // callback, decides when to show 100%.
 export function unityEnginePercent(previous, progress, splitContent) {
-  const start = splitContent ? 40 : 0
-  const end = splitContent ? 81 : 98
-  const fraction = Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : 0
-  const current = Number.isFinite(previous) ? Math.min(end, Math.floor(previous)) : 0
-  return Math.max(current, start + Math.floor(fraction * (end - start)))
+  return Math.max(previous, Math.floor(clampFraction(progress) * (splitContent ? bundleMountStart : 98)))
 }
 
 export function unityBundleProgress({ completed, total, progress }) {
   // A completion notification already includes that bundle in the completed count.
-  const fraction = progress >= 1 ? 0 : Math.max(0, progress)
-  return 82 + Math.floor(12 * Math.min(1, (completed + fraction) / Math.max(1, total)))
+  const fraction = progress >= 1 ? 0 : clampFraction(progress)
+  const mounted = clampFraction((Math.max(0, completed) + fraction) / Math.max(1, total))
+  return bundleMountStart + Math.floor(14 * mounted)
 }
 
 export function formatLoadingBytes({ loaded, total }) {
