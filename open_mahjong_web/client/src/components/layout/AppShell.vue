@@ -66,6 +66,7 @@
       direction="ltr"
       size="280px"
       :with-header="false"
+      :lock-scroll="false"
     >
       <div class="app-shell__drawer">
         <p class="app-shell__drawer-label">导航</p>
