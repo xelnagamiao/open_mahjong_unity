@@ -70,6 +70,8 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
     // 手牌处理状态：数据增删全部当帧同步提交，不再通过阻塞协程队列排队；
     // 视觉位移统一由 _handLayoutAnimEpoch + RunHandReflowAnim 追踪，保留 IsChangeHandCardProcessing 兼容契约。
     private bool isChangeHandCardProcessing = false;
+    private bool _isDrawEntryAnimating = false;
+    private int _drawEntryAnimVersion = 0;
     public string ActionBlockContainerState = "None"; // 操作块容器状态
 
     private float tileCardWidth; // 手牌预制体宽度
@@ -79,6 +81,7 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
     public Transform HandCardsContainer => handCardsContainer;
     public RectTransform HandCardsContainerRect => handCardsContainer as RectTransform;
     public bool IsChangeHandCardProcessing => isChangeHandCardProcessing;
+    public bool IsDrawEntryAnimating => _isDrawEntryAnimating;
     public bool IsHandReflowAnimating => _handReflowAnimDepth > 0 || _drawReflowAnimation != null;
     public void SetHandArranged(bool value) { isArranged = value; }
 
@@ -165,6 +168,8 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
         ClearXueliuExchangePresentation();
         StopDrawReflowAnimation(finish: false);
         _handLayoutAnimEpoch++;
+        _drawEntryAnimVersion++;
+        _isDrawEntryAnimating = false;
         isChangeHandCardProcessing = false;
         _handReflowAnimDepth = 0;
         ClearPendingLocalCuts();

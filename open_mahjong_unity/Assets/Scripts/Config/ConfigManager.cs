@@ -53,7 +53,7 @@ public partial class ConfigManager : MonoBehaviour {
         releaseVersion = 40; // 发行版号(验证客户端-服务器版本是否一致)
         base_version = 3; // 安卓框架基准版本(决定是否需要安装新 APK)
         // 官方服务器链接网址 用于访问转到 （不影响游戏进程）
-        clientVersion = "0.5.94.6"; // 仅存储 [大版本号.发行版号.开发版本.开发小版本号]
+        clientVersion = "0.5.94.9"; // 仅存储 [大版本号.发行版号.开发版本.开发小版本号]
         mobileDownloadUrl = "https://salasasa.cn/mobile-download"; // Android APK 版本更新下载页
 #if UNITY_IOS && !UNITY_EDITOR
         mobileDownloadUrl = iosDownloadUrl;
@@ -64,8 +64,8 @@ public partial class ConfigManager : MonoBehaviour {
 
     public static void SetLocalServices(bool local) {
         UseLocalServices = local;
-        gameUrl = local ? "ws://localhost:8081/game" : "wss://salasasa.cn/game";
-        chatUrl = local ? "ws://localhost:8083/chat" : "wss://salasasa.cn/chat";
+        gameUrl = local ? "ws://localhost:8081/game" : "wss://ws.salasasa.cn/game";
+        chatUrl = local ? "ws://localhost:8083/chat" : "wss://ws.salasasa.cn/chat";
         webApiUrl = local ? "http://localhost:3000" : "https://salasasa.cn";
         webUrl = local ? "http://localhost:5173" : "https://salasasa.cn";
     }

@@ -24,6 +24,18 @@ public class ChangshaGameState : TurnBasedGameState {
         return base.TryChooseAction(action);
     }
 
+    protected override void OnAskHandAction(Response response) {
+        // 长沙换六张的所有操作窗口、倒计时与按钮由 exchange_six_state 全量快照唯一驱动，
+        // 屏蔽增量询问避免与快照叠加导致开局/碰牌等按钮重复弹出两次。
+        if (Session.SubRule == ExchangeSixSubRule) return;
+        base.OnAskHandAction(response);
+    }
+
+    protected override void OnAskClaim(Response response) {
+        if (Session.SubRule == ExchangeSixSubRule) return;
+        base.OnAskClaim(response);
+    }
+
     protected override bool HandleExtraMessage(string suffix, Response response) {
         if (suffix != "exchange_six_state") return base.HandleExtraMessage(suffix, response);
         var packet = response as ChangshaExchangeSixResponse;

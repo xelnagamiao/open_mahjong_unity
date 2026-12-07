@@ -369,7 +369,6 @@ public partial class GameCanvas {
         if (snapshot.phase == "exchange" && snapshot.private_state.selected_tiles?.Length == 6
             && exchangeSixSelection.Count == 0) exchangeSixSelection.AddRange(MatchSbrTiles(snapshot.private_state.selected_tiles));
         ShowExchangeSixPrivateNotice(snapshot.private_state.open_hand_pass_hint);
-        ClearActionButton();
         var hand = snapshot.private_state.hand_tiles ?? new int[0];
         var draw = GetDrawTile();
         bool drawChanged = snapshot.private_state.has_draw_slot
@@ -382,15 +381,22 @@ public partial class GameCanvas {
     }
 
     private IEnumerator SyncExchangeSixHand(ChangshaExchangeSixState snapshot, bool exchanged) {
-        // 先让协程句柄完成赋值，再等已有摸打动画；镜像更新不代表牌面尚未处理该动作。
+        // 先让协程句柄完成赋值，再等已有摸牌入场动画；避免快照校正第 1 帧抹平摸牌下滑淡入动画。
         yield return null;
-        while (IsChangeHandCardProcessing) yield return null;
+        while (IsChangeHandCardProcessing || IsDrawEntryAnimating) yield return null;
         var hand = snapshot.private_state.hand_tiles ?? new int[0];
         if (exchanged || !HandCardsMatchSnapshot(hand)) {
-            // 真正换完六张才重建。普通摸打及重连只校正差额，保留原牌和手动顺序。
-            ChangeHandCards(exchanged ? "SyncHandCards" : "SyncHandCardsPreservingOrder", 0, hand, null);
+            // 若非换牌且恰好只新增了最右边一张摸牌（如快照先于/替代 deal_tile 到达），走 GetCard 保留完整摸牌动画。
+            if (!exchanged && snapshot.private_state.has_draw_slot && hand.Length > 0
+                && HandCardsMatchPrefix(hand, hand.Length - 1)) {
+                ChangeHandCards("GetCard", hand[hand.Length - 1], null, null);
+                while (IsChangeHandCardProcessing || IsDrawEntryAnimating) yield return null;
+            } else {
+                // 真正换完六张才重建。普通摸打及重连只校正差额，保留原牌和手动顺序。
+                ChangeHandCards(exchanged ? "SyncHandCards" : "SyncHandCardsPreservingOrder", 0, hand, null);
+            }
         }
-        while (IsChangeHandCardProcessing) yield return null;
+        while (IsChangeHandCardProcessing || IsDrawEntryAnimating) yield return null;
         var draw = GetDrawTile();
         if (snapshot.private_state.has_draw_slot && hand.Length > 0
             && (draw == null || draw.tileId != hand[hand.Length - 1])) {
@@ -410,6 +416,13 @@ public partial class GameCanvas {
             ShowChangshaExchangeControls(true, GameSession.Current.IsRealtimeSpectator);
         }
         exchangeSixHandSync = null;
+    }
+
+    private bool HandCardsMatchPrefix(int[] hand, int prefixLength) {
+        if (hand == null || prefixLength < 0 || prefixLength > hand.Length) return false;
+        int[] prefix = new int[prefixLength];
+        System.Array.Copy(hand, 0, prefix, 0, prefixLength);
+        return HandCardsMatchSnapshot(prefix);
     }
 
     private void ShowExchangeSixPrivateNotice(bool visible) {
@@ -540,8 +553,21 @@ public partial class GameCanvas {
         }
         bool nativeControls = !isRecordPlayback && (phase == "exchange" || isChoice);
         if (!nativeControls) ClearChangshaExchangeControls();
-        if (!readOnly && !nativeControls)
-            SetActionButton(ChangshaExchangeSixActions.DisplayWords(snapshot));
+        if (!readOnly && !nativeControls) {
+            var words = ChangshaExchangeSixActions.DisplayWords(snapshot);
+            string buttonSignature = snapshot.action_tick + "|" + string.Join(",", words);
+            bool hasRenderedButtons = ActionButtonContainer != null && ActionButtonContainer.childCount > 0;
+            if (words.Count == 0) {
+                ClearActionButton();
+                exchangeSixButtonSignature = null;
+            } else if (!hasRenderedButtons || exchangeSixButtonSignature != buttonSignature) {
+                SetActionButton(words);
+                exchangeSixButtonSignature = buttonSignature;
+            }
+        } else {
+            ClearActionButton();
+            exchangeSixButtonSignature = null;
+        }
         exchangeSixPublicCards.gameObject.SetActive(publicTiles != null && publicTiles.Length > 0);
         // 换牌提示与确认跟随手牌；鸣牌/声明继续走原生操作条。
         exchangeSixPanel.SetActive(isExchange && !nativeControls
@@ -591,7 +617,10 @@ public partial class GameCanvas {
         exchangeSixSelection.Clear();
     }
 
+    private string exchangeSixButtonSignature;
+
     public void HideExchangeSixState(bool keepDeclarations = false) {
+        exchangeSixButtonSignature = null;
         Game3DManager.Instance?.ClearChangshaExchangeClaims();
         if (!keepDeclarations) ClearChangshaDeclarations();
         exchangeSixSnapshots.Clear();
