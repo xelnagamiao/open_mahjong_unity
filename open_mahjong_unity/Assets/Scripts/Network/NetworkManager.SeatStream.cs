@@ -143,9 +143,11 @@ public partial class NetworkManager {
                 }
             }
             bool previous = TableCatchupMode.IsFastForwarding;
+            long pendingDelta = response.table_seq - appliedSeq;
+            bool allowFastForward = pendingDelta > LocalCatchupReplayLimit;
             try {
                 while (waiting.TryGetValue(appliedSeq + 1, out Response next)) {
-                    TableCatchupMode.SetFastForwarding(next.table_seq < response.table_seq);
+                    TableCatchupMode.SetFastForwarding(allowFastForward && next.table_seq < response.table_seq);
                     if (!ApplyNext(next)) break;
                 }
             } finally { TableCatchupMode.SetFastForwarding(previous); }

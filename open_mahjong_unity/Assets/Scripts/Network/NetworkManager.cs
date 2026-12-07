@@ -21,6 +21,8 @@ public partial class NetworkManager : MonoBehaviour {
 #if UNITY_WEBGL && !UNITY_EDITOR
     [DllImport("__Internal")]
     private static extern void InstallWebGLPageVisibility(string gameObjectName);
+    [DllImport("__Internal")]
+    private static extern void NotifyWebGLMatchFound(float volume);
 #endif
     private WebSocket websocket; // 定义websocket
 
@@ -49,8 +51,9 @@ public partial class NetworkManager : MonoBehaviour {
     private readonly Queue<IncomingMessage> messageQueue = new Queue<IncomingMessage>();
     private readonly Queue<IncomingMessage> priorityMessageQueue = new Queue<IncomingMessage>();
     private long probeTimestamp;
+    private const int LocalCatchupReplayLimit = 15;
     private const int StaleBacklogCountThreshold = 25;
-    private const int StaleBacklogAgeMinCount = 6;
+    private const int StaleBacklogAgeMinCount = 16;
     private const double StaleBacklogAgeSeconds = 10.0d;
     private const int MaxMessagesPerFrame = 8;
     private const double MaxFrameDispatchBudgetSeconds = 0.004d;
@@ -133,6 +136,15 @@ public partial class NetworkManager : MonoBehaviour {
             }
             if (incoming.Type == "match/match_found" || incoming.Type == "pong") {
                 priorityMessageQueue.Enqueue(incoming);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if (incoming.Type == "match/match_found") {
+                    bool enabled = ConfigManager.Instance == null || ConfigManager.Instance.MatchSuccessSoundEnabled;
+                    float volume = enabled && ConfigManager.Instance != null
+                        ? ConfigManager.Instance.GetSoundEffectVolumeRatio()
+                        : (enabled ? 1f : 0f);
+                    NotifyWebGLMatchFound(volume);
+                }
+#endif
             } else {
                 messageQueue.Enqueue(incoming);
 #if OM_SEAT_LIFECYCLE_QA
@@ -310,14 +322,13 @@ public partial class NetworkManager : MonoBehaviour {
         // WebGL 下点输入框/地址栏会频繁触发 canvas 失焦；仅由 JS visibilitychange 驱动前后台切换。
         return;
 #else
-        if (hasFocus) {
-            websocket?.DispatchMessageQueue();
-            AutoReconnect.OnEnterForeground();
-            if (!AutoReconnect.IsActive) {
-                CheckDisconnectOnForeground();
-            }
-        } else {
-            AutoReconnect.OnEnterBackground();
+        // 失焦不等于退到后台：安卓浮窗小屏/分屏/下拉通知栏以及桌面端切窗口时，游戏仍在前台可见运行，
+        // 不得调用 OnEnterBackground() 冻结 HoldTableQueue（真正切后台由 OnApplicationPause(true) 驱动）。
+        if (!hasFocus) return;
+        websocket?.DispatchMessageQueue();
+        AutoReconnect.OnEnterForeground();
+        if (!AutoReconnect.IsActive) {
+            CheckDisconnectOnForeground();
         }
 #endif
     }
@@ -585,9 +596,9 @@ public partial class NetworkManager : MonoBehaviour {
     }
 
     // Only evaluated after an actual foreground return, before draining the held FIFO.
-    private bool HasStaleGameBacklog(out double lastActionAt) {
+    private bool HasStaleGameBacklog(out double lastActionAt, out int seatActionCount) {
         lastActionAt = 0;
-        int count = 0;
+        seatActionCount = 0;
         double oldest = double.PositiveInfinity;
         bool boundary = false;
         lock (messageQueue) {
@@ -597,7 +608,7 @@ public partial class NetworkManager : MonoBehaviour {
                     string gid = ChangshaExchangeSixResponse.ReadEnvelopeString(item.Json, "gamestate_id");
                     if (!string.IsNullOrEmpty(gid) && gid != GameSession.Current.GamestateId) continue;
                 } catch (JsonException) { continue; }
-                count++;
+                seatActionCount++;
                 lastActionAt = item.ReceivedAt;
                 oldest = Math.Min(oldest, item.ReceivedAt);
                 boundary |= IsSnapshot(item.Type) || item.Type.EndsWith("/show_result")
@@ -605,14 +616,19 @@ public partial class NetworkManager : MonoBehaviour {
             }
         }
         double age = MonotonicNow() - oldest;
-        return count >= StaleBacklogCountThreshold || (count >= StaleBacklogAgeMinCount && age >= StaleBacklogAgeSeconds)
-            || (boundary && count >= 2 && age >= 1.5d);
+        return seatActionCount >= StaleBacklogCountThreshold
+            || (seatActionCount >= StaleBacklogAgeMinCount && age >= StaleBacklogAgeSeconds)
+            || (boundary && seatActionCount >= 2 && age >= 1.5d);
     }
 
     public void ResumeTableQueue() {
         historicalUntil = MonotonicNow();
         if (AwaitingTableSync) syncDeadline = historicalUntil + TableSyncTimeoutSeconds;
-        bool stale = HasStaleGameBacklog(out lastHistoricalAction);
+        bool stale = HasStaleGameBacklog(out lastHistoricalAction, out int seatActionCount);
+        // 轻度堆积（<= 15 条且未触发快照重建）在本地按正常动画/飘字/音效播放，不开静默快进。
+        if (!heldActionsRequireSnapshot && !stale && seatActionCount <= LocalCatchupReplayLimit) {
+            lastHistoricalAction = 0;
+        }
         if (tableEpoch != null && GameSession.Current.IsGameActive && !GameSession.Current.IsRealtimeSpectator) {
             // A native callback can arrive after thaw. The server's journal preserves the original ask age.
             if (heldActionsRequireSnapshot || stale) BeginTableSync(true);

@@ -265,11 +265,10 @@ public partial class GameCanvas{
             }
             if (TilesList != null && !HandCardsMatchSnapshot(TilesList)) {
                 ReconcileHandCardsPreservingOrder(TilesList);
-                return;
-            }
-            if (ChangeType != "RemoveBuhuaGetCard") {
-                LayoutHandCardsFromCurrentOrder();
-                RefreshHandTileSelectability();
+                if (ChangeType == "RemoveBuhuaGetCard") {
+                    isArranged = true;
+                    return;
+                }
             }
         }
 
@@ -304,14 +303,14 @@ public partial class GameCanvas{
             isArranged = false;
         }
 
-        // 如果切牌是摸切或者补花（含手补/摸补）则不触发整手自动排序
-        else if (ChangeType == "RemoveBuhuaGetCard" || ChangeType == "RemoveBuhuaCard"){
-            if (ChangeType == "RemoveBuhuaGetCard") isArranged = true;
+        // 摸补花/摸拔北（只移除最右边摸牌位）不触发整手自动排序，保留主列原状
+        else if (ChangeType == "RemoveBuhuaGetCard"){
+            isArranged = true;
             return;
         }
 
-        // 初始化卡牌、摸切、手切、吃碰杠以后 进行卡牌排序（同步计算目标位 + 异步平滑滑动，不阻塞后续数据）
-        else if (ChangeType == "RemoveHandCard" || ChangeType == "RemoveHandCardRecord" || ChangeType == "RemoveCombinationCard" ||
+        // 初始化卡牌、摸切、手切、手补花/手拔北、吃碰杠以后 进行卡牌排序（同步计算目标位 + 异步平滑滑动，腾出最右边独立摸牌位）
+        else if (ChangeType == "RemoveHandCard" || ChangeType == "RemoveHandCardRecord" || ChangeType == "RemoveCombinationCard" || ChangeType == "RemoveBuhuaCard" ||
          ChangeType == "RemoveJiagangCard" || ChangeType == "InitHandCards" || ChangeType == "ReSetHandCards" || ChangeType == "RemoveGetCard" || ChangeType == "RemoveGetCards"){
             isArranged = true;
             bool clearMoqieMark = ChangeType != "ReSetHandCards";
@@ -572,37 +571,42 @@ public partial class GameCanvas{
 
         // 动画参数（独立于数据层；若期间发生手牌重排递增 _handLayoutAnimEpoch，则立刻显形并让位给重排动画）
         int epoch = _handLayoutAnimEpoch;
+        int entryVersion = ++_drawEntryAnimVersion;
+        _isDrawEntryAnimating = true;
         float animationDuration = 0.2f;
         float elapsedTime = 0f;
+        try {
+            // 动画循环
+            while (elapsedTime < animationDuration)
+            {
+                if (cardRect == null) yield break; // 手牌容器被清空（重连/下一局）时安全退出
+                if (epoch != _handLayoutAnimEpoch) {
+                    canvasGroup.alpha = 1.0f;
+                    yield break;
+                }
+                elapsedTime += Time.deltaTime;
+                float progress = Mathf.Clamp01(elapsedTime / animationDuration);
 
-        // 动画循环
-        while (elapsedTime < animationDuration)
-        {
-            if (cardRect == null) yield break; // 手牌容器被清空（重连/下一局）时安全退出
+                // 位置插值：从上方滑动到目标位置
+                cardRect.anchoredPosition = Vector2.Lerp(startPosition, targetPosition, progress);
+
+                // 透明度插值：从100%到0%
+                canvasGroup.alpha = Mathf.Lerp(0.0f, 1.0f, progress);
+
+                yield return null; // 等待下一帧
+            }
             if (epoch != _handLayoutAnimEpoch) {
-                canvasGroup.alpha = 1.0f;
+                if (canvasGroup != null) canvasGroup.alpha = 1.0f;
                 yield break;
             }
-            elapsedTime += Time.deltaTime;
-            float progress = Mathf.Clamp01(elapsedTime / animationDuration);
 
-            // 位置插值：从上方滑动到目标位置
-            cardRect.anchoredPosition = Vector2.Lerp(startPosition, targetPosition, progress);
-
-            // 透明度插值：从100%到0%
-            canvasGroup.alpha = Mathf.Lerp(0.0f, 1.0f, progress);
-
-            yield return null; // 等待下一帧
+            // 确保最终位置和透明度准确
+            if (cardRect == null) yield break;
+            cardRect.anchoredPosition = targetPosition;
+            canvasGroup.alpha = 1.0f;
+        } finally {
+            if (entryVersion == _drawEntryAnimVersion) _isDrawEntryAnimating = false;
         }
-        if (epoch != _handLayoutAnimEpoch) {
-            if (canvasGroup != null) canvasGroup.alpha = 1.0f;
-            yield break;
-        }
-
-        // 确保最终位置和透明度准确
-        if (cardRect == null) yield break;
-        cardRect.anchoredPosition = targetPosition;
-        canvasGroup.alpha = 1.0f;
     }
 
     /// <summary>

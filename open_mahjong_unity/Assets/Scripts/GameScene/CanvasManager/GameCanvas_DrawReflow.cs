@@ -18,6 +18,8 @@ public partial class GameCanvas {
         CancelCompetingHandReflowAnimations("摸牌收拢");
         ClearHandDrawMarks();
         List<TileCard> main = GetMainHandCardsOrdered();
+        if (IsHandRecordPlayback() ? !WashizuTile.IsRealtimeHandOrder : AutoAction.Instance.IsAutoArrangeHandCards)
+            TileIdOrder.SortHand(main, card => card.tileId);
 
         TileCard draw = Instantiate(tileCardPrefab, handCardsContainer).GetComponent<TileCard>();
         draw.SetTile(tileId, true);
