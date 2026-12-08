@@ -37,18 +37,21 @@ class XueliuGameState(ThreeTileOpening, SichuanGameState):
         self.game_record['game_title']['detailed_config'] = {'xueliu_exchange_scoring': self.xueliu_exchange}
 
     async def _opening_phase(self):
+        before = [list(p.hand_tiles) for p in self.player_list] if self.xueliu_exchange else None
         await self._xueliu_throw_three_phase()
         if getattr(self, "lifecycle_state", "running") != "running":
             return
         for player in self.player_list:
             refresh_waiting_tiles(self, player.player_index, is_first_action=player.player_index == self.dealer_index)
-        # 回放从开局选牌完成后的手牌开始；弃置牌另存，避免以 13/14 张回放。
+        # 局头用于正常行牌，换牌前的手牌另外保存。
         init_game_round(self)
-        self.game_record['game_round'][f'round_index_{self.round_index}']['xueliu_throw_tiles'] = {
+        round_data = self.game_record['game_round'][f'round_index_{self.round_index}']
+        round_data['xueliu_throw_tiles'] = {
             p.player_index: list(p.xueliu_throw_tiles) for p in self.player_list
         }
         if self.xueliu_exchange:
-            self.game_record['game_round'][f'round_index_{self.round_index}']['xueliu_exchange_direction'] = self.xueliu_exchange_direction
+            round_data['exchange_start_hands'] = before
+            round_data['xueliu_exchange_direction'] = self.xueliu_exchange_direction
             self.game_status = "xueliu_exchange_received"
             self.exchange_receipt_deadline = time.monotonic() + .75
         await self.broadcast_game_start()
@@ -56,10 +59,8 @@ class XueliuGameState(ThreeTileOpening, SichuanGameState):
             # 先同步换回的手牌，再让四家独立选定缺；弃三张只要求和牌缺门。
             await asyncio.sleep(max(0, self.exchange_receipt_deadline - time.monotonic()))
             await self._dingque_phase()
+            self._record_dingque()
             await broadcast_dingque_done(self)
-            self.game_record['game_round'][f'round_index_{self.round_index}']['dingque_suits'] = {
-                p.player_index: p.dingque_suit for p in self.player_list
-            }
             for player in self.player_list:
                 refresh_waiting_tiles(self, player.player_index, is_first_action=player.player_index == self.dealer_index)
 

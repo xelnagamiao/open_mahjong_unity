@@ -6,6 +6,7 @@ public sealed class DecisionHudLayout : MonoBehaviour {
     const float NormalScale = 1.12f;
     const float RowTop = 150.5f;
     const float EntranceDuration = .20f;
+    const float TimerShiftInButtonWidths = .2f;
     CanvasGroup entranceGroup;
     float entranceStart;
 
@@ -55,11 +56,11 @@ public sealed class DecisionHudLayout : MonoBehaviour {
         if (row.localScale != size) row.localScale = size;
         if (row.anchoredPosition != position) row.anchoredPosition = position;
     }
-    // Reference table: final button face ends at 74%, timer ink at 89% of screen width.
-    public static void Apply(RectTransform timer, Transform actions, Transform dedicated) {
+    public static void Apply(RectTransform timer, Transform actions, Transform dedicated, RectTransform actionButton) {
         if (timer) {
             timer.anchorMin = timer.anchorMax = new Vector2(.8466f, .5f);
-            timer.anchoredPosition = new Vector2(0, 95.5f);
+            float shift = actionButton ? actionButton.rect.width * NormalScale * TimerShiftInButtonWidths : 0f;
+            timer.anchoredPosition = new Vector2(-shift, 95.5f);
         }
         PlaceRow(actions as RectTransform, RowTop);
         var grid = dedicated ? dedicated.GetComponent<GridLayoutGroup>() : null;

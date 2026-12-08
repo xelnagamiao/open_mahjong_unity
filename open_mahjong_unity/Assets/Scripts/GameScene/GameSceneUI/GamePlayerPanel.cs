@@ -173,16 +173,16 @@ public partial class GamePlayerPanel : MonoBehaviour {
     }
 
     /// <summary>
-    /// 设置该玩家的定缺显示。suit: 1=万 2=饼 3=条，其余（含 0=未定缺）隐藏。
+    /// 设置该玩家的定缺显示。1=万、2=筒、3=条、-1=旧谱未知、0=隐藏。
     /// 与 tag_list 类似，由 GameCanvas 在收到服务端定缺同步时统一调用。
     /// </summary>
     public void SetDingque(int suit) {
-        bool show = suit >= 1 && suit <= 3;
+        bool show = suit == -1 || (suit >= 1 && suit <= 3);
         if (playerDingqueImage != null) playerDingqueImage.gameObject.SetActive(show);
         if (playerDingqueText != null) playerDingqueText.gameObject.SetActive(show);
         if (!show) return;
-        if (playerDingqueText != null) playerDingqueText.text = DingqueTexts[suit];
-        if (playerDingqueImage != null) playerDingqueImage.color = DingqueColors[suit];
+        if (playerDingqueText != null) playerDingqueText.text = suit == -1 ? "?" : DingqueTexts[suit];
+        if (playerDingqueImage != null) playerDingqueImage.color = suit == -1 ? new Color(.4f, .4f, .4f, 1f) : DingqueColors[suit];
     }
 
     private static readonly Color TeamAColor = new Color(.15f, .48f, .82f, .85f);

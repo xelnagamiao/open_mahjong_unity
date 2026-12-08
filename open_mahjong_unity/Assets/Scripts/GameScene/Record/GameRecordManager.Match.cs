@@ -42,7 +42,7 @@ public partial class GameRecordManager {
             ? MatchRecordSession.PlaybackMode.Compare : MatchRecordSession.PlaybackMode.History;
         yield return null;
         BindMatchSession(session);
-        foreach (var step in PrepareMatchTable(session.Position(session.ActiveTable), jump)) yield return step;
+        foreach (var step in PrepareMatchTable(session.Position(session.ActiveTable), jump, startAtOpening: true)) yield return step;
     }
 
     public void LoadMatchSession(MatchRecordSession session) {
@@ -99,7 +99,7 @@ public partial class GameRecordManager {
 
     private void RenderMatchTable(MatchRecordSession.Cursor cursor) => ReplayFrameLoader.Finish(PrepareMatchTable(cursor));
 
-    private IEnumerable PrepareMatchTable(MatchRecordSession.Cursor cursor, SharedRecordLink.Position jump = null) {
+    private IEnumerable PrepareMatchTable(MatchRecordSession.Cursor cursor, SharedRecordLink.Position jump = null, bool startAtOpening = false) {
         if (cursor == null || MatchSession == null) yield break;
         var table = MatchSession.Table(MatchSession.ActiveTable);
         var payload = (JObject)table["payload"];
@@ -131,7 +131,7 @@ public partial class GameRecordManager {
                 }
             }
             foreach (var step in LoadRecordAt(decoded, players, IsSpectating || !matchCloudSaved ? null : matchGameId,
-                roundIndex, originalSeat, node)) yield return step;
+                roundIndex, originalSeat, startAtOpening && jump == null && node == 0 ? (int?)null : node)) yield return step;
         } finally { loadingMatchTable = false; }
         if (IsSpectating) {
             ShowSpectatorModePanel(true); BindSpectatorButtons(); SetSpectatorModeFlags(live);

@@ -53,7 +53,7 @@ def _forced_cut_tiles_for_hand_ask(self, player_index: int) -> List[int]:
     return []
 
 # 广播游戏开始/重连 方法
-def _build_game_start_payload_for_viewer(self, viewer_index: int) -> dict:
+def _build_game_start_payload_for_viewer(self, viewer_index: int, *, private_notices: bool = True) -> dict:
     """按指定座位视角构建 game_start 的 game_info 载荷（与 broadcast_game_start 完全一致）。"""
     # 基础游戏信息（与国标一致固定下发 sub_rule、hepai_limit，供 NormalGameStateManager 番表/起和用）
     base_game_info = {
@@ -133,6 +133,12 @@ def _build_game_start_payload_for_viewer(self, viewer_index: int) -> dict:
             'initial_hu_types': getattr(self, 'initial_hu_types', {}).get(player.player_index, []),
         })
 
+    exchange_flow = getattr(self, "exchange_six", None)
+    if exchange_flow is not None:
+        base_game_info['exchange_six_info'] = exchange_flow.restore_payload(
+            viewer_index, private_notices=private_notices
+        )
+
     return {
         **base_game_info,
         'players_info': players_info,
@@ -193,7 +199,7 @@ async def send_realtime_spectator_snapshot(self, spectator_user_id: int, view_pl
     from ..public.outbound_pipe import drain_viewer
     await drain_viewer(self, view_player_index)
     conn = self.game_server.user_id_to_connection[spectator_user_id]
-    payload = _build_game_start_payload_for_viewer(self, view_player_index)
+    payload = _build_game_start_payload_for_viewer(self, view_player_index, private_notices=False)
     payload["view_player_index"] = view_player_index
     response = Response(
         type="gamestate/changsha/game_start",
@@ -391,10 +397,9 @@ async def reconnected_send_pending_ask_for_viewer(
     player_conn = self.game_server.user_id_to_connection[connection_user_id]
     player = self.player_list[view_player_index]
     exchange_flow = getattr(self, "exchange_six", None)
-    if exchange_flow is not None:
-        await exchange_flow.send_snapshot(connection_user_id, view_player_index, restoring=True)
-        if self.game_status == "waiting_changsha_exchange_six":
-            return
+    if exchange_flow is not None and self.game_status == "waiting_changsha_exchange_six":
+        await exchange_flow.send_pending_ask(connection_user_id, view_player_index)
+        return
     remaining_sent, step_sent = _reconnect_clock(self, player)
     if self.game_status in ("waiting_hand_action", "waiting_gang_replacement_self_hu", "waiting_initial_hu", "waiting_sea_bottom"):
         if view_player_index == self.current_player_index:

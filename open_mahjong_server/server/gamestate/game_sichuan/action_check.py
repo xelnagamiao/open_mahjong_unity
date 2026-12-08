@@ -15,12 +15,23 @@ import logging
 from ..public.hand_slot_utils import get_valid_draw_slot_tile, normalize_tile
 from .shunhe import is_blocked_by_shunhe
 from ...game_calculation.sichuan.doubles_rules import has_missing_suit
+from ...game_calculation.sichuan.xueliu_rules import SBR_EXCHANGE_SUB_RULE, SICHUAN_STANDARD_SUB_RULE
 
 logger = logging.getLogger(__name__)
 
 
 def _suit(tile: int) -> int:
     return tile // 10
+
+
+def must_discard_drawn_dingque(state, player) -> bool:
+    """MIL 血战中，开打非缺门之后再摸入缺门，本巡先切缺门。"""
+    if getattr(state, "sub_rule", None) not in (SICHUAN_STANDARD_SUB_RULE, SBR_EXCHANGE_SUB_RULE):
+        return False
+    suit = player.dingque_suit
+    draw = get_valid_draw_slot_tile(player)
+    return (suit in (1, 2, 3) and draw is not None and _suit(draw) == suit
+            and any(_suit(tile) != suit for tile in state._original_discards(player)))
 
 
 def _xueliu_kong_waits(self, hand, melds, action: str, tile: int) -> set:
@@ -365,7 +376,7 @@ def check_action_after_peng(self, player_index):
 
 def check_action_hand_action(self, player_index, is_get_gang_tile=False, is_first_action=False):
     """摸牌后检查本家操作：自摸/暗杠/加杠/切牌。
-    定缺约束：手牌仍含定缺花色时须优先切定缺牌、不可和牌，但仍可对非定缺花色暗杠与加杠。"""
+    MIL 血战打过非缺牌后再摸缺牌时，仅能切牌。"""
     temp_action_dict: Dict[int, list] = {0: [], 1: [], 2: [], 3: []}
     # 清除本家旧和牌结果，避免杠后无自摸时仍残留 is_zimo，导致切牌误记顺和上限
     if getattr(self, "sichuan_hu_results", None) is None:
@@ -377,9 +388,7 @@ def check_action_hand_action(self, player_index, is_get_gang_tile=False, is_firs
     has_dingque_in_hand = dingque in (1, 2, 3) and any(_suit(t) == dingque for t in player.hand_tiles)
 
     wall_ok = can_draw(self, player_index)
-    if wall_ok:
-        # 定缺约束只针对“和牌/打出”，开杠不受限：手牌仍含定缺花色时，
-        # 对非定缺花色的暗杠与加杠都允许（加杠的本质是补齐已有碰的牌，不影响定缺出清）。
+    if wall_ok and not must_discard_drawn_dingque(self, player):
         processed = set()
         for tile in player.hand_tiles:
             if tile not in processed and player.hand_tiles.count(tile) == 4 and _suit(tile) != dingque:

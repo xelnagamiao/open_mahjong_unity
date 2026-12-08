@@ -118,7 +118,8 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
             return;
         }
         Instance = this;
-        DecisionHudLayout.Apply(remianTimeText ? remianTimeText.rectTransform : null, ActionButtonContainer, DedicatedActionButtonContainer);
+        DecisionHudLayout.Apply(remianTimeText ? remianTimeText.rectTransform : null, ActionButtonContainer,
+            DedicatedActionButtonContainer, ActionButtonPrefab ? ActionButtonPrefab.transform as RectTransform : null);
         ActionButtonVisualRegistry.Initialize(actionButtonColorPresets);
         ApplyFixedActionVisualButtons();
         if (handCardDragController == null) {

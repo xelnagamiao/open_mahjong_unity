@@ -82,10 +82,12 @@ class LockedDiscardKongTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(flow.targets[1]["gang"], [21])
             self.assertTrue(set(state.action_dict[1]) <= {"gang", "pass"})
             await reconnected_send_pending_ask(state, 101)
-            packet = state.game_server.user_id_to_connection[101].websocket.messages[-1]["state"]
-            self.assertIn("gang", packet["private_state"]["action_list"])
-            self.assertEqual(packet["private_state"]["targets"]["gang"], [21])
-            self.assertTrue(packet["restoring"])
+            packet = state.game_server.user_id_to_connection[101].websocket.messages[-1]
+            self.assertEqual(packet["type"], "gamestate/changsha/ask_other_action")
+            ask_info = packet["ask_other_action_info"]
+            self.assertIn("gang", ask_info["action_list"])
+            self.assertEqual(ask_info["exchange_six_info"]["targets"]["gang"], [21])
+            self.assertEqual(ask_info["exchange_six_info"]["phase"], "claims")
             await self.action(state, 1, "gang", 21, tick=state.server_action_tick-1)
             self.assertEqual(player.hand_tiles, original_hand)
             await self.action(state, 1, "gang", 21)

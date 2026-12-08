@@ -1,36 +1,6 @@
 using System.Collections.Generic;
 
-// 换六张消息按专用类型解析；普通Response未声明state，会丢失这份局内状态。
-public sealed class ChangshaExchangeSixResponse : Response {
-    public ChangshaExchangeSixState state;
-    private static readonly Newtonsoft.Json.JsonSerializerSettings LosslessRecordSettings = new Newtonsoft.Json.JsonSerializerSettings {
-        DateParseHandling = Newtonsoft.Json.DateParseHandling.None
-    };
-
-    public static string ReadMessageType(string json) => ReadEnvelopeString(json, "type");
-
-    public static string ReadEnvelopeString(string json, string property) {
-        using (var reader = new Newtonsoft.Json.JsonTextReader(new System.IO.StringReader(json))) {
-            while (reader.Read()) {
-                if (reader.TokenType != Newtonsoft.Json.JsonToken.PropertyName || reader.Depth != 1) continue;
-                bool matches = (string)reader.Value == property;
-                if (!reader.Read()) break;
-                if (matches) return reader.Value as string;
-                reader.Skip();
-            }
-        }
-        return null;
-    }
-
-    public static Response Decode(string json) => Decode(json, ReadMessageType(json));
-
-    public static Response Decode(string json, string type) {
-        if (type == "gamestate/changsha/exchange_six_state")
-            return Newtonsoft.Json.JsonConvert.DeserializeObject<ChangshaExchangeSixResponse>(json, LosslessRecordSettings);
-        return Newtonsoft.Json.JsonConvert.DeserializeObject<Response>(json, LosslessRecordSettings);
-    }
-}
-
+// 长沙换六张本地视图模型（由标准增量协议与轻量 exchange_six_event / 重连 restore 维护，同时供牌谱回放复用）。
 public sealed class ChangshaExchangeSixState {
     public string phase;
     public bool restoring;

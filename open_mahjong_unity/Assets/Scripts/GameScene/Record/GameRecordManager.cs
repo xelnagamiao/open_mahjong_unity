@@ -555,6 +555,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             backwardTilesType = "double";
             ResetRecordRuleState();
         }
+        PrepareSichuanOpening(roundDataForSeats);
 
         tileListNeedsBuild = true;
         if (IsTileListViewVisible()) {
@@ -562,12 +563,12 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             FocusTileListScrollOnWallSection();
         }
         yield return null;
-        GotoSelectPlayer(renderInitialHands: !targetNode.HasValue);
+        GotoSelectPlayer(renderInitialHands: !targetNode.HasValue && FirstSichuanOpeningNode == 0);
         yield return null;
         BuildTurnIndex(); // 构建巡目到节点并创建巡目项
         RefreshCurrentRecordTexts(); // 刷新当前局数和巡目文本
-        if (targetNode.HasValue) {
-            foreach (var step in SeekRecord(targetNode.Value)) yield return step;
+        if (targetNode.HasValue || FirstSichuanOpeningNode < 0) {
+            foreach (var step in SeekRecord(targetNode ?? FirstSichuanOpeningNode)) yield return step;
             yield break;
         }
         ClearPendingRecordCuoheContinue();
@@ -692,7 +693,9 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             // 初始化玩家UI
             GameCanvas.Instance.InitializeUIInfoFromRecord(recordPlayerList, indexToPosition, userIdToUsername);
             RefreshRecordRulePlayerTags();
-            GameCanvas.Instance.UpdatePlayerDingque(recordPlayerList.ToDictionary(p => p.playerIndex, p => p.dingqueSuit), indexToPosition);
+            if (!RecordUsesSichuanDingque())
+                GameCanvas.Instance.UpdatePlayerDingque(recordPlayerList.ToDictionary(p => p.playerIndex, p => p.dingqueSuit), indexToPosition);
+            RefreshSichuanRecordOpening();
             RefreshDoublesRecordTeams();
 
             // 初始化中心操作盘Controlpanel
@@ -782,7 +785,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             || roundData.actionTicks == null) {
             return;
         }
-        GotoAction(Mathf.Clamp(node, 0, roundData.actionTicks.Count));
+        GotoAction(Mathf.Clamp(node, FirstSichuanOpeningNode, roundData.actionTicks.Count));
     }
 
     public bool CanGotoScoreHistoryRound(int roundIndex) {
@@ -893,12 +896,23 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
         if (roundData.actionTicks == null) {
             return;
         }
+        if (currentNode < 0) {
+            GotoAction(currentNode + 1);
+            return;
+        }
         ConsumeRecordSilentTicks(roundData);
         if (currentNode >= roundData.actionTicks.Count) {
             return;
         }
 
         List<string> tick = NormalizeRecordRuleTick(roundData.actionTicks[currentNode]);
+        if (ApplySichuanSpectatorDingque(tick)) {
+            currentNode++;
+            RefreshSichuanRecordOpening();
+            UpdateCurrentXunmuText();
+            RefreshRecordTips();
+            return;
+        }
         if (AdvanceExchangeSixRecord(tick)) return;
         tick = NormalizeExchangeSixTerminalTick(tick);
         string action = tick[0];
@@ -1352,6 +1366,11 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
     /// </summary>
     private void UpdateCurrentXunmuText() {
         if (currentXunmuText == null) return;
+        if (CurrentSichuanOpening is SichuanOpeningFrame frame) {
+            TableText.Set(currentXunmuText, frame.Label);
+            RefreshReplayPresentation();
+            return;
+        }
         int xunmu = 0;
         for (int i = 0; i < xunmuNodeList.Count; i++) {
             if (xunmuNodeList[i] <= currentNode) {
@@ -1360,7 +1379,9 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
                 break;
             }
         }
-        TableText.Set(currentXunmuText, $"{xunmu}巡");
+        bool dingqueRevealed = currentNode == 0 && FirstSichuanOpeningNode < 0
+            && recordPlayerList.Exists(player => player.dingqueSuit > 0);
+        TableText.Set(currentXunmuText, dingqueRevealed ? "定缺完成" : $"{xunmu}巡");
         RefreshReplayPresentation();
     }
 
@@ -2370,6 +2391,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
     }
 
     private int FindPreviousUserStepNode(int node) {
+        if (node <= 0) return Mathf.Max(FirstSichuanOpeningNode, node - 1);
         if (!gameRecord.gameRound.rounds.TryGetValue(currentRoundIndex, out Round roundData) || roundData.actionTicks == null) {
             return Mathf.Max(0, node - 1);
         }

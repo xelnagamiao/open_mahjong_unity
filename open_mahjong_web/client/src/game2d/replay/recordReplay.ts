@@ -18,6 +18,7 @@ import { fuzhouInfoAt, applyFuzhouPhysical, fuzhouReserve, fuzhouActionLabel, is
 import { recordHandJokers, jokerFirstSortKey } from '../lib/handJokers.js'
 import { mmcrSettlementSortKey } from '../lib/settlementHand.js'
 import { isSichuanRecord, isSichuanBloodBattle, isSichuanBloodFlow, nextSichuanPlayer, sichuanScoreChanges } from '../../utils/sichuanReplay.js'
+import { recordedDingque, sichuanOpeningAt, usesSichuanDingque } from '../../utils/sichuanOpeningReplay.js'
 import { isChangchunRecord, changchunWallAt, applyChangchunPhysical, CHANGCHUN_EVENT_NAMES } from '../../utils/changchunReplay.js'
 import { isChangshaRecord, isChangshaPublicDraw, isChangshaBatchDraw, changshaRon, changshaWinningHand, changshaWallAt, changshaKongDeclarations } from '../../utils/changshaReplay.js'
 
@@ -64,6 +65,12 @@ export interface RecordRound {
   duplicate_walls?: number[][]
   duplicate_wall_layout?: string
   duplicate_common_wall?: number[]
+  dingque_suits?: Record<string, number>
+  exchange_start_hands?: number[][]
+  exchange_dice?: number[]
+  xueliu_throw_tiles?: Record<string, number[]>
+  xueliu_exchange_direction?: number
+  xueliu_exchange_groups?: number[][]
   action_ticks?: RecordTick[]
 }
 
@@ -387,9 +394,10 @@ export class RecordReplay {
     const safeRoundIndex = Math.max(0, Math.min(this.rounds.length - 1, roundIndex))
     const round = this.rounds[safeRoundIndex]
     const jokers = recordHandJokers(this.detail, round, node).map(this.tileToMmcr)
+    const opening = sichuanOpeningAt(this.detail, round, node)
     const key = (tile: number) => jokerFirstSortKey(tile, jokers, mmcrSettlementSortKey)
     return this.seatIndices.map((seat) => {
-      const hand = ((round[`p${seat}_tiles` as keyof RecordRound] as number[] | undefined) || [])
+      const hand = (opening?.hands?.[seat] ?? (round[`p${seat}_tiles` as keyof RecordRound] as number[] | undefined) ?? [])
         .map(this.tileToMmcr)
       return jokers.length ? hand.sort((a, b) => key(a) - key(b)) : hand
     })
@@ -573,11 +581,12 @@ export class RecordReplay {
     const round = this.rounds[safeRoundIndex]
     const ticks = round.action_ticks || []
     const node = Math.max(0, Math.min(ticks.length, requestedNode))
+    const opening = sichuanOpeningAt(this.detail, round, requestedNode)
     const seatMap = this.seatsOf(round)
     const scoresByOriginal = this.scoresAt(safeRoundIndex, node)
     const states: ReplaySeatState[] = this.seatIndices.map((seat) => {
-      const initial = (round[`p${seat}_tiles` as keyof RecordRound] as number[] | undefined) || []
-      const startHasDrawn = initial.length % 3 === 2
+      const initial = opening?.hands?.[seat] ?? (round[`p${seat}_tiles` as keyof RecordRound] as number[] | undefined) ?? []
+      const startHasDrawn = !opening?.hands && initial.length % 3 === 2
       const original = seatMap.findIndex((mappedSeat) => mappedSeat === seat)
       return {
         publicKong: [],
@@ -1205,6 +1214,7 @@ export class RecordReplay {
         has_drawn_tile: state.drawn != null,
         player_id: player?.user_id ?? null,
         username: player?.username ?? `玩家 ${seat + 1}`,
+        ...(usesSichuanDingque(this.detail) && !opening ? { dingque_suit: recordedDingque(round, seat) } : {}),
         voice_id: int(player?.voice_used, 1),
         discard_pile: state.river.map(this.tileToMmcr),
         discard_drawn_flags: state.riverDrawn,
@@ -1219,7 +1229,9 @@ export class RecordReplay {
       }
     })
     return {
-      actionLabel: actionName(node > 0 ? ticks[node - 1] : undefined, this.detail.record.game_title?.rule || this.detail.rule),
+      actionLabel: opening?.label ?? (node === 0 && usesSichuanDingque(this.detail) &&
+        this.seatIndices.some(seat => recordedDingque(round, seat) > 0) ? '定缺完成' :
+        actionName(node > 0 ? ticks[node - 1] : undefined, this.detail.record.game_title?.rule || this.detail.rule)),
       snapshot: {
         phase: 'active',
         session_id: safeRoundIndex + 1,

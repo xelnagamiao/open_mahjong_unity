@@ -68,7 +68,7 @@ public class SeatStreamTableValidation : MonoBehaviour {
         socket.OnMessage += bytes => {
             string json = System.Text.Encoding.UTF8.GetString(bytes);
             enqueue.Invoke(network, new object[] { json });
-            if (collectingBurst && ChangshaExchangeSixResponse.ReadMessageType(json).StartsWith("gamestate/"))
+            if (collectingBurst && Response.ReadMessageType(json).StartsWith("gamestate/"))
                 burstPackets++;
         };
         pump = typeof(NetworkManager).GetMethod("Update", Private);

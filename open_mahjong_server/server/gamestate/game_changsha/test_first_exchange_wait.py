@@ -36,8 +36,11 @@ class FirstExchangeWaitTests(unittest.IsolatedAsyncioTestCase):
             await helper.wait_phase(state, "exchange", round_number=1)
             for seat in range(4):
                 packets = state.game_server.user_id_to_connection[100 + seat].websocket.messages
-                phases = [message["state"]["phase"] for message in packets]
-                self.assertEqual(phases, ["deal_dice", "exchange"])
+                self.assertEqual(len(packets), 2)
+                self.assertEqual(packets[0]["type"], "gamestate/changsha/exchange_six_event")
+                self.assertEqual(packets[0]["exchange_six_event"]["event"], "deal_dice")
+                self.assertEqual(packets[1]["type"], "gamestate/changsha/ask_other_action")
+                self.assertEqual(packets[1]["ask_other_action_info"]["exchange_six_info"]["phase"], "exchange")
             self.assertEqual(state.server_action_tick, 1)
             self.assertFalse(await flow.submit(0, NO_EXCHANGE_ACTION, action_tick=state.server_action_tick))
             self.assertEqual(before, [player.remaining_time for player in state.player_list])
@@ -59,11 +62,11 @@ class FirstExchangeWaitTests(unittest.IsolatedAsyncioTestCase):
                 await helper.wait_phase(state, "exchange_start_choice")
                 tick = state.server_action_tick
                 with patch("server.gamestate.game_changsha.exchange_six.get_ask_elapsed", return_value=seconds - .25):
-                    await flow.send_snapshot(100, 0, restoring=True)
-                    packet = state.game_server.user_id_to_connection[100].websocket.messages[-1]["state"]
-                    self.assertEqual(packet["remaining_time"], 1)
-                    self.assertEqual(packet["public_state"]["exchange_choice_seconds"], seconds)
-                    self.assertTrue(packet["restoring"])
+                    await flow.send_pending_ask(100, 0)
+                    packet = state.game_server.user_id_to_connection[100].websocket.messages[-1]
+                    self.assertEqual(packet["type"], "gamestate/changsha/ask_other_action")
+                    self.assertEqual(packet["ask_other_action_info"]["remaining_time"], 1)
+                    self.assertEqual(packet["ask_other_action_info"]["exchange_six_info"]["exchange_choice_seconds"], seconds)
                 with patch("server.gamestate.game_changsha.exchange_six.get_ask_elapsed", return_value=seconds):
                     self.assertFalse(await flow.submit(0, NO_EXCHANGE_ACTION, action_tick=tick))
                 with patch("server.gamestate.game_changsha.exchange_six.get_ask_elapsed", return_value=seconds - .1):
@@ -83,8 +86,10 @@ class FirstExchangeWaitTests(unittest.IsolatedAsyncioTestCase):
         task = asyncio.create_task(flow.choose_exchange(after_first=True))
         try:
             await helper.wait_phase(state, "exchange_repeat_choice")
-            self.assertEqual(flow.packet(0).state.remaining_time, 2)
-            self.assertEqual(flow.packet(0).state.public_state["exchange_choice_seconds"], 2)
+            pkt = flow.stage_packet(0)
+            self.assertEqual(pkt.type, "gamestate/changsha/ask_other_action")
+            self.assertEqual(pkt.ask_other_action_info.remaining_time, 2)
+            self.assertEqual(pkt.ask_other_action_info.exchange_six_info["exchange_choice_seconds"], 2)
             with patch("server.gamestate.game_changsha.exchange_six.get_ask_elapsed", return_value=1.8):
                 await helper.action(state, 1, NO_EXCHANGE_ACTION)
             self.assertFalse(await asyncio.wait_for(task, 1))

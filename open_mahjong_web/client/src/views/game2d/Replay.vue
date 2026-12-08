@@ -312,14 +312,23 @@
               </select>
             </label>
             <span class="replay-controls__status">
-              {{ tr(actionLabel) }} · {{ node }}/{{ maxNode }}
+              {{ tr(actionLabel) }}<template v-if="node >= 0"> · {{ node }}/{{ maxNode }}</template>
+            </span>
+          </div>
+          <div v-if="sichuanOpening?.transfers?.length" class="replay-sichuan-transfers">
+            <span v-for="transfer in sichuanOpening.transfers" :key="transfer.from">
+              {{ transfer.label }}
+              <template v-if="showOtherHands || transfer.from === sichuanViewerSeat">
+                <TileFaceImage v-for="(tile, index) in transfer.tiles" :key="index"
+                  :src="mmcrTileAsset(salasasaTileToMmcr(tile))" :face-id="mmcrFaceId(salasasaTileToMmcr(tile))" />
+              </template>
             </span>
           </div>
           <input
             v-model.number="node"
             class="replay-controls__range"
             type="range"
-            min="0"
+            :min="minNode"
             :max="maxNode"
             step="1"
             :disabled="terminalLocked"
@@ -484,6 +493,7 @@ import { formatFanCount, translateFanName, translateRuleText } from '@/i18n/fanN
 import { locale, roundLabelKey, tr } from '@/i18n'
 import { replaySharePath, shareInteger } from '@/utils/recordShareLink'
 import { replayTableView, replayLinkNode } from '@/utils/replayTable'
+import { sichuanOpeningFrames } from '@/utils/sichuanOpeningReplay.js'
 import { riichiWinLineLabel } from '@/utils/riichiWinRequirements.js'
 import {
   mmcrSettlementSortKey,
@@ -585,6 +595,10 @@ let resultTimers: number[] = []
 let activeTerminalKey = ''
 
 const maxNode = computed(() => replay.value?.rounds[roundIndex.value]?.action_ticks?.length ?? 0)
+const sichuanFrames = computed(() => sichuanOpeningFrames(detail.value, replay.value?.rounds[roundIndex.value]))
+const minNode = computed(() => -sichuanFrames.value.length)
+const sichuanOpening = computed(() => node.value < 0 ? sichuanFrames.value[sichuanFrames.value.length + node.value] : null)
+const sichuanViewerSeat = computed(() => replay.value?.rounds[roundIndex.value]?.seats?.[viewerOriginal.value] ?? viewerOriginal.value)
 const currentRound = computed(() => replay.value?.rounds[roundIndex.value])
 const winds = ['东', '南', '西', '北']
 const viewpointPlayers = computed(() => {
@@ -1199,7 +1213,7 @@ function startPlaying() {
       advanceAnimatedStep()
     } else if (roundIndex.value < replay.value!.rounds.length - 1) {
       roundIndex.value += 1
-      node.value = 0
+      node.value = minNode.value
     } else {
       stopPlaying()
     }
@@ -1348,6 +1362,10 @@ function step(delta: number) {
     return
   }
   if (delta < 0) {
+    if (node.value <= 0 && node.value > minNode.value) {
+      node.value -= 1
+      return
+    }
     const prev = previousUserStepNode(ticks, node.value)
     if (prev < node.value) {
       node.value = prev
@@ -1364,7 +1382,7 @@ function step(delta: number) {
     node.value = next
   } else if (next > maxNode.value && replay.value && roundIndex.value < replay.value.rounds.length - 1) {
     roundIndex.value += 1
-    node.value = 0
+    node.value = minNode.value
   }
 }
 
@@ -1382,6 +1400,10 @@ function roundBackTargetNode(index: number): number {
 
 function advanceAnimatedStep() {
   if (!scene || !replay.value || node.value >= maxNode.value) return
+  if (node.value < 0) {
+    node.value += 1
+    return
+  }
   const ticks = currentRound.value?.action_ticks ?? []
   const playNode = nextVisibleNode(ticks, node.value)
   if (playNode >= ticks.length) {
@@ -1548,7 +1570,7 @@ function selectRound(index: number) {
   stopPlaying()
   resetTerminalPresentation()
   roundIndex.value = index
-  node.value = 0
+  node.value = minNode.value
 }
 
 function seekReviewChoice(point: { round: number; node: number }) {
@@ -1979,7 +2001,7 @@ async function loadRecord() {
       value = cached?.record
         ? cached as PublicGameRecord
         : await publicApiGet<PublicGameRecord>(publicRecordUrl(gameId))
-      if (!cached?.record && !isStandardFourRiichi(replayTableView(value, { tableId: route.query.table })) && !['guobiao', 'hongzhong', 'hangzhou', 'jiujiang', 'shanxi', 'fuzhou'].includes(value.rule)) {
+      if (!cached?.record && !isStandardFourRiichi(replayTableView(value, { tableId: route.query.table })) && !['guobiao', 'hongzhong', 'hangzhou', 'jiujiang', 'shanxi', 'fuzhou', 'sichuan'].includes(value.rule)) {
         throw new Error('2D 牌谱阅览暂不支持这套规则，请使用 3D 阅览')
       }
     }
@@ -1998,7 +2020,7 @@ async function loadRecord() {
     replay.value = new RecordReplay(value)
     detail.value = value
     roundIndex.value = 0
-    node.value = 0
+    node.value = minNode.value
     viewerOriginal.value = replay.value.defaultViewerOriginal(playerAuth.isLoggedIn ? playerAuth.userId : null)
     showOtherHands.value = true
     playWinAnimation.value = false
@@ -2031,9 +2053,12 @@ function applyDeepLinkPosition() {
   if (Number.isFinite(rawRound) && rawRound >= 1) {
     const targetRound = Math.min(replay.value.rounds.length - 1, Math.floor(rawRound) - 1)
     roundIndex.value = Math.max(0, targetRound)
+    node.value = minNode.value
   }
   const rawNode = Number(route.query.node)
-  if (Number.isFinite(rawNode) && rawNode >= 0) {
+  if (Number.isInteger(rawNode) && rawNode < 0) {
+    node.value = Math.max(minNode.value, rawNode)
+  } else if (Number.isFinite(rawNode) && rawNode >= 0) {
     const ticks = replay.value.rounds[roundIndex.value]?.action_ticks ?? []
     const key = replay.value.roundKeys[roundIndex.value]
     const mapped = replayLinkNode(rawNode, detail.value?.round_meta?.[key], route.query.cursor === 'v2' || !!route.query.table)

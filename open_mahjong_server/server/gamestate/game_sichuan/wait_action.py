@@ -13,7 +13,10 @@ from ..public.action_window import (
 )
 from ..public.lifecycle import start_owned_task
 import logging
-from .action_check import check_action_after_cut, check_action_jiagang, refresh_waiting_tiles, _xueliu_post_hu_kong_allowed, is_xueliu_required_hu
+from .action_check import (
+    check_action_after_cut, check_action_jiagang, refresh_waiting_tiles,
+    _xueliu_post_hu_kong_allowed, is_xueliu_required_hu, must_discard_drawn_dingque,
+)
 from .broadcast import broadcast_refresh_player_tag_list
 from .shunhe import (
     activate_shunhe_if_tenpai_discard,
@@ -185,6 +188,10 @@ async def wait_action(self):
                             self.action_events[temp_player_index].clear()
                         continue
                     actor = self.player_list[temp_player_index]
+                    if temp_action_type in ("angang", "jiagang") and must_discard_drawn_dingque(self, actor):
+                        if self.action_queues[temp_player_index].empty():
+                            self.action_events[temp_player_index].clear()
+                        continue
                     from .duplicate_wall import can_draw
                     if temp_action_type in ("gang", "angang", "jiagang") and not can_draw(self, temp_player_index):
                         continue

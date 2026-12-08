@@ -390,6 +390,7 @@ public partial class GameRecordManager {
     }
 
     private string PeekNextTickAction() {
+        if (currentNode < 0) return "";
         if (!gameRecord.gameRound.rounds.TryGetValue(currentRoundIndex, out Round roundData)) return "";
         if (roundData.actionTicks == null) return "";
         int node = currentNode;

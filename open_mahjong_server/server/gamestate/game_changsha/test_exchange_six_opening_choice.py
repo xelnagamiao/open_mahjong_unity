@@ -25,9 +25,9 @@ class ExchangeSixOpeningChoiceTests(unittest.IsolatedAsyncioTestCase):
                          action_tick=state.server_action_tick)
 
 
-    def snapshots(self, state, seat):
-        return [message["state"] for message in state.game_server.user_id_to_connection[100 + seat].websocket.messages
-                if message.get("type") == "gamestate/changsha/exchange_six_state"]
+    def events(self, state, seat):
+        return [message["exchange_six_event"] for message in state.game_server.user_id_to_connection[100 + seat].websocket.messages
+                if message.get("type") == "gamestate/changsha/exchange_six_event"]
 
 
     def test_combined_menu_keeps_existing_bot_report_preference(self):
@@ -65,9 +65,13 @@ class ExchangeSixOpeningChoiceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(state.server_action_tick, tick)
             self.assertEqual(set(state.waiting_players_list), {1, 2, 3})
             for seat in range(4):
-                public = self.snapshots(state, seat)[-1]["public_state"]
-                self.assertEqual(public["open_hand_seats"], [0])
-                self.assertEqual(public["reported_ready_seats"], [0])
+                ev = self.events(state, seat)[-1]
+                self.assertEqual(ev["event"], "declaration_applied")
+                self.assertEqual(ev["open_hand_seats"], [0])
+                self.assertEqual(ev["reported_ready_seats"], [0])
+                restored = flow.restore_payload(seat)
+                self.assertEqual(restored["open_hand_seats"], [0])
+                self.assertEqual(restored["reported_ready_seats"], [0])
             await self.choose(state, 1, "changsha_report_ready")
             await self.choose(state, 2, "changsha_open_hand")
             await self.choose(state, 3, "pass")
@@ -93,8 +97,10 @@ class ExchangeSixOpeningChoiceTests(unittest.IsolatedAsyncioTestCase):
             task = asyncio.create_task(flow.opening())
             await self.wait_phase(state, "declarations")
             self.assertIn("changsha_open_hand_ready", state.action_dict[0])
-            own = flow.packet(0).state.private_state
-            self.declaration_packet = flow.packet(0).model_dump(exclude_none=True)
+            pkt = flow.stage_packet(0)
+            self.assertEqual(pkt.type, "gamestate/changsha/ask_other_action")
+            own = pkt.ask_other_action_info.exchange_six_info
+            self.declaration_packet = pkt.model_dump(exclude_none=True)
             self.assertNotIn("changsha_open_hand_ready", own["targets"])
             self.assertNotIn("changsha_report_ready", own["targets"])
             await self.choose(state, 0, "changsha_open_hand_ready")
@@ -139,9 +145,14 @@ class ExchangeSixOpeningChoiceTests(unittest.IsolatedAsyncioTestCase):
         flow = state.exchange_six
         task = asyncio.create_task(flow.hand_action(first=True))
         await self.wait_phase(state, "hand")
-        self.assertEqual(flow.packet(0).state.private_state["cut_tiles"], [22, 23, 24, 26, 29])
-        await flow.send_snapshot(100, 0, restoring=True)
-        self.assertEqual(self.snapshots(state, 0)[-1]["private_state"]["cut_tiles"], [22, 23, 24, 26, 29])
+        pkt = flow.stage_packet(0)
+        self.assertEqual(pkt.type, "gamestate/changsha/broadcast_hand_action")
+        self.assertEqual(pkt.ask_hand_action_info.exchange_six_info["cut_tiles"], [22, 23, 24, 26, 29])
+        self.assertEqual(pkt.ask_hand_action_info.forced_cut_tiles, [22, 23, 24, 26, 29])
+        await flow.send_pending_ask(100, 0)
+        sent = state.game_server.user_id_to_connection[100].websocket.messages[-1]
+        self.assertEqual(sent["type"], "gamestate/changsha/broadcast_hand_action")
+        self.assertEqual(sent["ask_hand_action_info"]["exchange_six_info"]["cut_tiles"], [22, 23, 24, 26, 29])
         self.assertFalse(await flow.submit(0, "cut", action_tick=state.server_action_tick, tile_id=25))
         await get_action(state, "conn-0", "cut", False, 22, 0, 0, action_tick=state.server_action_tick)
         await asyncio.wait_for(task, 1)

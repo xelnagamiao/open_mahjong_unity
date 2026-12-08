@@ -11,6 +11,21 @@ public partial class GameCanvas {
     private readonly Dictionary<string, Coroutine> changshaDeclarationPlayers = new Dictionary<string, Coroutine>();
     private readonly Dictionary<string, GameObject> changshaDeclarationViews = new Dictionary<string, GameObject>();
 
+    public void ShowChangshaDeclarationEvent(int seatIndex, string action) {
+        if (!TableMirror.Current.IndexToPosition.TryGetValue(seatIndex, out string seatPos)) return;
+        if (action == "changsha_open_hand_ready")
+            QueueChangshaDeclaration(seatPos, "明牌 + 报听", actionId: "changsha_open_hand_ready");
+        else if (action == "changsha_open_hand")
+            QueueChangshaDeclaration(seatPos, "明牌", actionId: "changsha_open_hand");
+        else if (action == "changsha_report_ready")
+            QueueChangshaDeclaration(seatPos, "报听", actionId: "report_ready");
+    }
+
+    public void ShowChangshaBlindKongEvent(int seatIndex) {
+        if (!TableMirror.Current.IndexToPosition.TryGetValue(seatIndex, out string opener)) return;
+        QueueChangshaDeclaration(opener, "闷杠", actionId: "changsha_blind_kong");
+    }
+
     public void ShowChangshaDeclarationChanges(ChangshaExchangeSixState previous, ChangshaExchangeSixState current) {
         // 首份快照可能来自重连，恢复玩家状态栏即可，不补播已经发生的声明。
         if (previous == null || current.restoring) return;

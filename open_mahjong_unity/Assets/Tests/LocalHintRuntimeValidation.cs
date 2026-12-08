@@ -67,8 +67,9 @@ public sealed class LocalHintRuntimeValidation : MonoBehaviour {
         deadline=Time.realtimeSinceStartup+30;
         while(!cooperative.IsCompleted){if(Time.realtimeSinceStartup>deadline)throw new Exception("Cooperative hint timeout");yield return null;}
         Check(!cooperative.IsFaulted&&JToken.DeepEquals(cooperative.Result["waiting_by_discard"],hk["expected"]["waiting_by_discard"]),"threadless Hong Kong preview completes across frames");
-        var exchangePacket=(ChangshaExchangeSixResponse)ChangshaExchangeSixResponse.Decode(File.ReadAllText(Path.Combine(Application.dataPath,"Tests/Fixtures/LocalHints/changsha-exchange-six-wire.json")));
-        var exchangeRequest=exchangePacket.state.private_state.local_hint_context;
+        var exchangeRaw=JObject.Parse(File.ReadAllText(Path.Combine(Application.dataPath,"Tests/Fixtures/LocalHints/changsha-exchange-six-wire.json")));
+        var exchangeRequest=(JObject)(exchangeRaw.SelectToken("ask_hand_action_info.exchange_six_info.local_hint_context")
+            ?? exchangeRaw.SelectToken("state.private_state.local_hint_context"));
         Check(exchangeRequest!=null&&exchangeRequest["waiting_details"]==null,"actual server Changsha packet transports inputs without hint results");
         string exchangeBefore=exchangeRequest.ToString(Formatting.None);
         var exchangeHand=exchangeRequest["hand"].ToObject<List<int>>();exchangeHand.Remove(33);

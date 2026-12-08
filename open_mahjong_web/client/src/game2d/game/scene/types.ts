@@ -24,6 +24,7 @@ export interface MeldSnapshot {
 
 export interface SeatSnapshot {
   seat_index: number
+  dingque_suit?: number
   duplicate_remaining_tile_count?: number
   score: number
   afk: boolean

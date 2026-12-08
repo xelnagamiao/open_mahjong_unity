@@ -97,6 +97,7 @@ class GameInfo(BaseModel):
     tian_di_ren_he: bool = False  # 标准国标/三人国标/血战：天地人和各加计 8 番
     jinluo_mode: bool = False
     jinluo_weather: str = "dragon_pairs"
+    exchange_six_info: Optional[dict] = None  # 长沙换六张：仅开局/重连/观战恢复持久态
     joker_multi_wait: bool = False
     no_joker_bonus: str = "add8"
     black_flower_progressive: bool = True
@@ -194,6 +195,7 @@ class Ask_hand_action_info(BaseModel):
     nanchang_hints: Optional[dict] = None
     shenyang: Optional[Dict[str, object]] = None
     changchun: Optional[Dict[str, object]] = None
+    exchange_six_info: Optional[dict] = None  # 长沙换六张：当前手牌询问窗口轻量上下文
     kong_candidates: Optional[Dict[str, List[int]]] = None  # 本次权威杠牌目标；省略时沿用客户端通用候选
     remaining_time: int
     # 重连补发时的剩余步时；缺省则客户端叠房间完整步时
@@ -236,6 +238,7 @@ class Ask_other_action_info(BaseModel):
     # 川麻复式：独立短时；到期转 waiting_draw，操作权保留至本张弃牌处理完毕。
     claim_wait_mode: Optional[str] = None
     claim_seconds_remaining: Optional[float] = None
+    exchange_six_info: Optional[dict] = None  # 长沙换六张：多人询问/鸣牌/换牌窗口轻量上下文
 
 class Do_action_info(BaseModel):
     washizu_layouts: Optional[Dict[int, dict]] = None
@@ -259,6 +262,7 @@ class Do_action_info(BaseModel):
     nanchang_hints: Optional[dict] = None
     shenyang: Optional[Dict[str, object]] = None
     changchun: Optional[Dict[str, object]] = None
+    exchange_six_info: Optional[dict] = None  # 长沙换六张：当前手牌询问窗口轻量上下文
     duplicate_remaining_tiles: Optional[List[int]] = None  # 动作生成时的余张快照，按原始座位 0..3
     sichuan_wall_masks: Optional[List[int]] = None
     # 存储操作列表 包含 切牌 吃 碰 杠 胡 补花 [chi_left,chi_mid,chi_right,peng,gang,angang,hu,buhua,cut,deal_tile] 
@@ -320,6 +324,7 @@ class Show_result_info(BaseModel):
     nanchang_hints: Optional[dict] = None
     shenyang: Optional[Dict[str, object]] = None
     changchun: Optional[Dict[str, object]] = None
+    exchange_six_info: Optional[dict] = None  # 长沙换六张：当前手牌询问窗口轻量上下文
     hongzhong_info: Optional[dict] = None  # MIL 红中：扎鸟、计分替代及杠账快照
     revealed_hands: Optional[Dict[int, List[int]]] = None  # 规则要求的终局公开手牌；局中不发送
     blood_battle_step: Optional[str] = None
@@ -761,6 +766,7 @@ class Response(BaseModel):
     data_request_id: Optional[str] = None
     invite_request_id: Optional[str] = None
     invite_info: Optional[dict] = None
+    exchange_six_event: Optional[dict] = None  # 长沙换六张：轻量增量专属事件（掷骰/换牌/声明/开杠公开等）
     @field_validator('room_info', 'room_list', 'event_detail', 'event_list', mode='before')
     @classmethod
     def hide_duplicate_room_keys(cls, value):

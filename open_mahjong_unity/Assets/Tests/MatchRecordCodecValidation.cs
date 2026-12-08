@@ -12,7 +12,7 @@ public static class MatchRecordCodecValidation {
             var value = item["value"];
             if (MatchRecordCodec.Digest(value) != (string)item["sha256"])
                 throw new Exception("Canonical vector " + checks + " differs: " + MatchRecordCodec.Canonical(value));
-            var response = ChangshaExchangeSixResponse.Decode("{\"type\":\"data/get_record_by_id\",\"record_detail\":{\"record\":" + MatchRecordCodec.Canonical(value) + "}}");
+            var response = Response.Decode("{\"type\":\"data/get_record_by_id\",\"record_detail\":{\"record\":" + MatchRecordCodec.Canonical(value) + "}}");
             if (MatchRecordCodec.Digest(JToken.FromObject(response.record_detail.record)) != (string)item["sha256"])
                 throw new Exception("Network record changes canonical vector " + checks);
             checks++;

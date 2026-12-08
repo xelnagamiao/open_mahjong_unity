@@ -1,0 +1,527 @@
+{
+  "language": 3,
+  "width": 2920,
+  "height": 1248,
+  "entries": [
+    {
+      "text": "Ajouter au kong spécial",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1110,
+      "w": 479,
+      "h": 49,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Annonce initiale",
+      "font": "Libertinus Serif",
+      "x": 978,
+      "y": 1054,
+      "w": 480,
+      "h": 52,
+      "centerX": 0.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Annonce à main ouverte",
+      "font": "Libertinus Serif",
+      "x": 1910,
+      "y": 1163,
+      "w": 475,
+      "h": 36,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Annoncer la main pure",
+      "font": "Libertinus Serif",
+      "x": 950,
+      "y": 997,
+      "w": 484,
+      "h": 52,
+      "centerX": 0.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Arc-en-ciel",
+      "font": "Libertinus Serif",
+      "x": 1920,
+      "y": 527,
+      "w": 481,
+      "h": 74,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Attente Céleste",
+      "font": "Libertinus Serif",
+      "x": 1934,
+      "y": 751,
+      "w": 483,
+      "h": 59,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Attente Jin-kan",
+      "font": "Libertinus Serif",
+      "x": 1940,
+      "y": 606,
+      "w": 484,
+      "h": 66,
+      "centerX": 0.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Attente annoncée",
+      "font": "Libertinus Serif",
+      "x": 970,
+      "y": 1110,
+      "w": 476,
+      "h": 49,
+      "centerX": 0.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Attente avec joker jing",
+      "font": "Libertinus Serif",
+      "x": 1926,
+      "y": 997,
+      "w": 484,
+      "h": 52,
+      "centerX": 0.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Chow",
+      "font": "Libertinus Serif",
+      "x": 2244,
+      "y": 129,
+      "w": 315,
+      "h": 99,
+      "centerX": 2.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Deuxième Youjin",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 751,
+      "w": 482,
+      "h": 63,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Ding",
+      "font": "Libertinus Serif",
+      "x": 1202,
+      "y": 4,
+      "w": 281,
+      "h": 121,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Double",
+      "font": "Libertinus Serif",
+      "x": 752,
+      "y": 129,
+      "w": 398,
+      "h": 100,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Déclarer en frappant",
+      "font": "Libertinus Serif",
+      "x": 964,
+      "y": 879,
+      "w": 476,
+      "h": 56,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Déclarer un kong",
+      "font": "Libertinus Serif",
+      "x": 1936,
+      "y": 682,
+      "w": 476,
+      "h": 65,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "En attente",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 447,
+      "w": 481,
+      "h": 76,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Exposer un joker",
+      "font": "Libertinus Serif",
+      "x": 966,
+      "y": 606,
+      "w": 483,
+      "h": 68,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Extraire le nord",
+      "font": "Libertinus Serif",
+      "x": 1924,
+      "y": 879,
+      "w": 475,
+      "h": 56,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Joker fei comme fleur",
+      "font": "Libertinus Serif",
+      "x": 976,
+      "y": 940,
+      "w": 480,
+      "h": 53,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Kong",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 4,
+      "w": 301,
+      "h": 121,
+      "centerX": 1.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Kong Caché",
+      "font": "Libertinus Serif",
+      "x": 1700,
+      "y": 251,
+      "w": 480,
+      "h": 93,
+      "centerX": 1.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Kong complété",
+      "font": "Libertinus Serif",
+      "x": 974,
+      "y": 447,
+      "w": 481,
+      "h": 76,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Kong de hun'er",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 527,
+      "w": 478,
+      "h": 75,
+      "centerX": 1.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Kong de joie",
+      "font": "Libertinus Serif",
+      "x": 998,
+      "y": 351,
+      "w": 478,
+      "h": 88,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Kong spécial",
+      "font": "Libertinus Serif",
+      "x": 1962,
+      "y": 351,
+      "w": 475,
+      "h": 87,
+      "centerX": 1.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Kong tourbillon",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 606,
+      "w": 477,
+      "h": 72,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Les huit fleurs",
+      "font": "Libertinus Serif",
+      "x": 1944,
+      "y": 447,
+      "w": 480,
+      "h": 76,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Mahjong",
+      "font": "Libertinus Serif",
+      "x": 1772,
+      "y": 4,
+      "w": 482,
+      "h": 120,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Mahjong des dix vents",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 940,
+      "w": 482,
+      "h": 53,
+      "centerX": 0.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Mise",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 351,
+      "w": 268,
+      "h": 92,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Pung",
+      "font": "Libertinus Serif",
+      "x": 614,
+      "y": 4,
+      "w": 290,
+      "h": 121,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Quatre Bonheurs",
+      "font": "Libertinus Serif",
+      "x": 974,
+      "y": 682,
+      "w": 477,
+      "h": 65,
+      "centerX": 1.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Remplacement de fleur",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1054,
+      "w": 483,
+      "h": 52,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Remplacer des tuiles",
+      "font": "Libertinus Serif",
+      "x": 974,
+      "y": 818,
+      "w": 480,
+      "h": 57,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Remplacer le dragon vert",
+      "font": "Libertinus Serif",
+      "x": 1930,
+      "y": 1110,
+      "w": 480,
+      "h": 47,
+      "centerX": 0.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Remplacer un joker",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 818,
+      "w": 481,
+      "h": 57,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Riichi",
+      "font": "Libertinus Serif",
+      "x": 1556,
+      "y": 129,
+      "w": 340,
+      "h": 99,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Ron",
+      "font": "Libertinus Serif",
+      "x": 548,
+      "y": 351,
+      "w": 221,
+      "h": 92,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Récupérer les tuiles du kong suivant",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1209,
+      "w": 471,
+      "h": 35,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Récupérer un joker fei",
+      "font": "Libertinus Serif",
+      "x": 1944,
+      "y": 940,
+      "w": 479,
+      "h": 53,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Révéler le guodan",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 682,
+      "w": 481,
+      "h": 65,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Tirer Soi-Même",
+      "font": "Libertinus Serif",
+      "x": 1942,
+      "y": 818,
+      "w": 478,
+      "h": 57,
+      "centerX": 1.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Tsumo",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 251,
+      "w": 368,
+      "h": 96,
+      "centerX": 3.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Tuile de remplacement",
+      "font": "Libertinus Serif",
+      "x": 1946,
+      "y": 1054,
+      "w": 480,
+      "h": 52,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Tuiles exposées",
+      "font": "Libertinus Serif",
+      "x": 968,
+      "y": 527,
+      "w": 472,
+      "h": 75,
+      "centerX": 1.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Victoire aux trois jokers d'or",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1163,
+      "w": 474,
+      "h": 42,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Victoire initiale",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 879,
+      "w": 476,
+      "h": 57,
+      "centerX": 2.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Victoire par les fleurs",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 997,
+      "w": 469,
+      "h": 53,
+      "centerX": 1.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Victoire sans fleurs ni feuilles",
+      "font": "Libertinus Serif",
+      "x": 960,
+      "y": 1163,
+      "w": 471,
+      "h": 41,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Victoire sur pioche",
+      "font": "Libertinus Serif",
+      "x": 976,
+      "y": 751,
+      "w": 475,
+      "h": 61,
+      "centerX": 1.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Voler le jin",
+      "font": "Libertinus Serif",
+      "x": 748,
+      "y": 251,
+      "w": 472,
+      "h": 95,
+      "centerX": 2.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Youjin",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 129,
+      "w": 370,
+      "h": 118,
+      "centerX": 3.0,
+      "centerY": -1.25
+    }
+  ]
+}

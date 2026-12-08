@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,6 +11,74 @@ using UnityEngine.UI;
 public static class SichuanPresentationValidation {
     private static readonly int[] Hand = {11,12,13,14,15,16,21,22,23,26,27,28,25};
     private static readonly Dictionary<int,int> Suits = new Dictionary<int,int>{{0,1},{1,2},{2,3},{3,1}};
+
+    public static string RunOpeningReplay() {
+        if (!Application.isPlaying) throw new InvalidOperationException("MainScene Play Mode required");
+        var outgoing = new[] { new[] {11,11,13}, new[] {21,22,23}, new[] {31,31,33}, new[] {15,16,17} };
+        var wall = Enumerable.Range(1, 3).SelectMany(suit => Enumerable.Range(1, 9)
+            .SelectMany(rank => Enumerable.Repeat(suit * 10 + rank, 4))).ToList();
+        foreach (int tile in outgoing.SelectMany(tiles => tiles)) wall.Remove(tile);
+        var title = new JObject { ["rule"] = "sichuan", ["sub_rule"] = "sichuan/xuezhan_exchange", ["max_round"] = 1 };
+        var round = new JObject {
+            ["round_index"] = 1, ["current_round"] = 1, ["seats"] = new JArray(0,1,2,3),
+            ["dealer_index"] = 0, ["start_player_index"] = 0,
+            ["exchange_dice"] = new JArray(4,5), ["xueliu_exchange_direction"] = 2,
+            ["xueliu_throw_tiles"] = JObject.FromObject(outgoing.Select((tiles, seat) => (tiles, seat)).ToDictionary(x => x.seat, x => x.tiles)),
+            ["dingque_suits"] = JObject.FromObject(Suits)
+        };
+        var before = new int[4][];
+        var after = new int[4][];
+        for (int seat = 0; seat < 4; seat++) {
+            title[$"p{seat}_uid"] = 200 + seat;
+            title[$"p{seat}_name"] = $"验证{seat}";
+            var kept = wall.Take(seat == 0 ? 11 : 10).ToArray();
+            wall.RemoveRange(0, kept.Length);
+            before[seat] = kept.Concat(outgoing[seat]).ToArray();
+            after[seat] = kept.Concat(outgoing[(seat + 2) % 4]).ToArray();
+            round[$"p{seat}_tiles"] = new JArray(after[seat]);
+        }
+        round["tiles_list"] = new JArray(wall);
+        round["action_ticks"] = new JArray { new JArray("c", after[0][0], "F"), new JArray("d", wall[0]) };
+        round["exchange_start_hands"] = JArray.FromObject(before);
+        var record = new JObject { ["game_title"] = title, ["game_round"] = new JObject { ["round_index_1"] = round } };
+        var windows = WindowsManager.Instance;
+        if (!windows.TryPrepareRecordScene(out GameRecordManager manager, out string error)) throw new Exception(error);
+        void Check(bool value, string message) { if (!value) throw new Exception(message); }
+        int[] HandTiles() => GameCanvas.Instance.GetMainHandCardsOrdered().Select(card => card.tileId).OrderBy(tile => tile).ToArray();
+        void CheckHand(int[] expected, string message) => Check(HandTiles().SequenceEqual(expected.OrderBy(tile => tile)), message);
+        manager.LoadRecord(record.ToString());
+        manager.SwitchRecordPerspectiveToOriginalPlayerIndex(0);
+        Check(manager.currentNode == -4, "open begins before exchange");
+        CheckHand(before[0], "before exchange hand is rendered");
+        Check(!GameCanvas.Instance.PlayerSelfPanel.DingqueAnchor.gameObject.activeSelf, "unrevealed dingque is hidden");
+        manager.NextStep();
+        Check(manager.currentNode == -3 && manager.ReplayStatusText.Contains("掷骰 4、5"), "next step plays dice");
+        manager.NextStep();
+        Check(manager.currentNode == -2 && manager.ReplayStatusText.Contains("换三张"), "next step shows exchange");
+        var transfers = GameObject.Find("SichuanOpeningTransfers");
+        Check(transfers && transfers.GetComponentInChildren<TMPro.TMP_Text>().text.Contains("东→西"), "transfer caption is visible");
+        manager.NextStep();
+        Check(manager.currentNode == -1, "next step enters dingque");
+        Check(!transfers.activeSelf, "transfer caption clears after exchange");
+        CheckHand(after[0], "received tiles appear before dingque");
+        manager.NextStep();
+        Check(manager.currentNode == 0 && GameCanvas.Instance.PlayerSelfPanel.DingqueAnchor.gameObject.activeSelf, "dingque badge at play start");
+        manager.SwitchRecordPerspectiveToOriginalPlayerIndex(2);
+        manager.BackStep();
+        Check(manager.currentNode == -1, "previous step returns to dingque selection");
+        CheckHand(after[2], "opening follows chosen perspective");
+        manager.JumpToSharePosition(1, 1);
+        Check(manager.currentNode == 1, "canonical action link remains unchanged");
+        round.Remove("exchange_start_hands");
+        manager.LoadRecord(record.ToString());
+        manager.SwitchRecordPerspectiveToOriginalPlayerIndex(0);
+        CheckHand(before[0], "legacy exchange retains duplicate tiles");
+        title["sub_rule"] = "sichuan/standard";
+        round.Remove("dingque_suits");
+        manager.LoadRecord(record.ToString());
+        Check(manager.currentNode == 0 && GameCanvas.Instance.PlayerSelfPanel.DingqueAnchor.gameObject.activeSelf, "legacy standard shows unknown");
+        return "Sichuan replay opening checks passed";
+    }
 
     public static GameInfo Fixture(string sub, int self = 3, int round = 1) {
         var players = new PlayerInfo[4];

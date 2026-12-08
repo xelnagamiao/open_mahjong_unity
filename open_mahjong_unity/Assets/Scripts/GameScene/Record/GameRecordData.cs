@@ -44,6 +44,11 @@ public class Round {
     public int dealerIndex;
     public int startPlayerIndex;
     public Dictionary<int, int> dingqueSuits;
+    public int[][] sichuanExchangeStartHands;
+    public int[] sichuanExchangeDice;
+    public Dictionary<int, int[]> sichuanExchangeOutgoing;
+    public int sichuanExchangeDirection;
+    public int[][] sichuanExchangeGroups;
     public Dictionary<int, SortedDictionary<int, int>> sbrPassedFans;
     public RiichiRoundExtras riichi;
     public HongKongInfo hongkong;

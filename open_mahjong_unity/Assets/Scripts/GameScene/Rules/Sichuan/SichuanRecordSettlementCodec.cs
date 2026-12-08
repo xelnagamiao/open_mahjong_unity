@@ -17,6 +17,16 @@ public class SichuanRecordSettlementCodec : RuleRecordSettlementCodec {
     public static void RegisterRecordCodecs() {
         RuleRecordCodecRegistry.RegisterRoundProperty("dingque_suits", (round, token) =>
             round.dingqueSuits = (token as JObject)?.ToObject<Dictionary<int, int>>());
+        RuleRecordCodecRegistry.RegisterRoundProperty("exchange_start_hands", (round, token) =>
+            round.sichuanExchangeStartHands = (token as JArray)?.ToObject<int[][]>());
+        RuleRecordCodecRegistry.RegisterRoundProperty("exchange_dice", (round, token) =>
+            round.sichuanExchangeDice = (token as JArray)?.ToObject<int[]>());
+        RuleRecordCodecRegistry.RegisterRoundProperty("xueliu_throw_tiles", (round, token) =>
+            round.sichuanExchangeOutgoing = (token as JObject)?.ToObject<Dictionary<int, int[]>>());
+        RuleRecordCodecRegistry.RegisterRoundProperty("xueliu_exchange_direction", (round, token) =>
+            round.sichuanExchangeDirection = token.Type == JTokenType.Integer ? token.Value<int>() : 0);
+        RuleRecordCodecRegistry.RegisterRoundProperty("xueliu_exchange_groups", (round, token) =>
+            round.sichuanExchangeGroups = (token as JArray)?.ToObject<int[][]>());
         RuleRecordCodecRegistry.RegisterRoundProperty("sbr_passed_fans", (round, token) =>
             round.sbrPassedFans = (token as JObject)?.ToObject<Dictionary<int, SortedDictionary<int, int>>>());
         Func<Round, List<string>, bool> bloodHandler = (round, tick) => {

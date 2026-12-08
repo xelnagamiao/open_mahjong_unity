@@ -24,9 +24,9 @@ class ExchangeSixClaimDisplayTests(unittest.IsolatedAsyncioTestCase):
         await get_action(state, f"conn-{seat}", action, False, 0, 0, target,
                          action_tick=state.server_action_tick)
 
-    def snapshots(self, state, seat):
-        return [message["state"] for message in state.game_server.user_id_to_connection[100 + seat].websocket.messages
-                if message.get("type") == "gamestate/changsha/exchange_six_state"]
+    def events(self, state, seat):
+        return [message["exchange_six_event"] for message in state.game_server.user_id_to_connection[100 + seat].websocket.messages
+                if message.get("type") == "gamestate/changsha/exchange_six_event"]
 
 
     async def test_batch_is_public_to_every_seat_until_all_claims_end(self):
@@ -47,20 +47,26 @@ class ExchangeSixClaimDisplayTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(flow.pending_kong, {"player_index": 0, "river_start": 2, "discarded": True})
             self.assertEqual(state.action_dict[1], ["peng", "pass"])
             for seat in range(4):
-                visible = self.snapshots(state, seat)
-                opened = next(packet for packet in visible if packet["phase"] == "open_kong_public")
-                self.assertEqual(opened["public_state"]["kong_tiles"], tiles)
-                self.assertFalse(opened["public_state"]["pending_kong"]["discarded"])
-                self.assertEqual(visible[-1]["public_state"]["pending_kong"]["river_start"], 2)
-            await flow.send_snapshot(102, 2, restoring=True)
-            self.assertEqual(self.snapshots(state, 2)[-1]["public_state"]["pending_kong"], flow.pending_kong)
+                visible = self.events(state, seat)
+                opened = next(ev for ev in visible if ev["event"] == "kong_public" and ev.get("phase") == "open_kong_public")
+                self.assertEqual(opened["kong_tiles"], tiles)
+                self.assertFalse(opened["pending_kong"]["discarded"])
+                self.assertEqual(flow.restore_payload(seat)["pending_kong"]["river_start"], 2)
+                self.assertTrue(flow.restore_payload(seat)["pending_kong"]["discarded"])
+            await flow.send_pending_ask(102, 2)
+            ask2 = state.game_server.user_id_to_connection[102].websocket.messages[-1]
+            self.assertEqual(ask2["type"], "gamestate/changsha/ask_other_action")
+            self.assertEqual(ask2["ask_other_action_info"]["exchange_six_info"]["phase"], "claims")
+            self.assertEqual(ask2["ask_other_action_info"]["exchange_six_info"]["claim_tiles"], tiles)
+            self.assertEqual(flow.restore_payload(2)["pending_kong"], flow.pending_kong)
             await self.choose(state, 1, "pass")
             await asyncio.wait_for(task, 1)
         self.assertEqual(state.player_list[0].discard_tiles, [23, 11] + tiles)
         for seat in range(4):
-            public = self.snapshots(state, seat)[-1]["public_state"]
-            self.assertIsNone(public.get("pending_kong"))
-            self.assertEqual(public["kong_tiles"], [])
+            self.assertEqual(self.events(state, seat)[-1]["event"], "kong_clear")
+            restored = flow.restore_payload(seat)
+            self.assertIsNone(restored.get("pending_kong"))
+            self.assertEqual(restored["kong_tiles"], [])
 
     async def test_self_win_preview_is_public_and_never_enters_discard_history(self):
         state = make_state()
@@ -72,13 +78,18 @@ class ExchangeSixClaimDisplayTests(unittest.IsolatedAsyncioTestCase):
             task = asyncio.create_task(flow.draw_after_kong())
             await self.wait_phase(state, "kong_self_win")
             for seat in range(4):
-                for restoring in (False, True):
-                    if restoring:
-                        await flow.send_snapshot(100 + seat, seat, restoring=True)
-                    packet = self.snapshots(state, seat)[-1]
-                    self.assertEqual(packet["public_state"]["kong_tiles"], tiles)
-                    self.assertFalse(packet["public_state"]["pending_kong"]["discarded"])
-                    self.assertEqual(packet["private_state"]["targets"], {"hu_self": [14, 17]} if seat == 0 else {})
+                opened = next(ev for ev in self.events(state, seat) if ev["event"] == "kong_public")
+                self.assertEqual(opened["kong_tiles"], tiles)
+                self.assertFalse(opened["pending_kong"]["discarded"])
+                restored = flow.restore_payload(seat)
+                self.assertEqual(restored["kong_tiles"], tiles)
+                self.assertFalse(restored["pending_kong"]["discarded"])
+                await flow.send_pending_ask(100 + seat, seat)
+                ask = state.game_server.user_id_to_connection[100 + seat].websocket.messages[-1]
+                self.assertEqual(ask["type"], "gamestate/changsha/broadcast_hand_action")
+                self.assertEqual(ask["ask_hand_action_info"]["exchange_six_info"]["phase"], "kong_self_win")
+                self.assertEqual(ask["ask_hand_action_info"]["exchange_six_info"]["targets"],
+                                 {"hu_self": [14, 17]} if seat == 0 else {})
             self.assertEqual(state.player_list[0].discard_tiles, [])
             await self.choose(state, 0, "hu_self")
             await asyncio.wait_for(task, 1)
@@ -97,7 +108,9 @@ class ExchangeSixClaimDisplayTests(unittest.IsolatedAsyncioTestCase):
             state.player_list[seat].tag_list.append("peida")
         task = asyncio.create_task(flow.claims([33, 18, 33, 39], kong=True, allow_meld=False))
         await self.wait_phase(state, "claims")
-        self.assertEqual(flow.packet(1).state.private_state["targets"], {"hu_first": [33]})
+        pkt = flow.stage_packet(1)
+        self.assertEqual(pkt.type, "gamestate/changsha/ask_other_action")
+        self.assertEqual(pkt.ask_other_action_info.exchange_six_info["targets"], {"hu_first": [33]})
         self.assertEqual(state.action_dict[1], ["hu_first", "pass"])
         await self.choose(state, 1, "hu_first")
         await asyncio.wait_for(task, 1)

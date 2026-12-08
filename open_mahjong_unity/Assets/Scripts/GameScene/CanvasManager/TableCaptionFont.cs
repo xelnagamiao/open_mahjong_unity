@@ -129,7 +129,16 @@ public static class TableCaptionFont
 
     public static void ReportMissing(TMP_FontAsset font, string caption, AppLanguage language)
     {
-        foreach (uint code in Missing(font, caption))
+        var expected = SourceFor(language, caption);
+        bool chinese = language == AppLanguage.SimplifiedChinese || language == AppLanguage.TraditionalChinese;
+        if (expected && (!font || font.sourceFontFile != expected))
+        {
+            string message = $"字体降级 / {language} / {caption} / {expected.name} → {(font ? font.name : "无字体")}";
+            if (reported.Add(message)) Debug.LogWarning("[TableCaptionFont] " + message);
+        }
+        // A Chinese caption is authored in one face. A glyph from a generic fallback
+        // is visually a missing glyph even if it avoids drawing a replacement square.
+        foreach (uint code in Missing(font, caption, !chinese))
         {
             string message = $"{language} / {caption} / U+{code:X4}";
             if (reported.Add(message)) Debug.LogWarning("[TableCaptionFont] " + message);

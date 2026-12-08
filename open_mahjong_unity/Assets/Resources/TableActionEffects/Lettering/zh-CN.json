@@ -1,0 +1,507 @@
+{
+  "language": 0,
+  "width": 1918,
+  "height": 3006,
+  "entries": [
+    {
+      "text": "三金倒",
+      "font": "Ma Shan Zheng",
+      "x": 624,
+      "y": 2178,
+      "w": 439,
+      "h": 149,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "二游",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 1212,
+      "w": 310,
+      "h": 161,
+      "centerX": -1.0,
+      "centerY": -2.0
+    },
+    {
+      "text": "八花齐",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 1864,
+      "w": 449,
+      "h": 153,
+      "centerX": -0.25,
+      "centerY": -2.0
+    },
+    {
+      "text": "公示过蛋",
+      "font": "Ma Shan Zheng",
+      "x": 962,
+      "y": 2769,
+      "w": 474,
+      "h": 121,
+      "centerX": 1.0,
+      "centerY": -2.0
+    },
+    {
+      "text": "加杠",
+      "font": "Ma Shan Zheng",
+      "x": 864,
+      "y": 2021,
+      "w": 318,
+      "h": 152,
+      "centerX": 0.0,
+      "centerY": -1.75
+    },
+    {
+      "text": "加特殊杠",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 2769,
+      "w": 475,
+      "h": 127,
+      "centerX": -0.25,
+      "centerY": -2.0
+    },
+    {
+      "text": "十风和",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 2334,
+      "w": 438,
+      "h": 148,
+      "centerX": 0.0,
+      "centerY": -1.75
+    },
+    {
+      "text": "原报",
+      "font": "Ma Shan Zheng",
+      "x": 602,
+      "y": 538,
+      "w": 311,
+      "h": 166,
+      "centerX": 1.75,
+      "centerY": -1.75
+    },
+    {
+      "text": "双",
+      "font": "Ma Shan Zheng",
+      "x": 1506,
+      "y": 1705,
+      "w": 176,
+      "h": 110,
+      "centerX": 0.0,
+      "centerY": 1.75
+    },
+    {
+      "text": "叮",
+      "font": "Ma Shan Zheng",
+      "x": 1548,
+      "y": 1377,
+      "w": 176,
+      "h": 144,
+      "centerX": 0.0,
+      "centerY": -2.25
+    },
+    {
+      "text": "听",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 4,
+      "w": 153,
+      "h": 182,
+      "centerX": -0.25,
+      "centerY": -1.75
+    },
+    {
+      "text": "听金坎",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 1705,
+      "w": 439,
+      "h": 155,
+      "centerX": 2.75,
+      "centerY": -2.5
+    },
+    {
+      "text": "和",
+      "font": "Ma Shan Zheng",
+      "x": 364,
+      "y": 364,
+      "w": 164,
+      "h": 170,
+      "centerX": 0.0,
+      "centerY": -1.75
+    },
+    {
+      "text": "和牌",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 190,
+      "w": 308,
+      "h": 170,
+      "centerX": 0.0,
+      "centerY": -1.75
+    },
+    {
+      "text": "喜杠",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 709,
+      "w": 312,
+      "h": 165,
+      "centerX": 1.5,
+      "centerY": -2.5
+    },
+    {
+      "text": "四喜",
+      "font": "Ma Shan Zheng",
+      "x": 636,
+      "y": 709,
+      "w": 305,
+      "h": 165,
+      "centerX": 0.25,
+      "centerY": -2.5
+    },
+    {
+      "text": "天叮",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 2178,
+      "w": 306,
+      "h": 152,
+      "centerX": 3.5,
+      "centerY": -1.75
+    },
+    {
+      "text": "天听",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 538,
+      "w": 295,
+      "h": 167,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "开杠",
+      "font": "Ma Shan Zheng",
+      "x": 890,
+      "y": 1705,
+      "w": 304,
+      "h": 155,
+      "centerX": 3.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "弹鬼",
+      "font": "Ma Shan Zheng",
+      "x": 1232,
+      "y": 538,
+      "w": 314,
+      "h": 165,
+      "centerX": 2.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "抢金",
+      "font": "Ma Shan Zheng",
+      "x": 900,
+      "y": 1377,
+      "w": 320,
+      "h": 160,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "报听",
+      "font": "Ma Shan Zheng",
+      "x": 1292,
+      "y": 364,
+      "w": 307,
+      "h": 167,
+      "centerX": -2.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "报清",
+      "font": "Ma Shan Zheng",
+      "x": 614,
+      "y": 4,
+      "w": 307,
+      "h": 171,
+      "centerX": -2.25,
+      "centerY": -2.0
+    },
+    {
+      "text": "拔北",
+      "font": "Ma Shan Zheng",
+      "x": 888,
+      "y": 2334,
+      "w": 321,
+      "h": 148,
+      "centerX": -0.25,
+      "centerY": -2.25
+    },
+    {
+      "text": "敲牌",
+      "font": "Ma Shan Zheng",
+      "x": 1236,
+      "y": 4,
+      "w": 315,
+      "h": 170,
+      "centerX": -1.75,
+      "centerY": -1.75
+    },
+    {
+      "text": "旋风杠",
+      "font": "Ma Shan Zheng",
+      "x": 900,
+      "y": 2486,
+      "w": 442,
+      "h": 144,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "无花无叶和",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 2900,
+      "w": 471,
+      "h": 102,
+      "centerX": 0.25,
+      "centerY": -1.75
+    },
+    {
+      "text": "明牌",
+      "font": "Ma Shan Zheng",
+      "x": 1238,
+      "y": 190,
+      "w": 297,
+      "h": 170,
+      "centerX": 2.75,
+      "centerY": -1.75
+    },
+    {
+      "text": "明牌报听",
+      "font": "Ma Shan Zheng",
+      "x": 938,
+      "y": 2637,
+      "w": 458,
+      "h": 128,
+      "centerX": 1.0,
+      "centerY": -1.75
+    },
+    {
+      "text": "暗杠",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 878,
+      "w": 314,
+      "h": 163,
+      "centerX": 1.0,
+      "centerY": -2.0
+    },
+    {
+      "text": "混儿杠",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 2486,
+      "w": 444,
+      "h": 147,
+      "centerX": 0.0,
+      "centerY": -2.0
+    },
+    {
+      "text": "游金",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 1541,
+      "w": 315,
+      "h": 160,
+      "centerX": 1.75,
+      "centerY": -1.75
+    },
+    {
+      "text": "特殊杠",
+      "font": "Ma Shan Zheng",
+      "x": 642,
+      "y": 1541,
+      "w": 442,
+      "h": 156,
+      "centerX": 0.5,
+      "centerY": -2.75
+    },
+    {
+      "text": "立直",
+      "font": "Ma Shan Zheng",
+      "x": 640,
+      "y": 878,
+      "w": 312,
+      "h": 163,
+      "centerX": 0.0,
+      "centerY": -2.0
+    },
+    {
+      "text": "精吊",
+      "font": "Ma Shan Zheng",
+      "x": 1254,
+      "y": 709,
+      "w": 288,
+      "h": 164,
+      "centerX": -5.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "续杠收牌",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 2637,
+      "w": 463,
+      "h": 128,
+      "centerX": 1.25,
+      "centerY": -1.75
+    },
+    {
+      "text": "自摸",
+      "font": "Ma Shan Zheng",
+      "x": 700,
+      "y": 364,
+      "w": 292,
+      "h": 169,
+      "centerX": 7.0,
+      "centerY": -2.0
+    },
+    {
+      "text": "花和",
+      "font": "Ma Shan Zheng",
+      "x": 620,
+      "y": 1045,
+      "w": 311,
+      "h": 162,
+      "centerX": -0.75,
+      "centerY": -2.25
+    },
+    {
+      "text": "荣",
+      "font": "Ma Shan Zheng",
+      "x": 318,
+      "y": 4,
+      "w": 144,
+      "h": 181,
+      "centerX": 0.0,
+      "centerY": -2.0
+    },
+    {
+      "text": "虹",
+      "font": "Ma Shan Zheng",
+      "x": 1534,
+      "y": 1541,
+      "w": 182,
+      "h": 134,
+      "centerX": 0.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "补发财",
+      "font": "Ma Shan Zheng",
+      "x": 910,
+      "y": 1864,
+      "w": 429,
+      "h": 153,
+      "centerX": 1.75,
+      "centerY": -2.0
+    },
+    {
+      "text": "补张",
+      "font": "Ma Shan Zheng",
+      "x": 1256,
+      "y": 1212,
+      "w": 305,
+      "h": 161,
+      "centerX": 2.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "补牌",
+      "font": "Ma Shan Zheng",
+      "x": 628,
+      "y": 190,
+      "w": 301,
+      "h": 170,
+      "centerX": 1.75,
+      "centerY": -1.75
+    },
+    {
+      "text": "补花",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 1045,
+      "w": 304,
+      "h": 163,
+      "centerX": 2.5,
+      "centerY": -2.0
+    },
+    {
+      "text": "补鬼",
+      "font": "Ma Shan Zheng",
+      "x": 632,
+      "y": 1212,
+      "w": 308,
+      "h": 161,
+      "centerX": 3.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "赎飞",
+      "font": "Ma Shan Zheng",
+      "x": 1272,
+      "y": 878,
+      "w": 305,
+      "h": 163,
+      "centerX": -0.25,
+      "centerY": -2.0
+    },
+    {
+      "text": "起手和",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 1377,
+      "w": 444,
+      "h": 160,
+      "centerX": -1.5,
+      "centerY": -2.25
+    },
+    {
+      "text": "闷杠",
+      "font": "Ma Shan Zheng",
+      "x": 1250,
+      "y": 1045,
+      "w": 298,
+      "h": 162,
+      "centerX": 5.0,
+      "centerY": -1.75
+    },
+    {
+      "text": "飘",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 364,
+      "w": 176,
+      "h": 170,
+      "centerX": 0.0,
+      "centerY": -2.25
+    },
+    {
+      "text": "飞当花",
+      "font": "Ma Shan Zheng",
+      "x": 4,
+      "y": 2021,
+      "w": 426,
+      "h": 153,
+      "centerX": 3.5,
+      "centerY": -2.0
+    }
+  ]
+}

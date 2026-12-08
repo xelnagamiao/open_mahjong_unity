@@ -1,0 +1,537 @@
+{
+  "language": 6,
+  "width": 4092,
+  "height": 1037,
+  "entries": [
+    {
+      "text": "カン",
+      "font": "Source Han Sans JP",
+      "x": 2516,
+      "y": 628,
+      "w": 215,
+      "h": 105,
+      "centerX": 0.75,
+      "centerY": -0.5
+    },
+    {
+      "text": "ジョーカーのカン",
+      "font": "Source Han Sans JP",
+      "x": 2866,
+      "y": 952,
+      "w": 469,
+      "h": 59,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "ダブル",
+      "font": "Source Han Sans JP",
+      "x": 4,
+      "y": 133,
+      "w": 354,
+      "h": 122,
+      "centerX": 0.0,
+      "centerY": -1.75
+    },
+    {
+      "text": "チー",
+      "font": "Source Han Sans JP",
+      "x": 2954,
+      "y": 628,
+      "w": 214,
+      "h": 105,
+      "centerX": 0.0,
+      "centerY": -1.0
+    },
+    {
+      "text": "ツモ",
+      "font": "Source Han Sans JP",
+      "x": 3390,
+      "y": 628,
+      "w": 215,
+      "h": 102,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "テンパイ宣言",
+      "font": "Source Han Sans JP",
+      "x": 2344,
+      "y": 851,
+      "w": 470,
+      "h": 83,
+      "centerX": 1.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "ディン",
+      "font": "Source Han Sans JP",
+      "x": 2896,
+      "y": 4,
+      "w": 349,
+      "h": 124,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "ポン",
+      "font": "Source Han Sans JP",
+      "x": 932,
+      "y": 628,
+      "w": 220,
+      "h": 115,
+      "centerX": -0.5,
+      "centerY": -1.0
+    },
+    {
+      "text": "リーチ",
+      "font": "Source Han Sans JP",
+      "x": 1380,
+      "y": 628,
+      "w": 332,
+      "h": 110,
+      "centerX": 4.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "ロン",
+      "font": "Source Han Sans JP",
+      "x": 4,
+      "y": 851,
+      "w": 211,
+      "h": 97,
+      "centerX": 1.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "三金倒",
+      "font": "Source Han Sans JP",
+      "x": 2182,
+      "y": 4,
+      "w": 353,
+      "h": 124,
+      "centerX": -0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "二遊",
+      "font": "Source Han Sans JP",
+      "x": 470,
+      "y": 628,
+      "w": 227,
+      "h": 117,
+      "centerX": 0.75,
+      "centerY": -1.0
+    },
+    {
+      "text": "八花斉",
+      "font": "Source Han Sans JP",
+      "x": 4,
+      "y": 4,
+      "w": 355,
+      "h": 125,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "加槓",
+      "font": "Source Han Sans JP",
+      "x": 3590,
+      "y": 133,
+      "w": 230,
+      "h": 119,
+      "centerX": 0.0,
+      "centerY": -1.0
+    },
+    {
+      "text": "十風和",
+      "font": "Source Han Sans JP",
+      "x": 720,
+      "y": 133,
+      "w": 351,
+      "h": 122,
+      "centerX": -1.25,
+      "centerY": -1.75
+    },
+    {
+      "text": "原報",
+      "font": "Source Han Sans JP",
+      "x": 472,
+      "y": 382,
+      "w": 229,
+      "h": 119,
+      "centerX": 0.25,
+      "centerY": -1.0
+    },
+    {
+      "text": "和了",
+      "font": "Source Han Sans JP",
+      "x": 3642,
+      "y": 505,
+      "w": 221,
+      "h": 117,
+      "centerX": -2.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "喜槓",
+      "font": "Source Han Sans JP",
+      "x": 1404,
+      "y": 382,
+      "w": 228,
+      "h": 119,
+      "centerX": 0.5,
+      "centerY": -1.0
+    },
+    {
+      "text": "四喜",
+      "font": "Source Han Sans JP",
+      "x": 3196,
+      "y": 505,
+      "w": 219,
+      "h": 118,
+      "centerX": 1.75,
+      "centerY": -0.75
+    },
+    {
+      "text": "天叮",
+      "font": "Source Han Sans JP",
+      "x": 2052,
+      "y": 628,
+      "w": 228,
+      "h": 109,
+      "centerX": 0.0,
+      "centerY": -1.0
+    },
+    {
+      "text": "天聴",
+      "font": "Source Han Sans JP",
+      "x": 1344,
+      "y": 505,
+      "w": 229,
+      "h": 118,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "弾鬼",
+      "font": "Source Han Sans JP",
+      "x": 3602,
+      "y": 4,
+      "w": 229,
+      "h": 120,
+      "centerX": 0.25,
+      "centerY": -0.75
+    },
+    {
+      "text": "抜き北",
+      "font": "Source Han Sans JP",
+      "x": 722,
+      "y": 4,
+      "w": 361,
+      "h": 124,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "搶金",
+      "font": "Source Han Sans JP",
+      "x": 1810,
+      "y": 505,
+      "w": 229,
+      "h": 118,
+      "centerX": 0.25,
+      "centerY": -0.75
+    },
+    {
+      "text": "敲牌",
+      "font": "Source Han Sans JP",
+      "x": 1868,
+      "y": 382,
+      "w": 228,
+      "h": 119,
+      "centerX": 0.0,
+      "centerY": -1.0
+    },
+    {
+      "text": "旋風槓",
+      "font": "Source Han Sans JP",
+      "x": 1452,
+      "y": 4,
+      "w": 361,
+      "h": 124,
+      "centerX": -0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "明牌",
+      "font": "Source Han Sans JP",
+      "x": 3254,
+      "y": 382,
+      "w": 223,
+      "h": 119,
+      "centerX": 1.25,
+      "centerY": -1.0
+    },
+    {
+      "text": "明示聴牌",
+      "font": "Source Han Sans JP",
+      "x": 1430,
+      "y": 133,
+      "w": 468,
+      "h": 120,
+      "centerX": 1.0,
+      "centerY": -1.75
+    },
+    {
+      "text": "暗槓",
+      "font": "Source Han Sans JP",
+      "x": 2796,
+      "y": 382,
+      "w": 225,
+      "h": 119,
+      "centerX": 1.25,
+      "centerY": -1.0
+    },
+    {
+      "text": "清一色宣言",
+      "font": "Source Han Sans JP",
+      "x": 1914,
+      "y": 749,
+      "w": 474,
+      "h": 97,
+      "centerX": 0.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "無花無葉和",
+      "font": "Source Han Sans JP",
+      "x": 2870,
+      "y": 749,
+      "w": 468,
+      "h": 97,
+      "centerX": -1.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "特殊なカン",
+      "font": "Source Han Sans JP",
+      "x": 962,
+      "y": 749,
+      "w": 472,
+      "h": 98,
+      "centerX": -1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "特殊槓に加槓",
+      "font": "Source Han Sans JP",
+      "x": 1384,
+      "y": 851,
+      "w": 476,
+      "h": 83,
+      "centerX": 0.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "發の補充",
+      "font": "Source Han Sans JP",
+      "x": 2632,
+      "y": 133,
+      "w": 475,
+      "h": 119,
+      "centerX": -0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "精釣",
+      "font": "Source Han Sans JP",
+      "x": 2332,
+      "y": 382,
+      "w": 228,
+      "h": 119,
+      "centerX": -0.5,
+      "centerY": -1.0
+    },
+    {
+      "text": "聴牌",
+      "font": "Source Han Sans JP",
+      "x": 2276,
+      "y": 505,
+      "w": 229,
+      "h": 118,
+      "centerX": -0.25,
+      "centerY": -0.75
+    },
+    {
+      "text": "自摸",
+      "font": "Source Han Sans JP",
+      "x": 908,
+      "y": 505,
+      "w": 214,
+      "h": 119,
+      "centerX": 3.5,
+      "centerY": -1.0
+    },
+    {
+      "text": "花和",
+      "font": "Source Han Sans JP",
+      "x": 2742,
+      "y": 505,
+      "w": 223,
+      "h": 118,
+      "centerX": -1.75,
+      "centerY": -0.75
+    },
+    {
+      "text": "花牌和了",
+      "font": "Source Han Sans JP",
+      "x": 962,
+      "y": 259,
+      "w": 466,
+      "h": 119,
+      "centerX": -2.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "花牌補充",
+      "font": "Source Han Sans JP",
+      "x": 4,
+      "y": 259,
+      "w": 475,
+      "h": 119,
+      "centerX": -0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "虹",
+      "font": "Source Han Sans JP",
+      "x": 2374,
+      "y": 133,
+      "w": 125,
+      "h": 120,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "補張",
+      "font": "Source Han Sans JP",
+      "x": 4,
+      "y": 382,
+      "w": 230,
+      "h": 119,
+      "centerX": 0.0,
+      "centerY": -1.0
+    },
+    {
+      "text": "補牌",
+      "font": "Source Han Sans JP",
+      "x": 938,
+      "y": 382,
+      "w": 229,
+      "h": 119,
+      "centerX": -0.25,
+      "centerY": -1.0
+    },
+    {
+      "text": "賭け",
+      "font": "Source Han Sans JP",
+      "x": 4,
+      "y": 505,
+      "w": 223,
+      "h": 119,
+      "centerX": -1.25,
+      "centerY": -1.0
+    },
+    {
+      "text": "連続槓の牌を回収",
+      "font": "Source Han Sans JP",
+      "x": 1908,
+      "y": 952,
+      "w": 475,
+      "h": 65,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "遊金",
+      "font": "Source Han Sans JP",
+      "x": 4,
+      "y": 628,
+      "w": 229,
+      "h": 117,
+      "centerX": 0.25,
+      "centerY": -1.0
+    },
+    {
+      "text": "過蛋を公開",
+      "font": "Source Han Sans JP",
+      "x": 434,
+      "y": 851,
+      "w": 471,
+      "h": 96,
+      "centerX": -0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "配牌和了",
+      "font": "Source Han Sans JP",
+      "x": 1902,
+      "y": 259,
+      "w": 463,
+      "h": 119,
+      "centerX": -1.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "金坎待ち",
+      "font": "Source Han Sans JP",
+      "x": 2836,
+      "y": 259,
+      "w": 461,
+      "h": 119,
+      "centerX": -3.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "開槓",
+      "font": "Source Han Sans JP",
+      "x": 458,
+      "y": 505,
+      "w": 221,
+      "h": 119,
+      "centerX": 2.25,
+      "centerY": -1.0
+    },
+    {
+      "text": "飛を取り戻す",
+      "font": "Source Han Sans JP",
+      "x": 4,
+      "y": 952,
+      "w": 473,
+      "h": 81,
+      "centerX": -0.75,
+      "centerY": -1.0
+    },
+    {
+      "text": "飛を花牌にする",
+      "font": "Source Han Sans JP",
+      "x": 958,
+      "y": 952,
+      "w": 471,
+      "h": 72,
+      "centerX": -1.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "鬼牌の補充",
+      "font": "Source Han Sans JP",
+      "x": 4,
+      "y": 749,
+      "w": 475,
+      "h": 98,
+      "centerX": 0.25,
+      "centerY": -1.25
+    }
+  ]
+}

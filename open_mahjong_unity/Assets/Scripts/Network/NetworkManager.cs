@@ -43,7 +43,7 @@ public partial class NetworkManager : MonoBehaviour {
         public readonly string Type;
         public IncomingMessage(string json) {
             Json = json;
-            Type = ChangshaExchangeSixResponse.ReadMessageType(json);
+            Type = Response.ReadMessageType(json);
             ReceivedAt = System.Diagnostics.Stopwatch.GetTimestamp()
                 / (double)System.Diagnostics.Stopwatch.Frequency;
         }
@@ -129,7 +129,7 @@ public partial class NetworkManager : MonoBehaviour {
                 && IsSeatAction(incoming.Type) && (incoming.Type.EndsWith("/do_action", StringComparison.Ordinal)
                     || incoming.Type.EndsWith("/broadcast_hand_action", StringComparison.Ordinal)
                     || incoming.Type.EndsWith("/ask_other_action", StringComparison.Ordinal))
-                && ChangshaExchangeSixResponse.ReadEnvelopeString(json, "table_epoch") == tableEpoch
+                && Response.ReadEnvelopeString(json, "table_epoch") == tableEpoch
                 && ++heldSeatActions > StaleBacklogCountThreshold) {
                 heldActionsRequireSnapshot = true;
                 return;
@@ -605,7 +605,7 @@ public partial class NetworkManager : MonoBehaviour {
             foreach (var item in messageQueue) {
                 if (!IsSeatAction(item.Type)) continue;
                 try {
-                    string gid = ChangshaExchangeSixResponse.ReadEnvelopeString(item.Json, "gamestate_id");
+                    string gid = Response.ReadEnvelopeString(item.Json, "gamestate_id");
                     if (!string.IsNullOrEmpty(gid) && gid != GameSession.Current.GamestateId) continue;
                 } catch (JsonException) { continue; }
                 seatActionCount++;
@@ -849,7 +849,7 @@ public partial class NetworkManager : MonoBehaviour {
                     () => DispatchResponse(parsed, null, receivedAt));
                 return;
             }
-            DispatchResponse(ChangshaExchangeSixResponse.Decode(jsonStr, type), jsonStr, receivedAt);
+            DispatchResponse(Response.Decode(jsonStr, type), jsonStr, receivedAt);
         } catch (Exception error) {
             Debug.LogException(error);
         }

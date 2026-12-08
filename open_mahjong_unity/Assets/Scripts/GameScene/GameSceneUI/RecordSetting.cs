@@ -92,6 +92,7 @@ public class RecordSetting : MonoBehaviour {
         isShowCardsMode = !isShowCardsMode;
         RefreshUI();
         var record = GameRecordManager.Instance;
+        record?.RefreshSichuanOpeningVisibility();
         if (record != null && record.TryRefreshGuangdongWinDisplay()) return;
         Game3DManager.Instance.RefreshRecordHandDisplay();
     }

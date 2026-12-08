@@ -9,7 +9,6 @@ public partial class GameCanvas {
     private GameObject exchangeSixPanel;
     private TMP_Text exchangeSixStatus;
     private TMP_Text exchangeSixPrivateNotice;
-    private Transform exchangeSixPublicCards;
     private ChangshaTableDice exchangeSixDice;
     private int[] exchangeSixDiceFaces;
     private float exchangeSixDiceProgress;
@@ -17,8 +16,7 @@ public partial class GameCanvas {
     private TMP_Text exchangeSixNoticeTitle, exchangeSixNoticeText;
     private ChangshaExchangeSixState exchangeSixState;
     private readonly List<TileCard> exchangeSixSelection = new List<TileCard>();
-    private Coroutine exchangeSixHandSync;
-    private Coroutine exchangeSixSnapshotPlayback;
+    private Coroutine exchangeSixEventAnim;
     private Coroutine exchangeSixRecordTransfer;
     public bool IsChangshaRecordExchangePlaying => exchangeSixRecordTransfer != null;
     private bool exchangeSixDealDiceShown;
@@ -26,46 +24,50 @@ public partial class GameCanvas {
     private RectTransform exchangeSixReceiptNotice;
     private int exchangeSixAnimatedRound, exchangeSixLiftedRound, exchangeSixSubmittedTick = -1;
     private bool exchangeSixControlsVisible, exchangeSixTableActive;
-    private readonly Queue<(ChangshaExchangeSixState state, double receivedAt)> exchangeSixSnapshots = new();
 
-    public void QueueExchangeSixSnapshot(ChangshaExchangeSixState snapshot) {
-        exchangeSixSnapshots.Enqueue((snapshot, Time.realtimeSinceStartupAsDouble));
-        if (exchangeSixSnapshotPlayback == null) exchangeSixSnapshotPlayback = StartCoroutine(PlayExchangeSixSnapshots());
+    public void PlayExchangeSixDealDiceEvent(ChangshaExchangeSixState view) {
+        if (view?.public_state == null || exchangeSixDealDiceShown) return;
+        exchangeSixDealDiceShown = true;
+        exchangeSixDealDicePlaying = true;
+        ShowExchangeSixState(view, false);
+        if (exchangeSixEventAnim != null) StopCoroutine(exchangeSixEventAnim);
+        exchangeSixEventAnim = StartCoroutine(RunDealDiceEvent(view.public_state));
     }
 
-    private IEnumerator PlayExchangeSixSnapshots() {
-        while (exchangeSixSnapshots.Count > 0) {
-            var (snapshot, receivedAt) = exchangeSixSnapshots.Dequeue();
-            if (GameSession.Current.SubRule != ChangshaGameState.ExchangeSixSubRule) break;
-            if (exchangeSixState != null && snapshot.revision < exchangeSixState.revision) continue;
-            bool playDealDice = snapshot.phase == "deal_dice" && !snapshot.restoring && !exchangeSixDealDiceShown;
-            if (snapshot.phase == "deal_dice") exchangeSixDealDiceShown = true;
-            if (playDealDice) exchangeSixDealDicePlaying = true;
-            ChangshaGameState.Active?.ApplyExchangeSixSnapshot(snapshot, receivedAt);
-            yield return null;
-            while (IsChangeHandCardProcessing) yield return null;
-            if (playDealDice) {
-                yield return PlayChangshaDealDice(snapshot.public_state);
-                exchangeSixDealDicePlaying = false;
-            }
-            if (snapshot.phase == "exchange_dice" && snapshot.public_state.exchange_round > exchangeSixAnimatedRound
-                && snapshot.public_state.exchange_round > snapshot.public_state.completed_exchange_rounds) {
-                exchangeSixAnimatedRound = snapshot.public_state.exchange_round;
-                if (!snapshot.restoring)
-                    yield return PlayChangshaTableExchange(snapshot.public_state, TableMirror.Current.IndexToPosition,
-                        snapshot.private_state.selected_tiles);
-            }
-            if (snapshot.phase == "exchange_dice" && !snapshot.restoring && !GameSession.Current.IsRealtimeSpectator
-                && snapshot.public_state.completed_exchange_rounds > exchangeSixLiftedRound
-                && snapshot.private_state.received_tiles?.Length == 6) {
-                exchangeSixLiftedRound = snapshot.public_state.completed_exchange_rounds;
-                while (exchangeSixHandSync != null) yield return null;
-                ShowTableReceived(snapshot.private_state.received_tiles, 0);
-            }
-            // 先显示一帧四张公开牌，再显示闷杠那张私密摸牌。
-            if (snapshot.phase == "blind_kong_public") yield return new WaitForSecondsRealtime(.2f);
+    private IEnumerator RunDealDiceEvent(ChangshaExchangeSixPublic data) {
+        yield return PlayChangshaDealDice(data);
+        exchangeSixDealDicePlaying = false;
+        exchangeSixEventAnim = null;
+    }
+
+    public void PlayExchangeSixRollEvent(ChangshaExchangeSixState view) {
+        if (view?.public_state == null) return;
+        ShowExchangeSixState(view, false);
+        if (view.public_state.exchange_round <= exchangeSixAnimatedRound) return;
+        exchangeSixAnimatedRound = view.public_state.exchange_round;
+        if (exchangeSixEventAnim != null) StopCoroutine(exchangeSixEventAnim);
+        exchangeSixEventAnim = StartCoroutine(RunRollEvent(view.public_state, view.private_state?.selected_tiles));
+    }
+
+    private IEnumerator RunRollEvent(ChangshaExchangeSixPublic data, int[] outgoing) {
+        yield return PlayChangshaTableExchange(data, TableMirror.Current.IndexToPosition, outgoing);
+        exchangeSixEventAnim = null;
+    }
+
+    public void ApplyExchangeSixCommitEvent(ChangshaExchangeSixState view) {
+        if (view?.public_state == null || view.private_state == null) return;
+        FinishChangshaTableExchange();
+        var hand = view.private_state.hand_tiles ?? new int[0];
+        if (hand.Length > 0) {
+            ChangeHandCards(view.private_state.has_draw_slot ? "InitHandCardsWithDrawSlot" : "SyncHandCards", 0, hand, null);
         }
-        exchangeSixSnapshotPlayback = null;
+        ShowExchangeSixState(view, true);
+        if (!GameSession.Current.IsRealtimeSpectator
+            && view.public_state.completed_exchange_rounds > exchangeSixLiftedRound
+            && view.private_state.received_tiles?.Length == 6) {
+            exchangeSixLiftedRound = view.public_state.completed_exchange_rounds;
+            ShowTableReceived(view.private_state.received_tiles, 0);
+        }
     }
 
     private IEnumerator PlayChangshaTableExchange(ChangshaExchangeSixPublic data, Dictionary<int, string> positions, int[] outgoing) {
@@ -168,14 +170,6 @@ public partial class GameCanvas {
         exchangeSixStatus = ExchangeSixLabel("Status", exchangeSixPanel.transform);
         exchangeSixStatus.raycastTarget = false;
         exchangeSixStatus.gameObject.AddComponent<LayoutElement>().preferredHeight = 76;
-        var publicRow = new GameObject("PublicCards", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-        publicRow.transform.SetParent(exchangeSixPanel.transform, false);
-        publicRow.GetComponent<LayoutElement>().preferredHeight = 140;
-        var publicLayout = publicRow.GetComponent<HorizontalLayoutGroup>();
-        publicLayout.childForceExpandWidth = publicLayout.childForceExpandHeight = false;
-        publicLayout.childControlWidth = publicLayout.childControlHeight = true;
-        publicLayout.spacing = 8;
-        exchangeSixPublicCards = publicRow.transform;
     }
 
     private void SetChangshaNotice(string title, string detail = null) {
@@ -360,69 +354,15 @@ public partial class GameCanvas {
     public void ShowExchangeSixState(ChangshaExchangeSixState snapshot, bool handChanged) {
         EnsureExchangeSixPanel();
         bool newWindow = exchangeSixState == null || exchangeSixState.action_tick != snapshot.action_tick;
-        bool exchanged = exchangeSixState != null
-            && snapshot.public_state.completed_exchange_rounds > exchangeSixState.public_state.completed_exchange_rounds;
-        if (snapshot.phase != "exchange_dice" || exchanged) FinishChangshaTableExchange();
+        if (snapshot.phase != "exchange_dice") FinishChangshaTableExchange();
         if (snapshot.phase != "exchange_dice" && exchangeSixLiftedRound > 0 && sbrReceive != null) ClearSbrReceived();
         if (newWindow || handChanged) ClearExchangeSixSelection();
         exchangeSixState = snapshot;
         if (snapshot.phase == "exchange" && snapshot.private_state.selected_tiles?.Length == 6
             && exchangeSixSelection.Count == 0) exchangeSixSelection.AddRange(MatchSbrTiles(snapshot.private_state.selected_tiles));
         ShowExchangeSixPrivateNotice(snapshot.private_state.open_hand_pass_hint);
-        var hand = snapshot.private_state.hand_tiles ?? new int[0];
-        var draw = GetDrawTile();
-        bool drawChanged = snapshot.private_state.has_draw_slot
-            ? hand.Length > 0 && (draw == null || draw.tileId != hand[hand.Length - 1]) : draw != null;
-        if (snapshot.private_state.hand_tiles != null && (handChanged || exchanged || !HandCardsMatchSnapshot(hand) || drawChanged)) {
-            if (exchangeSixHandSync != null) StopCoroutine(exchangeSixHandSync);
-            exchangeSixHandSync = StartCoroutine(SyncExchangeSixHand(snapshot, exchanged));
-        }
-        RenderExchangeSixState();
-    }
-
-    private IEnumerator SyncExchangeSixHand(ChangshaExchangeSixState snapshot, bool exchanged) {
-        // 先让协程句柄完成赋值，再等已有摸牌入场动画；避免快照校正第 1 帧抹平摸牌下滑淡入动画。
-        yield return null;
-        while (IsChangeHandCardProcessing || IsDrawEntryAnimating) yield return null;
-        var hand = snapshot.private_state.hand_tiles ?? new int[0];
-        if (exchanged || !HandCardsMatchSnapshot(hand)) {
-            // 若非换牌且恰好只新增了最右边一张摸牌（如快照先于/替代 deal_tile 到达），走 GetCard 保留完整摸牌动画。
-            if (!exchanged && snapshot.private_state.has_draw_slot && hand.Length > 0
-                && HandCardsMatchPrefix(hand, hand.Length - 1)) {
-                ChangeHandCards("GetCard", hand[hand.Length - 1], null, null);
-                while (IsChangeHandCardProcessing || IsDrawEntryAnimating) yield return null;
-            } else {
-                // 真正换完六张才重建。普通摸打及重连只校正差额，保留原牌和手动顺序。
-                ChangeHandCards(exchanged ? "SyncHandCards" : "SyncHandCardsPreservingOrder", 0, hand, null);
-            }
-        }
-        while (IsChangeHandCardProcessing || IsDrawEntryAnimating) yield return null;
-        var draw = GetDrawTile();
-        if (snapshot.private_state.has_draw_slot && hand.Length > 0
-            && (draw == null || draw.tileId != hand[hand.Length - 1])) {
-            ClearHandDrawMarks();
-            var card = GetMainHandCardsOrdered().LastOrDefault(item => item.tileId == hand[hand.Length - 1]);
-            if (card != null) card.SetTile(card.tileId, true);
-            LayoutHandCardsFromCurrentOrder();
-        } else if (!snapshot.private_state.has_draw_slot && draw != null) {
-            ClearHandDrawMarks();
-            LayoutHandCardsFromCurrentOrder();
-        }
         RefreshHandTileSelectability();
-        if (exchangeSixState == snapshot && snapshot.phase == "exchange" && exchangeSixControlsVisible) {
-            exchangeSixSelection.RemoveAll(card => !card || !card.gameObject.activeInHierarchy);
-            if (snapshot.private_state.selected_tiles?.Length == 6 && exchangeSixSelection.Count == 0)
-                exchangeSixSelection.AddRange(MatchSbrTiles(snapshot.private_state.selected_tiles));
-            ShowChangshaExchangeControls(true, GameSession.Current.IsRealtimeSpectator);
-        }
-        exchangeSixHandSync = null;
-    }
-
-    private bool HandCardsMatchPrefix(int[] hand, int prefixLength) {
-        if (hand == null || prefixLength < 0 || prefixLength > hand.Length) return false;
-        int[] prefix = new int[prefixLength];
-        System.Array.Copy(hand, 0, prefix, 0, prefixLength);
-        return HandCardsMatchSnapshot(prefix);
+        RenderExchangeSixState();
     }
 
     private void ShowExchangeSixPrivateNotice(bool visible) {
@@ -451,7 +391,6 @@ public partial class GameCanvas {
         var snapshot = exchangeSixState;
         var data = snapshot.public_state;
         var own = snapshot.private_state;
-        foreach (Transform child in exchangeSixPublicCards) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
         bool isRecordPlayback = GameRecordManager.Instance != null && GameRecordManager.Instance.gameObject.activeSelf;
         bool readOnly = NormalGameStateManager.Instance.IsRealtimeSpectator || isRecordPlayback;
         string phase = snapshot.phase;
@@ -474,7 +413,7 @@ public partial class GameCanvas {
         }
         bool isChoice = phase == "exchange_start_choice" || phase == "exchange_repeat_choice";
         bool isExchange = phase == "exchange_decision" || isChoice || phase == "exchange";
-        bool aboveHand = isExchange || data.pending_kong != null || phase == "claims" || phase == "claims_recheck";
+        bool aboveHand = isExchange;
         var panelRect = (RectTransform)exchangeSixPanel.transform;
         panelRect.anchorMin = panelRect.anchorMax = aboveHand ? new Vector2(.5f, 0) : new Vector2(.5f, .82f);
         panelRect.pivot = new Vector2(.5f, aboveHand ? 0 : 1);
@@ -501,28 +440,6 @@ public partial class GameCanvas {
             exchangeSixStatus.text += $"\n骰子 {data.kong_dice[0]}、{data.kong_dice[1]}，合计 {data.kong_dice.Sum()}";
         var positions = isRecordPlayback
             ? GameRecordManager.Instance.indexToPosition : TableMirror.Current.IndexToPosition;
-        bool claimPrompt = (phase == "claims" || phase == "claims_recheck")
-            && (own.action_list ?? new string[0]).Any(action => action != "pass");
-        bool selfWinPrompt = phase == "kong_self_win" && own.action_list?.Contains("hu_self") == true;
-        bool pendingKong = data.pending_kong != null;
-        if (pendingKong || claimPrompt) {
-            int origin = pendingKong ? data.pending_kong.player_index : data.current_player_index;
-            string source = positions.TryGetValue(origin, out string position)
-                ? position == "self" ? "你" : position == "left" ? "左侧玩家" : position == "top" ? "对家" : "右侧玩家" : "出牌者";
-            exchangeSixStatus.text = source + (pendingKong ? "开杠，待鸣牌" : "打出的牌")
-                + (selfWinPrompt ? "\n请选择自摸或过" : claimPrompt ? "\n请选择要鸣的牌，或选择过" : "\n等待本批胡牌、续杠及吃碰杠处理");
-            background.color = Color.clear;
-            exchangeSixStatus.color = Color.white;
-            exchangeSixStatus.outlineWidth = .2f;
-            exchangeSixStatus.fontSize = 28;
-            if ((claimPrompt || selfWinPrompt) && own.targets != null) {
-                var winningTiles = own.targets.Where(entry => entry.Key.StartsWith("hu_") && own.action_list.Contains(entry.Key))
-                    .SelectMany(entry => entry.Value).Distinct().Select(ChangshaExchangeSixActions.TileLabel).ToArray();
-                if (winningTiles.Length > 0) exchangeSixStatus.text += "\n可胡：" + string.Join("、", winningTiles);
-            }
-            panelRect.anchorMin = panelRect.anchorMax = new Vector2(.5f, 0);
-            panelRect.pivot = new Vector2(.5f, 0);
-        }
         if (phase == "exchange_decision" && data.exchange_choice != null) {
             var choice = data.exchange_choice;
             string actor = "超时默认";
@@ -540,17 +457,6 @@ public partial class GameCanvas {
             exchangeSixStatus.text = title + "\n已提交六张，等待其他玩家";
         exchangeSixStatus.GetComponent<LayoutElement>().preferredHeight = Mathf.Max(76,
             exchangeSixStatus.GetPreferredValues(exchangeSixStatus.text, 668, Mathf.Infinity).y);
-        var publicTiles = pendingKong ? data.kong_tiles : claimPrompt ? data.claim_tiles : null;
-        if (publicTiles != null) foreach (int tile in publicTiles) {
-            var card = Instantiate(StaticCardPrefab, exchangeSixPublicCards);
-            // 先确定公开牌宽度，再生成花纹，避免沿用手牌的大尺寸导致花纹超出槽位。
-            var cardRect = (RectTransform)card.transform;
-            cardRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 96);
-            card.GetComponent<StaticCard>().SetTableFaceImage(tile);
-            foreach (var graphic in card.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
-            var element = card.GetComponent<LayoutElement>() ?? card.AddComponent<LayoutElement>();
-            element.preferredWidth = 96; element.preferredHeight = 140;
-        }
         bool nativeControls = !isRecordPlayback && (phase == "exchange" || isChoice);
         if (!nativeControls) ClearChangshaExchangeControls();
         if (!readOnly && !nativeControls) {
@@ -568,10 +474,8 @@ public partial class GameCanvas {
             ClearActionButton();
             exchangeSixButtonSignature = null;
         }
-        exchangeSixPublicCards.gameObject.SetActive(publicTiles != null && publicTiles.Length > 0);
         // 换牌提示与确认跟随手牌；鸣牌/声明继续走原生操作条。
-        exchangeSixPanel.SetActive(isExchange && !nativeControls
-            || pendingKong || claimPrompt);
+        exchangeSixPanel.SetActive(isExchange && !nativeControls);
         RefreshHandTileSelectability();
         if (nativeControls) ShowChangshaExchangeControls(phase == "exchange", readOnly);
     }
@@ -623,13 +527,11 @@ public partial class GameCanvas {
         exchangeSixButtonSignature = null;
         Game3DManager.Instance?.ClearChangshaExchangeClaims();
         if (!keepDeclarations) ClearChangshaDeclarations();
-        exchangeSixSnapshots.Clear();
         ClearChangshaExchangeControls();
         StopChangshaRecordTransfer();
         if (exchangeSixLiftedRound > 0) ClearSbrReceived();
-        if (exchangeSixSnapshotPlayback != null) { StopCoroutine(exchangeSixSnapshotPlayback); exchangeSixSnapshotPlayback = null; }
+        if (exchangeSixEventAnim != null) { StopCoroutine(exchangeSixEventAnim); exchangeSixEventAnim = null; }
         ClearExchangeSixSelection();
-        if (exchangeSixHandSync != null) { StopCoroutine(exchangeSixHandSync); exchangeSixHandSync = null; }
         exchangeSixState = null;
         exchangeSixDealDiceShown = false;
         exchangeSixDealDicePlaying = false;

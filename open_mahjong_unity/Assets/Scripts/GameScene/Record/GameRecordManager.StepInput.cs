@@ -29,7 +29,7 @@ public partial class GameRecordManager {
             && !BuffersRecordStepInput()) return false;
         string window = GameHost.Current.CurrentWindow;
         if (window != "game" && window != "recordscene") return false;
-        if (!forward) return currentNode > 0;
+        if (!forward) return currentNode > FirstSichuanOpeningNode;
         return currentNode < round.actionTicks.Count
             || (AtMatchEnd && gameRecord.matchResult != null && BuffersRecordStepInput() && !IsSpectatorSession);
     }
@@ -110,7 +110,7 @@ public partial class GameRecordManager {
         round = null;
         node = currentNode;
         actor = currentPlayerIndex;
-        if (gameRecord?.gameRound?.rounds == null
+        if (node < 0 || gameRecord?.gameRound?.rounds == null
             || !gameRecord.gameRound.rounds.TryGetValue(currentRoundIndex, out round)
             || round.actionTicks == null || Game3DManager.Instance == null) return false;
         while (node < round.actionTicks.Count && IsRecordSilentTick(round.actionTicks[node])) {
@@ -126,6 +126,7 @@ public partial class GameRecordManager {
 
     /// <summary>只等本次动作涉及的座位，允许另一家在上一家飞牌时继续摸切。</summary>
     private bool CanAnimateNextRecordStep(bool allowBuhuaDraw = false) {
+        if (currentNode < 0) return true;
         if (!TryGetNextRecordStep(out Round round, out int node, out int actor))
             return round?.actionTicks != null && Game3DManager.Instance != null && node >= round.actionTicks.Count;
         if (node >= round.actionTicks.Count) return true;

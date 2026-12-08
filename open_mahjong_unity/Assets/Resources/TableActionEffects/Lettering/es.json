@@ -1,0 +1,597 @@
+{
+  "language": 7,
+  "width": 3070,
+  "height": 1495,
+  "entries": [
+    {
+      "text": "Abrir kong",
+      "font": "Libertinus Serif",
+      "x": 976,
+      "y": 257,
+      "w": 482,
+      "h": 99,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Ampliar grupo",
+      "font": "Libertinus Serif",
+      "x": 976,
+      "y": 825,
+      "w": 481,
+      "h": 76,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Apuesta",
+      "font": "Libertinus Serif",
+      "x": 970,
+      "y": 4,
+      "w": 471,
+      "h": 122,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Arcoíris",
+      "font": "Libertinus Serif",
+      "x": 1602,
+      "y": 367,
+      "w": 472,
+      "h": 96,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Añadir kong especial",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1329,
+      "w": 478,
+      "h": 56,
+      "centerX": 0.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Canjear fei",
+      "font": "Libertinus Serif",
+      "x": 642,
+      "y": 367,
+      "w": 476,
+      "h": 97,
+      "centerX": 2.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Caída de tres oros",
+      "font": "Libertinus Serif",
+      "x": 970,
+      "y": 1389,
+      "w": 478,
+      "h": 51,
+      "centerX": 1.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Cerrar del muro",
+      "font": "Libertinus Serif",
+      "x": 968,
+      "y": 1329,
+      "w": 478,
+      "h": 56,
+      "centerX": 1.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Chi",
+      "font": "Libertinus Serif",
+      "x": 2530,
+      "y": 4,
+      "w": 198,
+      "h": 99,
+      "centerX": 2.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Chow",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 367,
+      "w": 315,
+      "h": 99,
+      "centerX": 2.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Cuatro alegrías",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 984,
+      "w": 476,
+      "h": 72,
+      "centerX": 1.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Declarar espera con golpe",
+      "font": "Libertinus Serif",
+      "x": 1934,
+      "y": 1389,
+      "w": 471,
+      "h": 47,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Declarar mano pura",
+      "font": "Libertinus Serif",
+      "x": 958,
+      "y": 1266,
+      "w": 473,
+      "h": 57,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Ding",
+      "font": "Libertinus Serif",
+      "x": 592,
+      "y": 132,
+      "w": 281,
+      "h": 121,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Doble",
+      "font": "Libertinus Serif",
+      "x": 2122,
+      "y": 132,
+      "w": 326,
+      "h": 100,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "En espera",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 257,
+      "w": 482,
+      "h": 106,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Espera abierta",
+      "font": "Libertinus Serif",
+      "x": 1926,
+      "y": 742,
+      "w": 482,
+      "h": 76,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Espera celestial",
+      "font": "Libertinus Serif",
+      "x": 964,
+      "y": 984,
+      "w": 476,
+      "h": 72,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Espera central de oro",
+      "font": "Libertinus Serif",
+      "x": 1932,
+      "y": 1329,
+      "w": 476,
+      "h": 56,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Espera declarada",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1132,
+      "w": 477,
+      "h": 65,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Espera inicial",
+      "font": "Libertinus Serif",
+      "x": 970,
+      "y": 658,
+      "w": 477,
+      "h": 80,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Exponer comodín",
+      "font": "Libertinus Serif",
+      "x": 1936,
+      "y": 1060,
+      "w": 480,
+      "h": 65,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Extraer Norte",
+      "font": "Libertinus Serif",
+      "x": 1928,
+      "y": 1201,
+      "w": 475,
+      "h": 59,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Fei como flor",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 570,
+      "w": 474,
+      "h": 84,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Fichas expuestas",
+      "font": "Libertinus Serif",
+      "x": 974,
+      "y": 1060,
+      "w": 477,
+      "h": 68,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Ganar",
+      "font": "Libertinus Serif",
+      "x": 1716,
+      "y": 470,
+      "w": 367,
+      "h": 93,
+      "centerX": 2.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Jin itinerante",
+      "font": "Libertinus Serif",
+      "x": 966,
+      "y": 905,
+      "w": 479,
+      "h": 74,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Jingdiao",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 4,
+      "w": 479,
+      "h": 124,
+      "centerX": 1.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Kan",
+      "font": "Libertinus Serif",
+      "x": 2554,
+      "y": 367,
+      "w": 235,
+      "h": 92,
+      "centerX": 1.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Kan ampliado",
+      "font": "Libertinus Serif",
+      "x": 968,
+      "y": 742,
+      "w": 475,
+      "h": 79,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Kan oculto",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 742,
+      "w": 478,
+      "h": 79,
+      "centerX": 1.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Kong",
+      "font": "Libertinus Serif",
+      "x": 1920,
+      "y": 4,
+      "w": 301,
+      "h": 121,
+      "centerX": 1.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Kong a ciegas",
+      "font": "Libertinus Serif",
+      "x": 1932,
+      "y": 658,
+      "w": 479,
+      "h": 79,
+      "centerX": 1.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Kong añadido",
+      "font": "Libertinus Serif",
+      "x": 1928,
+      "y": 570,
+      "w": 479,
+      "h": 80,
+      "centerX": 1.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Kong de comodines",
+      "font": "Libertinus Serif",
+      "x": 958,
+      "y": 1201,
+      "w": 481,
+      "h": 60,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Kong de la alegría",
+      "font": "Libertinus Serif",
+      "x": 1922,
+      "y": 1132,
+      "w": 480,
+      "h": 64,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Kong especial",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 658,
+      "w": 479,
+      "h": 80,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Kong oculto",
+      "font": "Libertinus Serif",
+      "x": 748,
+      "y": 470,
+      "w": 480,
+      "h": 93,
+      "centerX": 1.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Kong torbellino",
+      "font": "Libertinus Serif",
+      "x": 1924,
+      "y": 984,
+      "w": 473,
+      "h": 72,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Las ocho flores",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 905,
+      "w": 477,
+      "h": 75,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Mostrar guodan",
+      "font": "Libertinus Serif",
+      "x": 1932,
+      "y": 905,
+      "w": 483,
+      "h": 72,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Pon",
+      "font": "Libertinus Serif",
+      "x": 2636,
+      "y": 257,
+      "w": 213,
+      "h": 92,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Pung",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 132,
+      "w": 290,
+      "h": 121,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Recoger fichas para continuar kong",
+      "font": "Libertinus Serif",
+      "x": 1930,
+      "y": 1446,
+      "w": 478,
+      "h": 37,
+      "centerX": 0.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Reemplazar comodín",
+      "font": "Libertinus Serif",
+      "x": 1912,
+      "y": 1266,
+      "w": 479,
+      "h": 56,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Reponer dragón verde",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1389,
+      "w": 479,
+      "h": 53,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Reponer ficha",
+      "font": "Libertinus Serif",
+      "x": 960,
+      "y": 570,
+      "w": 480,
+      "h": 80,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Reponer flores",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 825,
+      "w": 482,
+      "h": 76,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Riichi",
+      "font": "Libertinus Serif",
+      "x": 1948,
+      "y": 257,
+      "w": 340,
+      "h": 99,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Robar jin",
+      "font": "Libertinus Serif",
+      "x": 1162,
+      "y": 132,
+      "w": 476,
+      "h": 113,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Robar reemplazo",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1060,
+      "w": 481,
+      "h": 68,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Ron",
+      "font": "Libertinus Serif",
+      "x": 2458,
+      "y": 470,
+      "w": 221,
+      "h": 92,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Segundo paseo",
+      "font": "Libertinus Serif",
+      "x": 1946,
+      "y": 825,
+      "w": 477,
+      "h": 76,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Tsumo",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 470,
+      "w": 368,
+      "h": 96,
+      "centerX": 3.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Victoria con flores",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1201,
+      "w": 473,
+      "h": 61,
+      "centerX": 1.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Victoria de diez vientos",
+      "font": "Libertinus Serif",
+      "x": 964,
+      "y": 1446,
+      "w": 479,
+      "h": 42,
+      "centerX": 1.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Victoria de flores",
+      "font": "Libertinus Serif",
+      "x": 966,
+      "y": 1132,
+      "w": 474,
+      "h": 65,
+      "centerX": 1.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Victoria inicial",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1266,
+      "w": 473,
+      "h": 59,
+      "centerX": 1.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Victoria sin flores ni hojas",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1446,
+      "w": 476,
+      "h": 45,
+      "centerX": 1.0,
+      "centerY": -1.5
+    }
+  ]
+}

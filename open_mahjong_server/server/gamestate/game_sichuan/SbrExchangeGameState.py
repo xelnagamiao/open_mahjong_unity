@@ -64,7 +64,7 @@ class SbrExchangeGameState(ThreeTileOpening, SichuanGameState):
         await self.broadcast_game_start()
         await asyncio.sleep(0.75)
         await self._dingque_phase()
-        rd["dingque_suits"] = {p.player_index: p.dingque_suit for p in self.player_list}
+        self._record_dingque()
         await broadcast_dingque_done(self)
 
     def exchange_view(self, seat):
