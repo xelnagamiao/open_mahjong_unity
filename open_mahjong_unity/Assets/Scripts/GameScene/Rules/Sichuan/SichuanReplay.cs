@@ -1,14 +1,112 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json.Linq;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// 四川血战牌谱/观战回放：仍是 GameRecordManager 的 partial（共用私有推演状态），
 /// 文件放在族目录便于合并。拆程序集时再改成独立 SichuanReplay 助手。
 /// </summary>
 public partial class GameRecordManager {
+    private readonly List<SichuanOpeningFrame> sichuanOpeningFrames = new List<SichuanOpeningFrame>();
+    private TMP_Text sichuanOpeningTransfers;
+    private SichuanOpeningFrame CurrentSichuanOpening => currentNode < 0 && currentNode >= FirstSichuanOpeningNode
+        ? sichuanOpeningFrames[sichuanOpeningFrames.Count + currentNode] : null;
+    private int FirstSichuanOpeningNode => -sichuanOpeningFrames.Count;
+
+    private bool RecordUsesSichuanDingque() {
+        if (ReadGameTitleString(gameRecord?.gameTitle, "rule", "") != "sichuan") return false;
+        string subRule = ReadGameTitleString(gameRecord.gameTitle, "sub_rule", "sichuan/standard");
+        return subRule == "sichuan/standard" || subRule == SichuanLobby.SbrExchange || SichuanLobby.IsExchange(subRule);
+    }
+
+    private void PrepareSichuanOpening(Round round) {
+        sichuanOpeningFrames.Clear();
+        if (round == null || IsSpectatorSession || !RecordUsesSichuanDingque()) return;
+        string subRule = ReadGameTitleString(gameRecord.gameTitle, "sub_rule", "sichuan/standard");
+        sichuanOpeningFrames.AddRange(SichuanOpeningFrame.Build(round, subRule));
+    }
+
+    private void ApplySichuanOpening() {
+        var frame = CurrentSichuanOpening;
+        if (frame == null) return;
+        foreach (var player in recordPlayerList) {
+            if (frame.Hands != null) player.tileList = new List<int>(frame.Hands[player.playerIndex]);
+            player.dingqueSuit = 0;
+        }
+    }
+
+    private void RefreshSichuanRecordOpening() {
+        var frame = CurrentSichuanOpening;
+        if (RecordUsesSichuanDingque()) {
+            var recorded = gameRecord.gameRound.rounds[currentRoundIndex].dingqueSuits;
+            int Suit(RecordPlayer player) {
+                if (frame != null) return 0;
+                if (IsSpectatorSession) return player.dingqueSuit;
+                return recorded != null && recorded.TryGetValue(player.playerIndex, out int suit)
+                    && suit >= 1 && suit <= 3 ? suit : -1;
+            }
+            GameCanvas.Instance.UpdatePlayerDingque(recordPlayerList.ToDictionary(p => p.playerIndex, Suit), indexToPosition);
+        }
+        string transfers = frame?.TransferText(recordPlayer_to_info["self"].playerIndex,
+            RecordSetting.Instance != null && RecordSetting.Instance.IsShowCardsMode) ?? "";
+        if (transfers.Length == 0) {
+            if (sichuanOpeningTransfers) sichuanOpeningTransfers.transform.parent.gameObject.SetActive(false);
+            return;
+        }
+        if (!sichuanOpeningTransfers) {
+            var toolbar = currentXunmuText?.GetComponentInParent<Button>()?.transform.parent;
+            if (!toolbar) return;
+            var background = new GameObject("SichuanOpeningTransfers", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)background.transform;
+            rect.SetParent(toolbar, false);
+            rect.anchorMin = new Vector2(0, 1);
+            rect.anchorMax = new Vector2(1, 1);
+            rect.pivot = new Vector2(.5f, 0);
+            rect.sizeDelta = new Vector2(-30, 38);
+            rect.anchoredPosition = new Vector2(0, 4);
+            var image = background.GetComponent<Image>();
+            image.color = new Color(.075f, .12f, .19f, .93f);
+            image.raycastTarget = false;
+            var text = new GameObject("Transfers", typeof(RectTransform), typeof(TextMeshProUGUI));
+            sichuanOpeningTransfers = text.GetComponent<TMP_Text>();
+            var textRect = sichuanOpeningTransfers.rectTransform;
+            textRect.SetParent(rect, false);
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(8, 2);
+            textRect.offsetMax = new Vector2(-8, -2);
+            TableHudTypography.Apply(sichuanOpeningTransfers);
+            sichuanOpeningTransfers.fontStyle = FontStyles.Normal;
+            sichuanOpeningTransfers.fontWeight = FontWeight.Regular;
+            sichuanOpeningTransfers.alignment = TextAlignmentOptions.Center;
+            sichuanOpeningTransfers.enableAutoSizing = true;
+            sichuanOpeningTransfers.fontSizeMin = 14;
+            sichuanOpeningTransfers.fontSizeMax = 24;
+            sichuanOpeningTransfers.textWrappingMode = TextWrappingModes.NoWrap;
+            sichuanOpeningTransfers.raycastTarget = false;
+        }
+        TableText.Set(sichuanOpeningTransfers, transfers);
+        sichuanOpeningTransfers.transform.parent.gameObject.SetActive(true);
+    }
+
+    internal void RefreshSichuanOpeningVisibility() {
+        if (CurrentSichuanOpening != null) RefreshSichuanRecordOpening();
+    }
+
+    private bool ApplySichuanSpectatorDingque(List<string> tick) {
+        if (tick[0] != "sichuan_dingque") return false;
+        int[] suits = ParseTickIntArray(tick, 1);
+        if (suits?.Length == 4) {
+            foreach (var player in recordPlayerList) player.dingqueSuit = suits[player.playerIndex];
+        }
+        return true;
+    }
+
     internal RuleReplayModule CreateSichuanReplayModule() => new RuleReplayModule {
         Reset = () => sichuanRecordRevealHands = null,
         Clear = () => sichuanRecordRevealHands = null,
@@ -617,5 +715,78 @@ public partial class GameRecordManager {
                 BoardCanvas.Instance.UpdatePlayerScores(after, indexToPosition);
             }
         }
+    }
+}
+
+internal sealed class SichuanOpeningFrame {
+    private static readonly string[] SeatNames = { "东", "南", "西", "北" };
+    private static readonly string[] SuitNames = { "", "万", "筒", "条" };
+    public readonly string Label;
+    public readonly int[][] Hands;
+    private readonly int[] senders;
+    private readonly Dictionary<int, int[]> outgoing;
+    private readonly int direction;
+
+    private SichuanOpeningFrame(string label, int[][] hands = null, int[] senders = null,
+        Dictionary<int, int[]> outgoing = null, int direction = 0) {
+        Label = label;
+        Hands = hands;
+        this.senders = senders;
+        this.outgoing = outgoing;
+        this.direction = direction;
+    }
+
+    public string TransferText(int viewer, bool reveal) => senders == null ? "" : string.Join("　", senders.Select(from => {
+        string tiles = reveal || from == viewer
+            ? " " + string.Join(" ", outgoing[from].Select(tile => $"{tile % 10}{SuitNames[tile / 10]}"))
+            : "";
+        return $"{SeatNames[from]}→{SeatNames[(from + direction) % 4]}{tiles}";
+    }));
+
+    internal static IEnumerable<SichuanOpeningFrame> Build(Round round, string subRule) {
+        bool hasDingque = round.dingqueSuits?.Values.Any(suit => suit >= 1 && suit <= 3) == true;
+        if (TryGetExchange(round, subRule, out int[][] before, out int[][] groups)) {
+            yield return new SichuanOpeningFrame("换牌前", before);
+            var dice = round.sichuanExchangeDice;
+            if (dice?.Length == 2 && dice.All(value => value >= 1 && value <= 6))
+                yield return new SichuanOpeningFrame($"掷骰 {dice[0]}、{dice[1]}", before);
+            for (int i = 0; i < groups.Length; i++) {
+                string label = groups.Length == 1 ? "换三张" : $"第{i + 1}组换三张";
+                yield return new SichuanOpeningFrame(label, before, groups[i], round.sichuanExchangeOutgoing, round.sichuanExchangeDirection);
+            }
+            if (!hasDingque) yield return new SichuanOpeningFrame("换牌后");
+        }
+        if (hasDingque) yield return new SichuanOpeningFrame("选定缺");
+    }
+
+    private static bool TryGetExchange(Round round, string subRule, out int[][] before, out int[][] groups) {
+        before = null;
+        groups = null;
+        if (subRule != SichuanLobby.SbrExchange && !SichuanLobby.IsExchange(subRule)) return false;
+        int direction = round.sichuanExchangeDirection;
+        var outgoing = round.sichuanExchangeOutgoing;
+        var seats = new[] { 0, 1, 2, 3 };
+        var after = new[] { round.p0Tiles, round.p1Tiles, round.p2Tiles, round.p3Tiles };
+        if (direction < 1 || direction > 3 || outgoing == null || after.Any(hand => hand == null) ||
+            seats.Any(seat => !outgoing.TryGetValue(seat, out int[] tiles) || tiles?.Length != 3 ||
+                tiles.Any(tile => tile < 11 || tile > 39 || tile % 10 == 0 || tile / 10 != tiles[0] / 10))) return false;
+        before = new int[4][];
+        foreach (int seat in seats) {
+            var restored = new List<int>(after[seat]);
+            foreach (int tile in outgoing[(seat - direction + 4) % 4])
+                if (!restored.Remove(tile)) return false;
+            restored.AddRange(outgoing[seat]);
+            int[] recorded = round.sichuanExchangeStartHands?.ElementAtOrDefault(seat);
+            if (recorded != null && !recorded.OrderBy(tile => tile).SequenceEqual(restored.OrderBy(tile => tile)))
+                return false;
+            before[seat] = recorded ?? restored.ToArray();
+        }
+        bool teams = SichuanLobby.IsXueliuDoubles(subRule);
+        int first = (Math.Max(1, round.currentRound > 0 ? round.currentRound : round.roundIndex) - 1) % 4;
+        groups = teams ? round.sichuanExchangeGroups ?? new[] {
+            new[] { first, (first + 1) % 4 }, new[] { (first + 2) % 4, (first + 3) % 4 }
+        } : new[] { seats };
+        return groups.All(group => group?.Length == (teams ? 2 : 4)) &&
+            groups.SelectMany(group => group).OrderBy(seat => seat).SequenceEqual(seats);
     }
 }

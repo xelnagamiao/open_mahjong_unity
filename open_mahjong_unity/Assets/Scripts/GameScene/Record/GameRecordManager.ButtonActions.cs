@@ -417,7 +417,7 @@ public partial class GameRecordManager {
         bool lastTurn = nextTurnNode < 0;
         if (!lastTurn && RecordRuleManifest?.RuleId != GuobiaoGameState.RuleId) return -1;
         int end = lastTurn ? roundData.actionTicks.Count : nextTurnNode;
-        for (int i = currentNode; i < end; i++) {
+        for (int i = Mathf.Max(0, currentNode); i < end; i++) {
             List<string> tick = roundData.actionTicks[i];
             if (tick == null || tick.Count == 0) continue;
             if (lastTurn ? IsTerminalPauseAction(tick[0]) : IsRecordCuoheTick(tick)) return i;

@@ -31,7 +31,8 @@ def test_rule_configuration_does_not_cross_states():
 
 
 def test_opening_phases_use_their_own_rule():
-    standard = make_state(SichuanGameState)
+    from .test_action_window import make_state as make_live_state
+    standard, _ = make_live_state("standard")
     standard._dingque_phase = AsyncMock()
     with patch(__package__ + ".SichuanGameState.broadcast_dingque_done", new_callable=AsyncMock) as done:
         asyncio.run(standard._opening_phase())

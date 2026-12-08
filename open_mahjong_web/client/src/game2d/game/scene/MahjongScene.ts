@@ -1628,6 +1628,10 @@ export class MahjongScene {
       if (!seat) continue
 
       this.names[localDir] = displayPlayerName(seat.username)
+      if (seat.dingque_suit != null) {
+        const suit = ['','万','筒','条'][seat.dingque_suit] || '未知'
+        this.names[localDir] += ` · 缺${suit}`
+      }
       this.duplicateRemainingTiles[localDir] = seat.duplicate_remaining_tile_count
       this.ranks[localDir] = seat.rank || '—'
       this.scores[localDir] = seat.score

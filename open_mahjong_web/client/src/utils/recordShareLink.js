@@ -25,7 +25,7 @@ export function parseRecordShareInput(raw) {
     ...(['main','open','closed'].includes(query.get('table')) && { table: query.get('table') }),
     ...(query.get('cursor') === 'v2' && { cursor: 'v2' }),
     round: shareInteger(query.get('round'), 1),
-    node: shareInteger(query.get('node')),
+    node: shareInteger(query.get('node'), -5),
     player: shareInteger(query.get('player')),
     playerIndex: shareInteger(query.get('playerIndex'), 0, 3),
   }

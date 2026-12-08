@@ -1,0 +1,537 @@
+{
+  "language": 2,
+  "width": 2990,
+  "height": 2557,
+  "entries": [
+    {
+      "text": "Added\nkong",
+      "font": "Libertinus Serif",
+      "x": 2206,
+      "y": 1032,
+      "w": 323,
+      "h": 200,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "All Eight\nFlowers",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1236,
+      "w": 482,
+      "h": 195,
+      "centerX": 0.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Bounce\njoker",
+      "font": "Libertinus Serif",
+      "x": 760,
+      "y": 1032,
+      "w": 371,
+      "h": 200,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Chow",
+      "font": "Libertinus Serif",
+      "x": 1496,
+      "y": 2352,
+      "w": 315,
+      "h": 99,
+      "centerX": 2.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Collect tiles for\na continued kong",
+      "font": "Libertinus Serif",
+      "x": 1928,
+      "y": 2236,
+      "w": 472,
+      "h": 108,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Concealed\nKong",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1435,
+      "w": 474,
+      "h": 188,
+      "centerX": 2.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Declare\nflush",
+      "font": "Libertinus Serif",
+      "x": 2194,
+      "y": 622,
+      "w": 374,
+      "h": 200,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Declare\nkong",
+      "font": "Libertinus Serif",
+      "x": 918,
+      "y": 828,
+      "w": 374,
+      "h": 200,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Declare\nready",
+      "font": "Libertinus Serif",
+      "x": 1674,
+      "y": 828,
+      "w": 374,
+      "h": 200,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Ding",
+      "font": "Libertinus Serif",
+      "x": 2156,
+      "y": 2110,
+      "w": 281,
+      "h": 121,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Double",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 2352,
+      "w": 398,
+      "h": 100,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Double\nroam",
+      "font": "Libertinus Serif",
+      "x": 1712,
+      "y": 210,
+      "w": 385,
+      "h": 202,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Extend\nspecial kong",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1809,
+      "w": 477,
+      "h": 156,
+      "centerX": 1.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Extract\nNorth",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 210,
+      "w": 423,
+      "h": 202,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Fei as\nflower",
+      "font": "Libertinus Serif",
+      "x": 2296,
+      "y": 416,
+      "w": 343,
+      "h": 202,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Float",
+      "font": "Libertinus Serif",
+      "x": 2134,
+      "y": 2352,
+      "w": 297,
+      "h": 99,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Flower\nWin",
+      "font": "Libertinus Serif",
+      "x": 772,
+      "y": 416,
+      "w": 377,
+      "h": 202,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Flower\nwins",
+      "font": "Libertinus Serif",
+      "x": 1534,
+      "y": 416,
+      "w": 377,
+      "h": 202,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Four\nJoys",
+      "font": "Libertinus Serif",
+      "x": 2490,
+      "y": 210,
+      "w": 237,
+      "h": 202,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Happiness\nkong",
+      "font": "Libertinus Serif",
+      "x": 960,
+      "y": 1435,
+      "w": 476,
+      "h": 183,
+      "centerX": 1.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Heavenly\nReady",
+      "font": "Libertinus Serif",
+      "x": 1268,
+      "y": 622,
+      "w": 459,
+      "h": 200,
+      "centerX": 1.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Initial-hand\nwin",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1969,
+      "w": 481,
+      "h": 137,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Jin-kan\nwait",
+      "font": "Libertinus Serif",
+      "x": 912,
+      "y": 4,
+      "w": 431,
+      "h": 202,
+      "centerX": 1.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Jing Single\nWait",
+      "font": "Libertinus Serif",
+      "x": 1912,
+      "y": 1627,
+      "w": 475,
+      "h": 160,
+      "centerX": 1.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Knock\ndeclaration",
+      "font": "Libertinus Serif",
+      "x": 966,
+      "y": 1809,
+      "w": 475,
+      "h": 149,
+      "centerX": 1.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Kong",
+      "font": "Libertinus Serif",
+      "x": 958,
+      "y": 2110,
+      "w": 301,
+      "h": 121,
+      "centerX": 1.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "No Flowers or\nLeaves Win",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 2110,
+      "w": 473,
+      "h": 122,
+      "centerX": 1.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Open\nHand",
+      "font": "Libertinus Serif",
+      "x": 624,
+      "y": 622,
+      "w": 318,
+      "h": 201,
+      "centerX": 1.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Open\nReady",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 622,
+      "w": 306,
+      "h": 202,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Original Ready\nDeclaration",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 2236,
+      "w": 478,
+      "h": 112,
+      "centerX": 1.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Pung",
+      "font": "Libertinus Serif",
+      "x": 1568,
+      "y": 2110,
+      "w": 290,
+      "h": 121,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Rainbow",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 2456,
+      "w": 482,
+      "h": 97,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Ready",
+      "font": "Libertinus Serif",
+      "x": 1942,
+      "y": 1969,
+      "w": 351,
+      "h": 128,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Redeem\nFei",
+      "font": "Libertinus Serif",
+      "x": 1782,
+      "y": 4,
+      "w": 429,
+      "h": 202,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Replace\nflower",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1032,
+      "w": 374,
+      "h": 200,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Replace\ngreen dragon",
+      "font": "Libertinus Serif",
+      "x": 1924,
+      "y": 1809,
+      "w": 480,
+      "h": 147,
+      "centerX": 0.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Replace\njoker",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 416,
+      "w": 380,
+      "h": 202,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Replace\ntiles",
+      "font": "Libertinus Serif",
+      "x": 858,
+      "y": 210,
+      "w": 423,
+      "h": 202,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Replacement\ntile",
+      "font": "Libertinus Serif",
+      "x": 974,
+      "y": 1969,
+      "w": 480,
+      "h": 131,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Reveal egg\npassage",
+      "font": "Libertinus Serif",
+      "x": 1926,
+      "y": 1236,
+      "w": 480,
+      "h": 188,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Riichi",
+      "font": "Libertinus Serif",
+      "x": 808,
+      "y": 2352,
+      "w": 340,
+      "h": 99,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Roaming\ngold",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 4,
+      "w": 450,
+      "h": 202,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Rob\ngold",
+      "font": "Libertinus Serif",
+      "x": 2430,
+      "y": 828,
+      "w": 215,
+      "h": 200,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Ron",
+      "font": "Libertinus Serif",
+      "x": 2198,
+      "y": 2456,
+      "w": 221,
+      "h": 92,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Self-draw",
+      "font": "Libertinus Serif",
+      "x": 968,
+      "y": 2236,
+      "w": 476,
+      "h": 112,
+      "centerX": 1.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Special\nkong",
+      "font": "Libertinus Serif",
+      "x": 1510,
+      "y": 1032,
+      "w": 344,
+      "h": 200,
+      "centerX": 1.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Ten-wind\nwin",
+      "font": "Libertinus Serif",
+      "x": 1920,
+      "y": 1435,
+      "w": 468,
+      "h": 180,
+      "centerX": 3.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Three\nGolds Win",
+      "font": "Libertinus Serif",
+      "x": 956,
+      "y": 1627,
+      "w": 474,
+      "h": 164,
+      "centerX": 2.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Tsumo",
+      "font": "Libertinus Serif",
+      "x": 976,
+      "y": 2456,
+      "w": 368,
+      "h": 96,
+      "centerX": 3.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Whirlwind\nkong",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1627,
+      "w": 472,
+      "h": 178,
+      "centerX": 2.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Wildcard\nkong",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 828,
+      "w": 453,
+      "h": 200,
+      "centerX": 2.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Win",
+      "font": "Libertinus Serif",
+      "x": 1720,
+      "y": 2456,
+      "w": 235,
+      "h": 92,
+      "centerX": 3.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Winning\ntile",
+      "font": "Libertinus Serif",
+      "x": 976,
+      "y": 1236,
+      "w": 471,
+      "h": 191,
+      "centerX": 3.25,
+      "centerY": -1.5
+    }
+  ]
+}

@@ -13,7 +13,7 @@ public partial class GameRecordManager
         if (!gameRecord.gameRound.rounds.TryGetValue(currentRoundIndex, out Round roundData) || roundData.actionTicks == null) {
             yield break;
         }
-        int safeActionIndex = Mathf.Clamp(actionIndex, 0, roundData.actionTicks.Count);
+        int safeActionIndex = Mathf.Clamp(actionIndex, FirstSichuanOpeningNode, roundData.actionTicks.Count);
         if (newChineseRecordSettled || EndResultPanel.Instance?.IsSichuanBoardVisible == true) ClearRecordRoundEndPanels();
         if (IsExchangeSixRecord()) {
             ResetExchangeSixRecord();
@@ -63,6 +63,10 @@ public partial class GameRecordManager
         }
 
         GotoSelectPlayer(false);
+        if (safeActionIndex < 0) {
+            currentNode = safeActionIndex;
+            ApplySichuanOpening();
+        }
         RefreshGuangdongRecordTeamScores();
 
         // 推演当前目标节点信息
@@ -80,7 +84,7 @@ public partial class GameRecordManager
         yield return null;
         foreach (var step in Game3DManager.Instance.BuildRecordHands()) yield return step;
         foreach (var step in RestoreRecordTable()) yield return step;
-        RestoreChangshaRecordOpenKongBatch(roundData.actionTicks, safeActionIndex);
+        RestoreChangshaRecordOpenKongBatch(roundData.actionTicks, Mathf.Max(0, safeActionIndex));
         if (IsBloodBattleRecord() && bloodRecordRevealedHands != null) {
             Game3DManager.Instance.RevealSichuanLiujuAllHands(bloodRecordRevealedHands);
         }
@@ -88,6 +92,7 @@ public partial class GameRecordManager
             Game3DManager.Instance.ClearAllRiichiTenbous();
         }
         RefreshRecordRulePlayerTags();
+        RefreshSichuanRecordOpening();
         RecordReplay.RefreshAfterSeek?.Invoke();
         BoardCanvas.Instance.ShowCurrentPlayer(indexToPosition[currentPlayerIndex], GetRecordRemainTiles());
         RefreshTileListViewIfVisible();
@@ -104,7 +109,7 @@ public partial class GameRecordManager
             RestoreRecordSelfHandContainer();
         }
         SyncRecordBoardScores();
-        RestoreSichuanBoardAfterSeek(roundData, safeActionIndex);
+        RestoreSichuanBoardAfterSeek(roundData, Mathf.Max(0, safeActionIndex));
         if (AtMatchEnd && !IsSpectatorSession) ShowRecordMatchResult();
     }
 
@@ -162,6 +167,7 @@ public partial class GameRecordManager
         }
 
         tick = NormalizeRecordRuleTick(tick);
+        if (ApplySichuanSpectatorDingque(tick)) return;
         tick = NormalizeExchangeSixTerminalTick(tick);
         if (ApplyExchangeSixRecordTick(tick)) return;
         string action = tick[0];

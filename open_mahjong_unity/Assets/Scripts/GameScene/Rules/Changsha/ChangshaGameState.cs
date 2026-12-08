@@ -24,72 +24,296 @@ public class ChangshaGameState : TurnBasedGameState {
         return base.TryChooseAction(action);
     }
 
-    protected override void OnAskHandAction(Response response) {
-        // 长沙换六张的所有操作窗口、倒计时与按钮由 exchange_six_state 全量快照唯一驱动，
-        // 屏蔽增量询问避免与快照叠加导致开局/碰牌等按钮重复弹出两次。
-        if (Session.SubRule == ExchangeSixSubRule) return;
-        base.OnAskHandAction(response);
-    }
-
-    protected override void OnAskClaim(Response response) {
-        if (Session.SubRule == ExchangeSixSubRule) return;
-        base.OnAskClaim(response);
-    }
-
-    protected override bool HandleExtraMessage(string suffix, Response response) {
-        if (suffix != "exchange_six_state") return base.HandleExtraMessage(suffix, response);
-        var packet = response as ChangshaExchangeSixResponse;
-        if (packet?.state?.private_state == null || packet.state.public_state == null) return true;
-        if (packet.gamestate_id != Session.GamestateId || Session.SubRule != ExchangeSixSubRule) return true;
-        GameCanvas.Instance?.QueueExchangeSixSnapshot(packet.state);
-        return true;
-    }
-
-    public void ApplyExchangeSixSnapshot(ChangshaExchangeSixState snapshot, double receivedAt = 0) {
-        if (ExchangeSixSnapshot != null && snapshot.revision < ExchangeSixSnapshot.revision) return;
-        var previous = ExchangeSixSnapshot;
-        ExchangeSixSnapshot = snapshot;
-        // show_result owns the final hand/reveal animation. The following snapshot
-        // still contains the pre-win concealed hand and must not rebuild it.
-        if (snapshot.phase == "settlement") {
-            Clock.AllowActionList.Clear();
-            Clock.IsSelfActionRequired = false;
-            GameSceneMouseInputController.Instance?.SetActionInputPhase(GameSceneMouseInputController.InputPhaseNone);
-            GameCanvas.Instance?.StopTimeRunning();
-            GameCanvas.Instance?.HideExchangeSixState(keepDeclarations: true);
-            return;
+    private ChangshaExchangeSixState EnsureExchangeSixView() {
+        if (ExchangeSixSnapshot == null) {
+            ExchangeSixSnapshot = new ChangshaExchangeSixState {
+                phase = "playing",
+                public_state = new ChangshaExchangeSixPublic {
+                    open_hands = new Dictionary<int, int[]>(),
+                    four_joy_revealed = new Dictionary<int, int[]>(),
+                    hand_counts = new Dictionary<int, int>(),
+                },
+                private_state = new ChangshaExchangeSixPrivate {
+                    targets = new Dictionary<string, int[]>(),
+                },
+            };
         }
-        var hand = snapshot.private_state.hand_tiles ?? new int[0];
-        bool changed = !Mirror.SelfHandTiles.SequenceEqual(hand);
-        Mirror.SelfHandTiles = new List<int>(hand);
-        Mirror.Self.hand_tiles = hand;
-        Mirror.Self.hand_tiles_count = hand.Length;
-        Mirror.RemainTiles = snapshot.public_state.remaining_tiles;
-        if (snapshot.public_state.hand_counts != null) foreach (var entry in snapshot.public_state.hand_counts) {
-            var player = Mirror.Info(Mirror.SeatOf(entry.Key));
-            if (player != null) player.hand_tiles_count = entry.Value;
-        }
-        Clock.LastAskActionTick = snapshot.action_tick;
-        Clock.AllowActionList = new List<string>(snapshot.private_state.action_list ?? new string[0]);
+        if (ExchangeSixSnapshot.public_state == null) ExchangeSixSnapshot.public_state = new ChangshaExchangeSixPublic();
+        if (ExchangeSixSnapshot.public_state.open_hands == null) ExchangeSixSnapshot.public_state.open_hands = new Dictionary<int, int[]>();
+        if (ExchangeSixSnapshot.public_state.four_joy_revealed == null) ExchangeSixSnapshot.public_state.four_joy_revealed = new Dictionary<int, int[]>();
+        if (ExchangeSixSnapshot.private_state == null) ExchangeSixSnapshot.private_state = new ChangshaExchangeSixPrivate();
+        if (ExchangeSixSnapshot.private_state.targets == null) ExchangeSixSnapshot.private_state.targets = new Dictionary<string, int[]>();
+        return ExchangeSixSnapshot;
+    }
+
+    private void ApplyExchangeSixRestore(Newtonsoft.Json.Linq.JObject restore) {
+        if (restore == null) return;
+        var view = EnsureExchangeSixView();
+        var pub = view.public_state;
+        var priv = view.private_state;
+        view.restoring = true;
+        view.phase = (string)restore["phase"] ?? "playing";
+        pub.rule_version = (int?)restore["rule_version"] ?? pub.rule_version;
+        pub.deal_dice = restore["deal_dice"]?.ToObject<int[]>() ?? pub.deal_dice;
+        pub.small_hu_forbidden_seat = (int?)restore["small_hu_forbidden_seat"];
+        pub.dice = restore["dice"]?.ToObject<int[]>() ?? pub.dice;
+        pub.source_offset = (int?)restore["source_offset"] ?? 0;
+        pub.exchange_round = (int?)restore["exchange_round"] ?? 0;
+        pub.completed_exchange_rounds = (int?)restore["completed_exchange_rounds"] ?? 0;
+        pub.exchange_selection_seconds = (int?)restore["exchange_selection_seconds"] ?? 30;
+        pub.exchange_choice_seconds = (int?)restore["exchange_choice_seconds"] ?? 2;
+        pub.exchange_choice = restore["exchange_choice"]?.ToObject<ChangshaExchangeSixChoice>();
+        pub.submitted_seats = restore["submitted_seats"]?.ToObject<int[]>() ?? new int[0];
+        pub.disqualified_seats = restore["disqualified_seats"]?.ToObject<int[]>() ?? new int[0];
+        pub.reported_ready_seats = restore["reported_ready_seats"]?.ToObject<int[]>() ?? new int[0];
+        pub.open_hand_seats = restore["open_hand_seats"]?.ToObject<int[]>() ?? new int[0];
+        pub.open_hands = restore["open_hands"]?.ToObject<Dictionary<int, int[]>>() ?? new Dictionary<int, int[]>();
+        pub.four_joy_revealed = restore["four_joy_revealed"]?.ToObject<Dictionary<int, int[]>>() ?? new Dictionary<int, int[]>();
+        pub.claim_tiles = restore["claim_tiles"]?.ToObject<int[]>() ?? new int[0];
+        pub.kong_tiles = restore["kong_tiles"]?.ToObject<int[]>() ?? new int[0];
+        pub.pending_kong = restore["pending_kong"]?.ToObject<ChangshaExchangeSixPendingKong>();
+        pub.blind_kong = (bool?)restore["blind_kong"] ?? false;
+        pub.kong_dice = restore["kong_dice"]?.ToObject<int[]>() ?? new int[0];
+        pub.kong_positions = restore["kong_positions"]?.ToObject<int[]>() ?? new int[0];
+        pub.hidden_draw_pending = (bool?)restore["hidden_draw_pending"] ?? false;
+        priv.selected_tiles = restore["selected_tiles"]?.ToObject<int[]>() ?? new int[0];
+        priv.local_hint_context = restore["local_hint_context"] as Newtonsoft.Json.Linq.JObject;
+        priv.open_hand_pass_hint = (bool?)restore["open_hand_pass_hint"] ?? false;
+        GameCanvas.Instance?.ShowExchangeSixState(view, false);
+        Game3DManager.Instance?.SyncChangshaExchangeHands(pub);
+        Game3DManager.Instance?.SyncChangshaExchangeClaims(view);
+        view.restoring = false;
+    }
+
+    private void SyncExchangeSixClockAndUi(ChangshaExchangeSixState view, double receivedAt) {
+        Clock.LastAskActionTick = view.action_tick;
+        Clock.AllowActionList = new List<string>(view.private_state.action_list ?? new string[0]);
         Clock.IsSelfActionRequired = Clock.AllowActionList.Count > 0 && !Session.IsRealtimeSpectator;
         Clock.ForbiddenCutTiles.Clear();
         Clock.ForcedCutTiles.Clear();
-        Clock.ApplyCurrentPlayerIndicator(Mirror.SeatOf(snapshot.public_state.current_player_index));
+        Clock.ApplyCurrentPlayerIndicator(Mirror.SeatOf(view.public_state.current_player_index));
         GameSceneMouseInputController.Instance?.SetActionInputPhase(!Clock.IsSelfActionRequired
             ? GameSceneMouseInputController.InputPhaseNone
-            : Clock.AllowActionList.Contains("cut") || snapshot.phase == "exchange"
+            : Clock.AllowActionList.Contains("cut") || view.phase == "exchange"
                 ? GameSceneMouseInputController.InputPhaseAskHand : GameSceneMouseInputController.InputPhaseAskOther);
         if (Clock.IsSelfActionRequired) {
             double elapsed = receivedAt > 0 ? Time.realtimeSinceStartupAsDouble - receivedAt : 0;
-            double step = System.Math.Max(0, snapshot.step_remaining - elapsed);
-            double bank = System.Math.Max(0, snapshot.remaining_time - System.Math.Max(0, elapsed - snapshot.step_remaining));
+            double step = System.Math.Max(0, view.step_remaining - elapsed);
+            double bank = System.Math.Max(0, view.remaining_time - System.Math.Max(0, elapsed - view.step_remaining));
             GameCanvas.Instance?.LoadingRemianTime(bank, step);
+        } else {
+            GameCanvas.Instance?.StopTimeRunning();
         }
-        else GameCanvas.Instance?.StopTimeRunning();
-        GameCanvas.Instance?.ShowExchangeSixState(snapshot, changed);
-        GameCanvas.Instance?.ShowChangshaDeclarationChanges(previous, snapshot);
-        Game3DManager.Instance?.SyncChangshaExchangeHands(snapshot.public_state);
-        Game3DManager.Instance?.SyncChangshaExchangeClaims(snapshot);
+        GameCanvas.Instance?.ShowExchangeSixState(view, false);
+        Game3DManager.Instance?.SyncChangshaExchangeClaims(view);
+    }
+
+    protected override void OnAskHandAction(Response response) {
+        if (Session.SubRule != ExchangeSixSubRule) {
+            base.OnAskHandAction(response);
+            return;
+        }
+        var info = response.ask_hand_action_info;
+        var extra = info?.exchange_six_info;
+        if (info == null || extra == null) {
+            base.OnAskHandAction(response);
+            return;
+        }
+        var view = EnsureExchangeSixView();
+        view.phase = (string)extra["phase"] ?? "hand";
+        view.action_tick = info.action_tick;
+        view.remaining_time = info.remaining_time;
+        view.step_remaining = info.step_remaining ?? 0;
+        view.public_state.current_player_index = info.player_index;
+        view.public_state.remaining_tiles = info.remain_tiles;
+        Mirror.RemainTiles = info.remain_tiles;
+        view.private_state.action_list = info.action_list ?? new string[0];
+        view.private_state.targets = extra["targets"]?.ToObject<Dictionary<string, int[]>>() ?? new Dictionary<string, int[]>();
+        view.private_state.cut_tiles = extra["cut_tiles"]?.ToObject<int[]>() ?? new int[0];
+        if (extra["local_hint_context"] != null)
+            view.private_state.local_hint_context = extra["local_hint_context"] as Newtonsoft.Json.Linq.JObject;
+        if (extra["open_hand_pass_hint"] != null)
+            view.private_state.open_hand_pass_hint = (bool)extra["open_hand_pass_hint"];
+        SyncExchangeSixClockAndUi(view, response.received_monotonic ?? 0);
+    }
+
+    protected override void OnAskClaim(Response response) {
+        if (Session.SubRule != ExchangeSixSubRule) {
+            base.OnAskClaim(response);
+            return;
+        }
+        var info = response.ask_other_action_info;
+        var extra = info?.exchange_six_info;
+        if (info == null || extra == null) {
+            base.OnAskClaim(response);
+            return;
+        }
+        var view = EnsureExchangeSixView();
+        view.phase = (string)extra["phase"] ?? "claims";
+        view.action_tick = info.action_tick;
+        view.remaining_time = info.remaining_time;
+        view.step_remaining = info.step_remaining ?? 0;
+        view.public_state.claim_tiles = extra["claim_tiles"]?.ToObject<int[]>() ?? new int[0];
+        if (extra["exchange_round"] != null) view.public_state.exchange_round = (int)extra["exchange_round"];
+        if (extra["exchange_selection_seconds"] != null) view.public_state.exchange_selection_seconds = (int)extra["exchange_selection_seconds"];
+        if (extra["exchange_choice_seconds"] != null) view.public_state.exchange_choice_seconds = (int)extra["exchange_choice_seconds"];
+        view.public_state.exchange_choice = extra["exchange_choice"]?.ToObject<ChangshaExchangeSixChoice>();
+        if (extra["submitted_seats"] != null) view.public_state.submitted_seats = extra["submitted_seats"].ToObject<int[]>();
+        view.private_state.action_list = info.action_list ?? new string[0];
+        view.private_state.targets = extra["targets"]?.ToObject<Dictionary<string, int[]>>() ?? new Dictionary<string, int[]>();
+        if (extra["selected_tiles"] != null) view.private_state.selected_tiles = extra["selected_tiles"].ToObject<int[]>();
+        if (extra["local_hint_context"] != null)
+            view.private_state.local_hint_context = extra["local_hint_context"] as Newtonsoft.Json.Linq.JObject;
+        if (extra["open_hand_pass_hint"] != null)
+            view.private_state.open_hand_pass_hint = (bool)extra["open_hand_pass_hint"];
+        SyncExchangeSixClockAndUi(view, response.received_monotonic ?? 0);
+    }
+
+    protected override bool HandleExtraMessage(string suffix, Response response) {
+        if (suffix != "exchange_six_event") return base.HandleExtraMessage(suffix, response);
+        if (response.gamestate_id != Session.GamestateId || Session.SubRule != ExchangeSixSubRule) return true;
+        var ev = response.exchange_six_event;
+        if (ev == null) return true;
+        ApplyExchangeSixEvent(ev);
+        return true;
+    }
+
+    private void ApplyExchangeSixEvent(Newtonsoft.Json.Linq.JObject ev) {
+        string kind = (string)ev["event"];
+        var view = EnsureExchangeSixView();
+        var pub = view.public_state;
+        var priv = view.private_state;
+        switch (kind) {
+            case "deal_dice":
+                view.phase = "deal_dice";
+                pub.deal_dice = ev["deal_dice"]?.ToObject<int[]>() ?? new int[0];
+                pub.small_hu_forbidden_seat = (int?)ev["small_hu_forbidden_seat"];
+                priv.action_list = new string[0];
+                GameCanvas.Instance?.PlayExchangeSixDealDiceEvent(view);
+                break;
+            case "exchange_choice_decided":
+                pub.exchange_choice = ev.ToObject<ChangshaExchangeSixChoice>();
+                priv.action_list = new string[0];
+                SyncExchangeSixClockAndUi(view, 0);
+                break;
+            case "exchange_submitted":
+                pub.submitted_seats = ev["submitted_seats"]?.ToObject<int[]>() ?? pub.submitted_seats;
+                if (ev["selected_tiles"] != null) priv.selected_tiles = ev["selected_tiles"].ToObject<int[]>();
+                if ((int?)ev["seat"] == Session.SelfIndex) priv.action_list = new string[0];
+                SyncExchangeSixClockAndUi(view, 0);
+                break;
+            case "exchange_roll":
+                view.phase = "exchange_dice";
+                pub.exchange_round = (int?)ev["exchange_round"] ?? pub.exchange_round;
+                pub.dice = ev["dice"]?.ToObject<int[]>() ?? new int[0];
+                pub.source_offset = (int?)ev["source_offset"] ?? 0;
+                priv.action_list = new string[0];
+                GameCanvas.Instance?.StopTimeRunning();
+                GameCanvas.Instance?.PlayExchangeSixRollEvent(view);
+                break;
+            case "exchange_commit": {
+                view.phase = "exchange_dice";
+                pub.exchange_round = (int?)ev["exchange_round"] ?? pub.exchange_round;
+                pub.completed_exchange_rounds = (int?)ev["completed_exchange_rounds"] ?? pub.completed_exchange_rounds;
+                pub.dice = ev["dice"]?.ToObject<int[]>() ?? pub.dice;
+                pub.source_offset = (int?)ev["source_offset"] ?? pub.source_offset;
+                pub.disqualified_seats = ev["disqualified_seats"]?.ToObject<int[]>() ?? new int[0];
+                var newHand = ev["hand_tiles"]?.ToObject<int[]>() ?? new int[0];
+                priv.hand_tiles = newHand;
+                priv.has_draw_slot = (bool?)ev["has_draw_slot"] ?? false;
+                priv.received_tiles = ev["received_tiles"]?.ToObject<int[]>();
+                if (ev["local_hint_context"] != null)
+                    priv.local_hint_context = ev["local_hint_context"] as Newtonsoft.Json.Linq.JObject;
+                Mirror.SelfHandTiles = new List<int>(newHand);
+                Mirror.Self.hand_tiles = newHand;
+                Mirror.Self.hand_tiles_count = newHand.Length;
+                GameCanvas.Instance?.ApplyExchangeSixCommitEvent(view);
+                break;
+            }
+            case "declaration_applied": {
+                int seat = (int?)ev["seat"] ?? -1;
+                string action = (string)ev["action"] ?? "";
+                pub.reported_ready_seats = ev["reported_ready_seats"]?.ToObject<int[]>() ?? pub.reported_ready_seats;
+                pub.open_hand_seats = ev["open_hand_seats"]?.ToObject<int[]>() ?? pub.open_hand_seats;
+                if (ev["open_hand"] != null && seat >= 0) {
+                    pub.open_hands[seat] = ev["open_hand"].ToObject<int[]>();
+                    Game3DManager.Instance?.SyncChangshaExchangeHands(pub);
+                }
+                if (seat == Session.SelfIndex) priv.action_list = new string[0];
+                if (seat >= 0) GameCanvas.Instance?.ShowChangshaDeclarationEvent(seat, action);
+                SyncExchangeSixClockAndUi(view, 0);
+                break;
+            }
+            case "four_joy_revealed": {
+                int seat = (int?)ev["seat"] ?? -1;
+                if (seat >= 0 && ev["tiles"] != null) pub.four_joy_revealed[seat] = ev["tiles"].ToObject<int[]>();
+                break;
+            }
+            case "kong_public": {
+                string kPhase = (string)ev["phase"] ?? "open_kong_public";
+                view.phase = kPhase;
+                pub.current_player_index = (int?)ev["player_index"] ?? pub.current_player_index;
+                pub.blind_kong = (bool?)ev["blind_kong"] ?? false;
+                pub.hidden_draw_pending = (bool?)ev["hidden_draw_pending"] ?? false;
+                if (ev["remaining_tiles"] != null) {
+                    pub.remaining_tiles = (int)ev["remaining_tiles"];
+                    Mirror.RemainTiles = pub.remaining_tiles;
+                }
+                if (ev["kong_tiles"] != null) pub.kong_tiles = ev["kong_tiles"].ToObject<int[]>();
+                if (ev["kong_dice"] != null) pub.kong_dice = ev["kong_dice"].ToObject<int[]>();
+                if (ev["kong_positions"] != null) pub.kong_positions = ev["kong_positions"].ToObject<int[]>();
+                if (ev["pending_kong"] != null) pub.pending_kong = ev["pending_kong"].ToObject<ChangshaExchangeSixPendingKong>();
+                if (kPhase == "blind_kong_declared") GameCanvas.Instance?.ShowChangshaBlindKongEvent(pub.current_player_index);
+                GameCanvas.Instance?.ShowExchangeSixState(view, false);
+                Game3DManager.Instance?.SyncChangshaExchangeClaims(view);
+                break;
+            }
+            case "kong_clear":
+                pub.pending_kong = null;
+                pub.kong_tiles = new int[0];
+                if (ev["remaining_tiles"] != null) {
+                    pub.remaining_tiles = (int)ev["remaining_tiles"];
+                    Mirror.RemainTiles = pub.remaining_tiles;
+                }
+                GameCanvas.Instance?.ShowExchangeSixState(view, false);
+                Game3DManager.Instance?.SyncChangshaExchangeClaims(view);
+                break;
+            case "blind_kong_revealed": {
+                view.phase = "blind_kong_revealed";
+                pub.hidden_draw_pending = false;
+                int seat = (int?)ev["seat"] ?? -1;
+                if (seat >= 0 && ev["open_hand"] != null) {
+                    pub.open_hands[seat] = ev["open_hand"].ToObject<int[]>();
+                    Game3DManager.Instance?.SyncChangshaExchangeHands(pub);
+                }
+                GameCanvas.Instance?.ShowExchangeSixState(view, false);
+                break;
+            }
+            case "open_hand_sync": {
+                int seat = (int?)ev["seat"] ?? -1;
+                if (seat >= 0 && ev["hand_tiles"] != null) {
+                    pub.open_hands[seat] = ev["hand_tiles"].ToObject<int[]>();
+                    Game3DManager.Instance?.SyncChangshaExchangeHands(pub);
+                }
+                break;
+            }
+            case "phase_idle":
+                view.phase = "playing";
+                pub.claim_tiles = new int[0];
+                pub.current_player_index = (int?)ev["current_player_index"] ?? pub.current_player_index;
+                if (ev["remaining_tiles"] != null) {
+                    pub.remaining_tiles = (int)ev["remaining_tiles"];
+                    Mirror.RemainTiles = pub.remaining_tiles;
+                }
+                priv.action_list = new string[0];
+                priv.targets = new Dictionary<string, int[]>();
+                if (ev["local_hint_context"] != null)
+                    priv.local_hint_context = ev["local_hint_context"] as Newtonsoft.Json.Linq.JObject;
+                if (ev["open_hand_pass_hint"] != null)
+                    priv.open_hand_pass_hint = (bool)ev["open_hand_pass_hint"];
+                SyncExchangeSixClockAndUi(view, 0);
+                break;
+        }
     }
 
     public override bool CanCutTile(int tileId) {
@@ -106,6 +330,13 @@ public class ChangshaGameState : TurnBasedGameState {
 
     protected override void PresentSettlement(SettlementEnvelope env) {
         if (env.HuClass != "initial_hu") {
+            if (Session.SubRule == ExchangeSixSubRule) {
+                Clock.AllowActionList.Clear();
+                Clock.IsSelfActionRequired = false;
+                GameSceneMouseInputController.Instance?.SetActionInputPhase(GameSceneMouseInputController.InputPhaseNone);
+                GameCanvas.Instance?.StopTimeRunning();
+                GameCanvas.Instance?.HideExchangeSixState(keepDeclarations: true);
+            }
             base.PresentSettlement(env);
             return;
         }
@@ -138,6 +369,9 @@ public class ChangshaGameState : TurnBasedGameState {
             && RuleSettings.open_kong_tiles.Length > 0
             && Manager.indexToPosition.TryGetValue(RuleSettings.open_kong_player.Value, out string seat)) {
             Game3DManager.Instance?.ShowChangshaOpenKongTiles(seat, RuleSettings.open_kong_tiles, restore: true);
+        }
+        if (Session.SubRule == ExchangeSixSubRule && gameInfo.exchange_six_info != null) {
+            ApplyExchangeSixRestore(gameInfo.exchange_six_info);
         }
     }
 

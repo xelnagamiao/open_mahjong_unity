@@ -6,9 +6,8 @@ import math
 import random
 import time
 
-from pydantic import BaseModel
-
 from .exchange_six_config import RULE_VERSION, state_total_hands
+from ...response import Response, Ask_hand_action_info, Ask_other_action_info
 from ...game_calculation.changsha.exchange_six import (
     VALID_TILES, evaluate, waiting_tiles, hand_fans, WAY_FANS,
     base_score, big_weight, group_kong_wins,
@@ -33,28 +32,18 @@ EXCHANGE_ACTION = "changsha_exchange_six"
 NO_EXCHANGE_ACTION = "changsha_no_exchange"
 REPEAT_EXCHANGE_ACTION = "changsha_exchange_again"
 EXCHANGE_CHOICE_PHASES = ("exchange_start_choice", "exchange_repeat_choice")
+HAND_ASK_PHASES = (
+    "hand", "before_draw", "four_joy", "kong_self_win", "kong_continue",
+    "sea_bottom", "sea_self_win", "blind_kong_view",
+)
+MULTI_ASK_PHASES = (
+    "claims", "claims_recheck", "exchange_start_choice", "exchange_repeat_choice",
+    "exchange", "declarations",
+)
 EXCHANGE_CHOICE_SECONDS = 2
 DEAL_DICE_SECONDS = 1.9
 EXCHANGE_DICE_AND_TRANSFER_SECONDS = 4.25
 INCOMING_TILE_LIFT_SECONDS = .75
-
-
-class ExchangeSixState(BaseModel):
-    phase: str
-    restoring: bool = False
-    revision: int
-    action_tick: int
-    remaining_time: int
-    step_remaining: int
-    public_state: dict
-    private_state: dict
-
-
-class ChangshaExchangeSixResponse(BaseModel):
-    type: str = "gamestate/changsha/exchange_six_state"
-    success: bool = True
-    gamestate_id: str
-    state: ExchangeSixState
 
 
 class ExchangeSixFlow:
@@ -242,62 +231,127 @@ class ExchangeSixFlow:
         state.action_events[seat].set()
         return True
 
-    def packet(self, seat, *, private_notices=True, restoring=False):
+    def _visible_open_hand(self, seat):
+        tiles = self.state.player_list[seat].hand_tiles
+        return list(tiles[:-1] if seat == self.private_reveal_pending else tiles)
+
+    def _stage_clock(self, seat):
         state = self.state
         choice_locked = self.phase in EXCHANGE_CHOICE_PHASES and self.exchange_choice is not None
         bank, step = reconnect_clock(state, state.player_list[seat])
         if self.phase in ("deal_dice", "exchange_dice"):
-            bank, step = 0, 0
+            return 0, 0
         if self.phase == "exchange" or self.phase in EXCHANGE_CHOICE_PHASES:
             budget = self.exchange_choice_seconds() if self.phase in EXCHANGE_CHOICE_PHASES else state.exchange_selection_seconds
             bank = math.ceil(max(0, budget - get_ask_elapsed(state, seat))) if seat in state.waiting_players_list and not choice_locked else 0
-            step = 0
+            return bank, 0
         if self.phase == "claims_recheck":
             bank = math.ceil(max(0, (self.recheck_deadline or 0) - time.time())) if seat in state.waiting_players_list else 0
-            step = 0
-        player = state.player_list[seat]
+            return bank, 0
+        return bank, step
+
+    def restore_payload(self, seat, *, private_notices=True):
+        """仅在 game_start / 重连 / 实时观战时随 GameInfo 下发一次持久态，不再每步广播。"""
+        state = self.state
         cut_tiles = []
         if "cut" in state.action_dict.get(seat, []) and seat in state.waiting_players_list:
             cut_tiles = self.legal_cut_tiles(seat)
-        return ChangshaExchangeSixResponse(
+        return {
+            "rule_version": RULE_VERSION,
+            "phase": self.phase,
+            "deal_dice": list(self.deal_dice),
+            "small_hu_forbidden_seat": self.small_hu_forbidden_seat,
+            "dice": list(self.dice),
+            "source_offset": self.source_offset,
+            "exchange_round": self.exchange_round,
+            "completed_exchange_rounds": self.completed_exchange_rounds,
+            "exchange_selection_seconds": state.exchange_selection_seconds,
+            "exchange_choice_seconds": self.exchange_choice_seconds(),
+            "exchange_choice": dict(self.exchange_choice) if self.exchange_choice is not None else None,
+            "submitted_seats": sorted(self.submissions),
+            "selected_tiles": list(self.submissions.get(seat, [])) if private_notices else [],
+            "disqualified_seats": sorted(self.disqualified),
+            "reported_ready_seats": sorted(self.reported_ready),
+            "open_hand_seats": sorted(self.open_hands),
+            "open_hands": {str(index): self._visible_open_hand(index) for index in self.open_hands},
+            "four_joy_revealed": {str(index): list(tiles) for index, tiles in self.four_joy_revealed.items()},
+            "claim_tiles": list(self.claim_tiles),
+            "kong_tiles": list(self.public_kong_tiles),
+            "pending_kong": dict(self.pending_kong) if self.pending_kong is not None else None,
+            "blind_kong": self.blind_kong,
+            "kong_dice": list(self.kong_dice),
+            "kong_positions": list(self.kong_positions),
+            "hidden_draw_pending": self.hidden_draw is not None or self.private_reveal_pending is not None,
+            "local_hint_context": self.client_context(seat, cut_tiles),
+            "open_hand_pass_hint": private_notices and bool(self.greedy_pass_patterns[seat]) and seat in self.open_hands,
+        }
+
+    def stage_packet(self, seat, *, private_notices=True):
+        """构建当前阶段的标准增量询问包（broadcast_hand_action 或 ask_other_action）。"""
+        state = self.state
+        choice_locked = self.phase in EXCHANGE_CHOICE_PHASES and self.exchange_choice is not None
+        bank, step = self._stage_clock(seat)
+        actions = list(state.action_dict.get(seat, [])) if seat in state.waiting_players_list and not choice_locked else []
+        cut_tiles = self.legal_cut_tiles(seat) if "cut" in actions else []
+        player = state.player_list[seat]
+        info = {
+            "phase": self.phase,
+            "targets": dict(self.targets[seat]),
+            "cut_tiles": cut_tiles,
+            "local_hint_context": self.client_context(seat, cut_tiles),
+            "open_hand_pass_hint": private_notices and bool(self.greedy_pass_patterns[seat]) and seat in self.open_hands,
+        }
+        if self.phase in MULTI_ASK_PHASES:
+            info.update({
+                "claim_tiles": list(self.claim_tiles),
+                "exchange_round": self.exchange_round,
+                "exchange_selection_seconds": state.exchange_selection_seconds,
+                "exchange_choice_seconds": self.exchange_choice_seconds(),
+                "exchange_choice": dict(self.exchange_choice) if self.exchange_choice is not None else None,
+                "submitted_seats": sorted(self.submissions),
+                "selected_tiles": list(self.submissions.get(seat, [])) if private_notices else [],
+            })
+            return Response(
+                type="gamestate/changsha/ask_other_action",
+                success=True,
+                message="换六张操作询问",
+                gamestate_id=state.gamestate_id,
+                ask_other_action_info=Ask_other_action_info(
+                    remaining_time=bank,
+                    step_remaining=step,
+                    action_list=actions,
+                    cut_tile=self.claim_tiles[0] if self.claim_tiles else 0,
+                    action_tick=state.server_action_tick,
+                    player_index=seat,
+                    is_tactical_recheck=(self.phase == "claims_recheck"),
+                    exchange_six_info=info,
+                ),
+            )
+        forced_cuts = cut_tiles if cut_tiles and len(cut_tiles) < len(player.hand_tiles) else None
+        return Response(
+            type="gamestate/changsha/broadcast_hand_action",
+            success=True,
+            message="换六张手牌操作询问",
             gamestate_id=state.gamestate_id,
-            state=ExchangeSixState(
-                phase=self.phase, restoring=restoring, revision=self.revision, action_tick=state.server_action_tick,
-                remaining_time=bank, step_remaining=step,
-                public_state={
-                    "rule_version": RULE_VERSION, "dice": list(self.dice), "source_offset": self.source_offset,
-                    "exchange_round": self.exchange_round, "completed_exchange_rounds": self.completed_exchange_rounds,
-                    "exchange_selection_seconds": state.exchange_selection_seconds,
-                    "exchange_choice_seconds": self.exchange_choice_seconds(),
-                    "exchange_choice": dict(self.exchange_choice) if self.exchange_choice is not None else None,
-                    "deal_dice": list(self.deal_dice), "small_hu_forbidden_seat": self.small_hu_forbidden_seat,
-                    "submitted_seats": sorted(self.submissions), "disqualified_seats": sorted(self.disqualified),
-                    "reported_ready_seats": sorted(self.reported_ready), "open_hand_seats": sorted(self.open_hands),
-                    "open_hands": {str(index): list(state.player_list[index].hand_tiles[:-1]
-                                    if index == self.private_reveal_pending else state.player_list[index].hand_tiles)
-                                   for index in self.open_hands},
-                    "four_joy_revealed": {str(index): list(tiles) for index, tiles in self.four_joy_revealed.items()},
-                    "claim_tiles": list(self.claim_tiles), "kong_tiles": list(self.public_kong_tiles),
-                    "pending_kong": dict(self.pending_kong) if self.pending_kong is not None else None,
-                    "blind_kong": self.blind_kong, "current_player_index": state.current_player_index,
-                    "kong_dice": list(self.kong_dice), "kong_positions": list(self.kong_positions),
-                    "hidden_draw_pending": self.hidden_draw is not None or self.private_reveal_pending is not None,
-                    "settlements": list(self.settlements),
-                    "hand_counts": {str(p.player_index): len(p.hand_tiles) + int(p.player_index == state.current_player_index and self.hidden_draw is not None) for p in state.player_list},
-                    "remaining_tiles": len(state.tiles_list),
-                },
-                private_state={"hand_tiles": list(state.player_list[seat].hand_tiles),
-                               "selected_tiles": list(self.submissions.get(seat, [])),
-                               **({"received_tiles": list(self.submissions[(seat + self.source_offset) % 4])}
-                                  if private_notices and self.phase == "exchange_dice"
-                                  and self.completed_exchange_rounds == self.exchange_round
-                                  and (seat + self.source_offset) % 4 in self.submissions else {}),
-                               "action_list": list(state.action_dict.get(seat, [])) if seat in state.waiting_players_list and not choice_locked else [],
-                               "targets": dict(self.targets[seat]), "cut_tiles": cut_tiles,
-                               "has_draw_slot": player.has_draw_slot, "local_hint_context": self.client_context(seat, cut_tiles),
-                               "open_hand_pass_hint": private_notices and bool(self.greedy_pass_patterns[seat])
-                                                      and seat in self.open_hands},
+            ask_hand_action_info=Ask_hand_action_info(
+                remaining_time=bank,
+                step_remaining=step,
+                player_index=state.current_player_index,
+                remain_tiles=len(state.tiles_list),
+                action_list=actions,
+                action_tick=state.server_action_tick,
+                forced_cut_tiles=forced_cuts,
+                exchange_six_info=info,
             ),
+        )
+
+    def event_packet(self, event_name, payload):
+        return Response(
+            type="gamestate/changsha/exchange_six_event",
+            success=True,
+            message=f"换六张事件:{event_name}",
+            gamestate_id=self.state.gamestate_id,
+            exchange_six_event={"event": event_name, "revision": self.revision, **payload},
         )
 
     def client_context(self, seat, cut_tiles):
@@ -311,27 +365,52 @@ class ExchangeSixFlow:
             small_hu_forbidden=seat == self.small_hu_forbidden_seat,
             locked_patterns=self.locked_patterns.get(seat))["local_request"]
 
-    async def send_snapshot(self, connection_user_id, view_seat, *, response=None, restoring=False):
+    async def _send_response(self, connection_user_id, response):
         connection = self.state.game_server.user_id_to_connection.get(connection_user_id)
         if connection is None:
             return
-        if response is None:
-            response = self.packet(view_seat, private_notices=connection_user_id == self.state.player_list[view_seat].user_id,
-                                   restoring=restoring)
         try:
             await connection.websocket.send_json(response.model_dump(exclude_none=True))
         except Exception:
-            logger.warning("换六张状态发送失败 user=%s", connection_user_id, exc_info=True)
+            logger.warning("换六张消息发送失败 user=%s", connection_user_id, exc_info=True)
 
-    async def broadcast(self):
+    async def send_pending_ask(self, connection_user_id, view_seat):
+        """断线重连 / 实时观战补发当前挂起的标准操作窗口（仅在 waiting_changsha_exchange_six 时调用）。"""
+        private_notices = connection_user_id == self.state.player_list[view_seat].user_id
+        if self.phase in HAND_ASK_PHASES or self.phase in MULTI_ASK_PHASES:
+            await self._send_response(connection_user_id, self.stage_packet(view_seat, private_notices=private_notices))
+
+    async def broadcast_stage(self):
         self.revision += 1
         # 同时冻结四家的决定窗口；首家在发送途中抢答，也不能让后几家收不到按钮。
-        choice_packets = {player.player_index: self.packet(player.player_index) for player in self.state.player_list} if self.phase in EXCHANGE_CHOICE_PHASES else {}
+        frozen = {p.player_index: self.stage_packet(p.player_index) for p in self.state.player_list} if self.phase in EXCHANGE_CHOICE_PHASES else {}
         for player in self.state.player_list:
-            await self.send_snapshot(player.user_id, player.player_index, response=choice_packets.get(player.player_index))
+            pkt = frozen.get(player.player_index) or self.stage_packet(player.player_index)
+            await self._send_response(player.user_id, pkt)
             if self.phase in EXCHANGE_CHOICE_PHASES and player.player_index in self.state.waiting_players_list:
                 note_ask_delivered(self.state, player.player_index)
-            await self.state.send_to_realtime_spectators(player.player_index, self.packet(player.player_index, private_notices=False))
+            await self.state.send_to_realtime_spectators(player.player_index, self.stage_packet(player.player_index, private_notices=False))
+
+    async def broadcast_event(self, event_name, payload=None, *, per_seat=None):
+        self.revision += 1
+        for player in self.state.player_list:
+            seat = player.player_index
+            seat_payload = per_seat(seat, True) if per_seat is not None else dict(payload or {})
+            await self._send_response(player.user_id, self.event_packet(event_name, seat_payload))
+            spec_payload = per_seat(seat, False) if per_seat is not None else dict(payload or {})
+            await self.state.send_to_realtime_spectators(seat, self.event_packet(event_name, spec_payload))
+
+    async def broadcast_open_hand_if_needed(self, seat):
+        if seat in self.open_hands:
+            await self.broadcast_event("open_hand_sync", {"seat": seat, "hand_tiles": self._visible_open_hand(seat)})
+
+    async def broadcast_phase_idle(self):
+        await self.broadcast_event("phase_idle", per_seat=lambda seat, private_notices: {
+            "current_player_index": self.state.current_player_index,
+            "remaining_tiles": len(self.state.tiles_list),
+            "local_hint_context": self.client_context(seat, []),
+            "open_hand_pass_hint": private_notices and bool(self.greedy_pass_patterns[seat]) and seat in self.open_hands,
+        })
 
     async def bot_action(self, seat, default_action):
         from ..public.ai.auto_cut_policy import is_auto_cut_bot, choose_auto_cut_action
@@ -378,7 +457,7 @@ class ExchangeSixFlow:
                 state.action_queues[seat].get_nowait()
             state.action_events[seat].clear()
         begin_ask_round(state)
-        await self.broadcast()
+        await self.broadcast_stage()
         for seat in state.waiting_players_list:
             note_ask_delivered(state, seat)
         answers = {}
@@ -395,6 +474,7 @@ class ExchangeSixFlow:
                 if choice_phase:
                     if self.exchange_choice is not None:
                         answers[self.exchange_choice["seat"]] = {"action_type": self.exchange_choice["action"]}
+                        await self.broadcast_event("exchange_choice_decided", dict(self.exchange_choice))
                         break
                     remaining = max(self.exchange_choice_seconds() - get_ask_elapsed(state, seat) for seat in state.waiting_players_list)
                     if remaining <= 0:
@@ -470,8 +550,20 @@ class ExchangeSixFlow:
                         state.waiting_players_list.remove(seat)
                         state.action_dict[seat] = []
                         state.action_events[seat].clear()
-                        if phase != "exchange" or state.waiting_players_list:
-                            await self.broadcast()
+                        if phase == "exchange" and state.waiting_players_list:
+                            await self.broadcast_event("exchange_submitted", per_seat=lambda viewer, private_notices: {
+                                "seat": seat,
+                                "submitted_seats": sorted(self.submissions),
+                                **({"selected_tiles": list(self.submissions[viewer])} if private_notices and viewer in self.submissions else {}),
+                            })
+                        elif phase == "declarations":
+                            await self.broadcast_event("declaration_applied", {
+                                "seat": seat,
+                                "action": data["action_type"],
+                                "reported_ready_seats": sorted(self.reported_ready),
+                                "open_hand_seats": sorted(self.open_hands),
+                                **({"open_hand": self._visible_open_hand(seat)} if seat in self.open_hands else {}),
+                            })
                         break
                 if not state.waiting_players_list:
                     break
@@ -542,8 +634,7 @@ class ExchangeSixFlow:
                                        choice["seat"] if choice["seat"] is not None else -1, choice["action"]])
         return choice["action"] == REPEAT_EXCHANGE_ACTION if after_first else choice["action"] != NO_EXCHANGE_ACTION
 
-    async def present_opening(self, seconds):
-        await self.broadcast()
+    async def present_opening_sleep(self, seconds):
         await vote_checkpoint(self.state)
         await asyncio.sleep(seconds)
         await vote_checkpoint(self.state)
@@ -568,18 +659,35 @@ class ExchangeSixFlow:
         append_action_tick(self.state, ["changsha_exchange_start", self.exchange_round, [], 0])
         await self.run_stage("exchange", {seat: [EXCHANGE_ACTION] for seat in range(4)},
                              lambda seat: {"action_type": EXCHANGE_ACTION, "selected_tiles": self.default_selection(seat)})
-        # 四家都选定后才公开骰子，客户端按快照队列播完骰子再展示换后的手牌。
+        # 四家都选定后才公开骰子，客户端收到 exchange_roll 播骰子+传牌，再收到 exchange_commit 展示换后的手牌。
         self.dice = list(dice)
         total = sum(self.dice)
         self.source_offset = 2 if total % 2 else 3 if total % 4 == 0 else 1
         self.phase = "exchange_dice"
         append_action_tick(self.state, ["changsha_exchange_roll", self.exchange_round, list(self.dice), self.source_offset])
-        await self.present_opening(EXCHANGE_DICE_AND_TRANSFER_SECONDS)
+        await self.broadcast_event("exchange_roll", {
+            "exchange_round": self.exchange_round,
+            "dice": list(self.dice),
+            "source_offset": self.source_offset,
+        })
+        await self.present_opening_sleep(EXCHANGE_DICE_AND_TRANSFER_SECONDS)
         self.apply_exchange()
         self.completed_exchange_rounds = self.exchange_round
         append_action_tick(self.state, ["changsha_exchange_six", list(self.dice), self.source_offset,
                                        [self.submissions[seat] for seat in range(4)], sorted(self.disqualified), self.exchange_round])
-        await self.present_opening(INCOMING_TILE_LIFT_SECONDS)
+        await self.broadcast_event("exchange_commit", per_seat=lambda seat, private_notices: {
+            "exchange_round": self.exchange_round,
+            "completed_exchange_rounds": self.completed_exchange_rounds,
+            "dice": list(self.dice),
+            "source_offset": self.source_offset,
+            "disqualified_seats": sorted(self.disqualified),
+            "hand_tiles": list(self.state.player_list[seat].hand_tiles),
+            "has_draw_slot": self.state.player_list[seat].has_draw_slot,
+            "local_hint_context": self.client_context(seat, []),
+            **({"received_tiles": list(self.submissions[(seat + self.source_offset) % 4])}
+               if private_notices and (seat + self.source_offset) % 4 in self.submissions else {}),
+        })
+        await self.present_opening_sleep(INCOMING_TILE_LIFT_SECONDS)
 
     def ways(self, seat, *, first=False, self_draw=False, kong=False, rob=False, sea=False):
         ways = []
@@ -639,7 +747,7 @@ class ExchangeSixFlow:
                 hepai_player_huapai=[], hepai_player_combination_mask=player.combination_mask,
                 score_changes=changes, initial_hu_dice=dice, initial_hu_bird_seats=bird_seats,
                 initial_hu_payer_details=details, round_continues=True)
-            await self.broadcast()
+            await self.broadcast_event("four_joy_revealed", {"seat": seat, "tiles": list(self.four_joy_revealed[seat])})
         self.targets[seat] = {}
 
     async def opening(self):
@@ -674,7 +782,11 @@ class ExchangeSixFlow:
         self.phase = "deal_dice"
         self.state.waiting_players_list = []
         self.state.action_dict = {seat: [] for seat in range(4)}
-        await self.present_opening(DEAL_DICE_SECONDS)
+        await self.broadcast_event("deal_dice", {
+            "deal_dice": list(self.deal_dice),
+            "small_hu_forbidden_seat": self.small_hu_forbidden_seat,
+        })
+        await self.present_opening_sleep(DEAL_DICE_SECONDS)
 
     def update_waits(self, seat):
         waits = self.waits(seat)
@@ -848,7 +960,7 @@ class ExchangeSixFlow:
         self.claim_tiles = []
         if any(results.values()):
             # 过胡限制在收齐回应后才成立，立即刷新本人的提示，不能等下一次询问。
-            await self.broadcast()
+            await self.broadcast_phase_idle()
         if melds:
             _, _, _, seat, data = min(melds, key=lambda item: item[:3])
             if suppress_hu:
@@ -890,6 +1002,7 @@ class ExchangeSixFlow:
         player_action_record_chipenggang(state, action_type=action, mingpai_tile=tile, action_player=seat, combination_mask=mask)
         await state.broadcast_do_action(action_list=[action], action_player=seat, combination_mask=mask,
                                         combination_target=combination, cut_from_player=discarder, cut_tile=tile, silent=silent)
+        await self.broadcast_open_hand_if_needed(seat)
         state.game_status = "waiting_hand_action"
 
     async def declare_kong(self, seat, tile, *, formal, claimed_from=None, defer_lock=False, silent=False):
@@ -938,6 +1051,7 @@ class ExchangeSixFlow:
                                             combination_mask=mask, combination_target=f"G{tile}",
                                             is_mo_gang=is_mo_gang)
         clear_draw_slot(player)
+        await self.broadcast_open_hand_if_needed(seat)
         if seat == 0:
             self.dealer_report_pending = False
         if formal:
@@ -1015,19 +1129,36 @@ class ExchangeSixFlow:
         if state.game_status == "END":
             return True
         self.phase = "blind_kong_declared"
-        await self.broadcast()
+        await self.broadcast_event("kong_public", {
+            "phase": "blind_kong_declared",
+            "player_index": seat,
+            "blind_kong": True,
+            "hidden_draw_pending": False,
+            "remaining_tiles": len(state.tiles_list),
+        })
         # 声明先公开，隐藏摸牌先从墙移出，再按新牌墙定位四张杠牌。
         self.hidden_draw = state.tiles_list.pop(0) if source == "normal" else self.take_single_replacement()
         append_action_tick(state, ["changsha_hidden_draw", seat, source, self.hidden_draw])
         self.begin_kong_presentation(self.take_open_kong_tiles())
         self.phase = "blind_kong_public"
-        await self.broadcast()
+        await self.broadcast_event("kong_public", {
+            "phase": "blind_kong_public",
+            "player_index": seat,
+            "kong_tiles": list(self.public_kong_tiles),
+            "kong_dice": list(self.kong_dice),
+            "kong_positions": list(self.kong_positions),
+            "pending_kong": dict(self.pending_kong) if self.pending_kong is not None else None,
+            "blind_kong": True,
+            "hidden_draw_pending": True,
+            "remaining_tiles": len(state.tiles_list),
+        })
         player = state.player_list[seat]
         player.hand_tiles.append(self.hidden_draw)
         player.has_draw_slot = True
         self.note_actual_draw(seat)
         hidden = self.hidden_draw
         self.hidden_draw = None
+        await state.broadcast_do_action(action_list=["deal_gang_tile"], action_player=seat, deal_tile=hidden)
         if seat in self.open_hands:
             # 明牌者也先私下查看；确认或超时前，公开手牌仍裁掉新摸牌，重连沿同一裁剪。
             self.private_reveal_pending = seat
@@ -1036,7 +1167,11 @@ class ExchangeSixFlow:
             self.private_reveal_pending = None
         self.phase = "blind_kong_revealed"
         append_action_tick(state, ["changsha_hidden_reveal", seat])
-        await self.broadcast()
+        await self.broadcast_event("blind_kong_revealed", {
+            "seat": seat,
+            "hidden_draw_pending": False,
+            **({"open_hand": self._visible_open_hand(seat)} if seat in self.open_hands else {}),
+        })
         await self.four_joy(seat, [hidden])
         self.lock_patterns(seat)
         await self.resolve_kong_batch(self.public_kong_tiles)
@@ -1046,9 +1181,10 @@ class ExchangeSixFlow:
         seat = self.state.current_player_index
         self.note_actual_draw(seat)
         await self.four_joy(seat, [tile])
+        await self.broadcast_open_hand_if_needed(seat)
         self.state.game_status = "waiting_hand_action"
         self.phase = "playing"
-        await self.broadcast()
+        await self.broadcast_phase_idle()
 
     async def draw_after_kong(self):
         state = self.state
@@ -1074,7 +1210,17 @@ class ExchangeSixFlow:
             # 一次公开杠牌批次算一次实际取牌，不能让后续续杠仍冒充首摸地胡。
             self.note_actual_draw(seat)
         self.phase = "open_kong_public"
-        await self.broadcast()
+        await self.broadcast_event("kong_public", {
+            "phase": "open_kong_public",
+            "player_index": seat,
+            "kong_tiles": list(self.public_kong_tiles),
+            "kong_dice": list(self.kong_dice),
+            "kong_positions": list(self.kong_positions),
+            "pending_kong": dict(self.pending_kong) if self.pending_kong is not None else None,
+            "blind_kong": False,
+            "hidden_draw_pending": False,
+            "remaining_tiles": len(state.tiles_list),
+        })
         await self.resolve_kong_batch(self.public_kong_tiles)
 
     def begin_kong_presentation(self, tiles):
@@ -1112,7 +1258,7 @@ class ExchangeSixFlow:
             self.pending_kong = None
             self.public_kong_tiles = []
             if self.state.game_status != "END":
-                await self.broadcast()
+                await self.broadcast_event("kong_clear", {"remaining_tiles": len(self.state.tiles_list)})
 
     async def resolve_pending_kong_batch(self, tiles):
         state = self.state
@@ -1182,7 +1328,7 @@ class ExchangeSixFlow:
         state.clear_hu_pass_after_own_discard(seat)
         await self.claims(tiles, allow_meld=True, suppress_hu=True)
         self.phase = "playing"
-        await self.broadcast()
+        await self.broadcast_phase_idle()
 
     async def sea_bottom(self, *, start):
         state = self.state
@@ -1299,7 +1445,6 @@ class ExchangeSixFlow:
             next_status="match_end" if state.current_round >= state_total_hands(state) else "round_end_by_ready")
         self.phase = "settlement"
         self.settlements = settlements
-        await self.broadcast()
         return winners[0], sum(item["payment"] for item in settlements), fan_display, birds
 
     def kong_candidates(self, seat, hand=None, *, blind=False):
@@ -1389,5 +1534,6 @@ class ExchangeSixFlow:
             state.current_claim_cut_tile = tile
             state.game_status = "waiting_action_after_cut"
         self.targets[seat] = {}
+        await self.broadcast_open_hand_if_needed(seat)
         self.phase = "playing"
-        await self.broadcast()
+        await self.broadcast_phase_idle()

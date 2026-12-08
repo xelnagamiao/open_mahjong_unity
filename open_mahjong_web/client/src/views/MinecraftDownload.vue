@@ -41,7 +41,7 @@
 <script setup>
 import { ref } from 'vue'
 
-const MOD_VERSION = '0.0.10.0'
+const MOD_VERSION = '0.1.12.0'
 const JAR_FILENAME = `salasasa_for_minecraft_${MOD_VERSION}.jar`
 const MRPACK_FILENAME = `salasasa_for_minecraft-${MOD_VERSION}.mrpack`
 const DOWNLOAD_PATH = `/minecraft-mod/${JAR_FILENAME}`

@@ -193,7 +193,15 @@ class SichuanGameState(RealTimeClaimMixin):
         if self.is_doubles:
             return
         await self._dingque_phase()
+        self._record_dingque()
         await broadcast_dingque_done(self)
+
+    def _record_dingque(self):
+        round_data = self.game_record["game_round"][f"round_index_{self.round_index}"]
+        suits = {p.player_index: p.dingque_suit for p in self.player_list}
+        round_data["dingque_suits"] = suits
+        # 延时观战的局头已在定缺前发出，定缺完成时再同步公开结果。
+        self.spectator_manager.record_tick(["sichuan_dingque", [suits[seat] for seat in range(4)]])
 
     async def _after_round_settled(self):
         """Paired-table subclasses settle both tables before advancing."""

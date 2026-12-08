@@ -274,6 +274,9 @@
   cursor: pointer;
 }
 .replay-controls__status { min-width: 0; margin-left: 7px; overflow: hidden; color: #f2f2f0; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.replay-sichuan-transfers { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #f2f2f0; font-size: 12px; font-weight: 400; }
+.replay-sichuan-transfers > span { display: inline-flex; align-items: center; gap: 2px; }
+.replay-sichuan-transfers .tile-face-image { width: 18px; height: 24px; }
 .replay-controls__range { display: block; width: 100%; height: 15px; margin: 5px 0 0; accent-color: #df7d23; }
 
 .replay-board-tools {

@@ -65,6 +65,7 @@ def test_exchange_asks_distinct_action_and_records_post_exchange_hands():
     record = state.game_record["game_round"][f"round_index_{state.round_index}"]
     assert record["xueliu_exchange_direction"] in (1, 2, 3)
     assert len(record["p0_tiles"]) == 14
+    assert record["exchange_start_hands"] == [EXCHANGE_WIN] + [EXCHANGE_WIN[:-1]] * 3
 
 
 def test_exchange_uses_four_groups_and_preserves_thirteen_tile_wait_after_repeated_wins():

@@ -432,6 +432,7 @@ public class AskHandActionGBInfo {
     public SingaporeInfo singapore_info;
     public JiujiangHints jiujiang_hints;
     public SingaporeHints singapore_hints;
+    public Newtonsoft.Json.Linq.JObject exchange_six_info;
     public HongzhongHints hongzhong_hints;
     public GuangdongTips guangdong_tips;
     public ShenyangInfo shenyang;
@@ -484,6 +485,7 @@ public class AskOtherActionGBInfo {
     public System.Collections.Generic.Dictionary<string, int[][]> chi_candidates;
     // 战术鸣牌：True 时表示申请阶段对更高优先级行为的再次询问；倒计时仍用 remaining_time
     public bool? is_tactical_recheck;
+    public Newtonsoft.Json.Linq.JObject exchange_six_info;
     // 川麻复式：real_time 为独立短等待，waiting_draw 为已结束但仍可鸣牌；缺省保持原计时。
     public string claim_wait_mode;
     public double? claim_seconds_remaining;
@@ -507,6 +509,7 @@ public class DoActionInfo {
     public SingaporeInfo singapore_info;
     public JiujiangHints jiujiang_hints;
     public SingaporeHints singapore_hints;
+    public Newtonsoft.Json.Linq.JObject exchange_six_info;
     public HongzhongHints hongzhong_hints; // 执行操作
     public WenzhouInfo wenzhou_info;
     public NanchangInfo nanchang_info;
@@ -635,6 +638,7 @@ public class GameInfo {
     public SingaporeInfo singapore_info;
     public JiujiangHints jiujiang_hints;
     public SingaporeHints singapore_hints;
+    public Newtonsoft.Json.Linq.JObject exchange_six_info;
     public HongzhongHints hongzhong_hints; // 游戏开始时传递房间信息
     public GuangdongPublicState guangdong_state;
     public GuangdongTips guangdong_tips;
@@ -1268,6 +1272,30 @@ public sealed class SettlementSyncInfo {
 }
 
 public class Response {
+    private static readonly Newtonsoft.Json.JsonSerializerSettings LosslessRecordSettings = new Newtonsoft.Json.JsonSerializerSettings {
+        DateParseHandling = Newtonsoft.Json.DateParseHandling.None
+    };
+
+    public static string ReadMessageType(string json) => ReadEnvelopeString(json, "type");
+
+    public static string ReadEnvelopeString(string json, string property) {
+        using (var reader = new Newtonsoft.Json.JsonTextReader(new System.IO.StringReader(json))) {
+            while (reader.Read()) {
+                if (reader.TokenType != Newtonsoft.Json.JsonToken.PropertyName || reader.Depth != 1) continue;
+                bool matches = (string)reader.Value == property;
+                if (!reader.Read()) break;
+                if (matches) return reader.Value as string;
+                reader.Skip();
+            }
+        }
+        return null;
+    }
+
+    public static Response Decode(string json) =>
+        Newtonsoft.Json.JsonConvert.DeserializeObject<Response>(json, LosslessRecordSettings);
+
+    public static Response Decode(string json, string type) => Decode(json);
+
     public string table_epoch, table_sync_id;
     public long table_seq;
     public bool table_needs_baseline;
@@ -1287,6 +1315,7 @@ public class Response {
     public string rating_rule, data_request_id;
     public string invite_request_id;
     public RoomInviteInfo invite_info;
+    public Newtonsoft.Json.Linq.JObject exchange_six_event;
     // 消息头
     public string type; // 消息类型
     public bool success; // 消息是否成功

@@ -46,9 +46,26 @@ public sealed class TableActionEffectView : MonoBehaviour {
         }
         return brushMaterial;
     }
-    public void Bind(Sprite plate,Sprite outline,Sprite lettering,string text,AppLanguage language,Color ink,Color ground){
+    void PlaceLettering(Image layer, Vector2? size, Vector2 center){
+        var rect = layer.rectTransform;
+        if (size.HasValue) {
+            rect.anchorMin = rect.anchorMax = Vector2.one * .5f;
+            rect.sizeDelta = size.Value;
+            rect.anchoredPosition = center;
+        } else {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+    }
+    public void Bind(Sprite plate,Sprite outline,Sprite lettering,string text,AppLanguage language,Color ink,Color ground,
+        Vector2? size = null, Vector2 center = default){
         backing.sprite=plate;edge.enabled=face.enabled=lettering;label.gameObject.SetActive(!lettering);
-        if(lettering){edge.sprite=outline;face.sprite=lettering;}
+        if(lettering){
+            edge.sprite=outline;face.sprite=lettering;
+            PlaceLettering(edge, size, center);
+            PlaceLettering(face, size, center);
+        }
         else{
             bool chinese=language==AppLanguage.SimplifiedChinese||language==AppLanguage.TraditionalChinese;
             var font=TableCaptionFont.For(language,text);

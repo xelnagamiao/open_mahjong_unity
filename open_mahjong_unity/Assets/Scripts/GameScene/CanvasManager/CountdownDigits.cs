@@ -142,7 +142,7 @@ public sealed class CountdownDigits : MaskableGraphic {
         float mainUnits = stepRight - profile.frames[5].adv * mainSize * .5f;
         DrawNumber(vh, hasStep ? stepText : bankText, mainUnits, pitch, baseline, mainSize,
             hasStep ? mainColor : bankColor, shadowColor, resolution);
-        if (!hasStep) return;
+        if (!hasStep || reserve == 0) return;
         DrawCharacter(vh, 10, plusLeft, plusBaseline, plusSize * globalScale, bankColor, shadowColor, resolution);
         int bankPlaces = 1;
         for (int n = Mathf.Max(reserveMax, reserve); n >= 10; n /= 10) bankPlaces++;

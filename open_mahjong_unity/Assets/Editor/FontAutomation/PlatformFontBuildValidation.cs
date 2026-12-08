@@ -84,7 +84,9 @@ public sealed class PlatformFontBuildValidation : IProcessSceneWithReport, IPost
                 void CheckCaption(string source, bool button)
                 {
                     if (source == null) return;
-                    string text = ActionEffectRegistry.LocalizeShort(source, PlatformText.GetContextual(source, form.Rule, language), language);
+                    string text = button
+                        ? ActionEffectRegistry.LocalizeShort(source, PlatformText.GetContextual(source, form.Rule, language), language)
+                        : TableActionLettering.Caption(action, source, form.Rule, language);
                     if (button) text = DecisionButtonLettering.ShortButtonCaption(text, language);
                     string context = $"{action.Id} / {form.Rule ?? "通用"} / {language} / {(button ? "按钮" : "动作")}";
                     if (string.IsNullOrWhiteSpace(text)) { failures.Add(context + " 缺少文本"); return; }

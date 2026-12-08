@@ -29,23 +29,14 @@ public static class ChangshaClaimDisplayValidation {
                 pending_kong = new ChangshaExchangeSixPendingKong {player_index = 0, river_start = 2}
             }, private_state = new ChangshaExchangeSixPrivate {action_list = Array.Empty<string>(), open_hand_pass_hint = true}
         };
-        // 同一份全桌公开状态分别从四个座位观察，非开杠者也必须看到完整牌面。
+        // 同一份全桌公开状态分别从四个座位观察，不再弹出 2D 公开牌覆盖面板（统一走 3D 牌河/光圈）。
         for (int viewer = 0; viewer < 4; viewer++) {
             TableMirror.Current.IndexToPosition.Clear();
             for (int seat = 0; seat < 4; seat++) TableMirror.Current.IndexToPosition[seat] = positions[(seat - viewer + 4) % 4];
             property.SetValue(active, snapshot);
             canvas.ShowExchangeSixState(snapshot, false);
             yield return null; yield return null;
-            Check(Field<GameObject>(canvas, "exchangeSixPanel").activeInHierarchy, "every seat sees the kong display");
-            var cards = Field<Transform>(canvas, "exchangeSixPublicCards").GetComponentsInChildren<StaticCard>();
-            Check(cards.Select(card => card.TileId).SequenceEqual(tiles), "all four public kong tiles retain order");
-            Check(Field<TMP_Text>(canvas, "exchangeSixStatus").text.Contains("待鸣牌"), "pending state is explicit");
-            var popupBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(canvas.transform, Field<GameObject>(canvas, "exchangeSixPanel").transform);
-            var viewport = ((RectTransform)canvas.transform).rect;
-            Check(popupBounds.min.x >= viewport.xMin - 1 && popupBounds.max.x <= viewport.xMax + 1, "public cards stay inside the viewport");
-            var notice = Field<TMP_Text>(canvas, "exchangeSixPrivateNotice");
-            var noticeBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(canvas.transform, notice.transform);
-            Check(popupBounds.min.y >= noticeBounds.max.y - 1, "pending cards do not cover the private pass-hu notice");
+            Check(!Field<GameObject>(canvas, "exchangeSixPanel").activeInHierarchy, "open kong no longer pops up 2D overlay panel");
         }
         TableMirror.Current.IndexToPosition.Clear();
         for (int seat = 0; seat < 4; seat++) TableMirror.Current.IndexToPosition[seat] = positions[seat];
@@ -54,14 +45,12 @@ public static class ChangshaClaimDisplayValidation {
         snapshot.private_state.targets = new Dictionary<string, int[]> {{"hu_self", new[] {23, 33}}};
         canvas.ShowExchangeSixState(snapshot, false);
         yield return null; yield return null;
-        string status = Field<TMP_Text>(canvas, "exchangeSixStatus").text;
-        Check(status.Contains("自摸或过") && status.Contains("可胡：三筒、三条"), "the opener sees the private winning tiles");
+        Check(!Field<GameObject>(canvas, "exchangeSixPanel").activeInHierarchy, "kong self-win does not show 2D overlay panel");
         Check(ChangshaExchangeSixActions.DisplayWords(snapshot).Count == 2, "one self-win action accepts the whole batch");
         snapshot.private_state.action_list = Array.Empty<string>();
         snapshot.private_state.targets.Clear();
         canvas.ShowExchangeSixState(snapshot, false);
         yield return null; yield return null;
-        Check(!Field<TMP_Text>(canvas, "exchangeSixStatus").text.Contains("可胡"), "other seats see only the public batch");
         // 空牌河、已有两张和即将跨行时，预览也必须分成四个槽位，回放用自己的座位映射。
         foreach (int start in new[] {0, 2, 5}) {
             string source = start == 0 ? "left" : start == 2 ? "top" : "right";
@@ -88,15 +77,9 @@ public static class ChangshaClaimDisplayValidation {
         snapshot.private_state.targets = new Dictionary<string, int[]> {{"peng", new[] {33}}};
         canvas.ShowExchangeSixState(snapshot, false);
         yield return null; yield return null;
-        Check(Field<GameObject>(canvas, "exchangeSixPanel").activeInHierarchy, "ordinary claims expose the discard");
-        Check(Field<Transform>(canvas, "exchangeSixPublicCards").GetComponentsInChildren<StaticCard>().Single().TileId == 33,
-            "stale kong tiles cannot replace the actual claim tile");
-        Check(canvas.GetComponentsInChildren<TMP_Text>().Any(label => label.text == "碰 三条"), "real action button identifies its target");
-        Check(ChangshaExchangeSixActions.TileLabel(23) == "三筒" && ChangshaExchangeSixActions.TileLabel(33) == "三条",
-            "tile names match the authoritative 21 dots and 31 bamboo mapping");
-        var promptBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(canvas.transform, Field<GameObject>(canvas, "exchangeSixPanel").transform);
-        var buttonsBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(canvas.transform, canvas.ActionButtonContainer);
-        Check(promptBounds.min.y >= buttonsBounds.max.y - 1, "claim cards do not overlap action buttons");
+        Check(!Field<GameObject>(canvas, "exchangeSixPanel").activeInHierarchy, "ordinary claims do not pop up 2D overlay panel");
+        Check(canvas.GetComponentsInChildren<TMP_Text>().Any(label => label.text == "碰"), "action button uses standard caption without tile name");
+        Check(!canvas.GetComponentsInChildren<TMP_Text>().Any(label => label.text == "碰 三条"), "action button no longer appends tile name");
 
         snapshot.private_state.action_list = new[] {"hu_first", "pass"};
         snapshot.private_state.targets = new Dictionary<string, int[]> {{"hu_first", new[] {33, 39}}};
@@ -174,7 +157,7 @@ public static class ChangshaClaimDisplayValidation {
         yield return null; yield return null; yield return null;
         var displayed = Field<ChangshaExchangeSixState>(canvas, "exchangeSixState");
         Check(displayed.public_state.pending_kong?.river_start == 5, "record refresh supplies the pending river offset");
-        Check(Field<GameObject>(canvas, "exchangeSixPanel").activeInHierarchy, "record refresh keeps public kong cards visible");
+        Check(!Field<GameObject>(canvas, "exchangeSixPanel").activeInHierarchy, "record refresh does not show 2D public kong overlay");
         Check(Field<List<GameObject>>(manager, "exchangeSixKongPreviews").Count == 4, "record refresh renders the batch at its own seat");
         publicTiles.SetValue(record, Array.Empty<int>());
         refresh.Invoke(record, null);

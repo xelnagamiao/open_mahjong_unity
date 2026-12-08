@@ -6,6 +6,8 @@ import {
   sichuanScoreChanges,
 } from '../src/utils/sichuanReplay.js'
 import { analyzeRecords, resolveRecordRank } from '../src/utils/recordAnalyzer.js'
+import { sichuanOpeningFrames } from '../src/utils/sichuanOpeningReplay.js'
+import { parseRecordShareInput, replaySharePath } from '../src/utils/recordShareLink.js'
 
 const compiled = await build({ entryPoints: [new URL('../src/game2d/replay/recordReplay.ts', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')],
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'silent' })
@@ -19,6 +21,67 @@ function detail(data, title = {}, rule = 'sichuan') {
     } },
   } }
 }
+
+const outgoing = [[11, 11, 13], [21, 22, 23], [31, 31, 33], [15, 16, 17]]
+const retained = [[24, 25, 26], [12, 17, 19], [13, 14, 16], [32, 34, 35]]
+function openingFixture(direction) {
+  const before = outgoing.map((tiles, seat) => [...retained[seat], ...tiles])
+  const after = retained.map((tiles, seat) => [...tiles, ...outgoing[(seat - direction + 4) % 4]])
+  return {
+    before, after, data: {
+      ...round([27, 28], [['c', after[0][0]], ['d', 27]]),
+      p0_tiles: after[0], p1_tiles: after[1], p2_tiles: after[2], p3_tiles: after[3],
+      exchange_start_hands: before, xueliu_throw_tiles: outgoing,
+      xueliu_exchange_direction: direction, dingque_suits: { 0: 3, 1: 1, 2: 2, 3: 3 },
+    },
+  }
+}
+
+test('SBR opening restores hands before and after every direction and preserves normal seek indices', () => {
+  for (const direction of [1, 2, 3]) {
+    const { before, after, data } = openingFixture(direction)
+    data.exchange_dice = [direction * 2, 5]
+    data.seats = [2, 3, 0, 1]
+    const archive = detail(data, { sub_rule: 'sichuan/xuezhan_exchange' })
+    const replay = new RecordReplay(archive)
+    const frames = sichuanOpeningFrames(archive, replay.rounds[0])
+    assert.deepEqual(frames.map(frame => frame.label), ['换牌前', `掷骰 ${direction * 2}、5`, '换三张', '选定缺'])
+    assert.deepEqual(frames[2].transfers.map(transfer => transfer.to), [0, 1, 2, 3].map(seat => (seat + direction) % 4))
+    const restored = replay.build(0, -4, 0).snapshot
+    assert.equal(restored.viewer.seat_index, 2)
+    assert.deepEqual(restored.seats.map(seat => seat.hand_tiles), before.map(hand => hand.map(mm)))
+    assert.deepEqual(replay.initialHandsAt(0, -4), before.map(hand => hand.map(mm)))
+    assert.deepEqual(restored.seats.map(seat => seat.dingque_suit), [undefined, undefined, undefined, undefined])
+    assert.deepEqual(replay.build(0, -1).snapshot.seats.map(seat => seat.hand_tiles), after.map(hand => hand.map(mm)))
+    assert.deepEqual(replay.build(0, 0).snapshot.seats.map(seat => seat.dingque_suit), [3, 1, 2, 3])
+    assert.deepEqual(replay.build(0, 1).snapshot.seats[0].discard_pile, [mm(after[0][0])])
+    assert.deepEqual(replay.build(0, -4, 0).snapshot, restored)
+    assert.deepEqual(replay.remainingWallAt(0, -4), [27, 28].map(mm))
+  }
+})
+
+test('legacy blood-flow opening is reconstructed by tile multiplicity and team groups follow recorded order', () => {
+  const { before, data } = openingFixture(2)
+  delete data.exchange_start_hands
+  data.xueliu_exchange_groups = [[3, 0], [1, 2]]
+  const archive = detail(data, { sub_rule: 'sichuan/xueliu_doubles_duplicate' })
+  const frames = sichuanOpeningFrames(archive, archive.record.game_round.round_index_1)
+  const sortHands = hands => hands.map(hand => [...hand].sort((a, b) => a - b))
+  assert.deepEqual(sortHands(frames[0].hands), sortHands(before))
+  assert.deepEqual(frames.slice(1, 3).map(frame => frame.transfers.map(transfer => transfer.from)), [[3, 0], [1, 2]])
+  delete data.xueliu_exchange_groups
+  const invalid = detail({ ...data, p0_tiles: [] }, { sub_rule: 'sichuan/xueliu_exchange' })
+  assert.deepEqual(sichuanOpeningFrames(invalid, invalid.record.game_round.round_index_1), [{ label: '选定缺' }])
+})
+
+test('legacy ordinary blood battle shows unknown by seat and non-dingque modes show no badge', () => {
+  assert.deepEqual(new RecordReplay(detail(round([], []))).build(0, 0).snapshot.seats.map(seat => seat.dingque_suit), [-1, -1, -1, -1])
+  for (const sub_rule of ['sichuan/doubles', 'sichuan/doubles_duplicate', 'sichuan/xueliu']) {
+    const archive = detail({ ...round([], []), dingque_suits: { 0: 1 } }, { sub_rule })
+    assert.ok(new RecordReplay(archive).build(0, 0).snapshot.seats.every(seat => seat.dingque_suit == null))
+  }
+  assert.equal(parseRecordShareInput(replaySharePath('3d-node', 'abc123', 1, -4)).node, -4)
+})
 
 test('doubles reserved kong settles at board end and void kong stays four open upright tiles across seeks', () => {
   const ticks = [

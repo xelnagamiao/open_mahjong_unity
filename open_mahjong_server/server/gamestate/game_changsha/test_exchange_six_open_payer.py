@@ -62,8 +62,9 @@ class ExchangeSixOpenPayerTests(unittest.IsolatedAsyncioTestCase):
                 try:
                     await self.wait_phase(state, "hand")
                     self.assertIn("hu_self", state.action_dict[1])
-                    packet = flow.packet(1, restoring=True).state
-                    self.assertIn("hu_self", packet.private_state["action_list"])
+                    packet = flow.stage_packet(1)
+                    self.assertEqual(packet.type, "gamestate/changsha/broadcast_hand_action")
+                    self.assertIn("hu_self", packet.ask_hand_action_info.action_list)
                     await self.choose(state, 1, "hu_self")
                     await asyncio.wait_for(task, 1)
                     self.assertEqual(flow.wins[1][0]["fans"], ["小胡"])

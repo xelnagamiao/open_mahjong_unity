@@ -21,22 +21,10 @@ internal static class ChangshaExchangeSixActions {
         action = Key(word);
         return true;
     }
-    internal static string TileLabel(int tile) {
-        if (tile % 10 < 1 || tile % 10 > 9 || tile / 10 < 1 || tile / 10 > 3) return "";
-        return "一二三四五六七八九"[tile % 10 - 1] + (tile / 10 == 1 ? "万" : tile / 10 == 2 ? "筒" : "条");
-    }
 
     private static string Label(string word) {
         string key = Key(word);
-        string caption = key == "chi" || key.StartsWith("chi_") ? "吃" : GameCanvas.ExchangeSixCaption(key);
-        var parts = word.Split(':');
-        if (parts.Length == 3 && int.TryParse(parts[2], out int tile) && tile > 0
-            && (key.StartsWith("chi_") || key == "peng" || key == "gang" || key == "buzhang"))
-            return caption + " " + TileLabel(tile);
-        if (key.StartsWith("hu_") && ChangshaGameState.Active?.ExchangeSixSnapshot?.private_state.targets != null
-            && ChangshaGameState.Active.ExchangeSixSnapshot.private_state.targets.TryGetValue(key, out var winning)
-            && winning.Length == 1) return caption + " " + TileLabel(winning[0]);
-        return caption;
+        return key == "chi" || key.StartsWith("chi_") ? "吃" : GameCanvas.ExchangeSixCaption(key);
     }
 
     private static ActionWordKind Kind(string word) {

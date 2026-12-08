@@ -68,9 +68,11 @@ class ExchangeSixTacticalCallTests(unittest.IsolatedAsyncioTestCase):
                 await self.choose(state, 2, "hu_second")
                 if not prior_pass:
                     await self.wait_phase(state, "claims_recheck")
-                    packet = flow.packet(1).state
-                    self.assertEqual(packet.step_remaining, 0)
-                    self.assertGreater(packet.remaining_time, 0)
+                    packet = flow.stage_packet(1)
+                    self.assertEqual(packet.type, "gamestate/changsha/ask_other_action")
+                    self.assertTrue(packet.ask_other_action_info.is_tactical_recheck)
+                    self.assertEqual(packet.ask_other_action_info.step_remaining, 0)
+                    self.assertGreater(packet.ask_other_action_info.remaining_time, 0)
                     self.assertFalse(await flow.submit(1, "hu_first", action_tick=old_tick))
                     await self.choose(state, 1, "hu_first")
                 await asyncio.wait_for(task, 1)
@@ -132,9 +134,11 @@ class ExchangeSixTacticalCallTests(unittest.IsolatedAsyncioTestCase):
                 await self.wait_phase(state, "claims_recheck")
                 tick = state.server_action_tick
                 deadline = flow.recheck_deadline
-                await flow.send_snapshot(101, 1)
-                restored = state.game_server.user_id_to_connection[101].websocket.messages[-1]["state"]
-                self.assertEqual(restored["private_state"]["action_list"], ["hu_first", "pass"])
+                await flow.send_pending_ask(101, 1)
+                restored = state.game_server.user_id_to_connection[101].websocket.messages[-1]
+                self.assertEqual(restored["type"], "gamestate/changsha/ask_other_action")
+                self.assertTrue(restored["ask_other_action_info"]["is_tactical_recheck"])
+                self.assertEqual(restored["ask_other_action_info"]["action_list"], ["hu_first", "pass"])
                 self.assertEqual(flow.recheck_deadline, deadline)
                 if outcome == "cancelled":
                     task.cancel()

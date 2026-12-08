@@ -44,7 +44,7 @@ public partial class GameRecordManager {
         presentedLanguage = ConfigManager.CurrentLanguage;
         if (newDocument || languageChanged) gameInfoDocument = null;
         if (MatchSession != null) {
-            MatchSession.Remember(currentRoundIndex, currentNode, selectedPlayerOriginalIndex);
+            MatchSession.Remember(currentRoundIndex, Math.Max(0, currentNode), selectedPlayerOriginalIndex);
             UpdateMatchControls();
             if (IsPairedMatchReplay && !MatchSession.IsLiveSession) GameCanvas.Instance?.UpdateMatchReplayScores(MatchReplayProjection.ScoreAt(MatchSession, currentRoundIndex, currentNode));
         }
@@ -75,7 +75,8 @@ public partial class GameRecordManager {
         sb.AppendLine(table + ReplayPlaybackState);
         sb.AppendLine($"视角：{seat} · {name}");
         string unit = PlatformText.Get(ReadGameTitleString(gameRecord.gameTitle, "rule", "") == "sichuan" ? "副" : "局");
-        sb.AppendLine($"第 {currentRoundIndex}/{gameRecord.gameRound.rounds.Count} {unit} · {turn} 巡 · {currentNode}/{round.actionTicks.Count} 步");
+        string position = CurrentSichuanOpening?.Label ?? $"{turn} 巡 · {currentNode}/{round.actionTicks.Count} 步";
+        sb.AppendLine($"第 {currentRoundIndex}/{gameRecord.gameRound.rounds.Count} {unit} · {position}");
         sb.AppendLine($"剩余牌山：{GetRecordRemainTiles()} 张");
         var tick = currentNode > 0 && currentNode <= round.actionTicks.Count ? round.actionTicks[currentNode - 1] : null;
         var metadata = MatchSession?.Table(MatchSession.ActiveTable)?["round_meta"]?["round_index_" + currentRoundIndex]?["action_meta"] as JArray;

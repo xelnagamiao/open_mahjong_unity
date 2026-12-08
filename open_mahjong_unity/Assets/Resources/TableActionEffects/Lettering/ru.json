@@ -1,0 +1,567 @@
+{
+  "language": 5,
+  "width": 2034,
+  "height": 1890,
+  "entries": [
+    {
+      "text": "Взять замену",
+      "font": "Libertinus Serif",
+      "x": 958,
+      "y": 654,
+      "w": 483,
+      "h": 79,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Все восемь цветов",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1448,
+      "w": 483,
+      "h": 54,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Второй обход",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 741,
+      "w": 479,
+      "h": 79,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Выложить джокер",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1386,
+      "w": 480,
+      "h": 58,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Готовность",
+      "font": "Libertinus Serif",
+      "x": 976,
+      "y": 902,
+      "w": 479,
+      "h": 71,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Двойной",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 259,
+      "w": 479,
+      "h": 102,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Дин",
+      "font": "Libertinus Serif",
+      "x": 1488,
+      "y": 134,
+      "w": 269,
+      "h": 109,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Добавить особый конг",
+      "font": "Libertinus Serif",
+      "x": 964,
+      "y": 1615,
+      "w": 484,
+      "h": 47,
+      "centerX": 0.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Добор",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 4,
+      "w": 358,
+      "h": 126,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Дополненный кан",
+      "font": "Libertinus Serif",
+      "x": 978,
+      "y": 1448,
+      "w": 480,
+      "h": 52,
+      "centerX": 0.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Дополненный конг",
+      "font": "Libertinus Serif",
+      "x": 964,
+      "y": 1506,
+      "w": 476,
+      "h": 50,
+      "centerX": 0.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Закрытый кан",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 977,
+      "w": 472,
+      "h": 69,
+      "centerX": 1.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Закрытый конг",
+      "font": "Libertinus Serif",
+      "x": 956,
+      "y": 977,
+      "w": 478,
+      "h": 68,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Замена Зелёного дракона",
+      "font": "Libertinus Serif",
+      "x": 966,
+      "y": 1716,
+      "w": 473,
+      "h": 43,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Замена цветов",
+      "font": "Libertinus Serif",
+      "x": 962,
+      "y": 1050,
+      "w": 477,
+      "h": 65,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Заменить джокер",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1321,
+      "w": 480,
+      "h": 61,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Захват золота",
+      "font": "Libertinus Serif",
+      "x": 972,
+      "y": 1321,
+      "w": 481,
+      "h": 58,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Извлечь Север",
+      "font": "Libertinus Serif",
+      "x": 960,
+      "y": 824,
+      "w": 475,
+      "h": 72,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Кан",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 558,
+      "w": 258,
+      "h": 92,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Конг",
+      "font": "Libertinus Serif",
+      "x": 622,
+      "y": 462,
+      "w": 291,
+      "h": 92,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Конг вихря",
+      "font": "Libertinus Serif",
+      "x": 1046,
+      "y": 558,
+      "w": 482,
+      "h": 90,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Конг джокеров",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 902,
+      "w": 482,
+      "h": 71,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Конг счастья",
+      "font": "Libertinus Serif",
+      "x": 964,
+      "y": 1255,
+      "w": 483,
+      "h": 61,
+      "centerX": 0.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Начальная готовность",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1808,
+      "w": 476,
+      "h": 39,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Небесная готовность",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1667,
+      "w": 474,
+      "h": 45,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Обменять фэй",
+      "font": "Libertinus Serif",
+      "x": 970,
+      "y": 741,
+      "w": 472,
+      "h": 76,
+      "centerX": 2.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Объявить готовность стуком",
+      "font": "Libertinus Serif",
+      "x": 960,
+      "y": 1667,
+      "w": 479,
+      "h": 44,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Объявить чистую масть",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1561,
+      "w": 476,
+      "h": 50,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Объявленная готовность",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1764,
+      "w": 478,
+      "h": 40,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Ожидание золота в середину",
+      "font": "Libertinus Serif",
+      "x": 964,
+      "y": 1808,
+      "w": 473,
+      "h": 39,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Особый конг",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1050,
+      "w": 475,
+      "h": 66,
+      "centerX": 1.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Открытое объявление",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1506,
+      "w": 476,
+      "h": 51,
+      "centerX": 1.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Открытые кости",
+      "font": "Libertinus Serif",
+      "x": 972,
+      "y": 1188,
+      "w": 478,
+      "h": 63,
+      "centerX": 1.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Открыть конг",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 824,
+      "w": 474,
+      "h": 74,
+      "centerX": 2.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Падение трёх золотых",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1615,
+      "w": 476,
+      "h": 48,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Панг",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 462,
+      "w": 305,
+      "h": 92,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Победа",
+      "font": "Libertinus Serif",
+      "x": 632,
+      "y": 134,
+      "w": 424,
+      "h": 114,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Победа без цветов и листьев",
+      "font": "Libertinus Serif",
+      "x": 968,
+      "y": 1764,
+      "w": 478,
+      "h": 40,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Победа десятью ветрами",
+      "font": "Libertinus Serif",
+      "x": 964,
+      "y": 1561,
+      "w": 479,
+      "h": 48,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Победа с начальной рукой",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1716,
+      "w": 477,
+      "h": 44,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Победа цветами",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1188,
+      "w": 480,
+      "h": 63,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Показать годань",
+      "font": "Libertinus Serif",
+      "x": 972,
+      "y": 1386,
+      "w": 480,
+      "h": 58,
+      "centerX": 0.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Пон",
+      "font": "Libertinus Serif",
+      "x": 1212,
+      "y": 462,
+      "w": 264,
+      "h": 92,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Прогулка золота",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1120,
+      "w": 483,
+      "h": 64,
+      "centerX": 0.25,
+      "centerY": -1.25
+    },
+    {
+      "text": "Радуга",
+      "font": "Libertinus Serif",
+      "x": 728,
+      "y": 4,
+      "w": 415,
+      "h": 121,
+      "centerX": 0.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Риичи",
+      "font": "Libertinus Serif",
+      "x": 830,
+      "y": 365,
+      "w": 393,
+      "h": 92,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Рон",
+      "font": "Libertinus Serif",
+      "x": 528,
+      "y": 558,
+      "w": 255,
+      "h": 92,
+      "centerX": 0.75,
+      "centerY": -1.25
+    },
+    {
+      "text": "Сбор костей для продолжения конга",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1851,
+      "w": 480,
+      "h": 35,
+      "centerX": 0.5,
+      "centerY": -1.5
+    },
+    {
+      "text": "Со стены",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 654,
+      "w": 473,
+      "h": 83,
+      "centerX": 2.25,
+      "centerY": -1.5
+    },
+    {
+      "text": "Ставка",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 365,
+      "w": 409,
+      "h": 93,
+      "centerX": 2.75,
+      "centerY": -1.5
+    },
+    {
+      "text": "Фэй как цветок",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 1255,
+      "w": 476,
+      "h": 62,
+      "centerX": 1.5,
+      "centerY": -1.25
+    },
+    {
+      "text": "Цзин-дяо",
+      "font": "Libertinus Serif",
+      "x": 970,
+      "y": 259,
+      "w": 478,
+      "h": 98,
+      "centerX": 1.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Цумо",
+      "font": "Libertinus Serif",
+      "x": 4,
+      "y": 134,
+      "w": 310,
+      "h": 121,
+      "centerX": 1.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Четыре радости",
+      "font": "Libertinus Serif",
+      "x": 978,
+      "y": 1120,
+      "w": 474,
+      "h": 64,
+      "centerX": 2.0,
+      "centerY": -1.25
+    },
+    {
+      "text": "Чи",
+      "font": "Libertinus Serif",
+      "x": 1624,
+      "y": 365,
+      "w": 160,
+      "h": 91,
+      "centerX": 4.0,
+      "centerY": -1.5
+    },
+    {
+      "text": "Чоу",
+      "font": "Libertinus Serif",
+      "x": 1566,
+      "y": 4,
+      "w": 210,
+      "h": 121,
+      "centerX": 4.0,
+      "centerY": -1.5
+    }
+  ]
+}

@@ -139,10 +139,17 @@ public static class TableActionAppearance
                     Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
         }
         var language = ConfigManager.CurrentLanguage;
-        string text = ActionEffectRegistry.Localized(action, caption, rule, language);
-        if (language == AppLanguage.English) text = DecisionButtonLettering.WrapEnglish(text);
+        string text = TableActionLettering.Caption(action, caption, rule, language);
         int glyph = text == "吃" ? 0 : text == "碰" ? 1 : text == "杠" ? 2 : -1;
-        view.Bind(artwork[0], glyph < 0 ? null : artwork[1 + glyph], glyph < 0 ? null : artwork[4 + glyph],
-            text, language, Ink(GroupFor(action)), Ground);
+        var ink = Ink(GroupFor(action));
+        if (glyph >= 0)
+            view.Bind(artwork[0], artwork[1 + glyph], artwork[4 + glyph], text, language, ink, Ground);
+        else if (TableActionLettering.TryGet(language, text, out var edge, out var face, out var size, out var center))
+            view.Bind(artwork[0], edge, face, text, language, ink, Ground, size, center);
+        else
+        {
+            Debug.LogWarning($"[TableActionLettering] Missing baked lettering: {action.Id} / {rule} / {language} / {text}");
+            view.Bind(artwork[0], null, null, text, language, ink, Ground);
+        }
     }
 }

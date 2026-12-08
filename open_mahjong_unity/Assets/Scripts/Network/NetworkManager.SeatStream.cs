@@ -130,7 +130,7 @@ public partial class NetworkManager {
             }
             if (delta && response.table_events != null) {
                 foreach (var raw in response.table_events) {
-                    var item = ChangshaExchangeSixResponse.Decode(raw.ToString(Formatting.None));
+                    var item = Response.Decode(raw.ToString(Formatting.None));
                     if (item.gamestate_id != tableGame || item.table_epoch != tableEpoch) { syncDeadline = 0; return true; }
                     if (item.table_seq > appliedSeq) {
                         double wireTime = (response.received_monotonic ?? MonotonicNow())

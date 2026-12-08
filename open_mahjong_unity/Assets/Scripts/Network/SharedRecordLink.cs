@@ -53,7 +53,7 @@ public sealed class SharedRecordLink : MonoBehaviour {
 
     /// <summary>round 为从 1 开始的小局索引，node 为当前已执行的动作数。</summary>
     public static string BuildShareUrl(string gameId, int round, int node) {
-        return $"{BuildShareUrl(gameId)}&round={Math.Max(1, round)}&node={Math.Max(0, node)}";
+        return $"{BuildShareUrl(gameId)}&round={Math.Max(1, round)}&node={node}";
     }
 
     public static string WithPlayer(string url, int userId, int originalPlayerIndex) {
@@ -174,7 +174,7 @@ public sealed class SharedRecordLink : MonoBehaviour {
         int node = _pendingNode ?? 0;
         int? player = _pendingPlayer;
         int? playerIndex = _pendingPlayerIndex;
-        int target = !canonicalCursor && PendingTable == null ? manager.MapLegacyMatchNode(round, node) : node;
+        int target = node >= 0 && !canonicalCursor && PendingTable == null ? manager.MapLegacyMatchNode(round, node) : node;
         ClearPendingJump();
         manager.JumpToSharePosition(round, target);
         manager.SwitchRecordPerspectiveFromShare(player, playerIndex);
@@ -202,7 +202,7 @@ public sealed class SharedRecordLink : MonoBehaviour {
             if (name == "table" && (raw == "main" || raw == "open" || raw == "closed")) PendingTable = raw;
             if (!int.TryParse(raw, out int parsed)) continue;
             if (name.Equals("round", StringComparison.OrdinalIgnoreCase) && parsed >= 1) round = parsed;
-            else if (name.Equals("node", StringComparison.OrdinalIgnoreCase) && parsed >= 0) node = parsed;
+            else if (name.Equals("node", StringComparison.OrdinalIgnoreCase)) node = parsed;
             else if (name.Equals("player", StringComparison.OrdinalIgnoreCase) && parsed >= 0) player = parsed;
             else if (name.Equals("playerIndex", StringComparison.OrdinalIgnoreCase) && parsed >= 0 && parsed < 4) playerIndex = parsed;
         }

@@ -25,6 +25,56 @@ PLAIN = [11,12,13,14,15,16,21,22,23,26,27,28,25,25]
 TILES = Counter({10*s+r:4 for s in (1,2,3) for r in range(1,10)})
 
 
+@pytest.mark.parametrize("mode", ["standard", "xuezhan_exchange", "xueliu_exchange"])
+@pytest.mark.parametrize("source", ["river", "called", "only_dingque", "different_draw", "no_draw"])
+def test_reacquired_dingque_only_blocks_mil_self_kongs(mode, source):
+    from .test_action_window import make_state as make_other_state
+    state, _ = make_state() if mode == "xuezhan_exchange" else make_other_state(mode)
+    player = state.player_list[0]
+    player.dingque_suit = 3
+    player.hand_tiles = [11, 11, 11, 11, 12, 13, 14, 21, 22, 25, 31]
+    player.combination_tiles = ["k25"]
+    player.discard_tiles = [31, 24] if source == "river" else [31]
+    player.discard_origin_tiles = [24] if source in ("called", "different_draw", "no_draw") else []
+    player.has_draw_slot = source != "no_draw"
+    if source == "different_draw":
+        player.hand_tiles[-1] = 28
+    blocked = mode != "xueliu_exchange" and source in ("river", "called")
+    actions = check_action_hand_action(state, 0)[0]
+    assert ("angang" in actions) is not blocked
+    assert ("jiagang" in actions) is not blocked
+    assert "cut" in actions
+
+
+@pytest.mark.parametrize("action,tile", [("angang", 11), ("jiagang", 25)])
+def test_stale_kong_offer_cannot_bypass_dingque_at_execution(action, tile):
+    async def run():
+        state, _ = make_state()
+        player = state.player_list[0]
+        player.dingque_suit = 3
+        player.hand_tiles = [11, 11, 11, 11, 12, 13, 14, 21, 22, 25, 31]
+        player.combination_tiles = ["k25"]
+        player.combination_mask = [[1, 25, 0, 25, 0, 25]]
+        player.discard_origin_tiles = [24]
+        player.has_draw_slot = True
+        state.game_status = "waiting_hand_action"
+        state.action_dict = {0: [action, "cut"], 1: [], 2: [], 3: []}
+        before_wall = list(state.tiles_list)
+        try:
+            await state.broadcast_ask_hand_action()
+            await submit(state, 0, action, target_tile=tile)
+            await submit(state, 0, "cut", TileId=31, cutClass=True, cutIndex=10)
+            await asyncio.wait_for(wait_action(state), 2)
+            assert player.combination_tiles == ["k25"]
+            assert player.discard_tiles[-1] == 31
+            assert list(state.tiles_list) == before_wall
+            ticks = state.game_record["game_round"]["round_index_1"]["action_ticks"]
+            assert [tick[0] for tick in ticks] == ["c"]
+        finally:
+            await cancel_auxiliary_tasks(state)
+    asyncio.run(run())
+
+
 def make_state():
     messages = []
     db = build_db_manager()

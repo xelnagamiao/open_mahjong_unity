@@ -33,6 +33,29 @@ def test_only_exchange_asks_dingque_after_receiving_cards(exchange):
         assert done.await_count == int(exchange)
     record = state.game_record['game_round'][f'round_index_{state.round_index}']
     assert record.get('dingque_suits') == ({i: 3 for i in range(4)} if exchange else None)
+    if exchange:
+        assert record['exchange_start_hands'] == [p.hand_tiles for p in state.player_list]
+        assert all(before is not p.hand_tiles for before, p in zip(record['exchange_start_hands'], state.player_list))
+
+
+def test_standard_records_all_selected_suits_and_delayed_spectator_event():
+    from .test_action_window import make_state
+    state, _ = make_state('standard')
+    state.spectator_manager.enabled = True
+    state.spectator_manager.record_round_start()
+    expected = [1, 2, 3, 2]
+
+    async def choose():
+        for p, suit in zip(state.player_list, expected):
+            p.dingque_suit = suit
+
+    state._dingque_phase = AsyncMock(side_effect=choose)
+    with patch(__package__ + '.SichuanGameState.broadcast_dingque_done', new_callable=AsyncMock):
+        asyncio.run(state._opening_phase())
+    rd = state.game_record['game_round'][f'round_index_{state.round_index}']
+    assert rd['dingque_suits'] == dict(enumerate(expected))
+    assert rd['action_ticks'] == []
+    assert state.spectator_manager.round_ticks[state.round_index][-1]['tick'] == ['sichuan_dingque', expected]
 
 
 @pytest.mark.parametrize('exchange', [False, True])

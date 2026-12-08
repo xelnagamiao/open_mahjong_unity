@@ -63,7 +63,7 @@ public static class BackgroundResyncValidation {
         // Ordinary UI polling and terminal control do not count as table-action backlog.
         var classifier = typeof(NetworkManager).GetMethod("IsSeatAction", BindingFlags.Static | BindingFlags.NonPublic);
         bool IsAction(string json) => (bool)classifier.Invoke(null,
-            new object[] { ChangshaExchangeSixResponse.ReadMessageType(json) });
+            new object[] { Response.ReadMessageType(json) });
         Check(IsAction("{\"type\": \"gamestate/guobiao/do_action\"}"), "structured action envelope");
         Check(!IsAction("{\"type\":\"gamestate/get_spectator_list\"}"), "poll is not a table action");
         Check(!IsAction("{\"type\":\"gamestate/closed\"}"), "closed is terminal control");
