@@ -1,52 +1,54 @@
 <template>
-  <div class="player-register-page">
-    <div class="register-card">
-      <h1>玩家注册</h1>
-      <p class="hint">网站账户与游戏内账户互通，注册后可直接登录网页、2D 模式和游戏客户端。</p>
-      <form @submit.prevent="onSubmit">
-        <label>
-          <span>用户名</span>
-          <input
-            v-model="form.username"
-            autocomplete="username"
-            maxlength="20"
-            autofocus
-          />
-          <small>用户名应当在2-20个字符之间，只能包含中文、数字及英文，中文计两个字符。</small>
-        </label>
-        <label>
-          <span>密码</span>
-          <input
-            v-model="form.password"
-            type="password"
-            autocomplete="new-password"
-            maxlength="32"
-          />
-          <small>6–32 位，仅限英文、数字和英文特殊字符。</small>
-        </label>
-        <label>
-          <span>确认密码</span>
-          <input
-            v-model="form.confirmPassword"
-            type="password"
-            autocomplete="new-password"
-            maxlength="32"
-          />
-        </label>
-        <div class="agreement-row">
-          <label class="agreement-checkbox">
-            <input v-model="acceptedRegulations" type="checkbox" />
-            <span>我已阅读并同意</span>
+  <PageShell>
+    <div class="auth-page">
+      <div class="auth-card">
+        <h1>玩家注册</h1>
+        <p class="hint">网站账户与游戏内账户互通，注册后可直接登录网页、2D 模式和游戏客户端。</p>
+        <form @submit.prevent="onSubmit">
+          <label>
+            <span>用户名</span>
+            <input
+              v-model="form.username"
+              autocomplete="username"
+              maxlength="20"
+              autofocus
+            />
+            <small>用户名应当在2-20个字符之间，只能包含中文、数字及英文，中文计两个字符。</small>
           </label>
-          <button type="button" class="agreement-link" @click="regulationsVisible = true">《Salasasa 账户规约》</button>
-        </div>
-        <button type="submit" :disabled="loading || !acceptedRegulations">{{ loading ? '注册中…' : '注册并登录' }}</button>
-      </form>
-      <p v-if="error" class="err">{{ error }}</p>
-      <p class="switch-page">
-        已有账号？
-        <router-link :to="loginTarget">返回登录</router-link>
-      </p>
+          <label>
+            <span>密码</span>
+            <input
+              v-model="form.password"
+              type="password"
+              autocomplete="new-password"
+              maxlength="32"
+            />
+            <small>6–32 位，仅限英文、数字和英文特殊字符。</small>
+          </label>
+          <label>
+            <span>确认密码</span>
+            <input
+              v-model="form.confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              maxlength="32"
+            />
+          </label>
+          <div class="agreement-row">
+            <label class="agreement-checkbox">
+              <input v-model="acceptedRegulations" type="checkbox" />
+              <span>我已阅读并同意</span>
+            </label>
+            <button type="button" class="agreement-link" @click="regulationsVisible = true">《Salasasa 账户规约》</button>
+          </div>
+          <button type="submit" :disabled="loading || !acceptedRegulations">{{ loading ? '注册中…' : '注册并登录' }}</button>
+        </form>
+        <p v-if="error" class="err">{{ error }}</p>
+        <p class="switch-page">
+          已有账号？
+          <router-link :to="loginTarget">返回登录</router-link>
+        </p>
+      </div>
     </div>
     <el-dialog v-model="regulationsVisible" title="Salasasa-萨拉飒飒麻将平台账户规约"
       width="min(760px, 94vw)" append-to-body :close-on-click-modal="false">
@@ -56,12 +58,13 @@
         <el-button type="primary" @click="acceptRegulations">同意规约</el-button>
       </template>
     </el-dialog>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import PageShell from '@/components/layout/PageShell.vue'
 import { usePlayerAuthStore } from '@/stores/playerAuth'
 import { locale } from '@/i18n'
 import { accountRegulationsBody } from '@/content/accountRegulations'
@@ -128,82 +131,190 @@ async function onSubmit() {
 </script>
 
 <style scoped>
-.player-register-page {
-  max-width: 420px;
-  margin: 24px auto;
+/* 认证页：单列，卡片宽度流式收敛，不写断点 */
+.auth-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: min(50dvh, 520px);
+  min-width: 0;
 }
-.register-card {
+
+.auth-card {
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  min-width: 0;
+  padding: clamp(var(--space-4), 4vw, var(--space-5)) clamp(var(--space-3), 4vw, var(--space-5));
   background: #fff;
   border: 1px solid #e0e0e0;
-  padding: 24px 22px;
+  overflow-wrap: anywhere;
 }
-.register-card h1 {
-  margin: 0 0 8px;
-  font-size: 1.3rem;
+
+.auth-card h1 {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.5rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
+
 .hint {
+  margin: 0 0 var(--space-4);
   color: #666;
-  font-size: 13px;
-  line-height: 1.55;
-  margin-bottom: 18px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
-label {
+
+.auth-card form > label {
   display: block;
-  margin-bottom: 12px;
-  font-size: 13px;
+  margin: 0 0 var(--space-3);
+  min-width: 0;
   color: #555;
+  font-size: var(--text-sm);
 }
-label span {
+
+.auth-card form > label > span {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
-label small {
+
+.auth-card form > label > small {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--space-1);
   color: #888;
-  line-height: 1.4;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
-input {
-  width: 100%;
+
+input:not([type='checkbox']) {
   box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
   padding: 8px 10px;
   border: 1px solid #ddd;
+  border-radius: 3px;
   font: inherit;
 }
-.register-card form > button {
+
+.auth-card form > button {
   width: 100%;
-  margin-top: 8px;
+  min-height: var(--tap-min);
+  margin-top: var(--space-2);
   padding: 10px;
   border: 0;
+  border-radius: 3px;
   background: #409eff;
   color: #fff;
   font-weight: 700;
+  font-size: var(--text-sm);
+  line-height: 1.4;
   cursor: pointer;
 }
-.register-card form > button:disabled {
+
+.auth-card form > button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
 .err {
+  margin: var(--space-3) 0 0;
   color: #c00;
-  font-size: 13px;
-  margin-top: 12px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
+
 .switch-page {
-  margin: 16px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  margin: var(--space-4) 0 0;
   color: #777;
-  font-size: 13px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
   text-align: center;
+  overflow-wrap: anywhere;
 }
+
+/* 跳转链接保留 44px 触控高度，长文案自然换行 */
 .switch-page a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  min-width: 0;
   color: #1677c8;
   font-weight: 700;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
-.agreement-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 16px 0 10px; font-size: 13px; }
-.agreement-checkbox { display: inline-flex; align-items: center; gap: 7px; margin: 0; cursor: pointer; }
-.agreement-checkbox input { width: 16px; height: 16px; margin: 0; padding: 0; flex-shrink: 0; }
-.agreement-checkbox span { display: inline; margin: 0; }
-.agreement-link { width: auto; margin: 0; padding: 4px 0; border: 0; background: transparent; color: #1677c8; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.regulations-body { max-height: 58vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.85; color: #303133; padding: 0 12px 0 2px; }
+
+.agreement-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.agreement-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--tap-min);
+  min-width: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.agreement-checkbox input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.agreement-checkbox span {
+  display: inline;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agreement-link {
+  width: auto;
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #1677c8;
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.regulations-body {
+  /* 高度上限跟着视口走，滚动只发生在正文里 */
+  max-height: min(58dvh, 28rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  line-height: 1.85;
+  color: #303133;
+  padding: 0 12px 0 2px;
+}
 </style>

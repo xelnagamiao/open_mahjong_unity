@@ -1,5 +1,6 @@
 <template>
-  <article class="duplicate-guide">
+  <PageShell>
+    <article class="duplicate-guide">
     <header class="page-banner">
       <h1>创建复式牌墙</h1>
       <p>通过手动构建、随机种子复现、新建随机种子设置不同类型的复式密钥，供开设对局使用。</p>
@@ -65,16 +66,21 @@
         <router-link to="/player-data/duplicate">查询已解禁的复式密钥</router-link>
       </section>
     </div>
-  </article>
+    </article>
+  </PageShell>
 </template>
 
-<style scoped>
+<script setup>
+import PageShell from '@/components/layout/PageShell.vue'
+</script>
+
+<style lang="scss" scoped>
 .duplicate-guide { --accent: #17756a; --accent-deep: #125f56; color: #333; }
 .page-banner { background: var(--accent); color: #fff; padding: 22px 20px; }
 .page-banner h1 { margin: 0 0 6px; font-size: 1.45rem; font-weight: 700; }
 .page-banner p { color: inherit; margin: 0; font-size: 13px; line-height: 1.5; opacity: .95; }
 .panel { background: #fff; border: 1px solid #e0e0e0; border-top: 0; padding: 20px 20px 28px; }
-.entry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.entry-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
 .entry-card { display: flex; flex-direction: column; min-width: 0; min-height: 140px; padding: 22px 18px; color: #fff; text-decoration: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
 .personal-entry { background: var(--accent); }
 .event-entry { background: #5470c6; }
@@ -92,9 +98,8 @@
 .guide-section ol { margin: 0; padding-left: 1.35em; color: #444; }
 .guide-section li { margin-bottom: 12px; padding-left: 4px; }
 .guide-section li::marker { font-weight: 600; color: var(--accent-deep); }
-.type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.type-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .type-grid > div { padding: 14px 16px; border: 1px solid #e0e0e0; background: #fafafa; }
 .type-grid p { margin: 0; font-size: 13px; }
 .guide-section > a { color: var(--accent-deep); }
-@media (max-width: 640px) { .panel { padding: 14px 14px 24px; } .entry-grid, .type-grid { grid-template-columns: 1fr; } }
 </style>

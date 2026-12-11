@@ -92,42 +92,42 @@ const routes = [
     path: '/',
     component: DefaultLayout,
     children: [
-      { path: 'community', name: 'Community', component: () => import('@/views/Community.vue'), meta: { title: '社群' } },
+      { path: 'community', name: 'Community', component: () => import('@/views/Community.vue'), meta: { title: '社群', responsiveShell: true } },
       {
         path: '',
         name: 'Home',
         component: Home,
-        meta: { title: '欢迎访问 salasasa.cn' }
+        meta: { title: '欢迎访问 salasasa.cn', responsiveShell: true }
       },
       {
         path: 'login',
         name: 'Login',
         component: Login,
-        meta: { title: '玩家登录 - salasasa.cn' }
+        meta: { title: '玩家登录 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'register',
         name: 'Register',
         component: Register,
-        meta: { title: '玩家注册 - salasasa.cn' }
+        meta: { title: '玩家注册 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'forgot-password',
         name: 'ForgotPassword',
         component: ForgotPassword,
-        meta: { title: '找回密码 - salasasa.cn', noindex: true }
+        meta: { title: '找回密码 - salasasa.cn', noindex: true, responsiveShell: true }
       },
       {
         path: 'events',
         name: 'EventsList',
         component: EventsList,
-        meta: { title: '比赛 / 基地 - salasasa.cn' }
+        meta: { title: '比赛 / 基地 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'events/:eventId',
         name: 'EventDetail',
         component: EventDetail,
-        meta: { title: '比赛详情 - salasasa.cn' }
+        meta: { title: '比赛详情 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'shanten',
@@ -136,27 +136,31 @@ const routes = [
       {
         path: 'paili',
         name: 'Paili',
-        component: PailiView
+        component: PailiView,
+        meta: { responsiveShell: true }
       },
       {
         path: 'paili/hongque',
         name: 'PailiHongque',
-        component: PailiView
+        component: PailiView,
+        meta: { responsiveShell: true }
       },
-      { path: 'paili/qingque', name: 'PailiQingque', component: PailiView },
-      { path: 'paili/riichi', name: 'PailiRiichi', component: PailiView },
+      { path: 'paili/qingque', name: 'PailiQingque', component: PailiView, meta: { responsiveShell: true } },
+      { path: 'paili/riichi', name: 'PailiRiichi', component: PailiView, meta: { responsiveShell: true } },
       {
         path: 'calc/chinese',
         name: 'CalculatorChinese',
-        component: CalculatorView
+        component: CalculatorView,
+        meta: { responsiveShell: true }
       },
       {
         path: 'calc/hongque',
         name: 'CalculatorHongque',
-        component: CalculatorView
+        component: CalculatorView,
+        meta: { responsiveShell: true }
       },
-      { path: 'calc/qingque', name: 'CalculatorQingque', component: CalculatorView },
-      { path: 'calc/riichi', name: 'CalculatorRiichi', component: CalculatorView },
+      { path: 'calc/qingque', name: 'CalculatorQingque', component: CalculatorView, meta: { responsiveShell: true } },
+      { path: 'calc/riichi', name: 'CalculatorRiichi', component: CalculatorView, meta: { responsiveShell: true } },
       {
         path: 'calc',
         redirect: '/calc/chinese'
@@ -191,31 +195,31 @@ const routes = [
         path: 'rulebook/:rule?',
         name: 'Rulebook',
         component: Rulebook,
-        meta: { title: '规则书 - salasasa.cn' }
+        meta: { title: '规则书 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'duplicate',
         name: 'DuplicateGuide',
         component: () => import('@/views/DuplicateGuide.vue'),
-        meta: { title: '创建复式牌墙 - salasasa.cn' }
+        meta: { title: '创建复式牌墙 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'seed-verify',
         name: 'SeedVerify',
         component: SeedVerify,
-        meta: { title: '随机种子验证 - salasasa.cn' }
+        meta: { title: '随机种子验证 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'mobile-download',
         name: 'MobileDownload',
         component: MobileDownload,
-        meta: { title: '手机版下载 - salasasa.cn' }
+        meta: { title: '手机版下载 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'ios-download',
         name: 'IosDownload',
         component: () => import('@/views/IosDownload.vue'),
-        meta: { title: 'iOS下载 - salasasa.cn' }
+        meta: { title: 'iOS下载 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'minecraft-download',
@@ -227,64 +231,65 @@ const routes = [
         path: 'guide',
         name: 'UsageGuide',
         component: UsageGuide,
-        meta: { title: '使用说明 - salasasa.cn' }
+        meta: { title: '使用说明 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'tiles',
         name: 'Tiles',
         component: Tiles,
-        meta: { title: '牌面 - salasasa.cn' }
+        meta: { title: '牌面 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'guess-fan/:playMode(solo|play)?',
         name: 'GuessFan',
         component: GuessFanApp,
-        meta: { title: '猜番对抗 - salasasa.cn', requiresPlayer: true }
+        meta: { title: '猜番对抗 - salasasa.cn', requiresPlayer: true, responsiveShell: true }
       },
       {
         path: 'menchin',
         name: 'MenchinTraining',
         component: MenchinTraining,
-        meta: { title: '门清大战 - salasasa.cn' }
+        meta: { title: '门清大战 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'menchin/practice',
         name: 'MenchinPractice',
         component: MenchinTraining,
         props: { page: 'practice' },
-        meta: { title: '休闲训练 - 门清大战 - salasasa.cn' }
+        meta: { title: '休闲训练 - 门清大战 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'menchin/challenge',
         name: 'MenchinChallenge',
         component: MenchinTraining,
         props: { page: 'challenge' },
-        meta: { title: '限时挑战 - 门清大战 - salasasa.cn' }
+        meta: { title: '限时挑战 - 门清大战 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'menchin/pvp',
         name: 'MenchinDuel',
         component: MenchinDuel,
-        meta: { title: '双人万字对战 - 门清大战 - salasasa.cn' }
+        meta: { title: '双人万字对战 - 门清大战 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'menchin/rankings',
         name: 'MenchinRankings',
         component: MenchinTraining,
         props: { page: 'rankings' },
-        meta: { title: '挑战排行榜 - 门清大战 - salasasa.cn' }
+        meta: { title: '挑战排行榜 - 门清大战 - salasasa.cn', responsiveShell: true }
       },
       {
         path: 'tools/record-convert',
         name: 'RecordConvert',
         component: RecordConvert,
-        meta: { title: '牌谱格式转换 - salasasa.cn' }
+        meta: { title: '牌谱格式转换 - salasasa.cn', responsiveShell: true }
       }
     ]
   },
   {
     path: '/library',
     component: LibraryLayout,
+    meta: { responsiveShell: true },
     children: [
       {
         path: '',
@@ -315,6 +320,7 @@ const routes = [
   {
     path: '/rule-research',
     component: LibraryLayout,
+    meta: { responsiveShell: true },
     children: [
       {
         path: '',
@@ -383,6 +389,12 @@ const routes = [
     name: 'UnitySimLab',
     component: () => import('@/views/lab/UnitySimLab.vue'),
     meta: { title: '国标 Unity 组件测试台（本地）', noindex: true }
+  },
+  {
+    path: '/lab/responsive-shell',
+    name: 'ResponsiveShellLab',
+    component: () => import('@/views/lab/ResponsiveShellLab.vue'),
+    meta: { title: '响应式骨架验证台（本地）', noindex: true }
   },
   {
     path: '/player-data',

@@ -1,66 +1,172 @@
 <template>
-  <el-container class="account-layout">
-    <el-aside :width="asideWidth" class="account-aside">
-      <div class="account-brand">账户面板</div>
-      <div class="aside-body">
-        <el-menu :key="activeMenu" :default-active="activeMenu" class="account-menu" @select="onSelect">
-          <el-menu-item
+  <div class="account-layout">
+    <header class="account-topbar">
+      <router-link to="/" class="account-brand">
+        Salasasa <span>账户面板</span>
+      </router-link>
+      <div class="account-top-actions">
+        <router-link to="/" class="account-home">返回主站</router-link>
+        <template v-if="auth.isLoggedIn">
+          <span class="account-user">{{ auth.username }}</span>
+          <el-button link type="danger" @click="onLogout">退出</el-button>
+        </template>
+        <el-button
+          v-else
+          type="primary"
+          link
+          @click="$router.push({ path: '/login', query: { redirect: route.fullPath } })"
+        >去登录</el-button>
+      </div>
+    </header>
+
+    <div class="account-body">
+      <aside class="account-aside">
+        <nav class="account-nav" aria-label="账户面板">
+          <router-link
             v-for="item in menuItems"
             :key="item.index"
-            :index="item.index"
-          ><span>{{ item.label }}</span><span v-if="item.index === 'sec-mail' && assets.unread" class="mail-badge">{{ assets.unread > 99 ? '99+' : assets.unread }}</span></el-menu-item>
-        </el-menu>
-        <div class="aside-footer">
-          <el-button class="home-btn" @click="router.push('/')">返回主站</el-button>
-        </div>
-      </div>
-    </el-aside>
-    <el-container class="account-body">
-      <el-header class="account-header">
-        <template v-if="auth.isLoggedIn">
-          <span class="account-user">{{ auth.username }} ({{ auth.userId }})</span>
-          <el-button type="danger" link @click="onLogout">退出</el-button>
-        </template>
-        <template v-else>
-          <el-button type="primary" link @click="$router.push({ path: '/login', query: { redirect: route.fullPath } })">去登录</el-button>
-        </template>
-      </el-header>
-      <el-main class="account-main">
+            class="account-nav-item"
+            :class="{ active: activeMenu === item.index }"
+            :to="{ path: '/account', hash: `#${item.index}` }"
+            :aria-current="activeMenu === item.index ? 'page' : undefined"
+          >
+            <span>{{ item.label }}</span>
+            <span v-if="item.index === 'sec-mail' && assets.unread" class="mail-badge">
+              {{ assets.unread > 99 ? '99+' : assets.unread }}
+            </span>
+          </router-link>
+        </nav>
+      </aside>
+
+      <main class="account-main">
         <router-view />
-      </el-main>
-    </el-container>
-  </el-container>
+      </main>
+    </div>
+
+    <nav class="account-bottom-nav" aria-label="账户导航">
+      <router-link
+        v-for="item in mobilePrimary"
+        :key="item.index"
+        class="account-bottom-item"
+        :class="{ active: activeMenu === item.index }"
+        :to="{ path: '/account', hash: `#${item.index}` }"
+        :aria-current="activeMenu === item.index ? 'page' : undefined"
+      >
+        <el-icon><component :is="item.icon" /></el-icon>
+        <span>{{ item.label }}</span>
+        <span v-if="item.index === 'sec-mail' && assets.unread" class="bottom-badge">
+          {{ assets.unread > 99 ? '99+' : assets.unread }}
+        </span>
+      </router-link>
+      <button
+        ref="moreTrigger"
+        type="button"
+        class="account-bottom-item"
+        :class="{ active: moreActive }"
+        aria-haspopup="dialog"
+        :aria-expanded="moreOpen"
+        @click="openMore"
+      >
+        <el-icon><Menu /></el-icon>
+        <span>更多</span>
+      </button>
+    </nav>
+
+    <div v-if="moreOpen" class="account-more-mask" @click.self="closeMore" @keydown="onMoreKeydown">
+      <section ref="moreSheet" class="account-more-sheet" role="dialog" aria-modal="true" aria-label="更多账户功能" tabindex="-1">
+        <header class="account-more-head">
+          <strong>更多账户功能</strong>
+          <button type="button" class="account-more-close" @click="closeMore">关闭</button>
+        </header>
+        <nav class="account-more-nav">
+          <router-link
+            v-for="item in mobileMore"
+            :key="item.index"
+            class="account-more-link"
+            :class="{ active: activeMenu === item.index }"
+            :to="{ path: '/account', hash: `#${item.index}` }"
+            @click="closeMore"
+          >
+            <el-icon><component :is="item.icon" /></el-icon>
+            <span>{{ item.label }}</span>
+          </router-link>
+        </nav>
+      </section>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import {
+  Box,
+  CopyDocument,
+  Menu,
+  Message,
+  Setting,
+  Ticket,
+  Trophy,
+  UploadFilled,
+  User,
+} from '@element-plus/icons-vue'
 import { usePlayerAuthStore } from '@/stores/playerAuth'
 import { usePlayerAssetsStore } from '@/stores/playerAssets'
 import { useEventAdminAuthStore } from '@/stores/eventAdminAuth'
-import { useMobile } from '@/composables/useMobile'
-import { usePanelViewportLock } from '@/composables/usePanelViewportLock'
 
 const route = useRoute()
 const router = useRouter()
 const auth = usePlayerAuthStore()
 const assets = usePlayerAssetsStore()
 const eventAuth = useEventAdminAuthStore()
-const { isMobile } = useMobile()
-usePanelViewportLock()
-
-const asideWidth = computed(() => (isMobile.value ? '132px' : '196px'))
 
 const menuItems = [
-  { index: 'sec-profile', label: '个人资料' },
-  { index: 'sec-inventory', label: '物品栏' },
-  { index: 'sec-mail', label: '邮件' },
-  { index: 'sec-account', label: '账户设置' },
-  { index: 'sec-redeem', label: '兑换码' },
-  { index: 'sec-uploads', label: '上传内容' },
-  { index: 'sec-duplicate-personal', label: '复式管理' },
-  { index: 'sec-manage-event', label: '赛事与基地' },
+  { index: 'sec-profile', label: '个人资料', icon: User },
+  { index: 'sec-inventory', label: '物品栏', icon: Box },
+  { index: 'sec-mail', label: '邮件', icon: Message },
+  { index: 'sec-account', label: '账户设置', icon: Setting },
+  { index: 'sec-redeem', label: '兑换码', icon: Ticket },
+  { index: 'sec-uploads', label: '上传内容', icon: UploadFilled },
+  { index: 'sec-duplicate-personal', label: '复式管理', icon: CopyDocument },
+  { index: 'sec-manage-event', label: '赛事与基地', icon: Trophy },
 ]
+
+const mobilePrimary = computed(() => menuItems.slice(0, 4))
+const mobileMore = computed(() => menuItems.slice(4))
+const moreActive = computed(() => mobileMore.value.some((item) => item.index === activeMenu.value))
+const moreOpen = ref(false)
+const moreTrigger = ref(null)
+const moreSheet = ref(null)
+
+async function openMore() {
+  moreOpen.value = true
+  await nextTick()
+  moreSheet.value?.querySelector('a, button')?.focus()
+}
+
+function closeMore() {
+  moreOpen.value = false
+  nextTick(() => moreTrigger.value?.focus())
+}
+
+function onMoreKeydown(event) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeMore()
+    return
+  }
+  if (event.key !== 'Tab') return
+  const focusable = [...moreSheet.value.querySelectorAll('a[href], button:not([disabled])')]
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
 
 const LEGACY_HASH = {
   'sec-apply': 'sec-manage-event',
@@ -78,18 +184,18 @@ const activeMenu = computed(() => {
   return 'sec-profile'
 })
 
-function onSelect(index) {
-  router.replace({ path: '/account', hash: `#${index}` })
-}
-
 function onLogout() {
   auth.logout()
   eventAuth.logout()
   router.replace('/')
 }
 
-function refreshMail() { if (auth.isLoggedIn && !document.hidden) assets.refreshSummary().catch(() => {}) }
+function refreshMail() {
+  if (auth.isLoggedIn && !document.hidden) assets.refreshSummary().catch(() => {})
+}
+
 watch(() => auth.userId, () => { assets.syncOwner(); refreshMail() }, { immediate: true })
+
 let summaryTimer
 onMounted(async () => {
   summaryTimer = setInterval(refreshMail, 30000)
@@ -98,148 +204,297 @@ onMounted(async () => {
   if (!auth.loaded) await auth.fetchMe()
   refreshMail()
 })
-onBeforeUnmount(() => { clearInterval(summaryTimer); window.removeEventListener('focus', refreshMail); document.removeEventListener('visibilitychange', refreshMail) })
+onBeforeUnmount(() => {
+  clearInterval(summaryTimer)
+  window.removeEventListener('focus', refreshMail)
+  document.removeEventListener('visibilitychange', refreshMail)
+})
 </script>
 
 <style scoped>
 .account-layout {
-  min-height: 100vh;
-  height: 100vh;
-  height: 100dvh;
-  width: 100%;
-  max-width: 100%;
-  overflow: hidden;
+  min-height: 100dvh;
   background: #f5f7fa;
-}
-.account-aside {
-  background: #ffffff;
-  color: #303133;
-  border-right: 1px solid #e4e7ed;
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-.account-brand {
-  padding: 20px 16px;
-  font-weight: 400;
-  font-size: 16px;
-  color: #303133;
-  border-bottom: 1px solid #e4e7ed;
-  flex-shrink: 0;
-}
-.aside-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.account-aside :deep(.account-menu.el-menu) {
-  border-right: none;
-  background: #ffffff;
-  flex: 1;
-}
-.account-aside :deep(.el-menu-item) {
   color: #303133;
 }
-.account-aside :deep(.el-menu-item.is-active) {
-  color: #409eff;
-  background-color: #ecf5ff;
-}
-.account-aside :deep(.el-menu-item:hover) {
-  color: #409eff;
-  background-color: #f5f7fa;
-}
-.aside-footer {
-  padding: 12px 16px 20px;
-  border-top: 1px solid #e4e7ed;
-}
-.home-btn {
-  width: 100%;
-}
-.account-body {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  max-width: 100%;
-}
-.account-header {
+
+.account-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-height: 56px;
+  padding: 8px clamp(12px, 4vw, 24px);
   background: #fff;
   border-bottom: 1px solid #e4e7ed;
-  padding: 0 16px;
-  height: 56px;
-  flex-shrink: 0;
 }
-.account-user {
+
+.account-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: #303133;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-brand span {
+  color: #909399;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.account-top-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.account-home {
   color: #606266;
-  font-size: 14px;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.account-user {
+  max-width: 160px;
+  color: #606266;
+  font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mail-badge { margin-left:10px; padding:0 6px; border-radius:10px; background:#e7efe7; color:#4a7458; font-size:11px; line-height:19px; }
+
+.account-body {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  align-items: start;
+  min-height: calc(100dvh - 56px);
+}
+
+.account-aside {
+  align-self: start;
+  min-height: calc(100dvh - 56px);
+  padding: 12px 8px;
+  background: #fff;
+  border-right: 1px solid #e4e7ed;
+}
+
+.account-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.account-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: #303133;
+  font-size: 14px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.account-nav-item:hover {
+  color: #409eff;
+  background: #f5f7fa;
+}
+
+.account-nav-item.active {
+  color: #409eff;
+  background: #ecf5ff;
+}
+
 .account-main {
-  padding: 20px;
   min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
+  padding: clamp(12px, 3vw, 24px);
+}
+
+.account-main :deep(.account-page) {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.mail-badge {
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #e7efe7;
+  color: #4a7458;
+  font-size: 11px;
+  line-height: 19px;
+}
+
+.account-bottom-nav {
+  display: none;
+}
+
+.account-more-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.account-more-sheet {
+  width: 100%;
+  max-height: 80dvh;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  background: #fff;
+  border-radius: 16px 16px 0 0;
 }
-@media (max-width: 768px) {
-  .account-brand {
-    padding: 14px 10px;
-    font-size: 14px;
+
+.account-more-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.account-more-head strong {
+  font-size: 15px;
+}
+
+.account-more-close {
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: #409eff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.account-more-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0 0;
+}
+
+.account-more-title {
+  margin: 0 0 8px;
+  color: #909399;
+  font-size: 13px;
+}
+
+.account-more-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: #303133;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.account-more-link.active {
+  color: #409eff;
+  background: #ecf5ff;
+}
+
+@media (min-width: 768px) {
+  .account-topbar {
+    height: 56px;
+    min-height: 56px;
+    flex-wrap: nowrap;
   }
-  .account-aside :deep(.el-menu-item) {
-    padding-left: 12px !important;
-    height: 44px;
-    line-height: 44px;
-    font-size: 13px;
+}
+
+@media (max-width: 767.98px) {
+  .account-topbar {
+    min-height: auto;
   }
-  .aside-footer {
-    padding: 10px;
-  }
-  .account-main {
-    padding: 10px;
-  }
+
   .account-user {
-    max-width: 120px;
+    display: none;
   }
-}
-@media (max-width: 640px) {
-  .account-layout { flex-direction: column; }
+
+  .account-body {
+    display: block;
+    min-height: 0;
+  }
+
   .account-aside {
-    width: 100% !important;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    overflow: visible;
-    border-right: 0;
-    border-bottom: 1px solid #e4e7ed;
+    display: none;
   }
-  .account-brand { padding: 10px 12px; border-bottom: 0; }
-  .aside-body { display: contents; }
-  .account-aside :deep(.account-menu.el-menu) {
-    grid-column: 1 / -1;
-    grid-row: 2;
+
+  .account-main {
+    padding: 12px;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .account-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
     display: flex;
-    flex-wrap: wrap;
-    padding: 4px 6px;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: #fff;
     border-top: 1px solid #e4e7ed;
   }
-  .account-aside :deep(.el-menu-item) {
-    height: 36px;
-    line-height: 36px;
-    padding: 0 10px !important;
+
+  .account-bottom-item {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px;
+    border: 0;
+    background: transparent;
+    color: #606266;
+    font: inherit;
+    font-size: 11px;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
   }
-  .aside-footer { grid-column: 2; grid-row: 1; padding: 6px 12px; border-top: 0; }
-  .home-btn { width: auto; height: 28px; }
-  .account-body { min-height: 0; }
-  .account-header { height: 42px; padding: 0 12px; }
+
+  .account-bottom-item .el-icon {
+    font-size: 20px;
+  }
+
+  .account-bottom-item.active {
+    color: #409eff;
+  }
+
+  .bottom-badge {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 4px);
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: #f56c6c;
+    color: #fff;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+  }
 }
 </style>

@@ -21,7 +21,7 @@
       </nav>
     </header>
 
-    <main class="catalog">
+    <div class="catalog">
       <section
         v-for="(sec, idx) in sections"
         :id="`sec-${sec.key}`"
@@ -117,7 +117,7 @@
           </router-link>
         </div>
       </section>
-    </main>
+    </div>
 
     <section id="sec-public" class="bottom">
       <div class="main-disc">
@@ -147,7 +147,6 @@
     <footer class="foot">
       <span>Salasasa · Mahjong Library</span>
       <router-link to="/rule-research">规则搜集归档</router-link>
-      <router-link to="/">返回主站</router-link>
     </footer>
   </div>
 </template>
@@ -253,7 +252,8 @@ watch(
 )
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@use '../styles/breakpoints' as bp;
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&display=swap');
 
 .lib {
@@ -265,15 +265,16 @@ watch(
   --accent: #1f6b52;
   --mark: #c45c3a;
   position: relative;
-  min-height: 100vh;
+  min-width: 0;
   color: var(--ink);
   background: var(--paper);
   font-family: 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  overflow-x: hidden;
+  /* 长标题/多语言允许自然换行，不用 ellipsis */
+  overflow-wrap: anywhere;
 }
 
 .lib-bg {
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 0;
@@ -281,6 +282,8 @@ watch(
     radial-gradient(ellipse 80% 50% at 10% -10%, rgba(31, 107, 82, 0.18), transparent 55%),
     radial-gradient(ellipse 60% 40% at 100% 20%, rgba(196, 92, 58, 0.1), transparent 50%),
     linear-gradient(180deg, #e8f1eb 0%, var(--paper) 35%, #d8e6de 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 .grain {
@@ -295,21 +298,24 @@ watch(
   position: absolute;
   top: 0;
   bottom: 0;
-  left: clamp(12px, 4vw, 40px);
+  /* 对齐 920px 正文栏左缘；窄屏时贴住页面内容区 */
+  left: max(0px, calc(50% - 460px));
   width: 1px;
   background: linear-gradient(180deg, transparent, var(--line) 12%, var(--line) 88%, transparent);
 }
 
+/* 横向留白交给外层 PageShell，这里只保留阅读宽度 */
 .hero,
 .catalog,
 .bottom,
 .foot {
   position: relative;
   z-index: 1;
+  width: 100%;
   max-width: 920px;
-  margin: 0 auto;
-  padding-left: clamp(28px, 6vw, 56px);
-  padding-right: clamp(18px, 4vw, 32px);
+  margin-inline: auto;
+  padding-inline: clamp(12px, 2vw, 24px);
+  box-sizing: border-box;
 }
 
 .hero {
@@ -355,7 +361,10 @@ watch(
 .jump {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-height: 44px;
   padding: 6px 12px;
+  box-sizing: border-box;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.35);
   color: var(--ink);
@@ -381,12 +390,22 @@ watch(
 
 .shelf {
   display: grid;
-  grid-template-columns: minmax(140px, 200px) 1fr;
-  gap: 14px 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
   padding: 16px 0 18px;
   border-top: 1px solid var(--line);
+  /* 锚点跳转避开 SiteShell 的 sticky 顶栏 */
+  scroll-margin-top: calc(var(--app-nav-height) + 12px);
   animation: rise 0.65s ease both;
   animation-delay: var(--delay);
+}
+
+/* 仅「侧栏元信息 + 内容」的拓扑变化用断点，其余交给流式网格 */
+@include bp.up(tablet) {
+  .shelf {
+    grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
+    gap: 14px 20px;
+  }
 }
 
 .shelf-meta {
@@ -483,19 +502,22 @@ watch(
 }
 
 .tags {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 8px;
-  align-content: flex-start;
+  align-content: start;
+  min-width: 0;
 }
 
 .tag {
   --ink: var(--accent);
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 38px;
+  width: 100%;
+  min-height: 44px;
   padding: 6px 10px 6px 8px;
+  box-sizing: border-box;
   text-decoration: none;
   color: inherit;
   background: rgba(255, 255, 255, 0.55);
@@ -520,6 +542,7 @@ watch(
 
 .tag-text {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 1px;
   min-width: 0;
@@ -528,7 +551,8 @@ watch(
 .tag-text strong {
   font-size: 13px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .tag-text em {
@@ -536,18 +560,21 @@ watch(
   font-size: 10px;
   color: var(--ink-soft);
   letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
 }
 
 .tag-go {
-  margin-left: 4px;
+  margin-left: auto;
+  padding-left: 4px;
   font-size: 12px;
   color: var(--ink-soft);
-  opacity: 0;
-  transform: translateX(-4px);
+  opacity: 0.35;
+  transform: translateX(-2px);
   transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.tag:hover .tag-go {
+.tag:hover .tag-go,
+.tag:focus-visible .tag-go {
   opacity: 1;
   transform: translateX(0);
 }
@@ -558,6 +585,7 @@ watch(
 
 .lineage-btn {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
   width: 100%;
@@ -582,6 +610,7 @@ watch(
 .lineage-links {
   display: flex;
   flex-direction: column;
+  flex-wrap: wrap;
   gap: 0.4rem;
   margin-left: auto;
   flex-shrink: 0;
@@ -649,18 +678,27 @@ watch(
 
 .bottom {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: start;
   padding-top: 18px;
   padding-bottom: 44px;
   border-top: 1px solid var(--line);
+  scroll-margin-top: calc(var(--app-nav-height) + 12px);
   animation: rise 0.65s ease both;
   animation-delay: 0.25s;
 }
 
+/* 内容侧栏只在 large 档并排，992–1199 仍保持单列 */
+@include bp.up(large) {
+  .bottom {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  }
+}
+
 .main-disc,
 .recent {
+  min-width: 0;
   background: rgba(255, 255, 255, 0.45);
   border: 1px solid var(--line);
   padding: 14px 16px 16px;
@@ -734,10 +772,8 @@ watch(
 .recent-title {
   font-size: 13px;
   font-weight: 600;
-  line-height: 1.35;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .recent-meta {
@@ -776,23 +812,6 @@ watch(
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@media (max-width: 760px) {
-  .bottom {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 720px) {
-  .shelf {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .rail {
-    left: 14px;
   }
 }
 </style>

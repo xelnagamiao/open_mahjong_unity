@@ -1,0 +1,61 @@
+@use './breakpoints' as bp;
+
+/*
+ * Batch 0 布局 tokens。
+ * 颜色沿用 App.vue 里的 --omu-*，这里只补尺寸/间距/层级，避免和旧主题打架。
+ * 全局四档：768 / 992 / 1200（见 breakpoints.scss）。
+ */
+:root {
+  --app-bg: #f5f5f5;
+  --app-surface: var(--omu-surface, #ffffff);
+  --app-surface-soft: var(--omu-surface-soft, rgba(255, 255, 255, 0.96));
+  --app-border: var(--omu-border, #ebeef5);
+  --app-border-strong: var(--omu-border-strong, #dcdfe6);
+  --app-text: var(--omu-text, #303133);
+  --app-text-soft: var(--omu-text-soft, #606266);
+  --app-text-muted: var(--omu-text-muted, #909399);
+  --app-accent: var(--omu-accent, #409eff);
+
+  --app-page-max: 1200px;
+  --app-gutter: clamp(12px, 4vw, 32px);
+  --app-nav-height: 56px;
+  --app-rail-width: 64px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: clamp(18px, 1.2vw + 14px, 22px);
+  --text-xl: clamp(22px, 2vw + 16px, 30px);
+  --text-2xl: clamp(28px, 3vw + 18px, 40px);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --tap-min: 44px;
+  --prose-max: 72ch;
+
+  --side-panel-min: 240px;
+  --side-panel-max: 300px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+/*
+ * 768–991 平板只显示 64px 图标栏；≥992 桌面展开 200px 并显示文字。
+ * 这是 App 侧栏的组件行为，断点值仍来自 breakpoints.scss。
+ */
+@include bp.up(desktop) {
+  :root {
+    --app-rail-width: 200px;
+  }
+}

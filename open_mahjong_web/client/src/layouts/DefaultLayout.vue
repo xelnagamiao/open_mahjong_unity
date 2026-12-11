@@ -1,5 +1,9 @@
 <template>
-  <el-container class="default-layout" :class="layoutToneClass">
+  <SiteShell v-if="useSiteShell">
+    <router-view />
+  </SiteShell>
+
+  <el-container v-else class="default-layout" :class="layoutToneClass">
     <el-header class="layout-header">
       <nav-bar />
     </el-header>
@@ -19,8 +23,11 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import NavBar from '@/components/NavBar.vue'
 import AppFooter from '@/components/AppFooter.vue'
+import SiteShell from '@/components/SiteShell.vue'
 
 const route = useRoute()
+
+const useSiteShell = computed(() => route.meta.responsiveShell === true)
 
 const layoutToneClass = computed(() => {
   const path = route.path || ''

@@ -1,8 +1,9 @@
 <template>
-  <div class="home">
-    <header class="welcome">
-      <h1>欢迎来到salasasa.cn</h1>
-    </header>
+  <PageShell>
+    <div class="home">
+      <header class="welcome">
+        <h1>欢迎来到salasasa.cn</h1>
+      </header>
 
     <section class="plat">
       <div class="hd">
@@ -21,8 +22,14 @@
             <option v-for="rule in allRuleOptions" :key="rule.value" :value="rule.value">{{ tr(rule.label) }}</option>
           </select>
         </label>
+        <label class="rule-compact">
+          <span class="rule-compact__caption">{{ tr('规则') }}</span>
+          <select :value="activeRule" :aria-label="tr('规则')" @change="selectRule($event.target.value)">
+            <option v-for="rule in allRuleOptions" :key="rule.value" :value="rule.value">{{ tr(rule.label) }}</option>
+          </select>
+        </label>
       </div>
-      <div class="bd">
+      <SplitLayout class="plat-body">
         <div class="stats-side">
           <div class="filter-row">
             <div class="tier-tabs">
@@ -58,12 +65,14 @@
             </div>
           </div>
         </div>
-        <aside class="query-side">
-          <h3>数据站</h3>
-          <p>可查询平台/玩家的对局数据，进行筛选或分析</p>
-          <router-link class="btn" to="/player-data">进入数据站</router-link>
-        </aside>
-      </div>
+        <template #rail>
+          <aside class="query-side">
+            <h3>数据站</h3>
+            <p>可查询平台/玩家的对局数据，进行筛选或分析</p>
+            <router-link class="btn" to="/player-data">进入数据站</router-link>
+          </aside>
+        </template>
+      </SplitLayout>
     </section>
 
     <section class="sec">
@@ -216,7 +225,8 @@
         </template>
       </div>
     </section>
-  </div>
+    </div>
+  </PageShell>
 </template>
 
 <script setup>
@@ -227,6 +237,8 @@ import { eventStatusLabel } from '@/utils/eventMeta'
 import { usePlayerAuthStore } from '@/stores/playerAuth'
 import { locale, tr } from '@/i18n'
 import DiscordEntry from '@/components/DiscordEntry.vue'
+import PageShell from '@/components/layout/PageShell.vue'
+import SplitLayout from '@/components/layout/SplitLayout.vue'
 
 const auth = usePlayerAuthStore()
 
@@ -347,14 +359,17 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@use '../styles/breakpoints' as bp;
+
 .home {
   color: #333;
+  min-width: 0;
 }
 
 .welcome {
-  margin-bottom: 18px;
-  padding: 22px 20px;
+  margin-bottom: var(--space-4);
+  padding: clamp(16px, 3vw, 22px) clamp(14px, 4vw, 20px);
   background: #1a1a1a;
   color: #fff;
   text-align: center;
@@ -362,7 +377,7 @@ onMounted(() => {
 
 .welcome h1 {
   margin: 0;
-  font-size: 1.55rem;
+  font-size: clamp(1.25rem, 1.8vw + 1rem, 1.6rem);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -388,14 +403,14 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  width: 50%;
+  flex: 1 1 360px;
   min-width: 0;
   gap: 0;
 }
 
 .hd-rules button {
-  flex: 1;
-  min-width: max-content;
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 14px 8px;
   font-size: 14px;
   color: #ccc;
@@ -404,25 +419,76 @@ onMounted(() => {
   cursor: pointer;
   font-family: inherit;
   text-align: center;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .rule-picker {
+  flex: 1 1 220px;
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   padding: 8px 12px;
 }
 
 .rule-picker select {
-  width: 200px;
+  width: min(200px, 100%);
   max-width: 100%;
   color: #eee;
   background: #2a2a2a;
   border: 1px solid #555;
   padding: 6px;
   font: inherit;
+}
+
+.rule-compact {
+  display: none;
+}
+
+@include bp.down(tablet) {
+  .hd {
+    padding: 8px 12px;
+  }
+
+  .hd-rules,
+  .rule-picker {
+    display: none;
+  }
+
+  .rule-compact {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .rule-compact__caption {
+    flex: 0 0 auto;
+    color: #bbb;
+    font-size: 13px;
+  }
+
+  .rule-compact select {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid #555;
+    border-radius: 4px;
+    background: #2a2a2a;
+    color: #eee;
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .rule-compact select:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 1px;
+  }
 }
 
 .hd-rules button:hover {
@@ -434,12 +500,6 @@ onMounted(() => {
   color: #fff;
   font-weight: 700;
   background: #409eff;
-}
-
-.bd {
-  display: grid;
-  grid-template-columns: 1fr 200px;
-  min-height: 200px;
 }
 
 .stats-side {
@@ -505,7 +565,7 @@ onMounted(() => {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(120px, 11vw, 150px)), 1fr));
   gap: 8px 12px;
 }
 
@@ -799,18 +859,7 @@ onMounted(() => {
 .grid {
   display: grid;
   gap: 16px;
-}
-
-.g3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.g2 {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.g4 {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
 }
 
 .card {
@@ -819,6 +868,8 @@ onMounted(() => {
   min-height: 140px;
   color: #fff;
   text-decoration: none;
+  overflow-wrap: anywhere;
+  min-width: 0;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
@@ -860,7 +911,7 @@ onMounted(() => {
 }
 
 .ad-slot {
-  grid-column: span 2;
+  grid-column: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -888,62 +939,5 @@ onMounted(() => {
   line-height: 1.5;
 }
 
-@media (max-width: 900px) {
-  .hd-rules {
-    width: 100%;
-  }
-
-  .bd {
-    grid-template-columns: 1fr;
-  }
-
-  .filter-sep {
-    display: none;
-  }
-
-  .stats-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .g3,
-  .g4,
-  .g2 {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-@media (max-width: 560px) {
-  .home:is(:lang(fr), :lang(de), :lang(ru), :lang(es)) .g3,
-  .home:is(:lang(fr), :lang(de), :lang(ru), :lang(es)) .g4,
-  .home:is(:lang(fr), :lang(de), :lang(ru), :lang(es)) .g2 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .home:is(:lang(fr), :lang(de), :lang(ru), :lang(es)) .ad-slot {
-    grid-column: auto;
-  }
-
-  .welcome h1 {
-    font-size: 1.25rem;
-  }
-
-  .hd-rules button {
-    padding: 12px 6px;
-    font-size: 13px;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .g3,
-  .g4,
-  .g2 {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .tier-tabs button {
-    padding: 6px 8px;
-  }
-}
+/* 列数与间距交给 auto-fit / clamp；不再按 900/560 改列数。 */
 </style>
