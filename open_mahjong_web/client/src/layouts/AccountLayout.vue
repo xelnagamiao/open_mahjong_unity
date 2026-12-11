@@ -59,21 +59,24 @@
         </span>
       </router-link>
       <button
+        ref="moreTrigger"
         type="button"
         class="account-bottom-item"
         :class="{ active: moreActive }"
-        @click="moreOpen = true"
+        aria-haspopup="dialog"
+        :aria-expanded="moreOpen"
+        @click="openMore"
       >
         <el-icon><Menu /></el-icon>
         <span>更多</span>
       </button>
     </nav>
 
-    <div v-if="moreOpen" class="account-more-mask" @click.self="moreOpen = false">
-      <section class="account-more-sheet" role="dialog" aria-modal="true" aria-label="更多账户功能">
+    <div v-if="moreOpen" class="account-more-mask" @click.self="closeMore" @keydown="onMoreKeydown">
+      <section ref="moreSheet" class="account-more-sheet" role="dialog" aria-modal="true" aria-label="更多账户功能" tabindex="-1">
         <header class="account-more-head">
           <strong>更多账户功能</strong>
-          <button type="button" class="account-more-close" @click="moreOpen = false">关闭</button>
+          <button type="button" class="account-more-close" @click="closeMore">关闭</button>
         </header>
         <nav class="account-more-nav">
           <router-link
@@ -82,7 +85,7 @@
             class="account-more-link"
             :class="{ active: activeMenu === item.index }"
             :to="{ path: '/account', hash: `#${item.index}` }"
-            @click="moreOpen = false"
+            @click="closeMore"
           >
             <el-icon><component :is="item.icon" /></el-icon>
             <span>{{ item.label }}</span>
@@ -94,7 +97,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Box,
@@ -132,6 +135,38 @@ const mobilePrimary = computed(() => menuItems.slice(0, 4))
 const mobileMore = computed(() => menuItems.slice(4))
 const moreActive = computed(() => mobileMore.value.some((item) => item.index === activeMenu.value))
 const moreOpen = ref(false)
+const moreTrigger = ref(null)
+const moreSheet = ref(null)
+
+async function openMore() {
+  moreOpen.value = true
+  await nextTick()
+  moreSheet.value?.querySelector('a, button')?.focus()
+}
+
+function closeMore() {
+  moreOpen.value = false
+  nextTick(() => moreTrigger.value?.focus())
+}
+
+function onMoreKeydown(event) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeMore()
+    return
+  }
+  if (event.key !== 'Tab') return
+  const focusable = [...moreSheet.value.querySelectorAll('a[href], button:not([disabled])')]
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
 
 const LEGACY_HASH = {
   'sec-apply': 'sec-manage-event',

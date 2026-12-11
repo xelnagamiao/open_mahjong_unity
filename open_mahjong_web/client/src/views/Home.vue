@@ -25,7 +25,7 @@
         <label class="rule-compact">
           <span class="rule-compact__caption">{{ tr('规则') }}</span>
           <select :value="activeRule" :aria-label="tr('规则')" @change="selectRule($event.target.value)">
-            <option v-for="r in RULE_DEFS" :key="r.value" :value="r.value">{{ tr(r.label) }}</option>
+            <option v-for="rule in allRuleOptions" :key="rule.value" :value="rule.value">{{ tr(rule.label) }}</option>
           </select>
         </label>
       </div>

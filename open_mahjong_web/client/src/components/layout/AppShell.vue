@@ -443,16 +443,18 @@ function onRailSelect(key) {
 }
 
 @include bp.up(tablet) {
+  .app-shell__body {
+    grid-template-columns: var(--app-rail-width) minmax(0, 1fr);
+  }
+}
+
+@include bp.up(large) {
   .app-shell__menu {
     display: none;
   }
 
   .app-shell__links {
     display: flex;
-  }
-
-  .app-shell__body {
-    grid-template-columns: var(--app-rail-width) minmax(0, 1fr);
   }
 }
 

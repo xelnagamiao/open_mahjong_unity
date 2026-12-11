@@ -71,7 +71,7 @@ test('download page displays the game release and only adds a distinct store bui
       versionName: '0.5.89', releaseVersion: 34, buildNumber }, origin)
     const app = Vue.createSSRApp({ render, setup: () => ({ release, loading: false, error: '',
       channelHint: '', installLabel: '下载IPA测试包', loadRelease: () => {} }) })
-    for (const name of ['el-button', 'router-link'])
+    for (const name of ['el-button', 'router-link', 'PageShell'])
       app.component(name, { setup: (_, { slots }) => () => Vue.h('span', slots.default?.()) })
     app.config.warnHandler = message => { throw new Error(message) }
     const html = await renderToString(app)
