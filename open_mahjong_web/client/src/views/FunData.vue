@@ -152,7 +152,7 @@ onMounted(loadFunStats)
 </script>
 
 <style scoped>
-.fun-data { color: #1f2329; }
+.fun-data { color: #1f2329; min-width: 0; }
 .page-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin: 8px 0 18px; padding-bottom:14px; border-bottom:1px solid #dcdfe6; }
 .page-heading h1 { margin:0 0 5px; font-size:24px; font-weight:700; color:#1f2329; }
 .page-heading p { margin:0; color:#606266; font-size:13px; }
@@ -167,7 +167,7 @@ onMounted(loadFunStats)
 }
 .board-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 16px;
   margin-bottom: 16px;
   min-height: 120px;
@@ -176,8 +176,9 @@ onMounted(loadFunStats)
   background: #fff;
   border: 1px solid #ebeef5;
   border-radius: 8px;
-  padding: 16px;
+  padding: clamp(10px, 2.5vw, 16px);
   margin-bottom: 16px;
+  min-width: 0;
 }
 .board-grid .section-card { margin-bottom: 0; }
 .section-title {
@@ -197,12 +198,13 @@ onMounted(loadFunStats)
 }
 .rank-row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
   gap: 8px;
   align-items: center;
   padding: 7px 0;
   border-bottom: 1px dashed #eef0f3;
   font-size: 13px;
+  min-width: 0;
 }
 .rank-row:last-child { border-bottom: none; }
 .place {
@@ -222,9 +224,8 @@ onMounted(loadFunStats)
 .name {
   color: #303133;
   text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .name:hover { color: #409eff; }
 .games {
@@ -237,8 +238,7 @@ onMounted(loadFunStats)
 .score {
   font-weight: 700;
   font-family: Consolas, Menlo, monospace;
-  min-width: 88px;
-  margin-left: 16px;
+  min-width: 72px;
   text-align: right;
   white-space: nowrap;
 }
@@ -254,16 +254,20 @@ onMounted(loadFunStats)
 }
 .classic-card {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px;
   padding: 12px;
   border: 1px solid #eef0f3;
   border-radius: 6px;
+  min-width: 0;
 }
+.classic-main { flex: 1 1 260px; min-width: 0; }
 .classic-title {
   font-size: 15px;
   font-weight: 600;
   color: #1f2329;
+  overflow-wrap: anywhere;
 }
 .classic-meta {
   margin-top: 4px;
@@ -310,22 +314,25 @@ onMounted(loadFunStats)
 .rank-4 { background: #ff7a7a; color: #fff; }
 .classic-actions {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  flex: 0 0 auto;
 }
 .replay-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 4px;
   font-size: 13px;
   color: #409eff;
   text-decoration: none;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .replay-link:hover { text-decoration: underline; }
-@media (max-width: 720px) {
-  .board-grid { grid-template-columns: 1fr; }
-  .classic-card {
-    flex-direction: column;
-  }
-  .classic-actions { flex-direction: row; }
+/* 触屏设备放大点击目标（输入方式判断，不是视口断点） */
+@media (pointer: coarse) {
+  .replay-link { min-height: 44px; padding-inline: 8px; }
+  .player { min-height: 44px; }
 }
 </style>

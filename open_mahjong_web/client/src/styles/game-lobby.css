@@ -9,7 +9,7 @@
   --lobby-rank-panel-inset: 26px;
   --lobby-column-limit: calc(var(--lobby-title-height) + var(--lobby-section-gap) + var(--lobby-rank-list-height) + var(--lobby-rank-panel-inset));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 16px;
 }
@@ -35,7 +35,7 @@
 }
 
 .lobby-room-column {
-  max-height: var(--lobby-column-limit);
+  max-height: none;
 }
 
 .lobby-room-column > :not(.lobby-room-section, .lobby-room-panel),
@@ -51,6 +51,11 @@
   overscroll-behavior-y: contain;
 }
 
+.lobby-room-list {
+  /* 堆叠布局下列表自己滚动；并排时由主列高度接管（见下方 large 规则） */
+  max-height: min(55vh, var(--lobby-rank-list-height));
+}
+
 .lobby-rank-list {
   max-height: var(--lobby-rank-list-height);
 }
@@ -61,17 +66,22 @@
   line-height: 1.25;
 }
 
-@media (max-width: 900px) {
+/*
+ * 主列 + 排行榜：只有 large（≥1200）才并排。
+ * 默认单列，992–1199 仍是单列，避免 240–300px 侧栏把主栏挤窄。
+ * 侧栏宽度随视口流式变化，240 起步、300 封顶。
+ */
+@media (min-width: 1200px) {
   .lobby-columns {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(240px, 24vw, 300px);
   }
 
   .lobby-room-column {
-    max-height: none;
+    max-height: var(--lobby-column-limit);
   }
 
   .lobby-room-list {
-    max-height: min(55vh, var(--lobby-rank-list-height));
+    max-height: none;
   }
 }
 
@@ -94,6 +104,8 @@
   flex: 1;
   min-width: 0;
   width: 0;
+  box-sizing: border-box;
+  min-height: var(--tap-min, 44px);
   padding: 8px 10px;
   border: 1px solid #ddd;
   font-size: 14px;
@@ -150,7 +162,7 @@
 :where(.game-lobby) .room-players { display: flex; min-width: 0; max-width: 100%; flex-wrap: wrap; gap: 6px; }
 :where(.game-lobby) .player-chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: min(180px, 100%); padding: 4px 8px 4px 4px; border: 1px solid #d9ecff; border-radius: 18px; background: #f3f9ff; color: #303133; }
 :where(.game-lobby) .player-chip i { display: grid; flex: 0 0 24px; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #409eff; color: #fff; font-style: normal; font-weight: 700; }
-:where(.game-lobby) .player-chip b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(.game-lobby) .player-chip b { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
 :where(.game-lobby) .player-chip small { flex-shrink: 0; padding: 1px 4px; border-radius: 3px; background: #409eff; color: #fff; font-size: 10px; }
 :where(.game-lobby) .player-chip.waiting { border-style: dashed; background: #fafafa; color: #909399; }
 
@@ -166,7 +178,11 @@
 }
 
 :where(.game-lobby) .panel-btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--tap-min, 44px);
   padding: 8px 14px;
   background: #409eff;
   color: #fff;

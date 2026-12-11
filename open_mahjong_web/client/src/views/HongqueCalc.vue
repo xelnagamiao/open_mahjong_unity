@@ -622,7 +622,9 @@ const resetAll = () => {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@use '../styles/breakpoints' as bp;
+
 .hongque-calc {
   max-width: 920px;
   margin: 0 auto;
@@ -633,14 +635,14 @@ const resetAll = () => {
 .page-header {
   text-align: center;
   margin: 0 auto 16px;
-  color: white;
+  color: #fff;
 }
 
 .page-header h1 {
   font-size: 1.75rem;
   margin: 0 0 6px;
   font-weight: bold;
-  color: white;
+  color: #fff;
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.35);
 }
 
@@ -786,8 +788,14 @@ const resetAll = () => {
 
 .meld-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+
+@include bp.up(tablet) {
+  .meld-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .meld-slot {
@@ -1121,7 +1129,7 @@ const resetAll = () => {
   line-height: 1.4;
 }
 
-@media (max-width: 640px) {
+@include bp.down(tablet) {
   .hongque-calc:is(:lang(fr), :lang(de), :lang(ru), :lang(es)) .notation-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

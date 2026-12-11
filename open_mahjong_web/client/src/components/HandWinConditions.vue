@@ -48,11 +48,24 @@ import { locale, tr } from '@/i18n'
 defineProps({ form: { type: Object, required: true }, rule: { type: String, required: true }, closed: { type: Boolean, default: true } })
 const bonuses = [{ key: 'dora', label: '宝牌', max: 40 }, { key: 'redDora', label: '赤宝牌', max: 4 }, { key: 'uraDora', label: '里宝牌', max: 40 }]
 </script>
-<style scoped>
+<style lang="scss" scoped>
+@use '../styles/breakpoints' as bp;
+
 .win-conditions { padding: 8px 12px; border-top: 1px dashed var(--omu-border, #ebeef5); color: var(--omu-text-soft, #475569); font-size: 12.5px; }
-.condition-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; }
+.condition-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; min-width: 0; }
 .condition-row:last-child { margin-bottom: 0; }
-.bonus-input { display: inline-flex; gap: 6px; align-items: center; }
+.condition-row > * { max-width: 100%; }
+.condition-row :deep(.el-checkbox) { max-width: 100%; height: auto; }
+.condition-row :deep(.el-checkbox__label) { white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+.condition-row :deep(.el-select) { min-width: 0; max-width: 100%; }
+.condition-row :deep(.el-select__selected-item) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bonus-input { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 100%; }
 .bonus-input .el-input-number { width: 90px; }
 .hint { margin: 6px 0 0; font-size: 12px; line-height: 1.6; }
+
+@include bp.down(tablet) {
+  .condition-row :deep(.el-select) {
+    width: 100% !important;
+  }
+}
 </style>

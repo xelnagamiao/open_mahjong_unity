@@ -53,7 +53,9 @@ const flowerTiles = [51, 52, 53, 54, 55, 56, 57, 58]
 const onPick = (id) => emit('pick', id)
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@use '../styles/breakpoints' as bp;
+
 .tile-palette {
   display: flex;
   flex-direction: column;
@@ -93,19 +95,27 @@ const onPick = (id) => emit('pick', id)
   scrollbar-width: thin;
 }
 
-.tile-palette:lang(es) .row-label {
-  width: 9em;
+.tile-palette:is(:lang(en), :lang(fr), :lang(de), :lang(ru), :lang(es)) .row-label {
+  width: auto;
+  max-width: 9em;
   line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 640px) {
-  .tile-palette:lang(es) .palette-row {
+@include bp.down(tablet) {
+  .tile-palette:is(:lang(en), :lang(fr), :lang(de), :lang(ru), :lang(es)) .palette-row {
     flex-direction: column;
     align-items: stretch;
     gap: 2px;
   }
 
-  .tile-palette:lang(es) .row-label { width: auto; }
-  .tile-palette:lang(es) .palette-tiles { flex: none; }
+  .tile-palette:is(:lang(en), :lang(fr), :lang(de), :lang(ru), :lang(es)) .row-label {
+    max-width: none;
+  }
+
+  .tile-palette:is(:lang(en), :lang(fr), :lang(de), :lang(ru), :lang(es)) .palette-tiles {
+    flex: none;
+  }
 }
 </style>

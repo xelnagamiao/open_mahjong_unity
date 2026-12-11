@@ -70,11 +70,12 @@ function toggleNoWait() {
 </script>
 
 <style scoped>
+.exercise { min-width: 0; }
 .row-label { color: #555; font-size: 14px; margin-bottom: 8px; }
 .hand {
   display: grid;
   grid-template-columns: repeat(13, minmax(0, 1fr));
-  gap: 2px;
+  gap: clamp(1px, 0.5vw, 2px);
   width: min(100%, 650px);
   margin-bottom: 22px;
 }
@@ -87,9 +88,14 @@ function toggleNoWait() {
   height: auto;
   aspect-ratio: 43 / 60;
 }
-.choices { display: grid; grid-template-columns: repeat(9, minmax(0, 56px)); gap: 5px; }
+/* 待牌格：44px 起、56px 封顶，列数由容器宽度决定，不写宽度断点 */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tap-min, 44px)), 56px));
+  gap: clamp(4px, 1vw, 5px);
+}
 .choices button {
-  min-width: 0; display: flex; padding: 3px; border: 1px solid #ddd;
+  min-width: 0; min-height: var(--tap-min, 44px); display: flex; padding: 3px; border: 1px solid #ddd;
   border-bottom: 4px solid #ddd; background: white; cursor: pointer;
 }
 .choices button:hover:enabled, .choices .picked { border-color: #409eff; background: #ecf5ff; }
@@ -101,15 +107,13 @@ function toggleNoWait() {
 .controls { margin-top: 16px; }
 .controls:empty { display: none; }
 .controls > span { color: #666; }
-.submit { min-height: 40px; border: 0; background: #2475b9; padding: 8px 14px; color: white; font: inherit; cursor: pointer; }
+.submit { min-height: var(--tap-min, 44px); border: 0; background: #2475b9; padding: 8px 14px; color: white; font: inherit; cursor: pointer; }
 .submit:disabled { opacity: .5; cursor: default; }
-.no-wait { margin-top: 8px; padding: 7px 12px; border: 1px solid #ccc; color: #333; background: white; font: inherit; font-size: 14px; cursor: pointer; }
+.no-wait { min-height: var(--tap-min, 44px); margin-top: 8px; padding: 7px 12px; border: 1px solid #ccc; color: #333; background: white; font: inherit; font-size: 14px; cursor: pointer; }
 .no-wait[aria-pressed="true"] { border-color: #409eff; background: #ecf5ff; }
+/* 页面通过 slot 传入的操作按钮（查看待牌 / 换一手）同样保证触控高度 */
+.controls :slotted(button) { min-height: var(--tap-min, 44px); }
 .reveal { display: grid; gap: 8px; margin-top: 16px; border-top: 1px solid #eee; padding-top: 12px; }
 .verdict { color: #28743c; }
 .verdict.incorrect { color: #a6302a; }
-@media (max-width: 600px) {
-  .hand { gap: 1px; }
-  .choices { grid-template-columns: repeat(5, minmax(0, 48px)); }
-}
 </style>

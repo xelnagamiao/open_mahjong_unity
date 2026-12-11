@@ -191,7 +191,9 @@ async function calculateDecompose() {
   if (showDecompositions.value) { await nextTick(); document.getElementById('gb-decompose-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 }
 </script>
-<style scoped>
+<style lang="scss" scoped>
+@use '../styles/breakpoints' as bp;
+
 .chinese {
   max-width: 880px;
   margin: 0 auto;
@@ -233,6 +235,8 @@ async function calculateDecompose() {
   font-weight: 600;
   color: var(--omu-text-soft, #606266);
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   justify-content: space-between;
   align-items: center;
   letter-spacing: 0.5px;
@@ -240,8 +244,11 @@ async function calculateDecompose() {
 
 .header-actions {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
 }
 
 .row {
@@ -345,8 +352,14 @@ async function calculateDecompose() {
 
 .fulu-slots {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+
+@include bp.up(tablet) {
+  .fulu-slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .fulu-slot {
@@ -405,12 +418,6 @@ async function calculateDecompose() {
   width: 100%;
   margin: 0;
   padding: 4px 0;
-}
-
-@media (max-width: 640px) {
-  .fulu-slots {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .fulu-tile { display: inline-flex; }
@@ -615,7 +622,7 @@ async function calculateDecompose() {
 
 .actions { flex-wrap: wrap; }
 
-@media (max-width: 640px) {
+@include bp.down(tablet) {
   .chinese:is(:lang(fr), :lang(de), :lang(ru), :lang(es)) .notation-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

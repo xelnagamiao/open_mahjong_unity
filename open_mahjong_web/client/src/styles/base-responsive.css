@@ -1,0 +1,37 @@
+/*
+ * Batch 0 响应式兜底。
+ * 这里只放 opt-in 工具类和安全规则；不改全局 img/table，避免影响尚未迁移的业务页。
+ */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+.u-min-0 {
+  min-width: 0;
+}
+
+.u-break {
+  overflow-wrap: anywhere;
+}
+
+.u-scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.u-safe-bottom {
+  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+.u-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

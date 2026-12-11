@@ -1831,6 +1831,22 @@ for (const [language, target] of Object.entries({ en, ja })) {
   }
 }
 export const messages = { 'zh-CN': {}, 'zh-TW': zhTW, 'zh-HK': zhHK, en, ja, fr, de: extendedMessages.de, ru: extendedMessages.ru, es: extendedMessages.es }
+
+// 侧栏“图书馆”是独立短标签；各语言包原先只有“麻雀图书馆”长标签。
+const libraryLabels = {
+  'zh-CN': '图书馆',
+  'zh-TW': '圖書館',
+  'zh-HK': '圖書館',
+  en: 'Library',
+  ja: '図書館',
+  fr: 'Bibliothèque',
+  de: 'Bibliothek',
+  ru: 'Библиотека',
+  es: 'Biblioteca',
+}
+for (const [language, label] of Object.entries(libraryLabels)) {
+  messages[language]['图书馆'] = label
+}
 for (const [source, translations] of Object.entries(nanchangTacticalGuide)) {
   for (const [locale, translation] of Object.entries(translations)) messages[locale][source] = translation
 }

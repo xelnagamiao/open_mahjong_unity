@@ -1,34 +1,37 @@
 <template>
-  <div class="tiles-page">
-    <div class="sec-h">■ 牌面 <router-link to="/account#sec-uploads">去上传</router-link></div>
-    <el-radio-group v-model="kindFilter" size="small" class="kind-tabs" @change="load">
-      <el-radio-button label="tile_face">牌面</el-radio-button>
-      <el-radio-button label="tile_background">牌面背景</el-radio-button>
-    </el-radio-group>
-    <div v-if="loading" class="tip">加载中…</div>
-    <div v-else-if="!items.length" class="tip">暂无牌面</div>
-    <div v-else class="list">
-      <div v-for="row in items" :key="row.submission_id" class="item">
-        <div class="name">{{ row.name || row.original_filename }}</div>
-        <div class="meta">
-          <span>{{ kindLabel(row.kind) }}</span>
-          <span>{{ row.username || '—' }}</span>
+  <PageShell>
+    <div class="tiles-page">
+      <div class="sec-h">■ 牌面 <router-link to="/account#sec-uploads">去上传</router-link></div>
+      <el-radio-group v-model="kindFilter" size="small" class="kind-tabs" @change="load">
+        <el-radio-button label="tile_face">牌面</el-radio-button>
+        <el-radio-button label="tile_background">牌面背景</el-radio-button>
+      </el-radio-group>
+      <div v-if="loading" class="tip">加载中…</div>
+      <div v-else-if="!items.length" class="tip">暂无牌面</div>
+      <div v-else class="list">
+        <div v-for="row in items" :key="row.submission_id" class="item">
+          <div class="name">{{ row.name || row.original_filename }}</div>
+          <div class="meta">
+            <span>{{ kindLabel(row.kind) }}</span>
+            <span>{{ row.username || '—' }}</span>
+          </div>
+          <TilePackPreview v-if="row.kind === 'tile_face'" :row="row" />
+          <div v-if="row.description" class="desc">{{ row.description }}</div>
+          <a
+            class="dl"
+            :href="fileUrl(row)"
+            :download="row.original_filename || 'pack.zip'"
+          >下载</a>
         </div>
-        <TilePackPreview v-if="row.kind === 'tile_face'" :row="row" />
-        <div v-if="row.description" class="desc">{{ row.description }}</div>
-        <a
-          class="dl"
-          :href="fileUrl(row)"
-          :download="row.original_filename || 'pack.zip'"
-        >下载</a>
       </div>
     </div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
 import { onMounted, ref } from 'vue'
 import axios from 'axios'
+import PageShell from '@/components/layout/PageShell.vue'
 import TilePackPreview from '@/components/TilePackPreview.vue'
 
 const items = ref([])
@@ -75,7 +78,7 @@ onMounted(load)
 .tip { color: #999; font-size: 13px; }
 .list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 16px;
 }
 .item {
@@ -89,9 +92,8 @@ onMounted(load)
 .name {
   font-weight: 400;
   margin-bottom: 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .meta {
   color: #888;
@@ -120,10 +122,4 @@ onMounted(load)
   text-decoration: none;
 }
 .dl:hover { text-decoration: underline; }
-@media (max-width: 900px) {
-  .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 560px) {
-  .list { grid-template-columns: 1fr; }
-}
 </style>

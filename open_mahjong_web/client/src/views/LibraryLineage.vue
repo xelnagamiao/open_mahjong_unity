@@ -12,7 +12,7 @@
       <p class="lede">{{ mapTab === 'rel' ? relLede : yearLede }}</p>
     </header>
 
-    <main class="body">
+    <div class="body">
       <p v-if="loadError" class="err">{{ loadError }}</p>
       <RuleLineageMap
         :phy="phy"
@@ -21,7 +21,7 @@
         :tab="mapTab"
         embedded
       />
-    </main>
+    </div>
   </div>
 </template>
 
@@ -59,17 +59,17 @@ watch(() => route.meta.title, syncTitle)
   --line: rgba(16, 40, 32, 0.14);
   --accent: #1f6b52;
   position: relative;
-  height: 100vh;
-  overflow: hidden;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   color: var(--ink);
   background: var(--paper);
   font-family: 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  overflow-wrap: anywhere;
 }
 
 .lin-bg {
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 0;
@@ -77,6 +77,8 @@ watch(() => route.meta.title, syncTitle)
     radial-gradient(ellipse 80% 50% at 10% -10%, rgba(31, 107, 82, 0.18), transparent 55%),
     radial-gradient(ellipse 60% 40% at 100% 20%, rgba(196, 92, 58, 0.1), transparent 50%),
     linear-gradient(180deg, #e8f1eb 0%, var(--paper) 35%, #d8e6de 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 .grain {
@@ -92,8 +94,8 @@ watch(() => route.meta.title, syncTitle)
   position: relative;
   z-index: 1;
   width: 100%;
-  padding-left: clamp(14px, 2.4vw, 26px);
-  padding-right: clamp(14px, 2.4vw, 26px);
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .top {

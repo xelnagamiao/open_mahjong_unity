@@ -29,7 +29,7 @@
       </template>
     </header>
 
-    <main v-if="!slug" class="main">
+    <div v-if="!slug" class="main">
       <div v-if="indexError" class="empty">{{ indexError }}</div>
       <div v-else-if="!indexRules.length" class="empty">加载中…</div>
       <ul v-else class="index-list">
@@ -40,9 +40,9 @@
           </router-link>
         </li>
       </ul>
-    </main>
+    </div>
 
-    <main v-else class="main">
+    <div v-else class="main">
       <div v-if="loadError" class="empty">{{ loadError }}</div>
       <div v-else-if="!data" class="empty">加载中…</div>
       <template v-else>
@@ -111,7 +111,7 @@
           <router-link class="btn btn-side" to="/library/lineage/related">关系表</router-link>
         </p>
       </template>
-    </main>
+    </div>
 
     <footer class="foot">
       <router-link to="/rule-research">搜集索引</router-link>
@@ -293,21 +293,24 @@ watch(data, (d) => {
   --line: #c9bfae;
   --accent: #2f6f5e;
   --muted: #5c6b64;
-  min-height: 100vh;
+  min-width: 0;
   position: relative;
   color: var(--ink);
   font-family: 'DM Sans', system-ui, sans-serif;
   background: var(--paper);
+  overflow-wrap: anywhere;
 }
 
 .bg {
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   background:
     radial-gradient(ellipse 80% 50% at 10% -10%, #d8e8e0 0%, transparent 55%),
     radial-gradient(ellipse 60% 40% at 100% 0%, #e8dcc8 0%, transparent 50%),
     linear-gradient(180deg, #f7f3ea 0%, #ebe4d6 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   z-index: 0;
 }
 
@@ -316,9 +319,10 @@ watch(data, (d) => {
 .foot {
   position: relative;
   z-index: 1;
+  width: 100%;
   max-width: 920px;
-  margin: 0 auto;
-  padding: 0 1.25rem;
+  margin-inline: auto;
+  box-sizing: border-box;
 }
 
 .head {
@@ -383,13 +387,18 @@ h1 {
 
 .toolbar label {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.85rem;
   color: var(--muted);
 }
 
 .toolbar select {
+  max-width: 100%;
+  min-width: 0;
   border: 1px solid var(--line);
   background: #fffef9;
   border-radius: 4px;
@@ -411,12 +420,18 @@ h1 {
 
 .index-list a {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.25rem 1rem;
   padding: 1rem 0;
   border-bottom: 1px solid var(--line);
   text-decoration: none;
   color: inherit;
+}
+
+.index-list strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .index-list a:hover strong {
@@ -426,12 +441,13 @@ h1 {
 .index-list span {
   color: var(--muted);
   font-size: 0.9rem;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .card {
   padding: 1.25rem 0;
   border-bottom: 1px solid var(--line);
+  scroll-margin-top: calc(var(--app-nav-height) + 12px);
 }
 
 .card-top {
@@ -536,8 +552,10 @@ h1 {
 
 .foot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  padding: 2.5rem 1.25rem 2rem;
+  gap: 0.5rem 1.25rem;
+  padding-block: 2.5rem 2rem;
   font-size: 0.85rem;
   color: var(--muted);
 }
@@ -545,16 +563,5 @@ h1 {
 .foot a {
   color: var(--accent);
   text-decoration: none;
-}
-
-@media (max-width: 560px) {
-  .index-list a {
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-  .count {
-    margin-left: 0;
-    width: 100%;
-  }
 }
 </style>

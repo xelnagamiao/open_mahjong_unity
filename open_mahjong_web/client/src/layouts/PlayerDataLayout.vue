@@ -5,14 +5,14 @@
         <div class="pd-brand">
           <span class="pd-brand-title">玩家/平台数据站</span>
           <span class="pd-brand-sub">Player Data</span>
-          <nav class="pd-section-nav">
-            <router-link to="/player-data" class="pd-nav-link" exact-active-class="active">玩家数据</router-link>
-            <router-link to="/player-data/platform" class="pd-nav-link" exact-active-class="active">平台数据</router-link>
-            <router-link to="/player-data/analysis" class="pd-nav-link" active-class="active">牌谱分析</router-link>
-            <router-link to="/player-data/fun" class="pd-nav-link" active-class="active">其他数据</router-link>
-            <router-link to="/player-data/duplicate" class="pd-nav-link" active-class="active">复式密钥查询</router-link>
-          </nav>
         </div>
+        <nav class="pd-section-nav">
+          <router-link to="/player-data" class="pd-nav-link" exact-active-class="active">玩家数据</router-link>
+          <router-link to="/player-data/platform" class="pd-nav-link" exact-active-class="active">平台数据</router-link>
+          <router-link to="/player-data/analysis" class="pd-nav-link" active-class="active">牌谱分析</router-link>
+          <router-link to="/player-data/fun" class="pd-nav-link" active-class="active">其他数据</router-link>
+          <router-link to="/player-data/duplicate" class="pd-nav-link" active-class="active">复式密钥查询</router-link>
+        </nav>
         <nav class="pd-topnav">
           <router-link to="/" class="pd-back">← 返回主站</router-link>
         </nav>
@@ -27,9 +27,12 @@
 <script setup>
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@use '../styles/breakpoints' as bp;
+
 .pd-layout {
   min-height: 100vh;
+  min-height: 100dvh;
   background: #f4f5f7;
   color: #1f2329;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
@@ -42,26 +45,37 @@
   top: 0;
   z-index: 20;
 }
+/*
+ * 桌面：品牌 | section nav | 返回主站 三栏，都由内容决定宽度。
+ * 手机（<768）：品牌 + 返回主站在第一行，section nav 独占第二行并可横向滚动。
+ * 这里只切「导航从同一行变到下一行」这一处拓扑，其余尺寸全部流式。
+ */
 .pd-topbar-inner {
+  width: 100%;
   max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 20px;
-  height: 48px;
-  display: flex;
+  margin-inline: auto;
+  padding: 6px clamp(12px, 4vw, 24px);
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'brand nav back';
   align-items: center;
-  justify-content: space-between;
+  column-gap: clamp(8px, 2vw, 16px);
 }
 .pd-brand {
+  grid-area: brand;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: baseline;
   flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
 }
 .pd-brand-title {
   font-size: 17px;
   font-weight: 600;
   letter-spacing: 0.5px;
   color: #1f2329;
+  overflow-wrap: anywhere;
 }
 .pd-brand-sub {
   font-size: 12px;
@@ -69,16 +83,27 @@
   letter-spacing: 1px;
 }
 .pd-section-nav {
+  grid-area: nav;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
-  margin-left: 8px;
-  padding-left: 12px;
-  border-left: 1px solid #e4e7ed;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.pd-section-nav::-webkit-scrollbar {
+  display: none;
 }
 .pd-nav-link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
   font-size: 13px;
+  line-height: 1.4;
   color: #606266;
   text-decoration: none;
   padding: 4px 10px;
@@ -91,47 +116,54 @@
   background: #ecf5ff;
 }
 .pd-topnav {
+  grid-area: back;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
 }
 .pd-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
   font-size: 13px;
   color: #54585f;
   text-decoration: none;
   padding: 4px 8px;
-  white-space: nowrap;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
 }
 .pd-back:hover {
   color: #1f2329;
 }
 .pd-main {
+  width: 100%;
   max-width: 1280px;
-  margin: 0 auto;
-  padding: 16px 20px 48px;
+  margin-inline: auto;
+  padding: clamp(12px, 3vw, 16px) clamp(12px, 4vw, 20px) clamp(32px, 5vw, 48px);
   min-width: 0;
 }
-@media (max-width: 720px) {
+
+/*
+ * 唯一需要断点的拓扑变化：手机把 section nav 从「品牌右侧」换到「第二行」。
+ * 导航自身在所有宽度都是单行横向滚动，不会把品牌/返回主站挤掉。
+ */
+@include bp.down(tablet) {
   .pd-topbar-inner {
-    height: auto;
-    min-height: 48px;
-    padding: 8px 12px;
-    display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
+    grid-template-areas:
+      'brand back'
+      'nav nav';
+    row-gap: 2px;
+    padding-block: 6px;
   }
-  .pd-brand { display: contents; }
-  .pd-brand-title { grid-column: 1; grid-row: 1; }
-  .pd-brand-sub { display: none; }
-  .pd-topnav { grid-column: 2; grid-row: 1; }
   .pd-section-nav {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    margin-left: 0;
-    padding-left: 0;
-    border-left: none;
     width: 100%;
   }
-  .pd-nav-link { white-space: nowrap; }
-  .pd-main { padding-left: 12px; padding-right: 12px; }
+  .pd-nav-link {
+    min-height: 44px;
+  }
+  .pd-back {
+    min-height: 44px;
+  }
 }
 </style>

@@ -1,5 +1,6 @@
 <template>
-  <div class="gf game-lobby">
+  <PageShell>
+    <div class="gf game-lobby">
     <header class="welcome">
       <h1>猜番对抗</h1>
     </header>
@@ -390,9 +391,11 @@
     </el-dialog>
 
   </div>
+  </PageShell>
 </template>
 
 <script setup>
+import PageShell from '@/components/layout/PageShell.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { io } from 'socket.io-client'
@@ -1311,11 +1314,11 @@ onBeforeUnmount(() => {
 }
 
 .g3 {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
 }
 
 .g4 {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 
 .card {
@@ -1556,7 +1559,7 @@ onBeforeUnmount(() => {
 .game-guide { margin-top: 18px; padding: 22px; border: 1px solid #dfe7ef; background: linear-gradient(135deg, #f8fbff, #fff); }
 .guide-heading { padding-bottom: 14px; border-bottom: 1px solid #e8edf3; }
 .guide-heading h2 { margin: 0; font-size: 20px; }
-.guide-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-top: 16px; }
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin-top: 16px; }
 .guide-grid article { padding: 15px 16px; border-radius: 8px; background: #fff; box-shadow: 0 2px 12px rgba(31, 45, 61, .06); }
 .guide-grid h3 { margin: 0 0 10px; font-size: 15px; }
 .guide-grid p, .guide-grid li { color: #606266; font-size: 13px; line-height: 1.65; }
@@ -1610,22 +1613,6 @@ onBeforeUnmount(() => {
 .form-static {
   color: #333;
   font-size: 14px;
-}
-
-@media (max-width: 900px) {
-  .g3 {
-    grid-template-columns: 1fr;
-  }
-  .g4 {
-    grid-template-columns: 1fr 1fr;
-  }
-  .guide-grid { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 600px) {
-  .g4 {
-    grid-template-columns: 1fr;
-  }
 }
 </style>
 
