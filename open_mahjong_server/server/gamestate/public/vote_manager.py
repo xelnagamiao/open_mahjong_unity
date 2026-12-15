@@ -130,6 +130,14 @@ class VoteManager:
     async def initiate_vote(self, user_id, vote_type):
         if self.is_busy():
             return False, "已有进行中的投票"
+        if vote_type == "redeal":
+            flow = getattr(self.gs, "exchange_six", None)
+            if not flow or not flow.can_redeal() or user_id not in [p.user_id for p in self.human_players]:
+                return False, "当前不能申请和掉"
+            flow.redeal_used = True
+            flow.redeal_round = self.gs.current_round
+            await self.start_exchange_vote(user_id, vote_type)
+            return True, "和掉投票已发起"
         if vote_type not in ("pause", "end"):
             return False, "非法的投票类型"
         player = self._player_of(user_id)

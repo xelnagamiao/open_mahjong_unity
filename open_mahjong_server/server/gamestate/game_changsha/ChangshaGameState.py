@@ -1658,16 +1658,26 @@ class ChangshaGameState:
             init_game_round(self)
 
             if self.exchange_six is not None:
-                await self.exchange_six.opening()
+                from .exchange_six import RedealApproved
+                try:
+                    await self.exchange_six.opening()
+                    self.game_status = "waiting_hand_action"
+                    await self.exchange_six.hand_action(first=True)
+                    while self.exchange_six.redeal_open and self.game_status == "deal_card_after_gang":
+                        await self.exchange_six.draw_after_kong()
+                        if self.game_status == "waiting_hand_action":
+                            await self.exchange_six.hand_action()
+                except RedealApproved:
+                    self.game_record["game_round"][f"round_index_{self.round_index}"]["redeal"] = True
+                    next_game_round_changsha_switchseat(self, keep_current_round=True, keep_dealer_seat=True)
+                    continue
 
             if self.initial_hu_types:
                 await self._resolve_initial_hu_choices()
 
             # 初始行为（长沙规则：庄家开局已为14张）
-            self.game_status = "waiting_hand_action"  # 初始行动
-            if self.exchange_six is not None:
-                await self.exchange_six.hand_action(first=True)
-            else:
+            if self.exchange_six is None:
+                self.game_status = "waiting_hand_action"
                 self.refresh_waiting_tiles(self.current_player_index, is_first_action=True) # 用庄家前13张手牌计算听牌
                 logger.info(f"第一位行动玩家{self.current_player_index}的手牌等待牌为{self.player_list[self.current_player_index].waiting_tiles}")
                 self.action_dict = check_action_hand_action(self,self.current_player_index,is_first_action=True) # 允许可执行的手牌操作（天和检测）
@@ -2015,7 +2025,7 @@ class ChangshaGameState:
         elif has_ai_player:
             logger.info(f'游戏记录包含AI玩家，跳过统计数据保存，game_id: {game_id}')
         elif game_id and hasattr(self.db_manager, "store_changsha_game_stats"):
-            total_rounds = len(self.game_record.get("game_round", {}))
+            total_rounds = sum(not r.get("redeal") for r in self.game_record.get("game_round", {}).values())
             self.db_manager.store_changsha_game_stats(
                 game_id, self.player_list, self.room_type, self.max_round, total_rounds
             )

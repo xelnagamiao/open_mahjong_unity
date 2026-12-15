@@ -46,6 +46,10 @@ EXCHANGE_DICE_AND_TRANSFER_SECONDS = 4.25
 INCOMING_TILE_LIFT_SECONDS = .75
 
 
+class RedealApproved(Exception):
+    pass
+
+
 class ExchangeSixFlow:
     def __init__(self, state):
         self.state = state
@@ -59,9 +63,12 @@ class ExchangeSixFlow:
         self.exchange_round = 0
         self.completed_exchange_rounds = 0
         self.exchange_closed = False
+        self.redeal_used = getattr(self, "redeal_round", None) == self.state.current_round
+        self.four_joy_credits = []
         self.birds_visible = False
         self.vote_outcome = None
         self.vote_clocks = {}
+        self.redeal_open = False
         self.early_birds = None
         self.early_failure = {}
         self.early_continuations = 0
@@ -201,6 +208,16 @@ class ExchangeSixFlow:
         allowed = set(sorted(counts, key=lambda suit: (-counts[suit], suit))[:2])
         return [tile for tile in hand if tile // 10 in allowed][:6]
 
+    async def close_redeal(self):
+        if self.redeal_open:
+            self.redeal_open = False
+            await self.broadcast_event("redeal_window", {"available": False})
+
+    def can_redeal(self):
+        return (self.redeal_open and not self.redeal_used and bool(self.state.waiting_players_list)
+                and self.phase in ("four_joy", "declarations", "hand", "before_draw")
+                and all(self.state.action_queues[i].empty() for i in range(4)))
+
     async def submit(self, seat, action, *, action_tick, selected_tiles=None, target_tile=None, tile_id=None):
         state = self.state
         if self.vote_outcome is not None:
@@ -268,6 +285,8 @@ class ExchangeSixFlow:
         if "cut" in state.action_dict.get(seat, []) and seat in state.waiting_players_list:
             cut_tiles = self.legal_cut_tiles(seat)
         return {
+            "deal_id": self.state.round_index,
+            "can_redeal": bool(private_notices and self.can_redeal()),
             "rule_version": RULE_VERSION,
             "phase": self.phase,
             "deal_dice": list(self.deal_dice),
@@ -479,6 +498,24 @@ class ExchangeSixFlow:
         answers = {}
         try:
             while state.waiting_players_list:
+                if self.vote_outcome is not None:
+                    passed = await self.vote_outcome
+                    self.vote_outcome = None
+                    if passed:
+                        for player in state.player_list:
+                            player.score = self.round_scores_before[player.original_player_index]
+                        for counter, total in reversed(self.four_joy_credits):
+                            counter.zimo_times -= 1
+                            counter.win_score -= total
+                            counter.recorded_fans.pop()
+                        append_action_tick(state, ["changsha_redeal", self.round_scores_before])
+                        raise RedealApproved
+                    resumed = time.time()
+                    for index in state.waiting_players_list:
+                        state.action_events[index].clear()
+                        sent = state._ask_delivered_at[index]
+                        state._ask_delivered_at[index] = resumed - max(0, self.vote_started - sent)
+                    await self.broadcast_stage()
                 before_pause = time.time()
                 await vote_checkpoint(state)
                 pause_seconds = time.time() - before_pause
@@ -506,6 +543,8 @@ class ExchangeSixFlow:
                         await asyncio.gather(*tasks, return_exceptions=True)
                     continue
                 for seat in list(state.waiting_players_list):
+                    if self.vote_outcome is not None:
+                        break
                     player = state.player_list[seat]
                     elapsed = get_ask_elapsed(state, seat)
                     budget = state.exchange_selection_seconds if phase == "exchange" else max(0, player.remaining_time) + state.step_time
@@ -757,6 +796,7 @@ class ExchangeSixFlow:
             player.record_counter.recorded_fans.append(["四喜"])
             total = sum(detail["payment"] for detail in details)
             player.record_counter.win_score += total
+            self.four_joy_credits.append((player.record_counter, total))
             await broadcast_result(state, hepai_player_index=seat,
                 player_to_score={p.player_index: p.score for p in state.player_list}, hu_score=total,
                 hu_fan=["四喜"], hu_class="initial_hu", hepai_player_hand=[tile] * 4,
@@ -775,6 +815,8 @@ class ExchangeSixFlow:
             if await self.choose_exchange(after_first=True):
                 await self.exchange(dice=self.second_exchange_dice())
         self.exchange_closed = True
+        self.redeal_open = self.state.room_type == "custom"
+        await self.broadcast_event("redeal_window", {"available": self.redeal_open and not self.redeal_used, "deal_id": self.state.round_index})
         for seat, player in enumerate(self.state.player_list):
             await self.four_joy(seat, [tile for tile, count in Counter(player.hand_tiles).items() if count == 4])
         # 四家各选一次，组合声明原子生效，不再选完一项后重新问一轮。
@@ -1147,6 +1189,7 @@ class ExchangeSixFlow:
         self.phase = "playing"
         if data["action_type"] == "pass":
             return False
+        await self.close_redeal()
         self.blind_kong = True
         await self.declare_kong(seat, data["target_tile"], formal=True, defer_lock=True)
         if state.game_status == "END":
@@ -1625,6 +1668,8 @@ class ExchangeSixFlow:
             return {"action_type": "cut", "TileId": discard}
         answers = await self.run_stage("hand", {seat: actions}, default)
         data = answers[seat]
+        if data["action_type"] != "buzhang":
+            await self.close_redeal()
         if data["action_type"] == "hu_self":
             self.wins = {seat: [{"patterns": list(result[1]), "fans": list(result[1]), "tiles": [player.hand_tiles[-1]], "hand": list(player.hand_tiles)}]}
             self.payer = None

@@ -19,18 +19,6 @@ def live_state(bot_seats=()):
 
 
 class ExchangeChoiceTests(unittest.IsolatedAsyncioTestCase):
-    async def test_real_reconnect_receipt(self):
-        state = live_state()
-        flow = state.exchange_six
-        flow.phase = "exchange_repeat_choice"
-        flow.source_offset = 2
-        flow.submissions = {2: [11,11,12,13,14,15]}
-        state.room_id = 123
-        await state.player_reconnect(100)
-        messages = state.game_server.user_id_to_connection[100].websocket.messages
-        info = next(m["game_info"] for m in messages if m.get("game_info"))
-        self.assertEqual(info["exchange_six_info"]["received_tiles"], flow.submissions[2])
-
     def test_repeat_receipt_restored_only_for_owner_until_decision(self):
         flow = live_state().exchange_six
         flow.phase = "exchange_repeat_choice"

@@ -12,6 +12,7 @@ public static partial class ScoreHistoryRecordSettlementExtractor {
         int compensationTotal = 0;
         foreach (var tick in round.actionTicks) {
             if (tick.Count == 0) continue;
+            if (tick[0] == "changsha_redeal") return;
             if (tick[0] == "changsha_early_failure") {
                 var loss = JsonConvert.DeserializeObject<ChangshaExchangeSixSettlement[]>(tick[1])[0];
                 compensationTotal = loss.payment;

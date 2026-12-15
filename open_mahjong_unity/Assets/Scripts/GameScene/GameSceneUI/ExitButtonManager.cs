@@ -46,6 +46,7 @@ public class ExitButtonManager : MonoBehaviour {
         if (quitRecordButton != null) quitRecordButton.gameObject.SetActive(false);
         if (quitSpectatorButton != null) quitSpectatorButton.gameObject.SetActive(false);
         if (quitRealtimeSpectatorButton != null) quitRealtimeSpectatorButton.gameObject.SetActive(false);
+        SetRedealAvailable(false);
         if (votePauseButton != null) votePauseButton.gameObject.SetActive(false);
         if (voteEndButton != null) voteEndButton.gameObject.SetActive(false);
         if (unlimitedEndButton) unlimitedEndButton.gameObject.SetActive(false);
@@ -56,6 +57,7 @@ public class ExitButtonManager : MonoBehaviour {
         if (quitRecordButton != null) quitRecordButton.gameObject.SetActive(true);
         if (quitSpectatorButton != null) quitSpectatorButton.gameObject.SetActive(false);
         if (quitRealtimeSpectatorButton != null) quitRealtimeSpectatorButton.gameObject.SetActive(false);
+        SetRedealAvailable(false);
         if (votePauseButton != null) votePauseButton.gameObject.SetActive(false);
         if (voteEndButton != null) voteEndButton.gameObject.SetActive(false);
         if (unlimitedEndButton) unlimitedEndButton.gameObject.SetActive(false);
@@ -66,6 +68,7 @@ public class ExitButtonManager : MonoBehaviour {
         if (quitRecordButton != null) quitRecordButton.gameObject.SetActive(false);
         if (quitSpectatorButton != null) quitSpectatorButton.gameObject.SetActive(true);
         if (quitRealtimeSpectatorButton != null) quitRealtimeSpectatorButton.gameObject.SetActive(false);
+        SetRedealAvailable(false);
         if (votePauseButton != null) votePauseButton.gameObject.SetActive(false);
         if (voteEndButton != null) voteEndButton.gameObject.SetActive(false);
         if (unlimitedEndButton) unlimitedEndButton.gameObject.SetActive(false);
@@ -76,6 +79,7 @@ public class ExitButtonManager : MonoBehaviour {
         if (quitRecordButton != null) quitRecordButton.gameObject.SetActive(false);
         if (quitSpectatorButton != null) quitSpectatorButton.gameObject.SetActive(false);
         if (quitRealtimeSpectatorButton != null) quitRealtimeSpectatorButton.gameObject.SetActive(true);
+        SetRedealAvailable(false);
         if (votePauseButton != null) votePauseButton.gameObject.SetActive(false);
         if (voteEndButton != null) voteEndButton.gameObject.SetActive(false);
         if (unlimitedEndButton) unlimitedEndButton.gameObject.SetActive(false);
@@ -108,6 +112,45 @@ public class ExitButtonManager : MonoBehaviour {
     private void OnClickQuitRealtimeSpectator() {
         FriendNetworkManager.Instance.ExitRealtime();
         PostGameNavigator.ExitToLobby(forceTeardown: true);
+    }
+
+    private Button redealButton;
+
+    private int redealId;
+    public void SetRedealAvailable(bool available, int dealId = 0) {
+        redealId = dealId;
+        if (!votePauseButton) return;
+        if (available && !redealButton) {
+            redealButton = Instantiate(votePauseButton, votePauseButton.transform.parent);
+            redealButton.name = "VoteRedeal";
+            var rect = (RectTransform)redealButton.transform;
+            rect.SetSiblingIndex(votePauseButton.transform.GetSiblingIndex());
+            if (!rect.parent.GetComponent<LayoutGroup>()) {
+                var pause = (RectTransform)votePauseButton.transform;
+                var end = (RectTransform)voteEndButton.transform;
+                float spacing = Mathf.Abs(end.anchoredPosition.x - pause.anchoredPosition.x);
+                rect.anchoredPosition = pause.anchoredPosition - Vector2.right * Mathf.Max(spacing, pause.rect.width);
+            }
+            var label = redealButton.GetComponentInChildren<TMPro.TMP_Text>(true);
+            TableText.Set(label, "和掉");
+            var artwork = rect.Find("SourceArtwork") as RectTransform;
+            if (artwork && label) {
+                artwork.gameObject.SetActive(false);
+                var glyph = Instantiate(label, rect);
+                glyph.name = "RedealGlyph";
+                glyph.rectTransform.anchoredPosition = artwork.anchoredPosition;
+                glyph.rectTransform.sizeDelta = artwork.sizeDelta;
+                TableText.Set(glyph, "和");
+                glyph.enableAutoSizing = false;
+                glyph.fontSize = 36;
+                glyph.alignment = TMPro.TextAlignmentOptions.Center;
+                glyph.color = new Color(1f, .86f, .48f);
+                glyph.raycastTarget = false;
+            }
+            redealButton.onClick = new Button.ButtonClickedEvent();
+            redealButton.onClick.AddListener(() => GameStateNetworkManager.Instance.SendVoteStart("redeal", redealId));
+        }
+        if (redealButton) redealButton.gameObject.SetActive(available && votePauseButton.gameObject.activeSelf);
     }
 
     private void OnClickVoteStart(string voteType) {
