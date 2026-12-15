@@ -424,6 +424,8 @@ class ChangshaGameState:
                         base_game_info['players_info'].append(player_info)
 
                     # 与 broadcast_game_start 保持一致：手牌通过 players_info[].hand_tiles 传递
+                    if self.exchange_six is not None:
+                        base_game_info["exchange_six_info"] = self.exchange_six.restore_payload(p.player_index)
                     game_info = GameInfo(
                         **base_game_info,
                         self_hand_tiles=None

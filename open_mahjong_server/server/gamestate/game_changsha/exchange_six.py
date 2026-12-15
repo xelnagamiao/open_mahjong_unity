@@ -270,6 +270,9 @@ class ExchangeSixFlow:
             "exchange_choice": dict(self.exchange_choice) if self.exchange_choice is not None else None,
             "submitted_seats": sorted(self.submissions),
             "selected_tiles": list(self.submissions.get(seat, [])) if private_notices else [],
+            **({"received_tiles": list(self.submissions[(seat + self.source_offset) % 4])}
+               if private_notices and self.phase == "exchange_repeat_choice" and not self.exchange_choice
+               and (seat + self.source_offset) % 4 in self.submissions else {}),
             "disqualified_seats": sorted(self.disqualified),
             "reported_ready_seats": sorted(self.reported_ready),
             "open_hand_seats": sorted(self.open_hands),
@@ -958,7 +961,8 @@ class ExchangeSixFlow:
             if priority:
                 melds.append((-priority, (seat - opener) % 4, tiles.index(data["target_tile"]), seat, data))
         self.claim_tiles = []
-        if any(results.values()):
+        if any(results.values()) or any("gang" in choices for choices in actions.values()):
+            # 直杠响应完成后也同步清空其他玩家的旧按钮，避免开杠动画复用上一轮操作。
             # 过胡限制在收齐回应后才成立，立即刷新本人的提示，不能等下一次询问。
             await self.broadcast_phase_idle()
         if melds:

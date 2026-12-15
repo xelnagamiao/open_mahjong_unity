@@ -76,6 +76,7 @@ public class ChangshaGameState : TurnBasedGameState {
         pub.kong_dice = restore["kong_dice"]?.ToObject<int[]>() ?? new int[0];
         pub.kong_positions = restore["kong_positions"]?.ToObject<int[]>() ?? new int[0];
         pub.hidden_draw_pending = (bool?)restore["hidden_draw_pending"] ?? false;
+        priv.received_tiles = restore["received_tiles"]?.ToObject<int[]>();
         priv.selected_tiles = restore["selected_tiles"]?.ToObject<int[]>() ?? new int[0];
         priv.local_hint_context = restore["local_hint_context"] as Newtonsoft.Json.Linq.JObject;
         priv.open_hand_pass_hint = (bool?)restore["open_hand_pass_hint"] ?? false;
@@ -250,6 +251,9 @@ public class ChangshaGameState : TurnBasedGameState {
                 break;
             }
             case "kong_public": {
+                priv.action_list = new string[0];
+                priv.targets?.Clear();
+                priv.local_hint_context = null;
                 string kPhase = (string)ev["phase"] ?? "open_kong_public";
                 view.phase = kPhase;
                 pub.current_player_index = (int?)ev["player_index"] ?? pub.current_player_index;
@@ -269,6 +273,8 @@ public class ChangshaGameState : TurnBasedGameState {
                 break;
             }
             case "kong_clear":
+                priv.action_list = new string[0];
+                priv.targets?.Clear();
                 pub.pending_kong = null;
                 pub.kong_tiles = new int[0];
                 if (ev["remaining_tiles"] != null) {
@@ -279,6 +285,8 @@ public class ChangshaGameState : TurnBasedGameState {
                 Game3DManager.Instance?.SyncChangshaExchangeClaims(view);
                 break;
             case "blind_kong_revealed": {
+                priv.action_list = new string[0];
+                priv.targets?.Clear();
                 view.phase = "blind_kong_revealed";
                 pub.hidden_draw_pending = false;
                 int seat = (int?)ev["seat"] ?? -1;
