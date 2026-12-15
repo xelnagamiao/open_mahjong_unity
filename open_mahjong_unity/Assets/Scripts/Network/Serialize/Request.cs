@@ -335,7 +335,8 @@ public class SendStickerRequest {
     public string sticker;
 }
 
-public class VoteStartRequest { // 发起投票暂停/结束对局
+public class VoteStartRequest {
+    public int? deal_id; // 和掉绑定实际发牌序号
     public string type;
     public string gamestate_id;
     public string vote_type; // "pause" / "end"

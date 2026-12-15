@@ -1,8 +1,10 @@
 import asyncio
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 from .test_exchange_six import make_state
+from .exchange_six import RedealApproved
 from ..public.vote_manager import get_or_create_vote_manager
 
 
@@ -13,6 +15,27 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
                 return
             await asyncio.sleep(.005)
         self.fail("stage did not start")
+
+    async def test_redeal_rolls_back_and_keeps_seats(self):
+        state = make_state((2, 3))
+        flow = state.exchange_six
+        manager = get_or_create_vote_manager(state)
+        flow.redeal_open = True
+        state.player_list[0].score += 6
+        for p in state.player_list[1:]:
+            p.score -= 2
+        task = asyncio.create_task(flow.run_stage("hand", {0: ["cut"]}, lambda _: {}))
+        await self.wait_until(flow.can_redeal)
+        self.assertTrue((await manager.initiate_vote(100, "redeal"))[0])
+        self.assertEqual(manager._build_payload()["vote_info"]["agree"], 3)
+        self.assertFalse((await manager.cast_vote(100, "refuse"))[0])
+        self.assertFalse(await flow.submit(0, "cut", action_tick=state.server_action_tick,
+                                          tile_id=state.player_list[0].hand_tiles[0]))
+        await manager.cast_vote(101, "agree")
+        with self.assertRaises(RedealApproved):
+            await asyncio.wait_for(task, 2)
+        self.assertEqual([p.score for p in state.player_list], [0]*4)
+        self.assertFalse(flow.can_redeal())
 
     async def test_vote_timeout_offline_does_not_auto_agree(self):
         state = make_state()
@@ -94,6 +117,62 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
         await flow.resolve_kong_batch([37])
         self.assertIn("闷杠", flow.early_failure[0][0]["fans"])
 
+    async def test_real_reconnect_receipt(self):
+        state = make_state()
+        flow = state.exchange_six
+        flow.phase = "exchange_repeat_choice"
+        flow.source_offset = 2
+        flow.submissions = {2: [11,11,12,13,14,15]}
+        state.room_id = 123
+        await state.player_reconnect(100)
+        messages = state.game_server.user_id_to_connection[100].websocket.messages
+        info = next(m["game_info"] for m in messages if m.get("game_info"))
+        self.assertEqual(info["exchange_six_info"]["received_tiles"], flow.submissions[2])
+
+    async def test_last_round_redeal_after_real_four_joy(self):
+        state = make_state((1,2,3), dealt=False)
+        state.exchange_round_count = 3
+        state.game_server.gamestate_manager = SimpleNamespace(cleanup_game_state_complete=AsyncMock())
+        state.db_manager = SimpleNamespace(store_changsha_game_record=lambda *args: "local")
+        flow = state.exchange_six
+        deals = []
+
+        async def opening():
+            deals.append((state.current_round, state.player_list[0].user_id, state.round_random_seed))
+            flow.round_scores_before = {p.original_player_index: p.score for p in state.player_list}
+            if len(deals) != 3:
+                return
+            flow.redeal_open = True
+            seat = next(p.player_index for p in state.player_list if p.is_bot)
+            state.player_list[seat].hand_tiles = [11]*4 + list(range(21,30))
+            await flow.four_joy(seat, [11])
+            self.assertGreater(state.player_list[seat].record_counter.win_score, 0)
+            vote = get_or_create_vote_manager(state)
+            stage = asyncio.create_task(flow.run_stage("declarations", {
+                next(p.player_index for p in state.player_list if not p.is_bot): ["pass"]
+            }, lambda _: {"action_type": "pass"}))
+            await self.wait_until(flow.can_redeal)
+            self.assertTrue((await vote.initiate_vote(100, "redeal"))[0])
+            await stage
+
+        async def finish(first=False):
+            state.game_status = "END"
+        flow.opening = opening
+        flow.hand_action = finish
+        state.broadcast_game_start = AsyncMock()
+        state.broadcast_game_end = AsyncMock()
+        with patch("server.gamestate.game_changsha.ChangshaGameState.liuju_ready_wait_seconds", return_value=0):
+            await asyncio.wait_for(state.game_loop_changsha(), 6)
+        self.assertEqual([d[0] for d in deals], [1,2,3,3])
+        self.assertEqual(deals[-1][1], deals[-2][1])
+        self.assertNotEqual(deals[-1][2], deals[-2][2])
+        self.assertTrue(flow.redeal_used)
+        for player in state.player_list:
+            self.assertEqual(player.score, 0)
+            self.assertEqual(player.record_counter.win_score, 0)
+            self.assertEqual(player.record_counter.zimo_times, 0)
+            self.assertEqual(player.record_counter.recorded_fans, [])
+
     async def test_early_vote_draw_order_continue_and_pass(self):
         from .test_exchange_six_locked_discard_kong import LowDice
         for choice in ("pass", "timeout", "angang"):
@@ -138,6 +217,52 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(flow.early_birds, [21,22,23])
                 self.assertEqual(state.game_status, "END")
                 self.assertEqual(flow.early_failure[0][0]["fans"].count("杠上开花"), 1 + int(choice == "angang"))
+
+    async def test_first_discard_or_confirmed_kong_closes_redeal(self):
+        for action, tile in (("cut", 25), ("angang", 11)):
+            state = make_state()
+            flow = state.exchange_six
+            state.current_player_index = 0
+            flow.redeal_open = True
+            state.player_list[0].hand_tiles = [11]*4 + [21]*3 + [12,13,14,22,23,24,25]
+            state.player_list[0].has_draw_slot = True
+            task = asyncio.create_task(flow.hand_action(first=True))
+            await self.wait_until(flow.can_redeal)
+            self.assertTrue(await flow.submit(0, action, tile_id=tile, target_tile=tile,
+                                              action_tick=state.server_action_tick))
+            manager = get_or_create_vote_manager(state)
+            self.assertFalse((await manager.initiate_vote(101, "redeal"))[0])
+            await asyncio.wait_for(task, 2)
+            self.assertFalse(flow.redeal_open)
+            self.assertFalse((await manager.initiate_vote(102, "redeal"))[0])
+
+    async def test_redeal_router_rejects_stale_ballots_and_resumes_hand(self):
+        from ..gamestate_router import handle_vote_start, handle_vote_response
+        state = make_state()
+        flow = state.exchange_six
+        flow.redeal_open = True
+        server = state.game_server
+        server.gamestate_manager = SimpleNamespace(get_game_state_by_gamestate_id=lambda _: state)
+        task = asyncio.create_task(flow.run_stage("hand", {0: ["pass"]}, lambda _: {"action_type": "pass"}))
+        await self.wait_until(flow.can_redeal)
+        vm = get_or_create_vote_manager(state)
+        socket = server.user_id_to_connection[100].websocket
+        data = {"gamestate_id": state.gamestate_id, "vote_type": "redeal", "deal_id": 0}
+        await handle_vote_start(server, "conn-0", data, socket)
+        self.assertFalse(vm.is_busy())
+        data["deal_id"] = state.round_index
+        await handle_vote_start(server, "conn-0", data, socket)
+        self.assertTrue(vm.is_busy())
+        data.update(vote="refuse", exchange_vote_id="old")
+        await handle_vote_response(server, "conn-1", data, socket)
+        self.assertTrue(vm.is_busy())
+        data["exchange_vote_id"] = vm.exchange_vote_id
+        await handle_vote_response(server, "conn-1", data, socket)
+        await self.wait_until(lambda: flow.vote_outcome is None)
+        self.assertFalse(vm.is_busy())
+        self.assertFalse(flow.can_redeal())
+        self.assertTrue(await flow.submit(0, "pass", action_tick=state.server_action_tick))
+        await asyncio.wait_for(task, 1)
 
     async def test_multiple_hits_are_automatic(self):
         state, flow = self.ready()

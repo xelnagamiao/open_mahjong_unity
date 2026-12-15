@@ -141,6 +141,10 @@ public partial class GameRecordManager {
             exchangeSixRecordRound = ParseTickInt(tick, 1);
             exchangeSixRecordExchangeDice = JsonConvert.DeserializeObject<int[]>(tick[2]);
             exchangeSixRecordSourceOffset = ParseTickInt(tick, 3);
+        } else if (action == "changsha_redeal") {
+            var scores = JsonConvert.DeserializeObject<Dictionary<int, int>>(tick[1]);
+            foreach (var player in recordPlayerList) player.score = scores[player.originalPlayerIndex];
+            exchangeSixRecordInstant.Clear();
         } else if (action == "changsha_early_hands") {
             exchangeSixRecordRevealed = true;
         } else if (action == "changsha_early_birds") {

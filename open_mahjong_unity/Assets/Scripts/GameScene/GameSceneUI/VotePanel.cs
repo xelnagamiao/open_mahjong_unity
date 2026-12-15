@@ -94,6 +94,7 @@ public class VotePanel : MonoBehaviour {
         _phase = info.phase;
         exchangeVoteId = info.exchange_vote_id;
         _voteType = info.vote_type ?? "";
+        if (_voteType == "redeal") ExitButtonManager.Instance?.SetRedealAvailable(false);
         _countdown = info.countdown;
 
         gameObject.SetActive(true);
@@ -150,7 +151,8 @@ public class VotePanel : MonoBehaviour {
         string a;
         switch (info.phase) {
             case "voting":
-                a = info.vote_type == "early_birds" ? $"提前看鸟 {info.agree}/{info.total}"
+                a = info.vote_type == "redeal" ? $"和掉重发 {info.agree}/{info.total}"
+                    : info.vote_type == "early_birds" ? $"提前看鸟 {info.agree}/{info.total}"
                     : info.vote_type == "end"
                     ? $"投票结束对局 {info.agree}/{info.total}"
                     : $"投票暂停对局 {info.agree}/{info.total}";

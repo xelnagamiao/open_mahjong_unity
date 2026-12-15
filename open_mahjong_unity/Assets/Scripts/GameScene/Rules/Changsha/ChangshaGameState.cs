@@ -52,6 +52,7 @@ public class ChangshaGameState : TurnBasedGameState {
         var pub = view.public_state;
         var priv = view.private_state;
         view.restoring = true;
+        ExitButtonManager.Instance?.SetRedealAvailable((bool?)restore["can_redeal"] == true, (int?)restore["deal_id"] ?? 0);
         pub.early_birds = restore["early_birds"]?.ToObject<int[]>();
         view.phase = (string)restore["phase"] ?? "playing";
         pub.rule_version = (int?)restore["rule_version"] ?? pub.rule_version;
@@ -186,6 +187,9 @@ public class ChangshaGameState : TurnBasedGameState {
         var pub = view.public_state;
         var priv = view.private_state;
         switch (kind) {
+            case "redeal_window":
+                ExitButtonManager.Instance?.SetRedealAvailable(!GameSession.Current.IsRealtimeSpectator && (bool?)ev["available"] == true, (int?)ev["deal_id"] ?? 0);
+                break;
             case "early_hands":
                 view.phase = "early_hands";
                 priv.action_list = new string[0];
@@ -200,6 +204,7 @@ public class ChangshaGameState : TurnBasedGameState {
                 break;
             case "deal_dice":
                 pub.early_birds = null;
+                ExitButtonManager.Instance?.SetRedealAvailable(false);
                 view.phase = "deal_dice";
                 pub.deal_dice = ev["deal_dice"]?.ToObject<int[]>() ?? new int[0];
                 pub.small_hu_forbidden_seat = (int?)ev["small_hu_forbidden_seat"];
