@@ -52,6 +52,7 @@ public class ChangshaGameState : TurnBasedGameState {
         var pub = view.public_state;
         var priv = view.private_state;
         view.restoring = true;
+        pub.early_birds = restore["early_birds"]?.ToObject<int[]>();
         view.phase = (string)restore["phase"] ?? "playing";
         pub.rule_version = (int?)restore["rule_version"] ?? pub.rule_version;
         pub.deal_dice = restore["deal_dice"]?.ToObject<int[]>() ?? pub.deal_dice;
@@ -185,7 +186,20 @@ public class ChangshaGameState : TurnBasedGameState {
         var pub = view.public_state;
         var priv = view.private_state;
         switch (kind) {
+            case "early_hands":
+                view.phase = "early_hands";
+                priv.action_list = new string[0];
+                pub.open_hands = ev["open_hands"].ToObject<Dictionary<int, int[]>>();
+                Game3DManager.Instance?.SyncChangshaExchangeHands(pub);
+                GameCanvas.Instance?.ShowExchangeSixState(view, false);
+                break;
+            case "early_birds":
+                view.phase = "early_birds";
+                pub.early_birds = ev["birds"].ToObject<int[]>();
+                GameCanvas.Instance?.ShowExchangeSixState(view, false);
+                break;
             case "deal_dice":
+                pub.early_birds = null;
                 view.phase = "deal_dice";
                 pub.deal_dice = ev["deal_dice"]?.ToObject<int[]>() ?? new int[0];
                 pub.small_hu_forbidden_seat = (int?)ev["small_hu_forbidden_seat"];
@@ -336,6 +350,9 @@ public class ChangshaGameState : TurnBasedGameState {
         return !locked;
     }
 
+    internal static string EarlyFailureCaption(IEnumerable<string> lines, int[] birds) =>
+        "<size=34>" + string.Join("\n", lines) + "\n" + GameCanvas.EarlyBirdNames(birds) + "</size>";
+
     protected override void PresentSettlement(SettlementEnvelope env) {
         if (env.HuClass != "initial_hu") {
             if (Session.SubRule == ExchangeSixSubRule) {
@@ -344,6 +361,16 @@ public class ChangshaGameState : TurnBasedGameState {
                 GameSceneMouseInputController.Instance?.SetActionInputPhase(GameSceneMouseInputController.InputPhaseNone);
                 GameCanvas.Instance?.StopTimeRunning();
                 GameCanvas.Instance?.HideExchangeSixState(keepDeclarations: true);
+            }
+            if (Session.SubRule == ExchangeSixSubRule && env.IsLiuju && env.BirdTiles?.Length == 3) {
+                Manager.BeginSettlement();
+                Presenter.BeginLifecycle(env);
+                Presenter.CloseTableForSettlement();
+                OnTableClosedForSettlement(env);
+                AppendScoreboard(env);
+                Presenter.ApplyScores(env.ScoresAfter);
+                Presenter.PresentLiuju(EarlyFailureCaption(env.FanLabels, env.BirdTiles));
+                return;
             }
             base.PresentSettlement(env);
             return;

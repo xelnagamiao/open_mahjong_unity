@@ -1793,7 +1793,7 @@ class ChangshaGameState:
                 hu_fan = settlement["last_fan_display"]
 
             # 荣和
-            elif self.exchange_six is not None and self.exchange_six.wins:
+            elif self.exchange_six is not None and (self.exchange_six.wins or self.exchange_six.early_failure):
                 hepai_player_index, hu_score, hu_fan, bird_tiles = await self.exchange_six.settle()
             elif self.hu_class in ["hu_self","hu_first","hu_second","hu_third"]:
                 if self.hu_class == "hu_self":
@@ -1964,7 +1964,8 @@ class ChangshaGameState:
                     self._make_player_next_dealer(self.exchange_six.next_dealer if self.exchange_six is not None else hepai_player_index)
                     next_game_round_changsha_switchseat(self, keep_dealer_seat=True)
                 elif self.hu_class == "liuju":
-                    liuju_dealer = self._resolve_liuju_next_dealer()
+                    liuju_dealer = (self.exchange_six.next_dealer if self.exchange_six and self.exchange_six.early_failure
+                                    else self._resolve_liuju_next_dealer())
                     if liuju_dealer is not None:
                         self._make_player_next_dealer(liuju_dealer)
                         next_game_round_changsha_switchseat(self, keep_dealer_seat=True)

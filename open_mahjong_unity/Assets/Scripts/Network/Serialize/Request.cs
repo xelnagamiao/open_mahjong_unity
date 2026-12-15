@@ -341,7 +341,8 @@ public class VoteStartRequest { // 发起投票暂停/结束对局
     public string vote_type; // "pause" / "end"
 }
 
-public class VoteResponseRequest { // 投票同意/拒绝
+public class VoteResponseRequest {
+    public string exchange_vote_id; // 换六张投票回传服务端标识
     public string type;
     public string gamestate_id;
     public string vote; // "agree" / "refuse"
