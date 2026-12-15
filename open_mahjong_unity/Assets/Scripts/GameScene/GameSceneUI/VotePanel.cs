@@ -42,6 +42,7 @@ public class VotePanel : MonoBehaviour {
 
     private Image[] _blocks;
     private string _phase = "idle";
+    private string exchangeVoteId;
     private string _voteType = "";
     private float _countdown;
     private bool _localVoted;
@@ -52,7 +53,8 @@ public class VotePanel : MonoBehaviour {
     /// end_countdown 也不含在内——投票结束前的 5 秒仍允许完成本家操作。
     /// </summary>
     public bool IsGameTimerSuppressed =>
-        _phase == "paused"
+        (_phase == "voting" && (_voteType == "redeal" || _voteType == "early_birds"))
+        || _phase == "paused"
         || _phase == "resume_voting"
         || _phase == "resume_countdown";
 
@@ -90,6 +92,7 @@ public class VotePanel : MonoBehaviour {
             _localVoted = true;
         }
         _phase = info.phase;
+        exchangeVoteId = info.exchange_vote_id;
         _voteType = info.vote_type ?? "";
         _countdown = info.countdown;
 
@@ -147,7 +150,8 @@ public class VotePanel : MonoBehaviour {
         string a;
         switch (info.phase) {
             case "voting":
-                a = info.vote_type == "end"
+                a = info.vote_type == "early_birds" ? $"提前看鸟 {info.agree}/{info.total}"
+                    : info.vote_type == "end"
                     ? $"投票结束对局 {info.agree}/{info.total}"
                     : $"投票暂停对局 {info.agree}/{info.total}";
                 break;
@@ -255,7 +259,7 @@ public class VotePanel : MonoBehaviour {
 
     private void OnVoteClicked(string vote) {
         _localVoted = true;
-        GameStateNetworkManager.Instance.SendVoteResponse(vote);
+        GameStateNetworkManager.Instance.SendVoteResponse(vote, exchangeVoteId);
         if (bottomBar != null) {
             bottomBar.SetActive(false);
         } else {

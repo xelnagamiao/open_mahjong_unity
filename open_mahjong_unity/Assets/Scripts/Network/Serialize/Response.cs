@@ -1012,12 +1012,13 @@ public class StickerInfo {
     public string sticker;
 }
 
-public class VoteInfo { // 房间对局投票暂停/结束状态同步
+public class VoteInfo {
+    public string exchange_vote_id; // 换六张和掉或提前看鸟
     public string phase;            // idle/voting/pause_pending/paused/resume_countdown/end_countdown
     public string vote_type;        // "pause" / "end"
-    public int agree;               // 同意人数（仅真人）
+    public int agree;               // 换六张专属投票包含机器人
     public int refuse;              // 拒绝人数（仅真人）
-    public int total;               // 真人玩家数
+    public int total;               // 所需票数
     public int countdown;           // 当阶段倒计时初值（秒），客户端本地递减
     public Dictionary<string, string> votes; // {player_index: "agree"/"refuse"/"none"/"bot"}
     public string reason;           // 取消原因等提示

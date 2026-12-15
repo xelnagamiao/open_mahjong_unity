@@ -429,6 +429,9 @@ public partial class GameCanvas {
         exchangeSixPrivateNotice.gameObject.SetActive(visible);
     }
 
+    internal static string EarlyBirdNames(int[] tiles) =>
+        string.Join("   ", tiles.Select(tile => (tile % 10).ToString() + " 万筒条"[tile / 10]));
+
     private void RenderExchangeSixState() {
         var snapshot = exchangeSixState;
         var data = snapshot.public_state;
@@ -452,6 +455,11 @@ public partial class GameCanvas {
         } else {
             HideChangshaDice();
             SetChangshaNotice(null);
+        }
+        if (data.early_birds?.Length == 3) {
+            SetChangshaNotice("提前看鸟", EarlyBirdNames(data.early_birds));
+        } else if (phase == "early_bird_choice") {
+            SetChangshaNotice("已确认开杠", "选择过或投票未通过，照常开杠");
         }
         bool isChoice = phase == "exchange_start_choice" || phase == "exchange_repeat_choice";
         bool isExchange = phase == "exchange_decision" || isChoice || phase == "exchange";
@@ -547,6 +555,7 @@ public partial class GameCanvas {
             case "changsha_open_hand_ready": return "明牌\n+报听";
             case "changsha_open_hand": return "明牌";
             case "changsha_blind_kong": return "闷杠";
+            case "changsha_early_birds": return "提前看鸟";
             case "changsha_blind_reveal": return "查看后继续";
             case "angang": case "jiagang": case "gang": return "开杠";
             case "buzhang": return "补张";

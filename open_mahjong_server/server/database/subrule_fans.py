@@ -95,6 +95,8 @@ def collect_subrule_fans(record, original_index, sub_rule):
         if not isinstance(rd, dict):
             continue
         if sub_rule == "changsha/exchange_six":
+            if rd.get("redeal"):
+                continue
             from .changsha.exchange_six_record import statistics_round
             rd = statistics_round(rd)
         seats = resolve_round_seats(rd)

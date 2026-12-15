@@ -11,6 +11,9 @@ public partial class GameRecordManager {
     private readonly Dictionary<int, Dictionary<int, string[]>> exchangeSixRecordLocked = new Dictionary<int, Dictionary<int, string[]>>();
     private readonly Dictionary<int, int> exchangeSixRecordHidden = new Dictionary<int, int>();
     private readonly Dictionary<int, int> exchangeSixRecordInstant = new Dictionary<int, int>();
+    private bool exchangeSixRecordRevealed, exchangeSixBirdsPending;
+    private int[] exchangeSixRecordBirds;
+    private string exchangeSixFailureCaption;
     private ChangshaExchangeSixSettlement[] exchangeSixRecordWins;
     private int[] exchangeSixRecordPublicTiles = Array.Empty<int>();
     private int[] exchangeSixRecordDice = Array.Empty<int>();
@@ -33,6 +36,9 @@ public partial class GameRecordManager {
         if (!exchangeSixRecordAdvancing) GameCanvas.Instance?.ClearChangshaDeclarations();
         exchangeSixRecordReady.Clear(); exchangeSixRecordOpen.Clear(); exchangeSixRecordDisqualified.Clear();
         exchangeSixRecordLocked.Clear(); exchangeSixRecordHidden.Clear(); exchangeSixRecordInstant.Clear();
+        exchangeSixRecordRevealed = exchangeSixBirdsPending = false;
+        exchangeSixRecordBirds = null;
+        exchangeSixFailureCaption = null;
         exchangeSixRecordWins = null;
         exchangeSixRecordPublicTiles = exchangeSixRecordDice = Array.Empty<int>();
         exchangeSixRecordFourJoy.Clear();
@@ -135,6 +141,11 @@ public partial class GameRecordManager {
             exchangeSixRecordRound = ParseTickInt(tick, 1);
             exchangeSixRecordExchangeDice = JsonConvert.DeserializeObject<int[]>(tick[2]);
             exchangeSixRecordSourceOffset = ParseTickInt(tick, 3);
+        } else if (action == "changsha_early_hands") {
+            exchangeSixRecordRevealed = true;
+        } else if (action == "changsha_early_birds") {
+            exchangeSixRecordBirds = JsonConvert.DeserializeObject<int[]>(tick[2]);
+            exchangeSixBirdsPending = true;
         } else if (action == "changsha_four_joy") {
             int seat = ParseTickInt(tick, 1), tile = ParseTickInt(tick, 2);
             if (!exchangeSixRecordFourJoy.ContainsKey(seat)) exchangeSixRecordFourJoy[seat] = new List<int>();
@@ -170,6 +181,10 @@ public partial class GameRecordManager {
             int[] positions = JsonConvert.DeserializeObject<int[]>(tick[3]);
             if (backwardTilesType == "double" && positions.Contains(currentTilesList.Count - 2)) backwardTilesType = "single";
             foreach (int position in positions.OrderByDescending(value => value)) ConsumeExchangeSixWall(position);
+            if (exchangeSixBirdsPending) {
+                foreach (var bird in exchangeSixRecordBirds) ConsumeExchangeSixWall(0);
+                exchangeSixBirdsPending = false;
+            }
             currentPlayerIndex = ParseTickInt(tick, 1);
             exchangeSixRecordDice = JsonConvert.DeserializeObject<int[]>(tick[2]);
             exchangeSixRecordPublicTiles = JsonConvert.DeserializeObject<int[]>(tick[4]);
@@ -201,6 +216,17 @@ public partial class GameRecordManager {
         } else if (action == "changsha_sea_release") {
             var player = recordPlayer_to_info[indexToPosition[ParseTickInt(tick, 1)]];
             player.tileList.RemoveAt(player.tileList.Count - 1); player.showHandDrawSlotActive = false;
+        } else if (action == "changsha_early_failure") {
+            var loss = JsonConvert.DeserializeObject<ChangshaExchangeSixSettlement[]>(tick[1])[0];
+            var lines = new List<string> {
+                $"提前看鸟未开，赔付 {-loss.payment} 分", string.Join(" + ", loss.groups[0].fans)
+            };
+            foreach (var detail in loss.payer_details) {
+                lines.Add($"玩家{loss.winner + 1}赔给玩家{detail.payer + 1} {-detail.payment}分");
+                recordPlayer_to_info[indexToPosition[loss.winner]].score += detail.payment;
+                recordPlayer_to_info[indexToPosition[detail.payer]].score -= detail.payment;
+            }
+            exchangeSixFailureCaption = ChangshaGameState.EarlyFailureCaption(lines, JsonConvert.DeserializeObject<int[]>(tick[2]));
         } else if (action == "changsha_exchange_six_win") {
             exchangeSixRecordWins = JsonConvert.DeserializeObject<ChangshaExchangeSixSettlement[]>(tick[1]);
             foreach (var winner in exchangeSixRecordWins) {
@@ -216,7 +242,7 @@ public partial class GameRecordManager {
     private void RefreshExchangeSixRecordPresentation() {
         if (!IsExchangeSixRecord()) return;
         GameCanvas.Instance?.StopChangshaRecordTransfer();
-        var open = recordPlayerList.Where(player => exchangeSixRecordOpen.Contains(player.playerIndex))
+        var open = recordPlayerList.Where(player => exchangeSixRecordRevealed || exchangeSixRecordOpen.Contains(player.playerIndex))
             .ToDictionary(player => player.playerIndex, player => player.tileList.ToArray());
         if (exchangeSixRecordWins != null) foreach (var winner in exchangeSixRecordWins)
             open[winner.winner] = winner.groups[0].hand;
@@ -227,6 +253,7 @@ public partial class GameRecordManager {
             remaining_time = exchangeSixRecordChoiceSeconds,
             phase = exchangeSixRecordChoicePhase ?? (exchangeSixRecordExchanging ? exchangeSixRecordRolling ? "exchange_dice" : "exchange" : exchangeSixRecordPublicTiles.Length > 0 ? "open_kong_public" : "playing"),
             public_state = new ChangshaExchangeSixPublic {kong_tiles = exchangeSixRecordPublicTiles, kong_dice = exchangeSixRecordDice,
+                early_birds = exchangeSixRecordBirds,
                 exchange_choice_seconds = exchangeSixRecordChoiceSeconds,
                 current_player_index = currentPlayerIndex,
                 pending_kong = exchangeSixRecordPublicTiles.Length > 0 ? new ChangshaExchangeSixPendingKong {

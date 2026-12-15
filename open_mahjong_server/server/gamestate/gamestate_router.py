@@ -787,6 +787,10 @@ async def handle_vote_response(game_server, Connect_id, message, websocket):
         if vm is None:
             await _send_vote_tip(websocket, "gamestate/vote_response", False, "当前没有进行中的投票")
             return
+        expected = vm.exchange_vote_id if vm.vote_type in ("redeal", "early_birds") else None
+        if message.get("exchange_vote_id") != expected:
+            await _send_vote_tip(websocket, "gamestate/vote_response", False, "投票已过期")
+            return
         ok, msg = await vm.cast_vote(user_id, message.get("vote"))
         if not ok:
             await _send_vote_tip(websocket, "gamestate/vote_response", False, msg)

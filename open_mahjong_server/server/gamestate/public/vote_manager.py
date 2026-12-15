@@ -12,6 +12,7 @@
 # - 全员同意「结束」→ 5 秒倒计时后清理对局，客户端回主菜单。
 # - 重连时向该玩家补发当前 vote_update（若 phase != idle）。
 import asyncio
+import math
 import time
 import logging
 
@@ -74,7 +75,7 @@ class VoteManager:
         vote = self.votes.get(player.user_id)
         if vote is not None:
             return vote
-        if self._is_offline(player):
+        if self.vote_type not in ("redeal", "early_birds") and self._is_offline(player):
             return "agree"
         return "none"
 
@@ -151,6 +152,26 @@ class VoteManager:
         logger.info(f"投票发起 gamestate_id={self.gs.gamestate_id} user_id={user_id} type={vote_type}")
         return True, "投票已发起"
 
+    async def start_exchange_vote(self, user_id, kind):
+        flow = self.gs.exchange_six
+        outcome = asyncio.get_running_loop().create_future()
+        self.exchange_vote_id = f"{self.gs.round_index}:{self.gs.server_action_tick}:{kind}"
+        flow.vote_clocks = {seat: flow._stage_clock(seat) for seat in self.gs.waiting_players_list}
+        flow.vote_started = time.time()
+        for seat in self.gs.waiting_players_list:
+            self.gs.action_events[seat].set()
+        flow.vote_outcome = outcome
+        self.vote_type = kind
+        self.initiator_user_id = user_id
+        self.votes = {user_id: "agree"}
+        self.phase = "voting"
+        self._mark_phase_start()
+        self._timer_task = asyncio.create_task(self._vote_timeout_task())
+        await self._broadcast()
+        if self.phase == "voting" and flow.vote_outcome is outcome and not outcome.done():
+            await self._evaluate()
+        return outcome
+
     async def cast_vote(self, user_id, vote):
         if self.phase not in ("voting", "resume_voting"):
             return False, "当前没有进行中的投票"
@@ -158,7 +179,19 @@ class VoteManager:
             return False, "非法的投票选项"
         if user_id not in [p.user_id for p in self.human_players]:
             return False, "非对局真人玩家"
+        if self.vote_type in ("redeal", "early_birds"):
+            if time.monotonic() - self._phase_start_ts >= VOTE_TIMEOUT:
+                await self._cancel("投票超时")
+                return False, "投票已过期"
+            if user_id in self.votes:
+                return False, "已经投过票"
         self.votes[user_id] = vote
+        if self.vote_type in ("redeal", "early_birds"):
+            # 在首次网络等待前确定拒绝或全票，避免最后一票与超时竞态。
+            await self._evaluate()
+            if self.phase == "voting":
+                await self._broadcast()
+            return True, "投票已记录"
         await self._broadcast()
         await self._evaluate()
         return True, "投票已记录"
@@ -191,6 +224,8 @@ class VoteManager:
         """管理端强制暂停：置 pause_pending，由主循环 checkpoint 在安全节点挂起。"""
         if self.phase in ("paused", "pause_pending"):
             return True, "对局已处于暂停/待暂停状态"
+        if self.vote_type in ("redeal", "early_birds"):
+            await self._cancel("管理员请求暂停")
         self._cancel_all_timers()
         self.vote_type = "pause"
         self.initiator_user_id = None
@@ -240,6 +275,10 @@ class VoteManager:
         refuse = sum(1 for p in humans if self._effective_vote(p) == "refuse")
         total = len(humans)
 
+        if self.vote_type in ("redeal", "early_birds"):
+            if refuse or agree == total:
+                await self._cancel("投票未通过" if refuse else "投票通过", approved=not refuse)
+            return
         if refuse > 0:
             # 有人拒绝：进入 rejected 阶段，保留 votes（红色方块可见）并 5 秒倒计时，
             # 倒计时结束后再回到 idle（普通投票）或 paused（解除暂停投票）。
@@ -297,13 +336,19 @@ class VoteManager:
         except asyncio.CancelledError:
             pass
 
-    async def _cancel(self, reason):
+    async def _cancel(self, reason, *, approved=False):
+        if self.vote_type in ("redeal", "early_birds"):
+            outcome = self.gs.exchange_six.vote_outcome
+        else:
+            outcome = None
         self._cancel_all_timers()
         self.phase = "idle"
         self.vote_type = None
         self.votes = {}
         self.initiator_user_id = None
         await self._broadcast(reason=reason)
+        if outcome is not None and not outcome.done():
+            outcome.set_result(approved)
 
     async def _back_to_paused(self, reason):
         """解除暂停投票未通过：回到 paused 继续暂停（保留 1000s 自动解除任务）。"""
@@ -382,7 +427,7 @@ class VoteManager:
                 logger.error("投票玩家缺少座位索引: %r", p)
                 continue
             if getattr(p, "is_bot", False):
-                vote_map[str(seat)] = "bot"
+                vote_map[str(seat)] = "agree" if self.vote_type in ("redeal", "early_birds") else "bot"
             else:
                 vote_map[str(seat)] = self._effective_vote(p)
         agree = sum(1 for p in humans if self._effective_vote(p) == "agree")
@@ -400,6 +445,10 @@ class VoteManager:
             countdown = self._remaining_countdown(END_COUNTDOWN)
         elif self.phase == "rejected":
             countdown = self._remaining_countdown(REJECT_COUNTDOWN)
+        if self.vote_type in ("redeal", "early_birds"):
+            countdown = max(0, math.ceil(VOTE_TIMEOUT - (time.monotonic() - self._phase_start_ts)))
+            agree += len(self.gs.player_list) - total
+            total = len(self.gs.player_list)
         info = {
             "phase": self.phase,
             "vote_type": self.vote_type,
@@ -410,6 +459,8 @@ class VoteManager:
             "votes": vote_map,
             "reason": reason,
         }
+        if self.vote_type in ("redeal", "early_birds"):
+            info["exchange_vote_id"] = self.exchange_vote_id
         response = Response(
             type="gamestate/vote_update",
             success=True,
@@ -439,6 +490,8 @@ class VoteManager:
         payload = self._build_payload(reason=reason)
         game_server = self.gs.game_server
         for player in self.gs.player_list:
+            if payload["vote_info"]["phase"] != self.phase:
+                break
             try:
                 if player.user_id < 10:
                     continue

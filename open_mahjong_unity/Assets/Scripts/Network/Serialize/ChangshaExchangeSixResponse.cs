@@ -13,6 +13,7 @@ public sealed class ChangshaExchangeSixState {
 }
 
 public sealed class ChangshaExchangeSixPublic {
+    public int[] early_birds;
     public int rule_version;
     public int[] deal_dice;
     public int? small_hu_forbidden_seat;

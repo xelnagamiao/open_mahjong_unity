@@ -1,0 +1,214 @@
+import asyncio
+import unittest
+from unittest.mock import patch
+
+from .test_exchange_six import make_state
+from ..public.vote_manager import get_or_create_vote_manager
+
+
+class VoteTests(unittest.IsolatedAsyncioTestCase):
+    async def wait_until(self, predicate):
+        for _ in range(200):
+            if predicate():
+                return
+            await asyncio.sleep(.005)
+        self.fail("stage did not start")
+
+    async def test_vote_timeout_offline_does_not_auto_agree(self):
+        state = make_state()
+        state.player_list[3].tag_list.append("offline")
+        manager = get_or_create_vote_manager(state)
+        with patch("server.gamestate.public.vote_manager.VOTE_TIMEOUT", .08):
+            vote = await manager.start_exchange_vote(100, "early_birds")
+            for uid in (101, 102):
+                await manager.cast_vote(uid, "agree")
+            self.assertFalse(vote.done())
+            self.assertFalse(await asyncio.wait_for(vote, 1))
+        self.assertEqual(manager.phase, "idle")
+
+    async def test_real_bird_choice_approval_and_rejection(self):
+        for approve in (True, False):
+            state = make_state()
+            flow = state.exchange_six
+            state.player_list[0].hand_tiles = [11,12,13,14,15,16,21,22,23,31,32,33,25]
+            del flow.offer_early_birds
+            manager = get_or_create_vote_manager(state)
+            state.tiles_list = [11, 12]
+            await flow.offer_early_birds(0)
+            self.assertIsNone(flow.early_birds)
+            state.tiles_list = [11, 12, 13]
+            task = asyncio.create_task(flow.offer_early_birds(0))
+            await self.wait_until(lambda: flow.phase == "early_bird_choice")
+            self.assertTrue(await flow.submit(0, "changsha_early_birds", action_tick=state.server_action_tick))
+            await self.wait_until(lambda: manager.phase == "voting")
+            for uid in (101, 102, 103):
+                await manager.cast_vote(uid, "agree" if approve else "refuse")
+                if not approve:
+                    break
+            await asyncio.wait_for(task, 1)
+            self.assertEqual(state.tiles_list, [] if approve else [11, 12, 13])
+            self.assertEqual(flow.early_birds, [11, 12, 13] if approve else None)
+            self.assertFalse(flow.open_hands)
+
+    def ready(self):
+        state = make_state()
+        flow = state.exchange_six
+        state.current_player_index = 0
+        player = state.player_list[0]
+        player.hand_tiles = [11]*3 + [13]*3 + [14]*3 + [15]
+        player.combination_tiles = ["G19"]
+        flow.lock_patterns(0)
+        flow.early_birds = [11, 12, 13]
+        flow.open_hands.add(1)
+        return state, flow
+
+    async def test_failure_reverses_per_player_win(self):
+        scores = []
+        for hit in (True, False):
+            state, flow = self.ready()
+            await flow.resolve_kong_batch([15] if hit else [31])
+            self.assertEqual(bool(flow.early_failure), not hit)
+            if not hit:
+                self.assertEqual(flow.early_failure[0][0]["tiles"], [15])
+                self.assertIn("碰碰胡", flow.early_failure[0][0]["fans"])
+            with patch.object(state, "_draw_changsha_birds", side_effect=AssertionError):
+                await flow.settle()
+            if not hit:
+                messages = state.game_server.user_id_to_connection[100].websocket.messages
+                info = next(m["show_result_info"] for m in messages if "show_result_info" in m)
+                self.assertEqual(info["hu_fan"][0], f"提前看鸟未开，赔付 {-state.player_list[0].score} 分")
+                self.assertIn("碰碰胡", info["hu_fan"][1])
+                self.assertEqual(info["bird_tiles"], [11, 12, 13])
+            self.assertEqual(flow.next_dealer, 0)
+            self.assertEqual(flow.birds, [11, 12, 13])
+            scores.append([p.score for p in state.player_list])
+            self.assertEqual(sum(scores[-1]), 0)
+        self.assertEqual(scores[0], [-n for n in scores[1]])
+        self.assertEqual(scores[0][1], 2 * scores[0][2])
+
+    async def test_blind_failure_without_waits(self):
+        state, flow = self.ready()
+        state.player_list[0].hand_tiles = [21,22,23,24,25,26,31,32,33,19]
+        flow.locked_patterns[0] = {}
+        flow.early_blind = True
+        await flow.resolve_kong_batch([37])
+        self.assertIn("闷杠", flow.early_failure[0][0]["fans"])
+
+    async def test_early_vote_draw_order_continue_and_pass(self):
+        from .test_exchange_six_locked_discard_kong import LowDice
+        for choice in ("pass", "timeout", "angang"):
+            state = make_state()
+            flow = state.exchange_six
+            del flow.offer_early_birds
+            flow.actual_draw_counts = {i: 2 for i in range(4)}
+            state.player_list[0].hand_tiles = [11]*4 + [12]*3 + [14]*3 + [15]*2 + [16]*2
+            state.player_list[0].has_draw_slot = True
+            for player in state.player_list[1:]:
+                player.tag_list.append("peida")
+            await flow.declare_kong(0, 11, formal=True)
+            locked = dict(flow.locked_patterns[0])
+            state.tiles_list = [21,22,23,24,31,32,33,34,32,39,12,22,25,26]
+            with patch("server.gamestate.game_changsha.exchange_six.random.Random", return_value=LowDice()):
+                task = asyncio.create_task(flow.draw_after_kong())
+                await self.wait_until(lambda: flow.phase == "early_bird_choice")
+                self.assertFalse(flow.restore_payload(0)["kong_tiles"])
+                self.assertTrue(await flow.submit(0, "changsha_early_birds", action_tick=state.server_action_tick))
+                vm = get_or_create_vote_manager(state)
+                await self.wait_until(lambda: vm.phase == "voting")
+                for uid in range(101,104):
+                    await vm.cast_vote(uid, "agree")
+                await self.wait_until(lambda: flow.phase == "kong_continue")
+                self.assertEqual(flow.early_birds, [21,22,23])
+                self.assertEqual(state.tiles_list, [24,31,32,33,34,25,26])
+                self.assertNotIn("buzhang", state.action_dict[0])
+                events = [m["exchange_six_event"]["event"] for m in
+                          state.game_server.user_id_to_connection[100].websocket.messages if "exchange_six_event" in m]
+                self.assertLess(events.index("early_hands"), events.index("early_birds"))
+                self.assertLess(events.index("early_birds"), events.index("kong_public"))
+                if choice == "timeout":
+                    state._ask_delivered_at[0] -= state.player_list[0].remaining_time + state.step_time + 1
+                    state.action_events[0].set()
+                else:
+                    self.assertTrue(await flow.submit(0, choice, target_tile=12, action_tick=state.server_action_tick))
+                await asyncio.wait_for(task, 1)
+                if choice == "angang":
+                    self.assertEqual(flow.locked_patterns[0], locked)
+                    await asyncio.wait_for(flow.draw_after_kong(), 1)
+                    self.assertEqual(flow.early_continuations, 1)
+                    self.assertEqual(flow.early_birds, [21,22,23])
+                self.assertEqual(state.game_status, "END")
+                self.assertEqual(flow.early_failure[0][0]["fans"].count("杠上开花"), 1 + int(choice == "angang"))
+
+    async def test_multiple_hits_are_automatic(self):
+        state, flow = self.ready()
+        await asyncio.wait_for(flow.resolve_kong_batch([15, 15, 39]), 1)
+        self.assertEqual(flow.wins[0][0]["tiles"], [15, 15])
+        self.assertEqual(flow.wins[0][0]["fans"].count("杠上开花"), 2)
+        self.assertFalse(flow.early_failure)
+
+    async def test_blind_kong_conceals_draw_through_ballot_and_bird_reveal(self):
+        state = make_state()
+        flow = state.exchange_six
+        del flow.offer_early_birds
+        for other in state.player_list[1:]:
+            other.tag_list.append("peida")
+        state.player_list[0].hand_tiles = [12]*4 + [21,22,23,24,25,26,31,32,33]
+        state.tiles_list = [19,11,13,14] + [37,38,39]*10
+        snapshots = []
+        async def capture(seconds):
+            snapshots.append(flow.restore_payload(1))
+        flow.present_opening_sleep = capture
+        broadcast = state.broadcast_do_action
+        during_send = []
+
+        async def capture_deal(**kwargs):
+            if kwargs["action_list"] == ["deal_gang_tile"]:
+                during_send.append(flow.restore_payload(1))
+                during_send.append(flow.restore_payload(2, private_notices=False))
+            await broadcast(**kwargs)
+
+        state.broadcast_do_action = capture_deal
+        task = asyncio.create_task(flow.before_draw("normal"))
+        await self.wait_until(lambda: flow.phase == "before_draw")
+        self.assertTrue(await flow.submit(0, "changsha_blind_kong", target_tile=12,
+                                          action_tick=state.server_action_tick))
+        await self.wait_until(lambda: flow.phase == "early_bird_choice")
+        self.assertTrue(await flow.submit(0, "changsha_early_birds", action_tick=state.server_action_tick))
+        await self.wait_until(lambda: flow.vote_outcome is not None)
+        for uid in (101,102,103):
+            await state.vote_manager.cast_vote(uid, "agree")
+        await asyncio.wait_for(task, 2)
+        self.assertEqual([p["phase"] for p in snapshots], ["early_hands","early_birds","blind_kong_public"])
+        self.assertIsNone(snapshots[0]["early_birds"])
+        self.assertEqual(snapshots[1]["early_birds"], [11,13,14])
+        self.assertEqual(len(during_send), 2)
+        for snapshot in snapshots + during_send:
+            self.assertTrue(snapshot["hidden_draw_pending"])
+            self.assertEqual(len(snapshot["open_hands"]), 4)
+            self.assertNotIn(19, snapshot["open_hands"]["0"])
+            self.assertEqual(snapshot["open_hand_seats"], [])
+        self.assertIn(19, flow.restore_payload(1)["open_hands"]["0"])
+        self.assertTrue(flow.early_failure)
+        self.assertIn("闷杠", flow.early_failure[0][0]["fans"])
+
+    async def test_rejected_vote_keeps_original_kong_batch_and_wall(self):
+        outcomes = []
+        for vote in (False, True):
+            state, flow = self.ready()
+            flow.early_birds = None
+            state.pending_gang_forced_discard = True
+            state.tiles_list = [31,32,33,34]*8
+            for other in state.player_list[1:]:
+                other.tag_list.append("peida")
+            if vote:
+                del flow.offer_early_birds
+            task = asyncio.create_task(flow.draw_after_kong())
+            if vote:
+                await self.wait_until(lambda: flow.phase == "early_bird_choice")
+                await flow.submit(0, "changsha_early_birds", action_tick=state.server_action_tick)
+                await self.wait_until(lambda: flow.vote_outcome is not None)
+                await state.vote_manager.cast_vote(101, "refuse")
+            await asyncio.wait_for(task, 1)
+            outcomes.append((state.tiles_list, state.player_list[0].discard_tiles, state.game_status, flow.kong_dice))
+            self.assertIsNone(flow.early_birds)
+        self.assertEqual(outcomes[0], outcomes[1])

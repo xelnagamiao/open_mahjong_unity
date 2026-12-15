@@ -49,6 +49,8 @@ def make_state(bot_seats=(), *, dealt=True):
         init_changsha_tiles(state)
     # 规则测试跳过纯展示等待；展示顺序专项通过真实入口单独验证。
     state.exchange_six.wait_for_kong_display = AsyncMock()
+    # 普通开杠用例跳过申请，提前看鸟专项走真实询问。
+    state.exchange_six.offer_early_birds = AsyncMock()
     state.exchange_six.show_deal_dice = AsyncMock()
     state.exchange_six.present_opening_sleep = AsyncMock()
     # 旧规则专项固定为换一轮；自愿决定与收牌边界由test_exchange_choice走真实入口覆盖。
@@ -716,6 +718,12 @@ class ExchangeSixFlowTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(revealed["hidden_draw_pending"])
             deal_msgs = [m["do_action_info"] for m in messages if m.get("do_action_info", {}).get("action_list") == ["deal_gang_tile"]]
             self.assertEqual(deal_msgs[-1]["deal_tile"], 19)
+            for uid in (101, 102, 103):
+                other = state.game_server.user_id_to_connection[uid].websocket.messages
+                deals = [m["do_action_info"] for m in other
+                         if m.get("do_action_info", {}).get("action_list") == ["deal_gang_tile"]]
+                self.assertIsNone(deals[-1].get("deal_tile"))
+                self.assertEqual(deals[-1]["deal_tiles"], [0])
             self.assertEqual(state.player_list[0].hand_tiles[-1], 19)
             self.assertEqual(len(state.player_list[0].hand_tiles), pre_hidden_hand_count + 1)
             self.assertFalse(flow.wins)
