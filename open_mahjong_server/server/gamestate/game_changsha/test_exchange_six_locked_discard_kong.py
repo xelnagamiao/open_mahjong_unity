@@ -81,6 +81,11 @@ class LockedDiscardKongTests(unittest.IsolatedAsyncioTestCase):
             await self.wait_phase(state, task, "claims")
             self.assertEqual(flow.targets[1]["gang"], [21])
             self.assertTrue(set(state.action_dict[1]) <= {"gang", "pass"})
+            messages = state.game_server.user_id_to_connection[101].websocket.messages
+            initial = next(m["ask_other_action_info"] for m in reversed(messages)
+                           if m["type"] == "gamestate/changsha/ask_other_action")
+            self.assertIn("gang", initial["action_list"])
+            self.assertEqual(initial["exchange_six_info"]["targets"]["gang"], [21])
             await reconnected_send_pending_ask(state, 101)
             packet = state.game_server.user_id_to_connection[101].websocket.messages[-1]
             self.assertEqual(packet["type"], "gamestate/changsha/ask_other_action")
@@ -90,7 +95,13 @@ class LockedDiscardKongTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(ask_info["exchange_six_info"]["phase"], "claims")
             await self.action(state, 1, "gang", 21, tick=state.server_action_tick-1)
             self.assertEqual(player.hand_tiles, original_hand)
-            await self.action(state, 1, "gang", 21)
+            from types import SimpleNamespace
+            from server.gamestate.gamestate_router import handle_gamestate_message
+            state.game_server.gamestate_manager = SimpleNamespace(get_game_state_by_gamestate_id=lambda gid: state)
+            await handle_gamestate_message(state.game_server, "conn-1", {
+                "type": "gamestate/GB/send_action", "gamestate_id": state.gamestate_id,
+                "action": "gang", "targetTile": 21, "action_tick": initial["action_tick"],
+            }, state.game_server.user_id_to_connection[101].websocket)
             await asyncio.wait_for(task, 1)
         finally:
             task.cancel()

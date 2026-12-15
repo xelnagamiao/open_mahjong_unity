@@ -81,7 +81,7 @@ public partial class GameCanvas {
         dingqueWanButton.transform.SetParent(exchangeButtonRow, false);
     }
 
-    private void SetTableExchangeHud(string prompt, string selection, bool team = false) {
+    private void SetTableExchangeHud(string prompt, string selection, bool team = false, float promptY = -82f) {
         if (!sbrHudRoot) {
             Canvas canvas = GetComponentInParent<Canvas>()?.rootCanvas;
             if (!canvas || !isActiveAndEnabled) return;
@@ -91,7 +91,7 @@ public partial class GameCanvas {
             sbrHudRoot.offsetMin = sbrHudRoot.offsetMax = Vector2.zero;
             sbrHudReference = SbrNode(sbrHudRoot, "Reference", new Vector2(747, 420));
             bool showCount = team && selection.Length > 0;
-            float hudY = team ? (showCount ? -7f : 0f) : -82f;
+            float hudY = team ? (showCount ? -7f : 0f) : promptY;
             SbrGraphic(sbrHudReference, "Shade", new Vector2(team ? 236f : 256f, showCount ? 68f : 53f), new Vector2(0, hudY),
                 SbrExchangeGraphic.Shape.Shade);
             if (team)
