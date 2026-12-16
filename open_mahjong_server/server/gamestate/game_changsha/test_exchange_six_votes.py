@@ -109,13 +109,83 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(scores[0], [-n for n in scores[1]])
         self.assertEqual(scores[0][1], 2 * scores[0][2])
 
-    async def test_blind_failure_without_waits(self):
-        state, flow = self.ready()
-        state.player_list[0].hand_tiles = [21,22,23,24,25,26,31,32,33,19]
-        flow.locked_patterns[0] = {}
-        flow.early_blind = True
-        await flow.resolve_kong_batch([37])
-        self.assertIn("闷杠", flow.early_failure[0][0]["fans"])
+    async def blind_vote(self, pungs, remaining, hidden, replacement=36, *, continue_tile=None,
+                         open_seats=(), ready_seats=()):
+        from .test_exchange_six_locked_discard_kong import LowDice
+        state = make_state()
+        flow = state.exchange_six
+        del flow.offer_early_birds
+        player = state.player_list[0]
+        player.combination_tiles = [f"k{tile}" for tile in pungs]
+        player.combination_mask = [[1,tile,0,tile,0,tile] for tile in pungs]
+        player.hand_tiles = [pungs[0], *remaining]
+        flow.open_hands.update(open_seats)
+        flow.reported_ready.update(ready_seats)
+        for other in state.player_list[1:]:
+            other.tag_list.append("peida")
+        state.tiles_list = [hidden,32,33,34,23,24,33,34,replacement,37,23,24]
+        with patch("server.gamestate.game_changsha.exchange_six.random.Random", return_value=LowDice()):
+            task = asyncio.create_task(flow.before_draw("normal"))
+            await self.wait_until(lambda: flow.phase == "before_draw")
+            self.assertTrue(await flow.submit(0, "changsha_blind_kong", target_tile=pungs[0],
+                                              action_tick=state.server_action_tick))
+            await self.wait_until(lambda: flow.phase == "early_bird_choice")
+            self.assertTrue(await flow.submit(0, "changsha_early_birds", action_tick=state.server_action_tick))
+            await self.wait_until(lambda: flow.vote_outcome is not None)
+            for uid in (101,102,103):
+                await state.vote_manager.cast_vote(uid, "agree")
+            if continue_tile is not None:
+                await self.wait_until(lambda: flow.phase == "kong_continue")
+                self.assertTrue(await flow.submit(0, "angang", target_tile=continue_tile,
+                                                  action_tick=state.server_action_tick))
+            await asyncio.wait_for(task, 2)
+            if continue_tile is not None:
+                await asyncio.wait_for(flow.draw_after_kong(), 2)
+        self.assertEqual(flow.early_birds, [32,33,34])
+        return state, flow
+
+    async def test_blind_four_pungs_pay_same_even_if_hidden_breaks_pair_or_adds_fans(self):
+        for pungs, draws in (([11,12,13,14], [15,25,12]), ([12,15,18,22], [25,26,15]),
+                             ([11,19,21,29], [39,38])):
+            for hidden in draws:
+                with self.subTest(pungs=pungs, hidden=hidden):
+                    state, flow = await self.blind_vote(pungs, [], hidden)
+                    group = flow.early_failure[0][0]
+                    self.assertCountEqual(group["fans"], ["碰碰胡","全求人","闷杠","杠上开花"])
+                    self.assertEqual(group["tiles"], [])
+                    await flow.settle()
+                    self.assertEqual([p.score for p in state.player_list], [-384,128,128,128])
+
+    async def test_blind_success_still_counts_actual_hand(self):
+        for pungs, hidden, fan in (([11,12,13,14],15,"清一色"), ([12,15,18,22],25,"将将胡")):
+            _, flow = await self.blind_vote(pungs, [], hidden, replacement=hidden)
+            self.assertCountEqual(flow.wins[0][0]["fans"], [fan,"碰碰胡","全求人","闷杠","杠上开花"])
+
+    async def test_blind_three_pungs_only_count_already_complete_triplets(self):
+        for remaining, expected in (([12,12,13], []), ([12,12,12], ["碰碰胡"])):
+            _, flow = await self.blind_vote([21,26,27], remaining, 13)
+            self.assertCountEqual(flow.early_failure[0][0]["fans"], [*expected,"闷杠","杠上开花"])
+
+    async def test_blind_continuation_cannot_add_all_exposed(self):
+        state, flow = await self.blind_vote([21,26,27], [12]*3, 13, replacement=12, continue_tile=12)
+        self.assertEqual(len(state.player_list[0].combination_tiles), 4)
+        self.assertCountEqual(flow.early_failure[0][0]["fans"], ["碰碰胡","闷杠","杠上开花","杠上开花"])
+
+    async def test_blind_failure_keeps_declarations_and_individual_bird_payments(self):
+        state, flow = await self.blind_vote([12,15,18,22], [], 15, open_seats=(1,), ready_seats=(2,))
+        await flow.settle()
+        self.assertEqual([p.score for p in state.player_list], [-640,256,256,128])
+        loss = next(tick for tick in state.game_record["game_round"]["round_index_1"]["action_ticks"]
+                    if tick[0] == "changsha_early_failure")
+        self.assertEqual(loss[1][0]["payment"], -640)
+        self.assertEqual(loss[2], [32,33,34])
+        self.assertCountEqual(loss[1][0]["groups"][0]["fans"], ["碰碰胡","全求人","闷杠","杠上开花"])
+
+    async def test_blind_failure_counts_declarers_own_open_hand(self):
+        state, flow = await self.blind_vote([11,12,13,14], [], 15, open_seats=(0,))
+        self.assertCountEqual(flow.early_failure[0][0]["fans"], ["碰碰胡","全求人","闷杠","杠上开花","明牌"])
+        await flow.settle()
+        self.assertEqual([p.score for p in state.player_list], [-768,256,256,256])
 
     async def test_real_reconnect_receipt(self):
         state = make_state()
