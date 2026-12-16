@@ -65,7 +65,7 @@ class ExchangeSixFlow:
         self.early_birds = None
         self.early_failure = {}
         self.early_continuations = 0
-        self.early_blind = False
+        self.blind_failure_patterns = None
         self.bot_exchange_memory = {}
         self.exchange_choice = None
         self.submissions = {}
@@ -1234,7 +1234,16 @@ class ExchangeSixFlow:
         self.vote_outcome = None
         if not approved:
             return
-        self.early_blind = self.blind_kong
+        if self.blind_kong:
+            # 杠已成立，暗摸牌尚未入手。只锁定此时已成的面子，续杠不重算。
+            self.blind_failure_patterns = []
+            melds = player.combination_tiles
+            if len(melds) == 4 and all(m[0] in ("s", "k", "g", "G") for m in melds):
+                self.blind_failure_patterns.append("全求人")
+            counts = Counter(player.hand_tiles)
+            if (len(melds) + len(counts) == 4 and all(n == 3 for n in counts.values())
+                    and all(m[0] in ("k", "K", "g", "G") for m in melds)):
+                self.blind_failure_patterns.append("碰碰胡")
         self.early_birds = state.tiles_list[:3]
         del state.tiles_list[:3]
         hands = {str(i): list(p.hand_tiles) for i, p in enumerate(state.player_list)}
@@ -1325,30 +1334,24 @@ class ExchangeSixFlow:
     def fail_early_birds(self, seat):
         player = self.state.player_list[seat]
         ways = self.ways(seat, self_draw=True, kong=True)
-        options = []
-        for tile in sorted(self.waits(seat)):
-            score, fans = self.result(seat, tile, ways=ways)
-            if score:
-                options.append((tile, fans))
-        if not options and self.early_blind:
-            # 闷杠暗摸未听时，按暗摸前的手牌枚举可听的摸牌及胡张。
-            prefix = player.hand_tiles[:-1]
-            for draw in sorted(VALID_TILES):
-                hand = prefix + [draw]
-                for tile in sorted(waiting_tiles(hand, player.combination_tiles, reported_ready=seat in self.reported_ready)):
-                    score, fans = evaluate(hand + [tile], player.combination_tiles, ways,
-                                           reported_ready=seat in self.reported_ready)
-                    if score:
-                        if seat in self.reported_ready:
-                            fans.append("报听")
-                        if seat in self.open_hands:
-                            fans.append("明牌")
-                        options.append((tile, fans))
-        best = max(options, key=lambda row: big_weight(row[1]))
-        group = group_kong_wins([best], "杠上开花")[0]
+        if self.blind_failure_patterns is not None:
+            # 空列表也表示闷杠。赔一份，不虚构胡张，不使用揭晓后的听口。
+            patterns = list(self.blind_failure_patterns)
+            if seat in self.reported_ready:
+                patterns.append("报听")
+            if seat in self.open_hands:
+                patterns.append("明牌")
+            group = {"patterns": patterns, "tiles": [], "fans": patterns + ways + ["闷杠"],
+                     "context": [way for way in ways if way != "杠上开花"]}
+        else:
+            options = []
+            for tile in sorted(self.waits(seat)):
+                score, fans = self.result(seat, tile, ways=ways)
+                if score:
+                    options.append((tile, fans))
+            best = max(options, key=lambda row: big_weight(row[1]))
+            group = group_kong_wins([best], "杠上开花")[0]
         group["fans"].extend(["杠上开花"] * self.early_continuations)
-        if self.early_blind:
-            group["fans"].append("闷杠")
         group["hand"] = list(player.hand_tiles)
         self.early_failure = {seat: [group]}
         self.payer = None
@@ -1388,7 +1391,7 @@ class ExchangeSixFlow:
             if accept:
                 groups = group_kong_wins(rows, "杠上开花")
                 for group in groups:
-                    if self.blind_kong or self.early_blind:
+                    if self.blind_kong or self.blind_failure_patterns is not None:
                         group["fans"].append("闷杠")
                     group["fans"].extend(["杠上开花"] * self.early_continuations)
                     group["hand"] = list(player.hand_tiles) + [group["tiles"][0]]
