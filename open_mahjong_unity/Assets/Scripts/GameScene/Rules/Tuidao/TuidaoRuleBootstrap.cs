@@ -30,9 +30,10 @@ internal static class TuidaoRuleBootstrap {
             BuildRoom = TuidaoRoomBuilder.Build,
             RuleId = RuleId, DefaultSubRule = SubRule, DisplayName = "广东麻将", LobbyOrder = 15,
             LobbySubRules = new[] { new RuleLobbySubRule(SubRule, "MIL 2024（推倒和）",
-                "MIL《推倒和麻将（推广）竞赛规则（试行2024版）》：136张、十三张手牌，无花无癞子。可以吃碰杠，报听可选，头跳；番数相加32封顶，另加2底分，自摸三家付，点和一家付双份。杠分即时结算。战术鸣牌默认开启，有机器人时关闭；普通询问按房间步时加剩余局时，抢断再问独立5秒，允许升级申请。"), new RuleLobbySubRule(GuangdongMilRules.SubRule, "MIL 2023（花鬼）", GuangdongMilRules.Description),
+                "推倒和麻将（MIL 2024）是国际麻将联盟规则委员会于 2024 年审定试行的《推倒和麻将（推广）竞赛规则》，属于麻将运动技术等级评定体系中的推广项目。规则使用 136 张无花无癞子牌，可吃碰杠与可选报听，番种体系简明，无起和门槛。"), new RuleLobbySubRule(GuangdongMilRules.SubRule, "MIL 2023（花鬼）", GuangdongMilRules.Description),
                 new RuleLobbySubRule(GuangdongMilRules.Doubles, "MIL 2023（2V2 双打）", GuangdongMilRules.DoublesDescription),
-                new RuleLobbySubRule(GuangdongStandardHints.SubRule, GuangdongStandardHints.DisplayName, "") },
+                new RuleLobbySubRule(GuangdongStandardHints.SubRule, GuangdongStandardHints.DisplayName,
+                    "广东麻将（标准）是在广东通行的麻将规则，有别于mil的报听，并且小和限自摸，大和可点炮。番数经过了基本的平衡性调整，如在测试中发现设计问题或有任何建议，可以联系规则制作人Pride（Q号1371135404），提交bug可在群906497522提交。") },
             CreateRoomDefaults = new Dictionary<string, object> {
                 { CreateRoomKeys.SubRule, 0 }, { CreateRoomKeys.GameRound, 4 },
                 { CreateRoomKeys.RoundTimer, 3 }, { CreateRoomKeys.StepTimer, 1 },
@@ -65,7 +66,7 @@ internal static class TuidaoRuleBootstrap {
                 FanText = $"{query.HuScore}番", ScoreText = $"{2 + query.HuScore}分"
             },
             ActionCaption = word => word == "riichi" || word == "riichi_cut" ? "报听"
-                : word == "riichi_cut_cancel" ? "取消报听" : null,
+                : null,
             ActionVoice = ActionVoice,
             HasFlowerReplacement = false, DefaultHepaiLimit = 0,
             RonDiscardTravelSubRule = SubRule,

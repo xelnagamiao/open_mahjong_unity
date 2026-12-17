@@ -6,10 +6,10 @@ internal static class GuangdongMilRules {
     internal const string SubRule = "guangdong/mil2023";
     internal const string Doubles = "guangdong/mil2023-doubles";
     internal const string DoublesVersion = "mil-guangdong-2v2-2023";
-    internal const string DoublesDescription = "四人两队，对家为队友，每盘八副。门清鸡和可点和或自摸，每队每副限一次。允许一炮多响，队友出鬼合计翻倍，无奖马。";
+    internal const string DoublesDescription = "广东麻将 2V2 双打（MIL 2023）是国际麻将联盟为《广东麻将（推广）竞赛规则（试行 2023 版）》配套发布的双打补充细则。规则在原花鬼框架基础上采用对家结队的四人双打赛制，取消奖马，加入允许一炮多响、门清鸡和限次以及队友出鬼合计翻倍等细则。";
     internal const string Version = "mil-guangdong-2023-om1";
     internal const string MinimumScoreKey = "guangdong_require_minimum_score";
-    internal const string Description = "MIL《广东麻将（推广）竞赛规则（试行2023版）》：140张，梅兰竹菊为鬼牌，留手不补花；不吃、不报听，头跳。至少2番，默认同时满足4分起和；自摸翻剩余牌墙前4马，不足不补，流局退杠分。平台补则：无鬼×2与每张出鬼×2连续相乘，出2鬼且无鬼为×8。";
+    internal const string Description = "广东麻将（MIL 2023）是国际麻将联盟规则委员会于 2023 年审定试行的《广东麻将（推广）竞赛规则》，属于麻将运动技术等级评定体系中的地方推广项目。规则以梅兰竹菊四张花牌作鬼，不吃牌，设有起和门槛与自摸奖马。";
     internal static bool IsMil(string subRule) => subRule == SubRule || subRule == Doubles;
     internal static bool UsesGuangdongProtocol(string subRule) => IsMil(subRule) || subRule == GuangdongStandardHints.SubRule;
     internal static bool IsGhost(int tile) => tile >= 55 && tile <= 58;

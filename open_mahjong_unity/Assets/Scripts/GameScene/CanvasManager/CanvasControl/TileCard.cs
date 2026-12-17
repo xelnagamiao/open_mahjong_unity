@@ -373,7 +373,10 @@ public class TileCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
             Debug.Log("该牌不可出（定缺/食替/立直限制）");
             return;
         }
-        // 立直选牌模式优先：仅向服务器发送 riichi_cut 请求；候选过滤已由 SetSelectable 完成。
+        if (RiichiCutSelectionController.Instance.IsChoosingHandTarget) {
+            RiichiCutSelectionController.Instance.SubmitHandTarget(tileId);
+            return;
+        }
         if (RiichiCutSelectionController.Instance.IsActive) {
             GameCanvas.Instance.MarkPendingLocalCut(this);
             int cutIndex = transform.GetSiblingIndex();

@@ -1,5 +1,6 @@
 """A delayed spectator cannot keep a match alive or outlive its final record."""
 import asyncio
+import json
 from types import SimpleNamespace as NS
 from unittest.mock import AsyncMock
 
@@ -16,6 +17,116 @@ def manager():
     result.round_ticks = {1: []}
     result.current_round_index = 1
     return result
+
+
+@pytest.mark.parametrize("leave", [None, "exit", "match"])
+def test_timed_stream_drains_after_game_cleanup_without_early_final(monkeypatch, leave):
+    async def run():
+        now = [200.0]
+        monkeypatch.setattr("server.gamestate.public.spectator_manager.time", NS(time=lambda: now[0]))
+        monkeypatch.setattr("server.gamestate.public.spectator_manager.PUBLISH_INTERVAL", .005)
+        viewer = NS(user_id=201, websocket=NS(send_json=AsyncMock()))
+        source = manager()
+        owner = NS(spectator_tails={}, gamestate_id_to_game_state={})
+        source.gamestate.game_server = NS(gamestate_manager=owner, players={"conn": viewer})
+        source.spectator_delay = 180
+        source.record_tick(["d", 22], timestamp=19.75)
+        await source.add_spectator(201, viewer)
+        def packets(kind):
+            return [json.loads(c.args[0]["message_info"]["content"])
+                    for c in viewer.websocket.send_json.await_args_list
+                    if c.args[0]["type"] == "spectator/" + kind]
+        initial, = packets("record_init")
+        assert initial["released_at_ms"] == 20000 and initial["round_starts_ms"] == {"1": 0}
+        assert initial["game_round"]["round_index_1"]["action_times_ms"] == [19750]
+        source.record_tick(["ask_hand", 1, ""], timestamp=20.125)
+        source.record_tick(["c", 22, "F"], timestamp=20.25)
+        source.record_tick(["end"], timestamp=20.25)
+        source.round_headers[2] = {"timestamp": 24.5, "data": {"round_index": 2}}
+        source.round_ticks[2] = [{"timestamp": 25, "tick": ["end"]}]
+        await source.send_final_record_and_close()
+        assert not source.spectator_connections and not packets("record_complete")
+        tail = owner.spectator_tails["old-game"]
+        task = tail.spectator_send_tasks[201]
+        now[0] = 200.25
+        await asyncio.sleep(.025)
+        batch, = packets("record_update")
+        assert len(batch) == 2 and batch[0]["action_times_ms"] == [20125, 20250, 20250]
+        assert batch[1] == {"type": "round_timing", "round_index": 1, "next_round_start_ms": 24500}
+        assert batch[0]["released_at_ms"] == 20250
+        now[0] = 204.5
+        await asyncio.sleep(.025)
+        assert packets("record_update")[-1][0]["round_start_ms"] == 24500
+        assert not packets("record_complete")
+        if leave == "exit":
+            from ..gamestate_router import handle_remove_spectator
+            await handle_remove_spectator(source.gamestate.game_server, "conn",
+                                          {"gamestate_id": "old-game"}, viewer.websocket)
+            assert viewer.websocket.send_json.call_args.args[0]["success"]
+        elif leave == "match":
+            from ..gamestate_manager import GameStateManager
+            await GameStateManager.remove_spectator_from_all_games(owner, 201)
+        now[0] = 205
+        await asyncio.wait_for(task, .5)
+        assert not owner.spectator_tails
+        assert not tail.spectator_connections
+        if leave:
+            assert not packets("record_complete")
+        else:
+            assert packets("record_update")[-1][0]["action_times_ms"] == [25000]
+            assert packets("record_complete")[0]["final_at_ms"] == 25000
+    asyncio.run(run())
+
+
+def test_mid_settlement_snapshot_includes_only_a_clock_for_the_next_hand(monkeypatch):
+    async def run():
+        source = manager()
+        source.spectator_delay = 180
+        source.record_tick(["hu_self"], timestamp=19)
+        source.record_tick(["end"], timestamp=20)
+        source.round_headers[2] = {"timestamp": 31.75, "data": {"round_index": 2, "tiles_list": [42]}}
+        source.round_headers[3] = {"timestamp": 99, "data": {"round_index": 3}}
+        source.round_ticks[2] = [{"timestamp": 32, "tick": ["d", 42]}]
+        now = [199.99]
+        monkeypatch.setattr("server.gamestate.public.spectator_manager.time", NS(time=lambda: now[0]))
+        for uid in (201, 202):
+            viewer = NS(websocket=NS(send_json=AsyncMock()))
+            await source.add_spectator(uid, viewer)
+            init = json.loads(viewer.websocket.send_json.call_args.args[0]["message_info"]["content"])
+            assert list(init["game_round"]) == ["round_index_1"]
+            assert init["round_starts_ms"] == {"1": 0}
+            if uid == 201:
+                assert "round_timing" not in init
+                now[0] = 200
+            else:
+                assert init["round_timing"] == {
+                    "type": "round_timing", "round_index": 1, "next_round_start_ms": 31750}
+                assert source._get_new_updates(uid, 31.749) is None
+                new_hand, = source._get_new_updates(uid, 31.75)
+                assert new_hand["round_data"] == {"round_index": 2, "tiles_list": [42], "action_ticks": []}
+                assert source._get_new_updates(uid, 32)[0]["new_ticks"] == [["d", 42]]
+            await source.remove_spectator(uid)
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("settlement", [
+    [["hu_riichi"], ["hu_riichi"]], [["ryuukyoku"]], [["blood", "settle_hu"]],
+    [["shuhewei"], ["hu_self"]], [["liuju"]],
+])
+def test_late_round_start_announced_once_without_an_action_or_header(settlement):
+    source = manager()
+    source.spectator_progress[201] = {"round_index": 1, "tick_index": 0}
+    for tick in settlement:
+        source.record_tick(tick, timestamp=10)
+    source.record_tick(["end"], timestamp=11)
+    assert len(source._get_new_updates(201, 11)) == 1
+    assert source._get_new_updates(201, 12) is None
+    source.round_headers[2] = {"timestamp": 25.5, "data": {"round_index": 2, "p0_tiles": [33]}}
+    assert source._get_new_updates(201, 13) == [
+        {"type": "round_timing", "round_index": 1, "next_round_start_ms": 25500}]
+    assert source._get_new_updates(201, 25.499) is None
+    assert source.spectator_progress[201]["round_index"] == 1
+    assert source._get_new_updates(201, 25.5)[0]["type"] == "new_round"
 
 
 def test_stalled_final_recipient_does_not_block_other_viewers_or_close(monkeypatch):

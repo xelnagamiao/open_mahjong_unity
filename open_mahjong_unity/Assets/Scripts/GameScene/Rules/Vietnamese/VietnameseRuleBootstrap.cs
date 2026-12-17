@@ -10,7 +10,7 @@ internal static class VietnameseRuleBootstrap {
         RuleRegistry.Register(new RuleManifest {
             RuleId="vietnamese",DefaultSubRule=VietnameseGameState.Classic160,
             DisplayName="越南麻将",LobbyName="越南麻将",LobbyOrder=33,
-            LobbySubRules=new[]{new RuleLobbySubRule(VietnameseGameState.Classic160,"Classic 160张","How to Play Vietnamese Mahjong · Bridget Young 2026 修订扩展版。四人经典规则，含鬼牌、弹鬼、包付与累进计分。")},
+            LobbySubRules=new[]{new RuleLobbySubRule(VietnameseGameState.Classic160,"Classic 160张","越南麻将（Classic 160）是参照 Bridget Young 编著的《How to Play Vietnamese Mahjong》（2026 修订扩展版）整理的四人经典玩法。规则使用 160 张牌，包含 16 张花牌、1 张大花与 7 张各自限定替代范围的鬼牌，以弹鬼换牌、“无花无叶”特殊宣言、包赔与累进计分为主要特点。")},
             CreateRoomDefaults=defaults,LobbyHasDetailedConfig=true,BuildRoom=VietnameseRoomBuilder.Build,
             GameStateFactory=()=>new VietnameseGameState(),OutboundChannel="vietnamese",
             RulebookPath=(sub,config)=>"https://drive.google.com/file/d/1ETjCEPo-fVDKkcQwZ_mK3qCsop5fhagD/view",

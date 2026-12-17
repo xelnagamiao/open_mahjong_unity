@@ -90,7 +90,6 @@ internal static class ShanghaiRuleBootstrap {
             case "lajihe_flower_continue": return "八花收分·继续";
             case "riichi":
             case "riichi_cut": return "敲牌";
-            case "riichi_cut_cancel": return "取消敲牌";
             default: return null;
         }
     }

@@ -1,7 +1,7 @@
 {
   "git_head": "7dad0bc4721b26d951d586dc66feaebaf99142f3",
   "sim_client_version": 7,
-  "protocol_sha256": "de0492240c9183b405c8bc2b2e2e14a148c8087af9e8bc4cf2db7c2b8c1aefc0",
+  "protocol_sha256": "8a82a146f747ac77686bfbbcb80e694ac58b77c934f56b60350c3369a60b50ea",
   "files": {
     "open_mahjong_unity/Assets/Scripts/Network/Serialize/Response.cs": {
       "sha256": "8a832d08d3cfe72fee3839d35a7e7ee1ae49e6f695540b6953e79b298de70b6b",
@@ -12,24 +12,24 @@
       "size": 22598
     },
     "open_mahjong_unity/Assets/Scripts/Network/NetworkManager.MatchSpectator.cs": {
-      "sha256": "94717dc878479b44fa3dd254c6f9696ea8291d8e704f2c1f60d229691894ed6a",
-      "size": 8551
+      "sha256": "fb2e7447ae5dcdb39a638717e990d2a1e002af8d126802a40afcc13ad113f146",
+      "size": 9773
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/Record/MatchRecordCodec.cs": {
       "sha256": "0b3c9ffb393ad60a5cf88db1967df80cf934d1a3e501b7247cd122a4b242d704",
       "size": 9410
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/Record/MatchRecordSession.cs": {
-      "sha256": "033689e4cc3935ef1b6c82de2722737cc30b242b7e3b11a4d2f46728c73da74a",
-      "size": 32861
+      "sha256": "f132f752a5c7ca9cf1fce0a97c6253169633d768a924f57afdfe0d036b3a57dd",
+      "size": 34120
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/Record/MatchReplayProjection.cs": {
       "sha256": "2a6182b41df76b4df2c1f0861532c7849c6716df00fdf30ece4d9e155e5379b6",
       "size": 5572
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/Record/GameRecordManager.Match.cs": {
-      "sha256": "edd653d2a6b5baaf46d2fb6b93d880f2059cfd905d7fde232c54be0e9380946a",
-      "size": 15684
+      "sha256": "3d41d224f92c753ff04f9c6453a8142d8770ae9ae2ae2b594505028b4bb47328",
+      "size": 16989
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/Core/TurnClock.cs": {
       "sha256": "a02c4f5503b5dc51b4ea86a13d2be268d5195174c024e14e57419e44bbd1e144",
@@ -60,8 +60,8 @@
       "size": 21861
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/GameSceneUI/Result/Panels/EndResultPanel.cs": {
-      "sha256": "3dcea3c45858d1f129a4361020f43d5f6d90c8a980132d05577fc067fde74f67",
-      "size": 67824
+      "sha256": "d18ecd2a7e93644fed3c8c0e06b5a1a54c22f7a9410c935d40a3f5b5ab8e764e",
+      "size": 69006
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/Record/GameRecordJsonDecoder.cs": {
       "sha256": "e66c77987d0277208123df7e234990a522b1370e929d3fc99494cdc6a58bd23e",
@@ -84,8 +84,8 @@
       "size": 4692
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/Record/GameRecordManager.GotoAction.cs": {
-      "sha256": "0a33117d04b00aee23527dcbae69249b9ed74592fd5d431d2283dd493b07a71d",
-      "size": 22344
+      "sha256": "e9f88fe5fc6f71847e7e66f8ec3a5e060013b2e8d6ce841a7e0abae8d37839e6",
+      "size": 22859
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/Record/GameRecordManager.RuleModule.cs": {
       "sha256": "7ea41feaac2e480c615351fb93784198573f298a53161f1c7b369c5c84873a17",
@@ -116,8 +116,8 @@
       "size": 31758
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/Record/GameRecordManager.cs": {
-      "sha256": "096ae2cdfdaa0d9ecd63ad1d454e59d8b8ed6d797606700c5b1b9439e862067d",
-      "size": 134445
+      "sha256": "41c6f35e1018fd52ca1301043ff592fbbe0c9042bfe2f732ac0aaf87415bfb2b",
+      "size": 136559
     },
     "open_mahjong_unity/Assets/Scripts/GameScene/Record/GameRecordManager.ChongHint.cs": {
       "sha256": "5a632e7977843d4cdf50596f65ff67e483dd4cce975b3540147712d49c6dbe2f",

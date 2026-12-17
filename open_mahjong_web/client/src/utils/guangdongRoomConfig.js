@@ -6,7 +6,7 @@ export const guangdongProfiles = Object.freeze([
   { value: TUIDAO_SUB_RULE, label: '推倒和（MIL 2024，无癞子）', description: '136张，报听可选，头跳，32番封顶，另加2底分。未启用地方附录的万能牌等补则。', book: '推倒和麻将（推广）竞赛规则（试行2024版）.pdf' },
   { value: GUANGDONG_MIL_SUB_RULE, label: '广东麻将（MIL 2023，花鬼）', description: '140张，梅兰竹菊为鬼牌，留手不补花；不吃，不报听，头跳。至少2番，默认同时满足4分起和；自摸翻剩余牌墙前4张奖马，流局退杠分。', book: '广东麻将（推广）竞赛规则（试行2023版）.pdf' },
   { value: GUANGDONG_DOUBLES, label: '广东麻将（推广）2V2 双打', description: '四人两队，对家为队友，每盘八副。门清鸡和可点和或自摸，每队每副限一次。允许一炮多响，队友出鬼合计翻倍，无奖马。', book: '广东麻将（推广）竞赛规则2V2双打补充细则.pdf' },
-  { value: GUANGDONG_STANDARD, label: '广东麻将（标准）', description: '', book: '广东麻将（标准）规则书.docx' },
+  { value: GUANGDONG_STANDARD, label: '广东麻将（标准）', description: '广东麻将（标准）是在广东通行的麻将规则，有别于mil的报听，并且小和限自摸，大和可点炮。番数经过了基本的平衡性调整，如在测试中发现设计问题或有任何建议，可以联系规则制作人Pride（Q号1371135404），提交bug可在群906497522提交。', book: '广东麻将（标准）规则书.docx' },
 ])
 
 export function loadGuangdongForm(form, config = {}) {

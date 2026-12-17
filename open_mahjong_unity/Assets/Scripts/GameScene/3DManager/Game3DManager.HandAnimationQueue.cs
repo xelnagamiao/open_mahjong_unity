@@ -584,14 +584,14 @@ public partial class Game3DManager {
         yield return RearrangeRecordShowMergeAllWithAnimation(panel.ShowCardsPosition, playerPosition);
     }
 
-    private IEnumerator RecordBuhuaShowCardsCoroutine(string playerPosition, int tileId, bool fromDrawSlot) {
+    private IEnumerator RecordBuhuaShowCardsCoroutine(string playerPosition, int tileId, bool fromDrawSlot, bool concealed) {
         int generation = _handAnimationGeneration;
         PosPanel3D panel = GetPosPanel(playerPosition);
         yield return RemoveRecordShowHandCardCoroutine(panel.ShowCardsPosition, tileId, fromDrawSlot, playerPosition);
         if (fromDrawSlot) {
             ClearRecordPlayerDrawSlotState(playerPosition);
         }
-        yield return Set3DTileCoroutine(tileId, panel.buhuaPosition, "Buhua", playerPosition);
+        yield return Set3DTileCoroutine(concealed ? 0 : tileId, panel.buhuaPosition, "Buhua", playerPosition);
         if (!fromDrawSlot) {
             yield return FinishBuhuaHandRearrange(playerPosition,
                 RearrangeRecordShowMergeAllWithAnimation(panel.ShowCardsPosition, playerPosition), generation);

@@ -34,7 +34,7 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
     [SerializeField] private HandCardSelectionController handCardSelectionController;
     [SerializeField] private TMP_Text remianTimeText;        // 剩余时间文本(显示剩余时间[20+5])
     [SerializeField] public Transform ActionButtonContainer;  // 询问操作容器(显示吃,碰,杠,胡,补花,抢杠等按钮)
-    [SerializeField] private Transform ExtraActionButton; // 场景常驻槽；当前仅供虹雀“补牌”使用
+    [SerializeField] private Transform ExtraActionButton; // 场景常驻槽；虹雀“补牌”和四海“埋牌”共用
     [SerializeField] private Transform DedicatedActionButtonContainer; // 独立布局容器；清单 UsesDedicatedActionButtonContainer 时使用
     [SerializeField] public Transform ActionBlockContenter;  // 询问操作内容提示(显示吃,碰,杠,胡,补花,抢杠等按钮的多种结果)
     [SerializeField] private ActionChoicePanel actionChoicePanel;
@@ -625,13 +625,19 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
         RuleRegistry.ActiveGameState?.RefreshSelfStatusIndicators();
     }
 
-    public void ClearActionButton() {
+    internal void ClearActionChoices() {
         ActionBlockContainerState = "None";
         actionChoicePanel?.Hide();
         ActionBlockContenter.GetComponent<UpwardPopupLayout>()?.ClearVirtualActions();
         foreach (Transform child in ActionBlockContenter){
             Destroy(child.gameObject);
         }
+    }
+
+    public void ClearActionButton() {
+        if (RiichiCutSelectionController.Instance?.IsChoosingHandTarget == true)
+            RiichiCutSelectionController.Instance.ExitRiichiCutMode();
+        ClearActionChoices();
         ClearSpawnedActionButtons(ActionButtonContainer);
         ClearSpawnedActionButtons(DedicatedActionButtonContainer);
         SetPersistentActionButton(null);
@@ -740,7 +746,9 @@ public partial class GameCanvas : MonoBehaviour, ITableHudHost {
             TileCard tc = handCardsContainer.GetChild(i).GetComponent<TileCard>();
             if (tc == null) continue;
             bool selectable;
-            if (hasForcedCut) {
+            if (RiichiCutSelectionController.Instance.IsChoosingHandTarget) {
+                selectable = RiichiCutSelectionController.Instance.AllowsTarget(tc.tileId);
+            } else if (hasForcedCut) {
                 selectable = tc.currentGetTile && forced.Contains(tc.tileId);
             } else if (inRiichiCutMode) {
                 selectable = candidates.ContainsKey(tc.tileId);

@@ -106,7 +106,8 @@ public sealed class GuangdongStandardPlayerValidation : MonoBehaviour {
         int standard = profiles.options.FindIndex(o => o.text == GuangdongStandardHints.DisplayName);
         Check(standard >= 0, "room subrule");
         profiles.value = standard;
-        Check(string.IsNullOrEmpty(Field<TMP_Text>("SubRuleDescriptionText").text), "empty room description");
+        Check(Field<TMP_Text>("SubRuleDescriptionText").text ==
+            "广东麻将（标准）是在广东通行的麻将规则，有别于mil的报听，并且小和限自摸，大和可点炮。番数经过了基本的平衡性调整，如在测试中发现设计问题或有任何建议，可以联系规则制作人Pride（Q号1371135404），提交bug可在群906497522提交。", "standard room description");
         Check(Field<TMP_Dropdown>("guangdongHorseCount").value == 0, "default horses");
         Check(PlayerInfoRuleCatalog.FanNames("guangdong_standard")?.Count == 30
             && PlayerInfoRuleCatalog.FanNames("guangdong_standard").ContainsKey("海底炮")

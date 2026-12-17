@@ -94,20 +94,26 @@ public class ActionButton : MonoBehaviour {
 
     // 按钮点击事件
     void OnClick(){
+        if (actionTypeList.Count == 1 && ActionWords.TryGet(actionTypeList[0], out var spec)
+            && spec.HandTargets != null) {
+            GameCanvas.Instance.ClearActionChoices();
+            RiichiCutSelectionController.Instance.EnterHandTargetMode(spec.Word, spec.HandTargets(spec.Word));
+            return;
+        }
         // 规则声明不展开候选子按钮（如自由模式喊话）：直接发送单一动作。
         if (RuleRegistry.Current?.SkipActionCandidateExpansion == true && actionTypeList.Count == 1) {
             GameCanvas.Instance.ChooseAction(actionTypeList[0], 0);
+            return;
+        }
+        // 先让规则处理需要直接点选手牌的动作，剩余牌组再展开。
+        if (actionTypeList.Count == 1
+            && RuleRegistry.ActiveGameState?.TryHandleActionButtonClick(actionTypeList[0]) == true) {
             return;
         }
         // 规则模块登记为"点击后展开"的词（虹雀 hongque_group:*）：子按钮内容由词表给出，这里只负责摆
         if (actionTypeList.Count == 1
             && ActionWords.TryExpand(actionTypeList[0], out IReadOnlyList<ActionCandidate> moduleCandidates)) {
             ToggleModuleCandidates(actionTypeList[0], moduleCandidates);
-            return;
-        }
-        // 规则自定义点击交互（如日麻立直选牌模式）
-        if (actionTypeList.Count == 1
-            && RuleRegistry.ActiveGameState?.TryHandleActionButtonClick(actionTypeList[0]) == true) {
             return;
         }
         bool usesClaimCandidates = UsesClaimCandidateFlow();
@@ -124,25 +130,23 @@ public class ActionButton : MonoBehaviour {
             ? CollectJiagangOptions(gsm.selfHandTiles, gsm.player_to_info["self"].combination_tiles)
             : null;
 
-        // 展开条件：多种吃牌/鸣牌候选，或手牌中实际存在多种暗杠/加杠目标。
-        // 服务端会对每个可杠牌各下发一条 "angang"/"jiagang"，不能按 actionTypeList 条数展开。
-        bool expandSubButtons = (usesClaimCandidates && claimCands.Count > 1)
-            || (angangOptions != null && angangOptions.Count > 1)
-            || (buzhangOptions != null && buzhangOptions.Count > 1)
-            || (jiagangOptions != null && jiagangOptions.Count > 1);
-
-        if (expandSubButtons){
-            string currentButtonType = "None";
-            if (usesClaimCandidates){
-                currentButtonType = actionTypeList.Contains("peng") ? "peng" : "chi";
-            } else if (actionTypeList.Contains("angang")){
-                currentButtonType = "angang";
-            } else if (actionTypeList.Contains("buzhang")){
-                currentButtonType = "buzhang";
-            } else if (actionTypeList.Contains("jiagang")){
-                currentButtonType = "jiagang";
+        var options = angangOptions ?? buzhangOptions ?? jiagangOptions;
+        if (options != null && options.Count > 1) {
+            // 暗杠的赤五、花杠的各张花都映射回服务端要求的目标值。加杠只选手中的那张。
+            var targets = new Dictionary<int, int>();
+            foreach (var option in options) {
+                targets[option.targetTile] = option.targetTile;
+                if (isAngang || (isBuzhang && option.displayTiles.All(gsm.selfHandTiles.Contains))) {
+                    foreach (int tile in option.displayTiles) targets[tile] = option.targetTile;
+                }
             }
+            GameCanvas.Instance.ClearActionChoices();
+            RiichiCutSelectionController.Instance.EnterHandTargetMode(actionTypeList[0], targets);
+            return;
+        }
 
+        if (usesClaimCandidates && claimCands.Count > 1) {
+            string currentButtonType = actionTypeList.Contains("peng") ? "peng" : "chi";
             if (GameCanvas.Instance.ActionBlockContainerState == "None"){
                 GameCanvas.Instance.ActionBlockContainerState = currentButtonType;
             }
@@ -161,26 +165,8 @@ public class ActionButton : MonoBehaviour {
                 }
             }
 
-            if (usesClaimCandidates){
-                foreach (var cand in claimCands){
-                    CreateChiCandidateBlock(cand.action, cand.comboIndex, cand.pair);
-                }
-            } else {
-                if (angangOptions != null) {
-                    foreach (var angangOption in angangOptions) {
-                        CreateActionCards(angangOption.displayTiles, "angang", angangOption.targetTile);
-                    }
-                }
-                if (buzhangOptions != null) {
-                    foreach (var buzhangOption in buzhangOptions) {
-                        CreateActionCards(buzhangOption.displayTiles, "buzhang", buzhangOption.targetTile);
-                    }
-                }
-                if (jiagangOptions != null) {
-                    foreach (var jiagangOption in jiagangOptions) {
-                        CreateActionCards(jiagangOption.displayTiles, "jiagang", jiagangOption.targetTile);
-                    }
-                }
+            foreach (var cand in claimCands) {
+                CreateChiCandidateBlock(cand.action, cand.comboIndex, cand.pair);
             }
             ActionBlockContenter.SetAsLastSibling();
             UpwardPopupLayout.ForActions(ActionBlockContenter, textObject);
@@ -196,22 +182,7 @@ public class ActionButton : MonoBehaviour {
             return;
         }
 
-        if (actionTypeList[0] == "jiagang"){
-            Debug.Log($"选择了行动 {actionTypeList[0]}");
-            int targetTile = jiagangOptions != null && jiagangOptions.Count > 0 ? jiagangOptions[0].targetTile : 0;
-            GameCanvas.Instance.ChooseAction(actionTypeList[0], targetTile);
-        } else if (actionTypeList[0] == "buzhang"){
-            Debug.Log($"选择了行动 {actionTypeList[0]}");
-            int targetTile = buzhangOptions != null && buzhangOptions.Count > 0 ? buzhangOptions[0].targetTile : 0;
-            GameCanvas.Instance.ChooseAction(actionTypeList[0], targetTile);
-        } else if (actionTypeList[0] == "angang"){
-            Debug.Log($"选择了行动 {actionTypeList[0]}");
-            int targetTile = angangOptions != null && angangOptions.Count > 0 ? angangOptions[0].targetTile : 0;
-            GameCanvas.Instance.ChooseAction(actionTypeList[0], targetTile);
-        } else {
-            Debug.Log($"选择了行动 {actionTypeList[0]}");
-            GameCanvas.Instance.ChooseAction(actionTypeList[0],0);
-        }
+        GameCanvas.Instance.ChooseAction(actionTypeList[0], options?.Count > 0 ? options[0].targetTile : 0);
     }
 
     /// <summary>展开/收起规则模块给出的候选子按钮；再次点击同一组词时收起。</summary>
@@ -316,23 +287,6 @@ public class ActionButton : MonoBehaviour {
             }
         }
         return options;
-    }
-
-    private void CreateActionCards(List<int> TipsCardsList,string actionType,int targetTile) {
-        GameObject containerBlockObj = Instantiate(ActionBlockPrefab, ActionBlockContenter);
-
-        ActionBlock blockClick = containerBlockObj.GetComponent<ActionBlock>();
-        blockClick.actionType = actionType;
-        if (targetTile != 0){
-            blockClick.targetTile = targetTile;
-        }
-
-        foreach (int tile in TipsCardsList){
-            blockClick.AddTile(StaticCardPrefab, tile);
-        }
-
-        Canvas.ForceUpdateCanvases();
-        LayoutRebuilder.ForceRebuildLayoutImmediate(ActionBlockContenter as RectTransform);
     }
 
     // 生成吃牌候选子按钮：包含两张真实牌 ID（按值升序展示），点击回传对应 chiComboIndex

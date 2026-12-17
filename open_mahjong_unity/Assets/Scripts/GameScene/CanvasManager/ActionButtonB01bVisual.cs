@@ -72,7 +72,6 @@ public sealed class ActionButtonB01bVisual : MonoBehaviour {
     Image face;
     TMP_Text captionLabel;
     public string ActionId { get; private set; }
-    DecisionButtonLettering lettering;
     AppLanguage displayedLanguage;
     string lastCaption;
     int displayedStyle = -1;
@@ -101,10 +100,8 @@ public sealed class ActionButtonB01bVisual : MonoBehaviour {
         // Selectable clears its transient sprite override when a page is hidden.
         // The selected artwork is the permanent normal-state sprite.
         face.sprite = baked ? sprite : sprites["@blank"];
-        bool custom = !baked;
-        if (custom && !lettering) lettering = DecisionButtonLettering.Create(face);
-        bool drawn = lettering && lettering.Show(custom ? localized : null, displayedLanguage, captionLabel.font);
-        captionLabel.enabled = !baked && !drawn;
+        captionLabel.enabled = false;
+        if (!baked) Debug.LogError($"[TableButton] 缺少按钮图集 {ActionId} / {RuleRegistry.Current?.RuleId} / {displayedLanguage} / {displayedStyle} / {key}");
     }
     static Material MaterialFor(ActionButtonVisualRegistry.Group group, bool settingsPreview) {
         var key=(group,settingsPreview);

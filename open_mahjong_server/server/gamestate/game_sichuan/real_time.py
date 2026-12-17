@@ -72,10 +72,21 @@ class RealTimeClaimMixin:
         self._real_time_transition = False
         if not initial_real_time(self):
             return
+        claims = getattr(self, '_real_time_submitted', {}) if self._real_time_recheck else {}
+        winners = {i for i, action in claims.items() if action == 'hu'}
+        self._ron_wait = bool(winners)
         next_player = self._next_active_index(self.current_player_index)
+        if winners:
+            last = max(winners, key=lambda i: self._distance_from(self.current_player_index, i))
+            next_player = self._next_active_index(last)
+            if not self.is_xueliu:
+                finished = winners | {i for i, p in enumerate(self.player_list) if p.is_hu}
+                teams = {self.player_list[i].team_id for i in finished}
+                if len(finished) >= 3 or (len(finished) == 2 and len(teams) == 1):
+                    next_player = None
         for seat, actions in self.action_dict.items():
             if actions:
-                short = self._real_time_recheck or seat != next_player
+                short = (self._real_time_recheck and not winners) or seat != next_player
                 bank, step = float(self.player_list[seat].remaining_time), float(self.step_time)
                 seconds = float(self.tactical_grace_seconds) if short else bank + step
                 self._real_time_claim_clocks[seat] = ClaimClock(self.server_action_tick, short, seconds, bank, step)
@@ -93,7 +104,7 @@ class RealTimeClaimMixin:
         if action == "force_pass" and self.tactical_call:
             return True
         return (not clock.closed and (self._real_time_transition
-                or clock.short and not self._real_time_recheck or clock.remaining() > 0))
+                or clock.short and (not self._real_time_recheck or self._ron_wait) or clock.remaining() > 0))
 
     def tactical_action_receipt_valid(self, seat, data):
         return receipt_valid(self, seat, data)
@@ -118,7 +129,7 @@ def receipt_valid(state, seat, data):
         # A reply from inside send_json proves the prompt has already arrived.
         clock.delivered = received
     return (not clock.closed
-            and (state._real_time_transition or clock.short and not state._real_time_recheck
+            and (state._real_time_transition or clock.short and (not state._real_time_recheck or state._ron_wait)
                  or clock.elapsed(received) <= clock.seconds))
 
 
@@ -130,15 +141,17 @@ def claim_clock_fields(state, seat):
     if clock.closed:
         return {"action_list": [], "step_remaining": 0}
     remaining = clock.remaining()
-    if state._real_time_recheck:
+    if state._real_time_recheck and not state._ron_wait:
         return {"remaining_time": math.ceil(remaining), "step_remaining": 0,
                 "is_tactical_recheck": True}
     if clock.short:
         return {"remaining_time": math.ceil(remaining), "step_remaining": 0,
+                **({"is_tactical_recheck": False} if state._ron_wait else {}),
                 "claim_wait_mode": "real_time" if remaining > 0 else "waiting_draw",
                 "claim_seconds_remaining": remaining}
     elapsed = clock.elapsed()
-    return {"remaining_time": math.ceil(max(0.0, clock.bank - max(0.0, elapsed - clock.step))),
+    return {**({"is_tactical_recheck": False} if state._ron_wait else {}),
+            "remaining_time": math.ceil(max(0.0, clock.bank - max(0.0, elapsed - clock.step))),
             "step_remaining": math.ceil(max(0.0, clock.step - elapsed))}
 
 
@@ -181,6 +194,7 @@ async def collect_real_time_claims(state, submitted, action_type=None, player_in
         state._real_time_submitted = submitted
     pending = {seat for seat, actions in state.action_dict.items() if actions}
     while pending:
+        new_hu = False
         # Consume all already-arrived replies before testing the final boundary.
         for seat in sorted(pending):
             queue = state.action_queues[seat]
@@ -200,6 +214,7 @@ async def collect_real_time_claims(state, submitted, action_type=None, player_in
                 clock.closed = True
                 pending.remove(seat)
                 if action == "hu":
+                    new_hu = True
                     tactical_mark_player_committed(state, seat)
                 if action == "force_pass":
                     tactical_mark_player_force_passed(state, seat)
@@ -212,11 +227,28 @@ async def collect_real_time_claims(state, submitted, action_type=None, player_in
                     action_type, player_index, action_data = action, seat, dict(data)
                 break
 
+        # The first tactical claim goes through the shared announcement phase.
+        # Later winners can move the draw again without changing action priority.
+        if new_hu and (state._ron_wait or not state.tactical_call):
+            for seat in list(pending):
+                options = state.action_dict[seat]
+                state.action_dict[seat] = [a for a in options if a == 'hu' or is_decline_action(a)] if 'hu' in options else []
+                if not state.action_dict[seat]:
+                    pending.remove(seat)
+            if pending:
+                from ..public.action_window import start_waiting_clocks
+                close_claim_clock(state, settle_normal=True)
+                state.waiting_players_list = sorted(pending)
+                await state.broadcast_ask_other_action(is_tactical_recheck=True)
+                state._waiting_action_tick = state.server_action_tick
+                start_waiting_clocks(state)
+                continue
+
         blockers = []
         for seat in list(pending):
             clock = state._real_time_claim_clocks[seat]
             left = clock.remaining()
-            if left <= 0 and (recheck or not clock.short):
+            if left <= 0 and ((recheck and not state._ron_wait) or not clock.short):
                 if not clock.short:
                     state.player_list[seat].remaining_time = 0
                 submitted[seat] = "pass"
@@ -246,5 +278,5 @@ async def collect_real_time_claims(state, submitted, action_type=None, player_in
                     task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
     transition = (not recheck and state.tactical_call and action_type is not None and not is_decline_action(action_type))
-    close_claim_clock(state, settle_normal=not recheck, transition=transition)
+    close_claim_clock(state, settle_normal=True, transition=transition)
     return action_type, player_index, action_data

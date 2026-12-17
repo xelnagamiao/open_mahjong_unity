@@ -100,8 +100,9 @@ public sealed partial class SichuanSettlementPanel : MonoBehaviour {
         TickTimeline();TickReady();
         if(UpdateReadyButton())return;
         int? remaining=confirmRemaining?.Invoke();
-        confirmText.text=HasUnrevealedEvents?(remaining.HasValue?$"显示全部（{remaining.Value}）":"显示全部"):confirmCaption?.Invoke()??"确定";
-        confirm.interactable=HasUnrevealedEvents||(confirmEnabled?.Invoke()??true);
+        bool live=IsBoardView&&GameRecordManager.Instance!=null&&GameRecordManager.Instance.IsTimedSpectatorLive;
+        confirmText.text=!live&&HasUnrevealedEvents?(remaining.HasValue?$"显示全部（{remaining.Value}）":"显示全部"):confirmCaption?.Invoke()??"确定";
+        confirm.interactable=!live&&(HasUnrevealedEvents||(confirmEnabled?.Invoke()??true));
     }
     void Render() {
         PrepareTimelineRender();

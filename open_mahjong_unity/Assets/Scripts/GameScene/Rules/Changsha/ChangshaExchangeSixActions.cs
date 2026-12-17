@@ -77,6 +77,21 @@ internal static class ChangshaExchangeSixActions {
         return words;
     }
 
+    public static bool TrySelectHand(string word, ChangshaExchangeSixState snapshot) {
+        if (!word.StartsWith(Choice) || snapshot?.private_state == null) return false;
+        string action = Key(word);
+        // 开杠后的多张补牌和他家打出的牌仍按桌面牌组选择。
+        if (snapshot.phase != "hand" && snapshot.phase != "four_joy" && snapshot.phase != "before_draw") return false;
+        if (action != "angang" && action != "jiagang" && action != "buzhang"
+            && action != "changsha_four_joy" && action != "changsha_blind_kong") return false;
+        string clockWord = snapshot.phase == "hand" ? word : action;
+        var targets = Candidates(snapshot, action).Select(candidate => candidate.TargetTile).Distinct().ToDictionary(t => t);
+        GameCanvas.Instance.ClearActionChoices();
+        RiichiCutSelectionController.Instance.EnterHandTargetMode(clockWord, targets,
+            tile => TryChoose(Single + action + ":" + tile, snapshot));
+        return true;
+    }
+
     public static bool TryChoose(string word, ChangshaExchangeSixState snapshot) {
         if (!word.StartsWith(Single)) return false;
         var parts = word.Substring(Single.Length).Split(':');

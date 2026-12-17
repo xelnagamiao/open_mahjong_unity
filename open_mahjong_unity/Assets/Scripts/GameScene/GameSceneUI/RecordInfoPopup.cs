@@ -91,7 +91,7 @@ public sealed class RecordInfoPopup : MonoBehaviour {
         label.fontSize = size; label.richText = false; label.raycastTarget = false;
         label.textWrappingMode = TextWrappingModes.NoWrap; label.alignment = TextAlignmentOptions.MidlineLeft;
         TableText.Set(label, value ?? "");
-        var font = go.AddComponent<PlatformFontBinding>();
+        var font = go.GetComponent<PlatformFontBinding>();
         font.authoredFont = text.GetComponent<PlatformFontBinding>()?.authoredFont ?? text.font;
         font.authoredMaterial = font.authoredFont.material;
         font.authoredStyle = FontStyles.Normal; font.authoredWeight = FontWeight.Regular;

@@ -68,7 +68,7 @@ public partial class SoundManager {
         DiagnosticPlay(request, source, clip, true);
         if (!string.IsNullOrEmpty(voiceKey)) {
             if (!supplemental) {
-                var submission = (playerPosition, voiceKey);
+                var submission = (playerPosition, AnnouncementGroup(voiceKey));
                 nativeVoiceCounts.TryGetValue(submission, out int count);
                 nativeVoiceCounts[submission] = count + 1;
             }

@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEngine;
 
 internal static class FuzhouRuleBootstrap {
-    public const string Description="福州麻将是一款采用17张和牌机制的地方麻将规则，旨在寻求一种在传统麻将框架内、以开金为核心的做大、抢金、留墩防守三者平衡的博弈游戏，同时试图为三金倒、金龙、游金等特殊和牌提供基于难度和收益的赋分参照；如发现规则漏洞或有任何建议，可在群906497522提交。";
+    public const string Description="福州麻将是流行于福建福州地区的十六张地方麻将（十七张和牌），使用 144 张牌（含 8 张花牌），开局翻出一张“金”牌作为万能百搭。规则包含开金、抢金、游金、三金倒与金龙等牌型，牌尾按规则动态留墩。如发现规则问题或有建议，可在群 906497522 反馈。";
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Register() {
         foreach(string key in new[]{FuzhouGameState.RuleId,FuzhouGameState.SubRule}) {
@@ -52,10 +52,13 @@ internal static class FuzhouRuleBootstrap {
         ActionWords.Register(new ActionWordSpec {Word="sanjin",Kind=ActionWordKind.Tsumo,Label=_=>"三金倒"});
         ActionWords.Register(new ActionWordSpec {Word="fuzhou_flower_win",Kind=ActionWordKind.Tsumo,
             Label=_=>"花和",BlocksAutoCut=true,RequiresManualChoice=true});
-        foreach(string word in new[]{"youjin","tingjin","qiangjin"}) {
-            string captured=word;
-            ActionWords.Register(new ActionWordSpec {Word=word,BlocksAutoCut=true,Label=_=>Caption(captured),Expand=_=>Candidates(captured)});
+        foreach (string word in new[] { "youjin", "tingjin" }) {
+            ActionWords.Register(new ActionWordSpec { Word = word, BlocksAutoCut = true, Label = Caption,
+                HandTargets = action => FuzhouGameState.Active?.DeclarationCandidates.TryGetValue(action, out var tiles) == true
+                    ? tiles : Array.Empty<int>() });
         }
+        ActionWords.Register(new ActionWordSpec { Word = "qiangjin", BlocksAutoCut = true, Label = Caption,
+            Expand = word => new[] { new ActionCandidate(word, Array.Empty<int>(), 0, "抢金") } });
         foreach(string word in new[]{"kaijin","kaijin_flower","qiangjin_take"})
             ActionWords.Register(new ActionWordSpec {Word=word,Label=_=>""});
     }
@@ -77,12 +80,6 @@ internal static class FuzhouRuleBootstrap {
         var declarations = state?.declarations;
         return declarations != null && actor >= 0 && actor < declarations.Length
             && declarations[actor]?.youjin == 2 ? "second_youjin" : "youjin";
-    }
-    internal static IReadOnlyList<ActionCandidate> Candidates(string word) {
-        var options=FuzhouGameState.Active?.DeclarationCandidates;
-        if(options!=null && options.TryGetValue(word,out int[] tiles))
-            return tiles.Select(tile=>new ActionCandidate(word,new[]{tile},tile)).ToArray();
-        return word=="qiangjin"?new[]{new ActionCandidate(word,Array.Empty<int>(),0,"抢金")}:Array.Empty<ActionCandidate>();
     }
     public static string RoundName(int round)=>$"第{round}局";
     internal static string LegacyRoundName(int round) {int n=Math.Max(0,round-1)%6;return $"{(n<3?"东":"南")}{n%3+1}局";}

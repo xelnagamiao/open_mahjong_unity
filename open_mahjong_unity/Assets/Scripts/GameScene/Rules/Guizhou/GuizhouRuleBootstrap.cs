@@ -60,7 +60,7 @@ internal static class GuizhouRuleBootstrap {
             Word = "guizhou_ready", Kind = ActionWordKind.Other, Label = _ => "报听",
         });
         ActionWords.Register(new ActionWordSpec {
-            Word = "guizhou_ready_cancel", Kind = ActionWordKind.Other, DisplayPriority = 60, Label = _ => "取消报听",
+            Word = "guizhou_ready_cancel", Kind = ActionWordKind.Other, DisplayPriority = 60, Label = _ => StandardActionCaptions.Caption("riichi_cut_cancel"),
         });
     }
 }

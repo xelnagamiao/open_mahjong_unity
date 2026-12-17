@@ -291,12 +291,16 @@ public partial class Game3DManager {
         Ray ray = camera.ScreenPointToRay(screen);
         if (!new Plane(normal, origin + normal * (halfHeight + ScaledTileSurfaceClearance)).Raycast(ray, out float distance)) return;
         Vector3 center = ray.GetPoint(distance) - body.MultiplyPoint3x4(tileBodyBounds.center);
+        // 按当前翻倒姿态检查牌底，保留绕牌边转动产生的离桌高度。
+        Vector3 pivot = center + foldOffset;
+        var currentBody = Matrix4x4.TRS(pivot, rotation, dimensions) * tileBodyFromRoot;
+        pivot = TileSurfacePlacement.KeepAbovePlane(pivot, tileBodyBounds, currentBody, origin, normal, ScaledTileSurfaceClearance);
         Vector3 across = facing * Vector3.right * (width * stretch * 1.025f);
         for (int i = 0; i < tiles.Length; i++) {
             if (!tiles[i]) continue;
             Vector3 parent = tiles[i].parent.lossyScale;
             tiles[i].localScale = new Vector3(dimensions.x / parent.x, dimensions.y / parent.y, dimensions.z / parent.z);
-            tiles[i].SetPositionAndRotation(center + foldOffset + (i - (tiles.Length - 1) * .5f) * across, rotation);
+            tiles[i].SetPositionAndRotation(pivot + (i - (tiles.Length - 1) * .5f) * across, rotation);
         }
     }
 }

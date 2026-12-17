@@ -38,21 +38,24 @@
             >{{ sub.label }}</RouterLink>
           </nav>
 
-          <h2 class="selection">{{ activeGroup.label }} - {{ activeSubRule.label }}</h2>
+          <h2 class="selection">{{ activeSubRule.label }}</h2>
+          <p v-if="ruleContent.description" class="rule-description">{{ ruleContent.description }}</p>
           <div v-for="group in documentGroups" :key="group.label" class="book-group">
             <h3 v-if="group.label">{{ group.label }}</h3>
             <div v-if="group.files.length" class="docs-grid">
               <article v-for="doc in group.files" :key="doc.url" class="doc-card">
                 <h4>{{ doc.title }}</h4>
+                <p v-if="doc.desc" class="doc-desc">{{ doc.desc }}</p>
+                <p v-if="doc.readHint" class="doc-hint">{{ doc.readHint }}</p>
                 <div class="doc-actions">
                   <el-button v-if="isWord(doc)" type="primary" size="small" @click="preview = doc">
                     直接阅览
                   </el-button>
                   <el-button v-else tag="a" type="primary" size="small"
                     :href="doc.url" target="_blank" rel="noopener noreferrer">
-                    阅读 PDF
+                    {{ doc.readLabel || (isPdf(doc) ? '阅读 PDF' : '阅读原文') }}
                   </el-button>
-                  <el-button v-if="doc.filename" tag="a" size="small"
+                  <el-button v-if="doc.filename && isLocal(doc)" tag="a" size="small"
                     :href="doc.url" :download="doc.filename">
                     {{ isWord(doc) ? '下载 Word' : '下载 PDF' }}
                   </el-button>
@@ -88,9 +91,14 @@ const activeSubRule = computed(() => {
   const profiles = activeGroup.value.subRules
   return profiles.find(sub => sub.sub_rule === requested) ?? profiles[0]
 })
-const isWord = doc => /\.docx?$/i.test(doc.filename)
+const isWord = doc => /\.docx?$/i.test(doc.filename || doc.url || '')
+const isPdf = doc => /\.pdf$/i.test(doc.filename || doc.url || '')
+const isLocal = doc => typeof doc.url === 'string' && doc.url.startsWith('/')
+const ruleContent = computed(() =>
+  getRulebookContent(activeGroup.value.rule, activeSubRule.value.sub_rule) ?? { description: '', docs: [], notes: [], supplements: [] },
+)
 const documentGroups = computed(() => {
-  const { docs, notes, supplements } = getRulebookContent(activeGroup.value.rule, activeSubRule.value.sub_rule)
+  const { docs, notes, supplements } = ruleContent.value
   const groups = [{ label: '', files: docs }]
   if (notes.length || supplements.length) groups.push({ label: '补则', files: supplements, notes })
   return groups
@@ -239,6 +247,15 @@ const documentGroups = computed(() => {
   overflow-wrap: anywhere;
 }
 
+.rule-description {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #555;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
 .book-group h3 {
   font-size: 1rem;
   font-weight: 400;
@@ -281,6 +298,19 @@ const documentGroups = computed(() => {
   font-weight: 400;
   color: #222;
   overflow-wrap: anywhere;
+}
+
+.doc-desc,
+.doc-hint {
+  margin: 0;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+.doc-desc {
+  flex: 1;
 }
 
 /* 按钮组换行；按钮文案本身也允许换行，不 nowrap */

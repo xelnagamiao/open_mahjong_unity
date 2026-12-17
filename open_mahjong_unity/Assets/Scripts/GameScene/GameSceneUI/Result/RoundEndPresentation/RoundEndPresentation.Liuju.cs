@@ -23,6 +23,10 @@ public partial class RoundEndPresentation {
         Dictionary<int, int[]> tenpaiTiles, IDictionary<int, string> indexToPosition, int publicBaoTile) {
         PreparePresentationRoot(playPresentationEffects);
         EndLiujuPanel.Instance.PrepareLiujuPanel(displayText, tenpaiTiles, indexToPosition, publicBaoTile);
+        if (GameRecordManager.Instance != null && GameRecordManager.Instance.IsTimedSpectatorLive) {
+            yield return PlayPresentationFade(playPresentationEffects);
+            yield break; // Keep the caption until the scheduled hand transition.
+        }
         yield return PlayAfterFade(
             () => EndLiujuPanel.Instance.PlayPreparedLiujuPanel(DrawCaptionHoldSeconds),
             playPresentationEffects

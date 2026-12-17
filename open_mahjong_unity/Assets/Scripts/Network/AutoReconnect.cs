@@ -76,7 +76,12 @@ public static class AutoReconnect {
     }
 
     private static bool probing;
+#if UNITY_WEBGL && !UNITY_EDITOR
+    // 隐藏标签页仍可获得低频 Update，只有探活时才暂缓派发。
+    public static bool HoldTableQueue => _snapshot.WasInGame && probing;
+#else
     public static bool HoldTableQueue => _snapshot.WasInGame && (_state == State.Background && _retryCycle == 0 || probing);
+#endif
     public static bool IsActive => _state == State.Reconnecting;
     public static bool ExpectGameRestore { get; private set; }
     public static string ExpectedGameId => ExpectGameRestore ? _snapshot.GameId : null;
@@ -126,6 +131,10 @@ public static class AutoReconnect {
         _backgroundDisconnectDetected = false;
         ChatManager.Instance?.OnEnterForeground();
         if (_state != State.Background) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // 后台可能已入局或结算。重试期间沿用断线前的恢复目标。
+        if (_retryCycle == 0) CaptureSnapshot();
+#endif
         if (!_snapshot.WasLoggedIn) {
             _state = State.Idle;
             _pendingForegroundAwaySeconds = 0d;

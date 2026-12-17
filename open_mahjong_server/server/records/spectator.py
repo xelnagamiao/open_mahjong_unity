@@ -24,12 +24,14 @@ class PublishedStream:
         self.seq = 0
         self.body = deepcopy(body)
         self.events = deque(maxlen=MAX_RETAINED_EVENTS)
+        self.playback = None
 
     def reset(self, body):
         self.epoch = str(uuid.uuid4())
         self.seq = 0
         self.events.clear()
         self.body = deepcopy(body)
+        self.playback = None
 
     def publish(self, event, body, *, owned_body=False):
         self.seq += 1
@@ -48,6 +50,8 @@ class PublishedStream:
         resumable = (isinstance(cursor, dict) and cursor.get("stream_epoch") == self.epoch
                      and type(after) is int and earliest <= after <= self.seq)
         base = {"stream_id": self.stream_id, "stream_epoch": self.epoch}
+        if self.playback:
+            base["playback"] = self.playback
         if not resumable:
             return {**base, "type": "spectator/stream_snapshot", "at_seq": self.seq, "body": deepcopy(self.body)}
         pending = [(seq, event) for seq, event in self.events if seq > after]
@@ -212,7 +216,9 @@ class MatchFeed:
             if self.complete:
                 self.last_poll = self.last_used
                 return self.streams
-            plan = self._plan_refresh(time.time() if now is None else now)
+            now = time.time() if now is None else now
+            plan = self._plan_refresh(now)
+            previous = self.streams
             if plan is not None:
                 streams, table_states, snapshot, complete = await asyncio.to_thread(
                     self._build_streams, plan, self.streams, self._table_states, self.complete
@@ -221,8 +227,38 @@ class MatchFeed:
                 self._table_states = table_states
                 self._last_snapshot = snapshot
                 self.complete = complete
+            for table in ("open", "closed"):
+                self._update_playback(table, now, previous.get(table))
             self.last_poll = self.last_used
             return self.streams
+
+    def _update_playback(self, table, now, previous):
+        stream = self.streams[table]
+        record = stream.body.get("table_record")
+        if not record or not record["round_meta"]:
+            stream.playback = None
+            return
+        source = self.pair.states[table].spectator_manager
+        headers = source.round_headers
+        indices = {key: meta["round_index"] for key, meta in record["round_meta"].items()}
+        key = max(indices, key=indices.get)
+        index = indices[key]
+        # Keep the clock outside the archived record and its content hash. Only
+        # the start time of the next hand may cross the release boundary.
+        playback = {
+            "released_at_ms": int((now - source.spectator_delay) * 1000),
+            "round_starts_ms": {str(i): int(headers[i]["timestamp"] * 1000) for i in indices.values()},
+        }
+        ticks = record["payload"]["game_round"][key]["action_ticks"]
+        if not self.complete and ticks and ticks[-1][0] == "end" and index + 1 in headers:
+            hint = {"round_index": index, "next_round_start_ms": int(headers[index + 1]["timestamp"] * 1000)}
+            playback["round_timing"] = hint
+            # A slow partner may start the next board after we already sent end.
+            # Advance the resumable cursor once, even if there are no new ticks.
+            if (previous and previous.epoch == stream.epoch and previous.seq == stream.seq
+                    and (previous.playback or {}).get("round_timing") != hint):
+                stream.publish({"kind": "round_timing"}, stream.body, owned_body=True)
+        stream.playback = playback
 
     def _collect_full_sources(self, now, complete):
         data = self.pair.data
@@ -759,7 +795,7 @@ class MatchSpectatorHub:
     async def run(self, sub):
         try:
             while self.subscriptions.get(sub.user_id) is sub:
-                await asyncio.sleep(1)
+                await asyncio.sleep(0.25)
                 await sub.feed.refresh()
                 pair, allowed = self.authorize(sub.user_id, sub.feed.pair.data["id"], sub.tables, subscription=sub)
                 if pair is not sub.feed.pair or allowed != sub.tables:

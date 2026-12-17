@@ -18,7 +18,7 @@ internal static class ChangchunRuleBootstrap {
             BuildRoom = ChangchunRoomBuilder.Build,
             RuleId = RuleId, DefaultSubRule = "changchun/mil2024", DisplayName = "长春麻将", LobbyOrder = 16, OutboundChannel="changchun",
             LobbySubRules = new[] { new RuleLobbySubRule("changchun/mil2024", "MIL 2024",
-                "MIL《长春麻将（推广）竞赛规则（试行2024版）》：136张、十三张手牌，须有三门与幺九。首个出牌回合可亮幺九杠、旋风杠、喜杠，一条只在这些特殊杠中替牌。报听后下次轮到自己看宝，支持冲宝、摸宝；6番封顶，未听或未合理看宝放铳包三家。末四张只和不打。") },
+                "长春麻将（MIL 2024）是国际麻将联盟规则委员会于 2024 年审定试行的《长春麻将（推广）竞赛规则》，属于麻将运动技术等级评定体系中的地方推广项目。规则使用 136 张无花无癞子牌，要求和牌具备三门与幺九，以首巡可亮幺九杠、旋风杠、喜杠以及报听后看宝、冲宝、摸宝为主要特点。") },
             CreateRoomDefaults = new Dictionary<string, object> {
                 {CreateRoomKeys.SubRule,0},{CreateRoomKeys.GameRound,4},{CreateRoomKeys.RoundTimer,3},{CreateRoomKeys.StepTimer,1},
                 {CreateRoomKeys.Tips,true},{CreateRoomKeys.CountTips,false},{CreateRoomKeys.PointerTips,true},{CreateRoomKeys.TacticalCall,true},
@@ -39,7 +39,7 @@ internal static class ChangchunRuleBootstrap {
             AdjustHepaiPresentation = AdjustRobbedKongPresentation,
             SpecialWinTileSource = labels => labels?.Contains("冲宝") == true
                 ? RuleManifest.WinTileSource.Indicator : RuleManifest.WinTileSource.Ordinary,
-            ActionCaption = a => a == "riichi" || a == "riichi_cut" ? "报听" : a=="riichi_cut_cancel" ? "取消报听" : null,
+            ActionCaption = a => a == "riichi" || a == "riichi_cut" ? "报听" : null,
             // MIL 2024 三-23、六-2：声明报“听”；自摸也报“和”。
             ActionVoice = a => a == "riichi" || a == "riichi_cut" ? "ting" : a == "hu_self" ? "hu" : null,
             HasFlowerReplacement=false,RonWinTileTravelsFromRiver=true,FaceDownAnkan=true,PublicReadyStateReplay=true,DefaultHepaiLimit=0,

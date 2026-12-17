@@ -21,7 +21,7 @@ internal static class ShenyangRuleBootstrap {
                 request.WinTileMode=HepaiWinTilePresentMode.RonInstantThenPause;
                 request.RestoreRecordHandFromSnapshot=true;request.IsQianggang=false;
             },
-            LobbySubRules=new[]{new RuleLobbySubRule(SubRule,"MIL 2025","136张、十三张手牌，无花无癞子。先碰或明杠开门才能吃，闭门可报听；基本和须有幺九、刻杠或箭牌将，并具三门或清一色，七对不限。喜杠不补牌，旋风杠补牌；杠后补牌公示筒子过蛋每家5分，一条每家10分。末四张只和不打，6番封顶，和者坐庄。线上使用房间局时与步时。")},
+            LobbySubRules=new[]{new RuleLobbySubRule(SubRule,"MIL 2025","沈阳麻将（MIL 2025）是国际麻将联盟规则委员会于 2025 年审定试行的《沈阳麻将（推广）竞赛规则》，属于麻将运动技术等级评定体系中的地方推广项目。规则使用 136 张无花无癞子牌，以须开门方可吃牌、基本和须具三门与幺九或刻杠箭将，以及喜杠、旋风杠与过蛋计分为主要特点。")},
             CreateRoomDefaults=new Dictionary<string,object> {
                 {CreateRoomKeys.SubRule,0},{CreateRoomKeys.GameRound,4},{CreateRoomKeys.RoundTimer,3},{CreateRoomKeys.StepTimer,1},
                 {CreateRoomKeys.Tips,true},{CreateRoomKeys.CountTips,false},{CreateRoomKeys.PointerTips,true},
@@ -33,7 +33,7 @@ internal static class ShenyangRuleBootstrap {
             FanValueText=(r,n)=>FanValue(n), ScoreboardFanText=q=>$"{q.HuScore}番（逐家计分）",
             SettlementTotal=q=>new SettlementTotalDisplay{FanText=$"最高{q.HuScore}番",ScoreText=q.WinnerPointDelta.HasValue?$"{q.WinnerPointDelta.Value}分":"6番封顶"},
             RoundName=r=>$"第{r}副",RoundStatusText=q=>$"第{q.current_round}副",MaxRoundText=r=>$"{r*4}副",
-            ActionCaption=a=>a=="riichi" || a=="riichi_cut" ? "报听" : a=="riichi_cut_cancel" ? "取消报听" : null,
+            ActionCaption=a=>a=="riichi" || a=="riichi_cut" ? "报听" : null,
             ActionVoice=a=>a=="riichi" || a=="riichi_cut" ? "ting" : a=="hu_self" ? "hu" : a=="sy_xi" || a=="sy_wind" ? "gang" : null,
             HasFlowerReplacement=false, FaceDownAnkan=true, PublicReadyStateReplay=true,
             RonWinTileTravelsFromRiver=true, DefaultHepaiLimit=0, RecordDangerUsesWaitHint=true

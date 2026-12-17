@@ -239,6 +239,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
         /// <summary>本局荣和张已由回放状态写入 tileList 末尾；显示层只读，不再补牌。</summary>
         public bool hasRonWinningTile;
         public List<int> huapaiList = new List<int>();
+        public int buriedTile;
         public List<string> combinationTiles = new List<string>();
         public List<int[]> combinationMasks = new List<int[]>();
         public int title_used;
@@ -650,6 +651,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             recordPlayer.showHandDrawSlotActive = false;
             recordPlayer.hasRonWinningTile = false;
             recordPlayer.huapaiList.Clear();
+            recordPlayer.buriedTile = 0;
             recordPlayer.combinationTiles.Clear();
             recordPlayer.combinationMasks.Clear();
             if (indexToPosition[recordPlayer.playerIndex] == "self") {
@@ -1264,7 +1266,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
                 ? RiichiDrawRecord.BuildTenpaiTiles(ParseTickScoreChanges(tick, 1), recordPlayerList,
                     GetDetailedConfigSnapshot(), ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "riichi/standard"))
                 : null;
-            RoundEndPresentation.Instance.PresentLiuju(text, false, tenpaiTiles, indexToPosition);
+            RoundEndPresentation.Instance.PresentLiuju(text, IsTimedSpectatorLive, tenpaiTiles, indexToPosition);
             HideRecordRiichiSticksOnLiuju();
             StartCoroutine(AutoNextActionAfterDelay(2f));
         }
@@ -1829,7 +1831,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
                 BoardCanvas.Instance.UpdatePlayerScores(playerToScoreAfter, indexToPosition);
             }
             TryGetActiveRecordRuleContext(out string roomRule, out _);
-            RoundEndPresentation.Instance.PresentLiuju(SpecialLiujuCaptions.Resolve(huClass, roomRule), false);
+            RoundEndPresentation.Instance.PresentLiuju(SpecialLiujuCaptions.Resolve(huClass, roomRule), IsTimedSpectatorLive);
             return;
         }
 
@@ -1962,7 +1964,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
                 BoardCanvas.Instance.UpdatePlayerScores(after, indexToPosition);
             }
             TryGetActiveRecordRuleContext(out string roomRule, out _);
-            RoundEndPresentation.Instance.PresentLiuju(SpecialLiujuCaptions.Resolve(huClass, roomRule), false);
+            RoundEndPresentation.Instance.PresentLiuju(SpecialLiujuCaptions.Resolve(huClass, roomRule), IsTimedSpectatorLive);
             HideRecordRiichiSticksOnLiuju();
             StartCoroutine(AutoNextActionAfterDelay(2f));
             return;
@@ -2087,6 +2089,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
     /// 流局动画结束后自动推进到下一个行动节点（end），实现自动跳转下一局
     /// </summary>
     private System.Collections.IEnumerator AutoNextActionAfterDelay(float delay) {
+        if (IsTimedSpectatorLive) yield break;
         int scheduledGeneration = _recordPlaybackGeneration;
         int scheduledRoundIndex = currentRoundIndex;
         // 本协程从 NextAction 的分支内启动，公共收尾尚未执行 currentNode++。

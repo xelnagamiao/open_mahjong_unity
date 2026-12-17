@@ -205,7 +205,8 @@ def test_sanma_list_to_delayed_spectator_keeps_three_seats_and_delay(rule, monke
             assert header["seats"] == [0, 1, 2] and "p3_tiles" not in header
             assert header["action_ticks"] == [["c", 21, "F"]]
             assert spectator._get_new_updates(viewer.user_id, 1101) == [
-                {"type": "ticks", "round_index": game.round_index, "new_ticks": [["d", 22]]},
+                {"type": "ticks", "round_index": game.round_index, "new_ticks": [["d", 22]],
+                 "action_times_ms": [1100000]},
             ]
         finally:
             await spectator.cleanup()

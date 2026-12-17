@@ -65,28 +65,30 @@ public partial class GameCanvas : MonoBehaviour {
     private int createdRegularButtonCount;
 
     private ActionButton CreateActionButton(ActionButtonColorPreset preset) {
-        ActionButton actionButton = Instantiate(ActionButtonPrefab, ActionButtonHost);
+        createdRegularButtonCount++;
+        return InstantiateActionButton(ActionButtonHost, preset);
+    }
+
+    private ActionButton InstantiateActionButton(Transform parent, ActionButtonColorPreset preset) {
+        ActionButton actionButton = Instantiate(ActionButtonPrefab, parent);
         Button button = actionButton.GetComponent<Button>();
         if (button != null && preset != null) {
             button.colors = preset.ToColorBlock();
         }
         ConfigureActionButtonText(actionButton.TextObject);
-        createdRegularButtonCount++;
         return actionButton;
     }
 
     /// <summary>声明选牌的本地取消按钮；复用操作按钮外观，不绑定发送对局动作的组件。</summary>
     internal Button CreateReadyCancelButton(Transform parent) {
-        ActionButton actionButton = Instantiate(ActionButtonPrefab, parent);
+        ActionButton actionButton = InstantiateActionButton(parent, GetActionButtonColorPreset("pass"));
         actionButton.gameObject.name = "CancelReadyButton";
         actionButton.enabled = false;
         TMP_Text label = actionButton.TextObject;
-        ConfigureActionButtonText(label);
         label.text = ButtonCaption("riichi_cut_cancel");
         label.raycastTarget = false;
         Button button = actionButton.GetComponent<Button>();
         button.onClick = new Button.ButtonClickedEvent();
-        button.colors = GetActionButtonColorPreset("pass").ToColorBlock();
         Destroy(actionButton);
 
         // 取消按钮沿用询问操作区的位置，隐藏原按钮后仍在同一行显示。
@@ -104,7 +106,6 @@ public partial class GameCanvas : MonoBehaviour {
         buttonRect.anchorMin = buttonRect.anchorMax = Vector2.one;
         buttonRect.pivot = Vector2.one;
         buttonRect.anchoredPosition = Vector2.zero;
-        buttonRect.sizeDelta = new Vector2(220f, buttonRect.sizeDelta.y);
         return button;
     }
 

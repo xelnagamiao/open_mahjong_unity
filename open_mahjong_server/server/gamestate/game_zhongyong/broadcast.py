@@ -516,6 +516,7 @@ def ready_status_payload(game_state: Any, viewer_index: Optional[int]) -> dict:
         "player_index": viewer_index,
         "message": "ready status update",
         "ready_status_info": {
+            "action_tick": game_state.server_action_tick,
             "player_to_ready": player_to_ready,
         },
     }

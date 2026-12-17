@@ -177,19 +177,19 @@ export const LIBRARY_RULES = [
     resources: [
       {
         title: '青雀一页纸',
-        desc: '青雀第十四版一页纸，来自 mmcr.online。',
+        desc: '一页纸番种速记。',
         url: '/rulebooks/青雀一页纸（14版）.pdf',
         filename: '青雀一页纸 14.pdf',
       },
       {
         title: '青雀牌例',
-        desc: '青雀牌例第三版第一次修订，适用于第十四版，来自 mmcr.online。',
+        desc: '番种详解与牌例。',
         url: '/rulebooks/青雀牌例（3.1版）.pdf',
         filename: '青雀牌例 3.1.pdf',
       },
       {
         title: '青雀规则文档',
-        desc: '青雀第十四版第一次修订，来自 mmcr.online。',
+        desc: '行牌逻辑与概念解释。',
         url: '/rulebooks/青雀规则书（14.1版）.pdf',
         filename: '青雀 14.1.pdf',
       },

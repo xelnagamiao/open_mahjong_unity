@@ -110,7 +110,7 @@ public partial class NetworkManager {
             return true;
         }
         if (string.IsNullOrEmpty(matchSpectatorSubscription) || (string)packet["subscription_id"] != matchSpectatorSubscription) return true;
-        string applied = matchSpectatorSession.ApplyPacket(packet);
+        string applied = matchSpectatorSession.ApplyPacket(packet, UnityEngine.Time.realtimeSinceStartupAsDouble * 1000);
         if (applied == "resync") { RequestMatchStreamResync((string)packet["stream_id"]); return true; }
         if (applied == "applied") {
             string streamId = (string)packet["stream_id"];

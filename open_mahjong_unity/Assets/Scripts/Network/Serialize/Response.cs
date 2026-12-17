@@ -5,6 +5,7 @@ using Newtonsoft.Json;
 
 [System.Serializable]
 public sealed class RegionalTurnInfo {
+    public float transfer_seconds;
     public bool self_has_draw_slot;
     public bool opening_action_taken;
     public int[][] dealings, buried, revealed, first_waits_by_player, kong_reveals;

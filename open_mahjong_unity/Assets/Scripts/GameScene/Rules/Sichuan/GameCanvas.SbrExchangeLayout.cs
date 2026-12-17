@@ -247,11 +247,11 @@ public partial class GameCanvas {
         do {
             float t = Mathf.Lerp(start, SbrExchangeSeconds, elapsed / duration);
             group.alpha = Mathf.InverseLerp(start, start + .14f, t);
-            packets.Place(publicFaces == null ? SbrRollToBack(t) : 0, Mathf.InverseLerp(1.10f, 2.00f, t));
+            packets.Place(SbrRollToBack(t), Mathf.InverseLerp(1.10f, 2.00f, t));
             yield return null;
             elapsed += Time.unscaledDeltaTime;
         } while (elapsed < duration);
-        packets.Place(publicFaces == null ? 1 : 0, 1);
+        packets.Place(1, 1);
         if (teamInfo != null) packets.owner.FollowBoard();
     }
 

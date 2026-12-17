@@ -19,6 +19,12 @@ public class ChangshaGameState : TurnBasedGameState {
     public const string ExchangeSixSubRule = "changsha/exchange_six";
     public ChangshaExchangeSixState ExchangeSixSnapshot { get; private set; }
 
+    public override bool TryHandleActionButtonClick(string actionType) {
+        if (Session.SubRule == ExchangeSixSubRule && ChangshaExchangeSixActions.TrySelectHand(actionType, ExchangeSixSnapshot))
+            return true;
+        return base.TryHandleActionButtonClick(actionType);
+    }
+
     public override bool TryChooseAction(string action) {
         if (Session.SubRule == ExchangeSixSubRule && ChangshaExchangeSixActions.TryChoose(action, ExchangeSixSnapshot)) return true;
         return base.TryChooseAction(action);

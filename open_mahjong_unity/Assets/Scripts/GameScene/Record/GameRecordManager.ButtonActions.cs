@@ -233,6 +233,7 @@ public partial class GameRecordManager {
     public void NextXunmu() {
         StopRecordAutoPlay();
         if (BlocksRecordNavigation) return;
+        if (IsTimedSpectatorLive) return;
         if (!gameRecord.gameRound.rounds.TryGetValue(currentRoundIndex, out Round roundData) ||
             roundData.actionTicks == null) {
             if (IsSpectatorSession) {
@@ -321,6 +322,7 @@ public partial class GameRecordManager {
     }
 
     private void AdvanceRecordStep(bool allowBuhuaDraw = false) {
+        if (IsTimedSpectatorLive) return;
         if (!CanAdvanceRecordStepNow(allowBuhuaDraw)) {
             return;
         }

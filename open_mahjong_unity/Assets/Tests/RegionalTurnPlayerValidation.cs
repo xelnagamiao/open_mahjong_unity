@@ -21,7 +21,7 @@ public sealed class RegionalTurnPlayerValidation : MonoBehaviour {
         ? threePlayer ? RegionalTurnGameState.KawuxingThree : RegionalTurnGameState.Kawuxing
         : fourSeas ? RegionalTurnGameState.FourSeas : RegionalTurnGameState.Xiangshan;
     private bool roomCreated, settled;
-    private int flavorActions;
+    private int flavorActions, starts;
     private JObject archive;
     private NativeWebSocket.WebSocket socket;
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -53,6 +53,7 @@ public sealed class RegionalTurnPlayerValidation : MonoBehaviour {
         var packet = JObject.Parse(Encoding.UTF8.GetString(bytes));
         string type = (string)packet["type"];
         if (type == "room/create_room_done") roomCreated = (bool)packet["success"];
+        if (type == $"gamestate/{Family}/game_start") starts++;
         if (type == $"gamestate/{Family}/show_result") settled = true;
         if (!kawuxing && type == "qa/archive") archive = packet;
         string action = (string)packet["action"];
@@ -104,6 +105,69 @@ public sealed class RegionalTurnPlayerValidation : MonoBehaviour {
     private static ActionButton ButtonFor(string word) => GameCanvas.Instance.GetComponentsInChildren<ActionButton>()
         .FirstOrDefault(button => button.isActiveAndEnabled && button.actionTypeList.Contains(word));
 
+    private static void CheckPose(Transform model, Vector3 surface, Vector3 normal, float elapsed) {
+        var body = model.GetComponentInChildren<MeshFilter>();
+        if ((elapsed < .15f && Mathf.Abs(Vector3.Dot(model.forward, normal)) > .01f) ||
+            (elapsed > 1.15f && Vector3.Dot(model.forward, normal) < .99f) ||
+            TileSurfacePlacement.MinimumProjection(body.sharedMesh.bounds, body.transform.localToWorldMatrix, normal)
+                <= Vector3.Dot(surface, normal))
+            throw new InvalidOperationException("Unexpected exchange pose or table intersection");
+    }
+
+    private IEnumerator SelectHandTarget(string action, int tile) {
+        yield return null;
+        var normalButton = (RectTransform)ButtonFor(action).transform;
+        Vector2 ButtonSize(RectTransform rect) => Vector2.Scale(rect.rect.size, rect.lossyScale);
+        var prefab = (ActionButton)typeof(GameCanvas).GetField("ActionButtonPrefab", Private).GetValue(GameCanvas.Instance);
+        var expectedSize = Vector2.Scale(((RectTransform)prefab.transform).rect.size, GameCanvas.Instance.ActionButtonHost.lossyScale);
+        normalButton.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+        var canvas = GameCanvas.Instance;
+        Check(RiichiCutSelectionController.Instance.IsChoosingHandTarget, action + " hand selection");
+        var selection = RiichiCutSelectionController.Instance;
+        var prompt = canvas.HandCardsContainer.parent.Find("HandSelectionPrompt");
+        Check(prompt && prompt.gameObject.activeInHierarchy &&
+            prompt.GetComponentInChildren<TMP_Text>().text == $"请选择需要{ActionWords.LabelOf(action)}的手牌"
+            && prompt.GetComponentsInChildren<UnityEngine.UI.Graphic>().All(g => !g.raycastTarget),
+            action + " visible nonblocking prompt");
+        var cancel = (UnityEngine.UI.Button)typeof(RiichiCutSelectionController).GetField("backButton", Private).GetValue(selection);
+        Check(cancel.GetComponentsInChildren<TMP_Text>(true).Any(label => label.text == "返回"), "registered return caption");
+        yield return null;
+        var actualSize = ButtonSize((RectTransform)cancel.transform);
+        Check(Vector2.Distance(actualSize, expectedSize) < .1f, $"return size {actualSize} standard {expectedSize}");
+        cancel.onClick.Invoke();
+        Check(!prompt.gameObject.activeSelf && !selection.IsActive, action + " cancel hides prompt");
+        ButtonFor(action).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+        yield return null;
+        Check(canvas.ActionBlockContenter.childCount == 0, action + " no candidate buttons");
+        var cards = canvas.HandCardsContainer.GetComponentsInChildren<TileCard>();
+        Check(cards.Length == 14 && cards.Select(card => card.tileId).OrderBy(id => id)
+            .SequenceEqual(TableMirror.Current.SelfHandTiles.OrderBy(id => id)), action + " single hand snapshot");
+        Check(canvas.GetPinnedDrawTile()?.tileId == 47, action + " dealer draw slot");
+        // 等开局理牌结束，再单独验证选牌上浮。
+        yield return new WaitForSecondsRealtime(.45f);
+        yield return new WaitForEndOfFrame();
+        Capture(action);
+        // 截图临时更改画布尺寸，待还原后记录基准。
+        yield return null;
+        yield return null;
+        var hover = cards[0].GetComponent<HoverEventTrigger>();
+        var atRest = prompt.localPosition;
+        hover.SetArmedLift(true);
+        yield return null;
+        yield return null;
+        Check(prompt.GetSiblingIndex() < canvas.HandCardsContainer.GetSiblingIndex() &&
+              Vector3.Distance(prompt.localPosition, atRest) < .01f, $"raised tile covers stationary prompt {atRest} -> {prompt.localPosition}");
+        Capture(action + "-raised");
+        hover.SetArmedLift(false);
+        var target = cards.First(card => card.tileId == tile);
+        TileCard.TryCommitClick(target, Vector2.zero, true);
+        yield return null;
+        if (RiichiCutSelectionController.Instance.IsChoosingHandTarget)
+            TileCard.TryCommitClick(target, Vector2.zero, true);
+        Check(!RiichiCutSelectionController.Instance.IsChoosingHandTarget, action + " submitted");
+        Check(!prompt.gameObject.activeSelf, action + " submit hides prompt");
+    }
+
     private static void CheckXiangshanScoring() {
         var context = new RecordTipsContext {
             RemainTiles = 20,
@@ -128,6 +192,23 @@ public sealed class RegionalTurnPlayerValidation : MonoBehaviour {
         Check(rob.Kind == WaitTileHint.KindRonOnly && rob.Label == "仅点和\n10点", "robbing kong fan and joint payment");
     }
 
+    private static void CheckWinAnnouncements() {
+        var variants = (Dictionary<string, RuleManifest>)typeof(RuleRegistry)
+            .GetField("SubRules", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+        int checkedRules = 0;
+        foreach (var manifest in RuleRegistry.All.Concat(variants.Values).Distinct()) {
+            foreach (string word in new[] { "hu_self", "hu" }) {
+                string native = SoundManager.VoiceKeyForRule(word, manifest);
+                string display = TableActionVoice.Key(TableActionCatalog.Find(word), manifest.RuleId,
+                    word == "hu_self" ? "自摸" : "和", manifest: manifest);
+                if (SoundManager.AnnouncementGroup(native) != SoundManager.AnnouncementGroup(display))
+                    throw new InvalidOperationException($"{manifest.RuleId} {word}: {native} / {display}");
+            }
+            checkedRules++;
+        }
+        Check(checkedRules > 0, $"win announcements matched for {checkedRules} rule manifests");
+    }
+
     private IEnumerator Exercise() {
         Application.runInBackground = true;
         yield return Until(() => NetworkManager.Instance != null && NetworkManager.Instance.IsWebSocketOpen, "loopback connected");
@@ -137,6 +218,7 @@ public sealed class RegionalTurnPlayerValidation : MonoBehaviour {
         WindowsManager.Instance.SwitchWindow("menu");
         yield return null;
         Check(SceneManager.GetActiveScene().name == "MainScene", "MainScene");
+        CheckWinAnnouncements();
         if (!fourSeas && !kawuxing) CheckXiangshanScoring();
         var panel = FindObjectsByType<CreatePanel>(FindObjectsInactive.Include, FindObjectsSortMode.None)
             .First(p => !p.name.Contains("Venue"));
@@ -165,12 +247,53 @@ public sealed class RegionalTurnPlayerValidation : MonoBehaviour {
 
         if (fourSeas) {
             yield return Until(() => ButtonFor("four_seas_transfer") != null, "transfer action button");
-            GameStateNetworkManager.Instance.SendAction("four_seas_transfer", 46);
+            yield return SelectHandTarget("four_seas_transfer", 46);
+            var table = Game3DManager.Instance;
+            yield return Until(() => table.transform.Find("SbrExchangeModels") != null, "public transfer started");
+            table.GetDiceTablePlane(out var surface, out var normal);
+            var flying = table.transform.Find("SbrExchangeModels");
+            Check(flying && flying.childCount >= 2, "public transfer models");
+            var started = Time.realtimeSinceStartup;
+            bool captured = false;
+            while (flying && flying.gameObject.activeInHierarchy) {
+                foreach (Transform packet in flying) {
+                    var model = packet.GetChild(0);
+                    CheckPose(model, surface, normal, Time.realtimeSinceStartup - started);
+                }
+                if (!captured && Time.realtimeSinceStartup - started > 1.45f) {
+                    yield return new WaitForEndOfFrame();
+                    var frame = ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(folder, "transfer-flight.png"), frame.EncodeToPNG());
+                    Destroy(frame);
+                    captured = true;
+                }
+                yield return null;
+            }
+            Check(captured && Mathf.Abs(Time.realtimeSinceStartup - started - 2.75f) < .25f,
+                "transfer standing then face down above table for 2.75s");
             yield return Until(() => flavorActions >= 1 && ButtonFor("four_seas_bury") != null, "public transfer and bury action");
-            GameStateNetworkManager.Instance.SendAction("four_seas_bury", 47);
+            foreach (var voice in new[] { 1, 2 }) {
+                var clip = SoundManager.Instance.AnnouncementClip("self", "four_seas_bury", voice);
+                Check(clip && clip.length > .3f, "burial voice " + voice);
+            }
+            var extra = (Transform)typeof(GameCanvas).GetField("ExtraActionButton", Private).GetValue(GameCanvas.Instance);
+            Check(ButtonFor("four_seas_bury").transform == extra, "bury uses the quiet supplement slot");
+            yield return SelectHandTarget("four_seas_bury", 47);
             yield return Until(() => flavorActions >= 2, "burial event");
             yield return new WaitForSecondsRealtime(.5f);
             Check(Game3DManager.Instance.GetPosPanel("self").buhuaPosition.childCount == 1, "burial in flower area");
+            var calls = (Dictionary<string, double>)typeof(SoundManager).GetField("seatVoiceEnds", Private).GetValue(SoundManager.Instance);
+            Check(calls.ContainsKey("self/four_seas_bury"), "burial voice played");
+            var buried = Game3DManager.Instance.GetPosPanel("self").buhuaPosition.GetChild(0).GetComponent<Tile3D>();
+            Check(buried.CanPeekOnHover && buried.GetTileId() == 47, "own burial private face");
+            var peek = ConcealedTile3DPeekController.Instance;
+            var camera = (Camera)typeof(ConcealedTile3DPeekController).GetField("raycastCamera", Private).GetValue(peek);
+            var flipped = typeof(Tile3D).GetField("isPeekFaceUp", Private);
+            peek.ProbePointer(camera.WorldToScreenPoint(buried.GetComponentInChildren<BoxCollider>().bounds.center));
+            Check((bool)flipped.GetValue(buried), "pointer reveals own burial");
+            Capture("burial-peek");
+            peek.ProbePointer(Vector3.zero);
+            Check(!(bool)flipped.GetValue(buried), "pointer exit hides burial");
             Capture("burial");
         }
         yield return Until(() => ButtonFor("hu_self") != null, "self-draw action");
@@ -184,7 +307,7 @@ public sealed class RegionalTurnPlayerValidation : MonoBehaviour {
         Check(waiting.Contains(tile), "C# wait calculation");
         TipsBlock.Instance.ShowTipsBlock(hand, melds);
         TipsBlock.Instance.OnPointerEnter(null);
-        string expectedSelfDraw = kawuxing ? threePlayer ? "4点" : "6点" : fourSeas ? "自摸570点" : "自摸12点";
+        string expectedSelfDraw = kawuxing ? threePlayer ? "4点" : "6点" : fourSeas ? "自摸570点" : "自摸15点";
         yield return Until(() => TipsContainer.Instance.GetComponentsInChildren<TipsFanCount>()
             .SelectMany(cell => cell.GetComponentsInChildren<TMP_Text>()).Any(label => label.text == expectedSelfDraw), "live wait points");
         Capture("hint");
@@ -192,7 +315,23 @@ public sealed class RegionalTurnPlayerValidation : MonoBehaviour {
         GameStateNetworkManager.Instance.SendAction("hu_self", tile);
         yield return Until(() => settled && EndResultPanel.Instance.gameObject.activeInHierarchy, "live settlement");
         yield return new WaitForSecondsRealtime(.7f);
+        if (fourSeas) {
+            var voices = (Dictionary<string, double>)typeof(SoundManager).GetField("seatVoiceEnds", Private).GetValue(SoundManager.Instance);
+            Check(voices.ContainsKey("self/zimo") && !voices.ContainsKey("self/hu"), "self draw uses zimo alone");
+        }
         Capture("settlement");
+        if (Array.IndexOf(Environment.GetCommandLineArgs(), "--verify-next-hand") >= 0) {
+            var button = (UnityEngine.UI.Button)typeof(EndResultPanel).GetField("EndButton", Private).GetValue(EndResultPanel.Instance);
+            yield return Until(() => button.interactable, "settlement confirmation available");
+            int previous = starts;
+            float clicked = Time.realtimeSinceStartup;
+            button.onClick.Invoke();
+            yield return Until(() => starts > previous, "next hand received");
+            float elapsed = Time.realtimeSinceStartup - clicked;
+            Check(elapsed < 2f, $"confirmation to next hand in {elapsed:F3}s");
+            socket.OnMessage -= Receive;
+            yield break;
+        }
         if (kawuxing) {
             string path = Path.Combine(folder, "replay.json");
             yield return Until(() => File.Exists(path), "server replay archive");
@@ -209,7 +348,7 @@ public sealed class RegionalTurnPlayerValidation : MonoBehaviour {
         yield return new WaitForSecondsRealtime(1f);
         Check(RuleRegistry.CurrentSubRule == Variant && replay.currentRoundIndex == 1, "replay sought to completed hand");
         var scores = (Dictionary<int, int>)typeof(GameRecordManager).GetField("userIdToScore", Private).GetValue(replay);
-        Check(scores[10000101] == (kawuxing ? threePlayer ? 4 : 6 : fourSeas ? 1570 : 12), "replay final score includes starting balance");
+        Check(scores[10000101] == (kawuxing ? threePlayer ? 4 : 6 : fourSeas ? 1570 : 15), "replay final score includes starting balance");
         Capture("replay");
         socket.OnMessage -= Receive;
     }

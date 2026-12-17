@@ -652,8 +652,9 @@ async def handle_remove_spectator(game_server, Connect_id: str, message: dict, w
             await websocket.send_json(response.model_dump(exclude_none=True))
             return
         
-        # 获取游戏状态
-        guobiao_game_state = game_server.gamestate_manager.get_game_state_by_gamestate_id(gamestate_id)
+        manager = game_server.gamestate_manager
+        guobiao_game_state = (getattr(manager, "spectator_tails", {}).get(gamestate_id)
+                              or manager.get_game_state_by_gamestate_id(gamestate_id))
         if not guobiao_game_state:
             logger.warning(f"gamestate_id {gamestate_id} 的游戏状态不存在")
             response = Response(

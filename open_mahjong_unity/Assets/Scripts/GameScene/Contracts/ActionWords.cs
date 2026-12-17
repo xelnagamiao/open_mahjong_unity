@@ -73,6 +73,9 @@ public sealed class ActionWordSpec {
     /// <summary>按钮文案；为 null 表示核心用自己的文案表（标准词都走核心文案）。</summary>
     public Func<string, string> Label;
 
+    /// <summary>在自家手牌区选择一张牌作为 targetTile，集合只包含合法牌值。</summary>
+    public Func<string, IEnumerable<int>> HandTargets;
+
     /// <summary>
     /// 点击后展开成子按钮（吃哪两张、杠哪一组……）。为 null 表示点击即发送。
     /// 返回空列表时按钮不做任何事。
@@ -127,7 +130,7 @@ public static class ActionWords {
         foreach (string word in new[] { "hu_flower", "initial_hu" }) {
             Register(new ActionWordSpec { Word = word, DisplayPriority = 50 });
         }
-        Register(new ActionWordSpec { Word = "riichi_cut_cancel", DisplayPriority = 60 });
+        Register(new ActionWordSpec { Word = "riichi_cut_cancel", Label = StandardActionCaptions.Caption, DisplayPriority = 60 });
     }
 
     private static void RegisterKind(ActionWordKind kind, params string[] words) {

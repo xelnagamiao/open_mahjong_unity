@@ -20,7 +20,7 @@ public static class StandardActionCaptions {
             case "riichi":
             case "riichi_cut":
                 return "立直";
-            case "riichi_cut_cancel": return "取消立直";
+            case "riichi_cut_cancel": return TableActionCatalog.Find("riichi_cut_cancel").Button;
             case "initial_hu": return "起手胡";
             case "hu_flower": return "花胡";
             case "hu_self": return "自摸";

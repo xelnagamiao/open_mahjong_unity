@@ -8,7 +8,7 @@ class FourSeasGameState(RegionalTurnGame):
     rules = rules
     rule_version = "four-seas-3.3"
     starting_score = 1000
-    transfer_seconds = 1.8
+    transfer_seconds = 2.75
 
     def __init__(self, game_server=None, room_data=None, calculation_service=None, db_manager=None,
                  gamestate_id="four-seas-test"):
@@ -206,7 +206,7 @@ class FourSeasGameState(RegionalTurnGame):
     def extra_game_info(self, viewer_index, *, reveal_final=False):
         return dict(hepai_limit=self.hepai_limit, detailed_config=self.detailed_config,
                     regional_turn=dict(self.hint_context(viewer_index),
-                        transfer=self.transferred,
+                        transfer=self.transferred, transfer_seconds=self.transfer_seconds,
                         self_has_draw_slot=(viewer_index is not None and self.player_list[viewer_index].has_draw_slot),
                         buried=[(i, tile if i == viewer_index or reveal_final else 0) for i, tile in self.buried],
                         revealed=self.revealed_buried,

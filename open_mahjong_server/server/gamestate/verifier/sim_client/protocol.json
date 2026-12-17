@@ -22,6 +22,7 @@
     "spectator_schema": "server/records/match-spectator-v2.schema.json",
     "stream_ids": ["match", "open", "closed"],
     "resume_cursor": ["stream_epoch", "applied_seq"],
+      "playback": "Table snapshots and deltas share a delayed clock via playback.released_at_ms. playback.round_starts_ms contains released hands only. After end, playback.round_timing may announce next_round_start_ms. A round_timing event advances the resume cursor without adding a replay node.",
     "wall_origin": ["board_instance_id", "zone", "source_original_seat", "offset"],
     "phases": ["before_draw", "after_draw"],
     "ready_wait": "duplicate_match.waiting_for=comparison uses comparison_remaining_ms and disables readiness until both tables finish the board comparison.",

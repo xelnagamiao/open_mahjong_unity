@@ -98,13 +98,9 @@ public class EndShuheWeiPanel : MonoBehaviour {
         currentState = isRecord ? StateRecord : StateGame;
         if (isRecord) {
             matchEndMode = false;
-            if (RoundEndPresentation.Instance != null) {
-                RoundEndPresentation.Instance.gameObject.SetActive(true);
-                var cg = RoundEndPresentation.Instance.GetComponent<CanvasGroup>();
-                if (cg != null) {
-                    cg.alpha = 1f;
-                }
-            }
+            bool timed = GameRecordManager.Instance != null && GameRecordManager.Instance.IsTimedSpectatorLive;
+            RoundEndPresentation.Instance?.ShowRecordRoot(timed);
+            SpectatorReadyAt = timed ? double.PositiveInfinity : 0;
         }
         CollectPlayerPanels();
         ResetReadyStatus();
@@ -209,7 +205,16 @@ public class EndShuheWeiPanel : MonoBehaviour {
         panel.SetTotalScore(totalScore, change);
     }
 
+    public double SpectatorReadyAt { get; private set; }
+    public void ShowSpectatorTransition(string text) {
+        if (IsAwaitingRecordResultConfirm && SpectatorReadyAt > 0 && EndButtonText) EndButtonText.text = text;
+    }
     private void EnableEndButton(bool isRecord) {
+        if (isRecord && SpectatorReadyAt > 0) {
+            SpectatorReadyAt = Time.realtimeSinceStartupAsDouble;
+            ShowSpectatorTransition(PlatformText.Get("等待中"));
+            return;
+        }
         if (EndButton != null) {
             EndButton.interactable = true;
         }

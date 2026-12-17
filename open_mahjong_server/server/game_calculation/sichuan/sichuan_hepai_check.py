@@ -85,7 +85,8 @@ class Sichuan_Hepai_Check(ClassicalCombinationSolver):
         suits = {t // 10 for t in tiles}
         return len(suits) == 1
 
-    def _gen_count(self, hand_list: List[int], tiles_combination: List[str]) -> Tuple[int, int]:
+    def _gen_count(self, hand_list: List[int], tiles_combination: List[str],
+                   virtual_tile: int = 0) -> Tuple[int, int]:
         """返回 (杠数, 根数)。
         杠数 = g/G 副露个数；
         根数 = 物理出现 4 张且不属于杠的牌张数（含龙七对里的四张同牌）。
@@ -105,6 +106,9 @@ class Sichuan_Hepai_Check(ClassicalCombinationSolver):
                     kong_tiles.add(int(comb[1:]))
                 except ValueError:
                     pass
+        # 查叫允许碰后单吊同牌。假想第五张只参与拆牌，不能抹掉已有的根。
+        if virtual_tile and physical.get(virtual_tile) == 5:
+            physical[virtual_tile] = 4
         gen_count = sum(1 for tile, cnt in physical.items() if cnt == 4 and tile not in kong_tiles)
         return kong_count, gen_count
 
@@ -142,7 +146,7 @@ class Sichuan_Hepai_Check(ClassicalCombinationSolver):
 
     def hepai_check(self, hand_list: List[int], tiles_combination: List[str],
                     way_to_hepai: List[str], get_tile: int, dingque_suit: int = 0,
-                    include_situational: bool = True) -> Tuple[int, List[str]]:
+                    include_situational: bool = True, *, chajiao: bool = False) -> Tuple[int, List[str]]:
         """返回 (总番数, 番名列表)。不能和返回 (0, [])。
 
         hand_list 为闭门手牌（含和牌张），tiles_combination 为副露（碰/杠）。
@@ -153,7 +157,7 @@ class Sichuan_Hepai_Check(ClassicalCombinationSolver):
         if self._has_dingque(all_tiles, dingque_suit):
             return 0, []
 
-        kong_count, gen_count = self._gen_count(hand_list, tiles_combination)
+        kong_count, gen_count = self._gen_count(hand_list, tiles_combination, get_tile if chajiao else 0)
         base_global_fan, base_global_names = self._global_fans(
             all_tiles, kong_count, gen_count, way_to_hepai, include_situational
         )
@@ -221,7 +225,7 @@ class Sichuan_Hepai_Check(ClassicalCombinationSolver):
                 continue
             fan, names = self.hepai_check(
                 list(hand_tile_list) + [w], list(combination_list), [], w,
-                dingque_suit=dingque_suit, include_situational=False,
+                dingque_suit=dingque_suit, include_situational=False, chajiao=True,
             )
             if names and (fan > best_fan or not best_names):
                 best_fan, best_names = fan, names
