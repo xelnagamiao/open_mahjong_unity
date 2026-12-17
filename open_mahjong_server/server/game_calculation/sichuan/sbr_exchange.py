@@ -11,7 +11,7 @@ def add_opening_fans(fan, names, way):
 
 
 class ExchangeChajiao(Sichuan_Hepai_Check):
-    def _gen_count(self, hand, melds):
+    def _gen_count(self, hand, melds, virtual_tile: int = 0):
         from collections import Counter
         counts = Counter(self._expand_all(hand, melds))
         kongs = {int(meld[1:]) for meld in melds if meld[0] in ("g", "G")}

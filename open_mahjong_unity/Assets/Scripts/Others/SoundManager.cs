@@ -77,7 +77,11 @@ public partial class SoundManager : MonoBehaviour {
     }
 
     private static string ResolveActionVoiceKey(string actionType) {
-        string ruleVoice = GameRecordManager.ResolveActionRuleManifest()?.ActionVoice?.Invoke(actionType);
+        return VoiceKeyForRule(actionType, GameRecordManager.ResolveActionRuleManifest());
+    }
+
+    internal static string VoiceKeyForRule(string actionType, RuleManifest manifest) {
+        string ruleVoice = manifest?.ActionVoice?.Invoke(actionType);
         if (ruleVoice != null) {
             return ruleVoice;
         }

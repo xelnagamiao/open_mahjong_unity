@@ -31,6 +31,9 @@ public sealed partial class SichuanSettlementPanel {
     bool IsBoardView=>board!=null&&(match==null||boardDetail);
     bool UsesTimelineLayout=>IsBoardView&&!details;
     bool HasUnrevealedEvents=>IsBoardView&&timeline.Count>0&&!timelineCompleted;
+    internal void CompleteSpectatorBoard() {
+        if (HasUnrevealedEvents) CompleteTimeline();
+    }
 
     void BuildTimelineControls() {
         focusHand=Rect("FocusedHand",body);ColorBox(focusHand,Neutral);

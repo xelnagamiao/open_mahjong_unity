@@ -50,7 +50,7 @@ def test_deal_dice_wall_and_reserve_are_stable():
     assert len(state.opening_dice) == 2 and all(1 <= n <= 6 for n in state.opening_dice)
 
 
-def test_pass_only_applies_to_legal_win_and_claim_clears_it_for_every_seat():
+def test_pass_only_applies_to_legal_win_until_own_next_discard():
     async def run():
         state = make_state()
         player = hand(state, 3, CHICKEN_WAIT, CHICKEN_MELDS)
@@ -68,7 +68,15 @@ def test_pass_only_applies_to_legal_win_and_claim_clears_it_for_every_seat():
         assert "chi_left" in state.check_discard_actions(39)[1]
         await state.execute_claim(1, "chi_left")
         assert state.player_list[1].combination_tiles == ["s38"]
+        assert player.passed_win
+        state._finalize_ready_after_discard(1, False)
+        player.hand_tiles.append(36)
+        await state._process_drawn_flowers(3, "normal")
+        assert player.passed_win and state.score_candidate(3, "self_draw")
+        player.hand_tiles.pop()
+        state._finalize_ready_after_discard(3, False)
         assert not player.passed_win
+        assert state.score_candidate(3, "robbing_kong", 36)
 
     asyncio.run(run())
 
@@ -165,7 +173,7 @@ def test_concealed_kong_clears_passes_and_refunds_on_draw_once():
         await state.execute_angang(0, 14)
         assert player.combination_mask == [[2, 14]*4] and not state.concealed_kongs_public
         assert state.public_guangdong_state()["kong_ledger"][0]["tile"] is None
-        assert all(not p.passed_win for p in state.player_list)
+        assert all(p.passed_win for p in state.player_list)
         assert [p.score for p in state.player_list] == [6, -2, -2, -2]
         with patch("server.gamestate.game_guangdong.standard.liuju_ready_wait_seconds", return_value=0):
             await state._settle_hand(dict.fromkeys(range(4), 0))

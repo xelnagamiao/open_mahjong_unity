@@ -148,8 +148,14 @@ def write_if_changed(path, data):
 
 def main():
     pages = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8-sig"))["pages"]
+    from table_button_art import bake_buttons
+    buttons = bake_buttons(pages)
     # Complete every page before updating any shipped file.
     outputs = [(page["locale"], *bake(page)) for page in pages]
+    button_dir = ASSETS / "Resources/ActionButtons/B01b/Lettering"
+    button_dir.mkdir(parents=True, exist_ok=True)
+    for name, data in buttons.items():
+        write_if_changed(button_dir / name, data)
     TARGET.mkdir(parents=True, exist_ok=True)
     for locale, index, image in outputs:
         write_if_changed(TARGET / (locale + ".json"), (json.dumps(index, ensure_ascii=False, indent=2) + "\n").encode())

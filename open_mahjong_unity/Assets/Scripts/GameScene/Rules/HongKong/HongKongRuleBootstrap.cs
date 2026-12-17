@@ -18,8 +18,8 @@ internal static class HongKongRuleBootstrap {
             DisplayName="香港麻将", LobbyName="香港麻将", LobbyOrder=6,
             LobbySubRules = new[] {
                 new RuleLobbySubRule(HongKongGameState.Qingzhang,"清章十三","香港麻雀协会《香港麻雀总例》：三番起糊、十番封顶、每局轮庄，默认无花，可选择有花。"),
-                new RuleLobbySubRule(HongKongGameState.New13Gametower,"新章十三（Wiki）","Mahjong Wiki 的 IGS 分栏。"),
-                new RuleLobbySubRule(HongKongGameState.New13Lianhuise,"新章十三（恋绘色）","恋绘色《香港新章规则书》。"),
+                new RuleLobbySubRule(HongKongGameState.New13Gametower,"新章十三（Wiki）","香港新章十三（Wiki）收录自 Mahjong Wiki 广东十三张计分页的 IGS 分栏版本，采用港式新章十三张计分体系，在传统香港清章番种之外扩展了更多复合番种与分档计分。"),
+                new RuleLobbySubRule(HongKongGameState.New13Lianhuise,"新章十三（恋绘色）","香港新章十三（恋绘色）是由恋绘色整理提交的《香港新章规则书》版本，以十三张港式新章为框架，列明了番种定义、起和与结算细则。"),
                 new RuleLobbySubRule(HongKongGameState.QingzhangRemix,"新章十三（恋绘色魔改）",HongKong_Create_RoomConfig.RemixDescription),
                 new RuleLobbySubRule(HongKongGameState.New16,"新章十六","香港麻雀协会《港式十六张新章麻雀总例》2025-07-28详述版：144张，五组面子一对，叮牌、连庄、拉踢。"),
             },
@@ -58,7 +58,7 @@ internal static class HongKongRuleBootstrap {
                 DisplayPriority=word=="riichi_cancel" ? (int?)60 : null,
                 // Shared action words must leave other rule families' captions intact.
                 Label=w=>GameSession.Current.RoomRule!=HongKongGameState.RuleId ? null
-                    : w=="ding_initial" ? "天叮" : w=="pull_cut" ? "斩拉" : w=="riichi_cancel" ? "取消声明"
+                    : w=="ding_initial" ? "天叮" : w=="pull_cut" ? "斩拉" : w=="riichi_cancel" ? StandardActionCaptions.Caption("riichi_cut_cancel")
                     : GameSession.Current.SubRule==HongKongGameState.New16 ? "叮牌" : "报听" });
         }
     }

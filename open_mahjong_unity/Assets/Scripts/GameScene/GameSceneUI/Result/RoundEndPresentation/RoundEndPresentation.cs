@@ -95,6 +95,12 @@ public partial class RoundEndPresentation : MonoBehaviour {
         }
     }
 
+    public void ShowRecordRoot(bool fade) {
+        PreparePresentationRoot(fade);
+        if (fade) StartSequence(PlayPresentationFade(true));
+        else StopActiveSequence();
+    }
+
     private void PreparePresentationRoot(bool playPresentationEffects) {
         gameObject.SetActive(true);
         if (presentationCanvasGroup == null) {

@@ -65,6 +65,37 @@ def test_delayed_snapshot_and_incremental_boundary_have_no_gap_or_future_data():
     assert streams["closed"].body["released_head"]["node"] == 2
 
 
+@pytest.mark.parametrize("sync", [True, False])
+def test_playback_announcement_resumes_without_leaking_future_board(sync):
+    from .test_contract import validator
+    _, pair = server_fixture(delay=10)
+    pair.data["sync_mode"] = sync
+    feed = MatchFeed(pair)
+    spec = pair.states["open"].spectator_manager
+    spec.round_ticks[1].append({"timestamp": 103, "tick": ["end"]})
+    streams = asyncio.run(feed.refresh(113))
+    stream = streams["open"]
+    cursor = {"stream_epoch": stream.epoch, "applied_seq": stream.seq}
+    assert stream.packet(None)["playback"] == {"released_at_ms": 103000, "round_starts_ms": {"1": 100000}}
+    assert "playback" not in streams["match"].packet(None)
+    spec.round_headers[2] = {"timestamp": 114.25, "data": {"secret": "unreleased hand"}}
+    spec.round_ticks[2] = []
+    stream = asyncio.run(feed.refresh(115))["open"]
+    packet = stream.packet(cursor)
+    assert packet["events"] == [{"kind": "round_timing"}]
+    assert packet["playback"] == {"released_at_ms": 105000, "round_starts_ms": {"1": 100000},
+                                  "round_timing": {"round_index": 1, "next_round_start_ms": 114250}}
+    validator("match-spectator-v2.schema.json").validate(
+        {"protocol_version": 2, "success": True, "match_id": "test-match", "subscription_id": "s1", **packet})
+    assert "secret" not in str(stream.packet(None))
+    assert "round_timing" not in feed.streams["closed"].packet(None)["playback"]
+    assert stream.packet(None)["playback"] == packet["playback"]
+    cursor["applied_seq"] = packet["to_seq"]
+    assert asyncio.run(feed.refresh(118))["open"].packet(cursor) is None
+    before = asyncio.run(MatchFeed(pair).refresh(112))["open"].packet(None)
+    assert "round_timing" not in before["playback"]
+
+
 def test_independent_table_progress_and_ask_filtering():
     _, pair = server_fixture()
     pair.states["closed"].spectator_manager.round_ticks[1][-1]["timestamp"] = 200

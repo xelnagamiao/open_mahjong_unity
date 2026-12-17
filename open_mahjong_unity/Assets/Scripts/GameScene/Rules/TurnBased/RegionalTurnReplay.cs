@@ -106,12 +106,14 @@ public partial class GameRecordManager {
             if (tile > 0) owner.tileList.Remove(tile);
             else if (owner.tileList.Count > 0) owner.tileList.RemoveAt(owner.tileList.Count - 1);
             owner.showHandDrawSlotActive = false;
+            owner.buriedTile = tile;
             owner.huapaiList.Add(0);
         } else if (tick[1] == "reveal") {
             regionalRecord ??= new RegionalTurnInfo();
             regionalRecord.phase = "four_seas_reveal";
             regionalRecord.payer = actor;
             regionalRecord.claim_tile = tile;
+            owner.buriedTile = 0;
             owner.huapaiList.Remove(0);
             owner.discardTiles.Add(tile);
             owner.discardIsMoqie.Add(false);

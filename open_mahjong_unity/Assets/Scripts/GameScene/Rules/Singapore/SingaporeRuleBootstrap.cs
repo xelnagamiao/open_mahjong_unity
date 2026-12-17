@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEngine;
 
 internal static class SingaporeRuleBootstrap {
-    public const string Description = "新加坡四人麻将：依 SPGG 2024 年规则，13 张手牌、148 张牌（含花季与猫鼠鸡蜈蚣）、1 台起和、5 台封顶。花季婚配与杠即时支付，400 分起分；庄和连庄，流局无杠连庄。完整口径见规则书。";
+    public const string Description = "新加坡四人麻将（SPGG 2024）是参照新加坡工艺学院毕业生协会（SPGG）2024 年发布的竞赛规则整理的新加坡四人玩法。规则在 136 张基础牌之外加入四季、四君子以及猫、鼠、鸡、蜈蚣四张动物牌，共 148 张，以动物牌与花季成对即时结算以及按台计分为主要特点。";
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Register() {
         RuleNameDictionary.WholeName[SingaporeGameState.RuleId] = "新加坡四人麻将";

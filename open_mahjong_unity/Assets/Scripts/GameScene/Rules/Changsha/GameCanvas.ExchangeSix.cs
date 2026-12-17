@@ -60,7 +60,7 @@ public partial class GameCanvas {
         FinishChangshaTableExchange();
         var hand = view.private_state.hand_tiles ?? new int[0];
         if (hand.Length > 0) {
-            ChangeHandCards(view.private_state.has_draw_slot ? "InitHandCardsWithDrawSlot" : "SyncHandCards", 0, hand, null);
+            ChangeHandCards(view.private_state.has_draw_slot ? "SyncHandCardsWithDrawSlot" : "SyncHandCards", 0, hand, null);
         }
         ShowExchangeSixState(view, true);
         if (!GameSession.Current.IsRealtimeSpectator

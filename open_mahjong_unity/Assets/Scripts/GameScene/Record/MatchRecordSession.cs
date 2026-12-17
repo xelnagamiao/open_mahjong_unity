@@ -28,12 +28,18 @@ public sealed class MatchRecordSession {
         public string Epoch;
         public long Sequence;
         public JObject Body;
+        public JObject Playback;
         public Dictionary<string, string> RoundIdToKey;
         public string HeadKey;
         public int HeadRoundIndex = int.MinValue;
         public bool LastUpdateAppendOnly;
     }
     private readonly Dictionary<string, Stream> streams = new Dictionary<string, Stream>();
+    private readonly SpectatorTimeline.Clock clock = new();
+    internal JObject Playback(string table) => streams.TryGetValue(table, out var stream) ? stream.Playback : null;
+    internal SpectatorTimeline Timeline(string table) => Playback(table) is JObject timing
+        ? new SpectatorTimeline((JObject)Table(table)["payload"], timing, clock) : null;
+    internal long FinalReleaseMs { get; private set; }
     private readonly Dictionary<string, Cursor> positions = new Dictionary<string, Cursor>();
     private readonly Dictionary<string, Cursor> independentPositions = new Dictionary<string, Cursor>();
     private readonly Dictionary<string, JObject> tables = new Dictionary<string, JObject>();
@@ -97,7 +103,7 @@ public sealed class MatchRecordSession {
         new JObject { ["stream_epoch"] = pair.Value.Epoch, ["applied_seq"] = pair.Value.Sequence })));
 
     /// <returns>applied, duplicate, or resync. A rejected delta never partially changes a cache.</returns>
-    public string ApplyPacket(JObject packet) {
+    public string ApplyPacket(JObject packet, double localMs = 0) {
         if ((string)packet["match_id"] != MatchId || (int?)packet["protocol_version"] != 2) return "resync";
         string id = (string)packet["stream_id"], epoch = (string)packet["stream_epoch"], type = (string)packet["type"];
         if ((id != "match" && id != "open" && id != "closed") || string.IsNullOrEmpty(epoch)) return "resync";
@@ -106,6 +112,9 @@ public sealed class MatchRecordSession {
         long sequence;
         bool appendOnly = false;
         bool fullValidate = true;
+        var playback = packet["playback"] as JObject;
+        if (playback != null && (playback["released_at_ms"]?.Type != JTokenType.Integer
+            || !(playback["round_starts_ms"] is JObject))) return "resync";
         try {
             if (type == "spectator/stream_snapshot") {
                 sequence = RequiredSequence(packet["at_seq"]);
@@ -162,6 +171,13 @@ public sealed class MatchRecordSession {
         if (id == "match") Manifest = body;
         else {
             tables[id] = body["table_record"] as JObject;
+            next.Playback = (JObject)playback?.DeepClone();
+            if (playback != null) {
+                long released = (long)playback["released_at_ms"];
+                clock.Observe(released, localMs);
+                if ((string)tables[id]?["record_state"] == "complete")
+                    FinalReleaseMs = Math.Max(FinalReleaseMs, released);
+            }
             if (changedEpoch) { positions.Remove(id); independentPositions.Remove(id); }
         }
         return "applied";
@@ -326,6 +342,9 @@ public sealed class MatchRecordSession {
                 cloned = true;
                 continue;
             }
+            // Timing-only events advance the resume cursor. The envelope
+            // carries the latest announcement, even when resuming several events.
+            if (kind == "round_timing") continue;
             if (kind == "table_available" || kind == "table_finalized") {
                 body = (JObject)change["body"].DeepClone();
                 cloned = true;

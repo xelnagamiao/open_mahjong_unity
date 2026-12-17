@@ -35,10 +35,13 @@ public class ConcealedTile3DPeekController : MonoBehaviour {
     }
 
     private void Update() {
+        ProbePointer(Input.mousePosition);
+    }
+
+    internal void ProbePointer(Vector3 mousePosition) {
         ResolveRaycastCamera();
         if (raycastCamera == null) return;
 
-        Vector3 mousePosition = Input.mousePosition;
         // 静止鼠标也需要察觉新摆入或重建的暗杠、移动后的牌及相机。
         // 未命中时限频检测；移动鼠标或正在翻面时仍逐帧响应。
         if (hasLastMousePosition && mousePosition == lastMousePosition && currentPeekTile == null

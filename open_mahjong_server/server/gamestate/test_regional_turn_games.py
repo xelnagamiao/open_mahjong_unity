@@ -1,13 +1,42 @@
 import asyncio
 from collections import Counter
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from .game_four_seas import FourSeasGameState
+from .game_kawuxing import KawuxingGameState
 from .game_xiangshan import XiangshanGameState
-from .regional_turn_game import play_bot
+from .regional_turn_game import handle_action, play_bot
 from ..game_calculation.nanque.tiles import ALL_TILES
+
+
+@pytest.mark.parametrize("engine", [XiangshanGameState, FourSeasGameState, KawuxingGameState])
+def test_result_confirmation_uses_ready_tick_and_does_not_wait_for_bots(engine):
+    async def run():
+        room = dict(engine._default_room_data(), player_list=[101, 1, 2, 3])
+        game = engine(room_data=room, calculation_service=object())
+        game.game_status = "END"
+        game.flush_outbound_payloads = AsyncMock()
+        index = next(i for i, p in enumerate(game.player_list) if p.user_id == 101)
+        server = SimpleNamespace(players={"human": SimpleNamespace(user_id=101)},
+                                 gamestate_manager=SimpleNamespace(get_game_state_by_gamestate_id=lambda _: game))
+        socket = AsyncMock()
+        previous = game.server_action_tick
+        phase = asyncio.create_task(game.run_round_ready_phase(timeout=8))
+        await asyncio.sleep(0)
+        assert game.waiting_players_list == [index]
+        status = next(p["ready_status_info"] for p in game.outbound_payloads if p["player_index"] == index)
+        message = dict(action="ready", action_tick=previous, gamestate_id=game.gamestate_id)
+        await handle_action(server, "human", message, socket, game.room_rule)
+        assert game.action_queues[index].empty()
+        message["action_tick"] = status["action_tick"]
+        await handle_action(server, "human", message, socket, game.room_rule)
+        results = await asyncio.wait_for(phase, timeout=1)
+        assert results[index]["action_type"] == "ready"
+
+    asyncio.run(run())
 
 
 def ready_game(engine):
@@ -42,6 +71,9 @@ def test_four_seas_transfer_asks_each_seat_and_only_participants_exchange():
         3: dict(action_type="four_seas_transfer", target_tile=opening[3][0]),
         0: dict(action_type="four_seas_pass"), 2: dict(action_type="four_seas_pass"),
     })
+    duration = game.extra_game_info(0)["regional_turn"]["transfer_seconds"]
+    assert duration == 2.75
+    assert [p["_pause"] for p in game.outbound_payloads if "_pause" in p] == [duration]
     assert game.player_list[0].hand_tiles == opening[0]
     assert game.player_list[2].hand_tiles == opening[2]
     assert game.player_list[1].hand_tiles == [*opening[1][1:], opening[3][0]]

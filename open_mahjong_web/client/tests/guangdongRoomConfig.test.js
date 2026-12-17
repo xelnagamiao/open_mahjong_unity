@@ -47,7 +47,7 @@ test('广东标准建房默认、全部选项和规则书', () => {
     assert.equal(payload.room_config.tactical_call, false)
     assert.deepEqual(buildEventRoomSettings(createEventRoomForm(save(payload))).room_config, payload.room_config)
   }
-  assert.equal(guangdongProfiles.find(profile => profile.value === GUANGDONG_STANDARD).description, '')
+  assert.equal(guangdongProfiles.find(profile => profile.value === GUANGDONG_STANDARD).description, '广东麻将（标准）是在广东通行的麻将规则，有别于mil的报听，并且小和限自摸，大和可点炮。番数经过了基本的平衡性调整，如在测试中发现设计问题或有任何建议，可以联系规则制作人Pride（Q号1371135404），提交bug可在群906497522提交。')
   assert.ok(existsSync(new URL('../public' + milRulebook('guangdong', GUANGDONG_STANDARD).url, import.meta.url)))
 })
 

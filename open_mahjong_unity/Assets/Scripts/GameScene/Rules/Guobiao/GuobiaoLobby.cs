@@ -10,7 +10,7 @@ internal static class GuobiaoLobby {
             new RuleLobbySubRule("guobiao/blood_battle", "国标麻将(血战到底)", "国标麻将(血战到底)，8番起和。和牌后继续对局，三家和牌或牌墙耗尽结束本局。"),
             new RuleLobbySubRule(GuobiaoGameState.SanmaSubRule, "三人国标", "三人国标对局，万子保留一万和九万。"),
             new RuleLobbySubRule(GuobiaoGameState.TransparentSubRule, "透明国标", "国标麻将（透明），每种麻将牌3张透明、1张不透明。透明手牌对所有人公开，是日麻瓦西子麻将的国标变体。"),
-            new RuleLobbySubRule(GuobiaoGameState.TransparentRealtimeSubRule, "国标透明（实时手牌）", "国标麻将（透明），每种麻将牌3张透明、1张不透明。透明手牌对所有人公开，并且支持手牌实施排序。"),
+            new RuleLobbySubRule(GuobiaoGameState.TransparentRealtimeSubRule, "国标透明（实时手牌）", "国标麻将（透明），每种麻将牌3张透明、1张不透明。透明手牌对所有人公开，并且支持手牌实时排序。"),
             new RuleLobbySubRule(GuobiaoGameState.HuahunSubRule, "国标（花混癞子）", HuahunRules.Description),
             new RuleLobbySubRule(GuobiaoGameState.FourJokersSubRule, "国标麻将(四癞子)", FourJokersTips.Description),
             new RuleLobbySubRule(GuobiaoGameState.SixteenSubRule, "国标麻将（十六张）", "国标麻将十六张将玩家手牌从十三张变更为十六张，目前番数计算完全沿用标准国标的算法，未来可能为多牌以后的平衡性进行微调。"),

@@ -12,7 +12,8 @@ public partial class GameCanvas {
     public bool IsXueliuExchangeAnimating => exchangeFlight != null;
     public bool HasExchangePresentation(int tick) => exchangePresentationRoot && exchangePresentationTick == tick;
 
-    internal bool PlayPublicSingleTileExchange(int[] faces, IReadOnlyDictionary<int, string> positions, System.Action completed) {
+    internal bool PlayPublicSingleTileExchange(int[] faces, IReadOnlyDictionary<int, string> positions,
+            System.Action completed, float duration = SbrExchangeSeconds) {
         if (faces?.Length != 4 || positions?.Count != 4) return false;
         int[] senders = Enumerable.Range(0, faces.Length).Where(seat => faces[seat] > 0).ToArray();
         if (senders.Length < 2) return false;
@@ -23,7 +24,6 @@ public partial class GameCanvas {
         return true;
 
         IEnumerator AnimatePublicSingleTileExchange() {
-            const float duration = 1.65f;
             yield return AnimateTableExchange(positions, senders, recipients, null, duration, duration,
                 tileCount: 1, publicFaces: faces);
             exchangeFlight = null;

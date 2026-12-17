@@ -13,7 +13,11 @@ public partial class GameRecordManager
         HideRecordPlayerWaits();
         CancelRecordHuPresentation();
 
+        if (autoPlayCoroutine != null) StopCoroutine(autoPlayCoroutine);
         autoPlayCoroutine = null;
+        timeline = null;
+        finalSpectatorRecord = null;
+        finalSpectatorPlayers = null;
         waitingForMoreTicks = false;
         recordShareGameId = null;
 

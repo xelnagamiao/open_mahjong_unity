@@ -36,7 +36,6 @@ internal static class TaiwanRuleBootstrap {
             case "riichi":
             case "riichi_cut":
                 return "报听";
-            case "riichi_cut_cancel": return "取消报听";
             default: return null;
         }
     }

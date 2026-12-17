@@ -1190,19 +1190,13 @@ public partial class NetworkManager : MonoBehaviour {
             return;
         }
 
-        string msg = string.IsNullOrEmpty(response.message) ? "游戏对局结束，已获取全部对局记录" : response.message;
-        NotificationManager.Instance.ShowTip("观战", true, msg);
-
         string recordJson = response.message_info?.content;
         if (!string.IsNullOrEmpty(recordJson)) {
             try {
-                GameRecordManager.Instance.StartSpectating(recordJson);
+                GameRecordManager.Instance.CompleteSpectatorStream(recordJson);
             } catch (Exception e) {
                 Debug.LogError($"加载完整观战牌谱失败: {e.Message}");
             }
-        }
-        if (GameRecordManager.Instance.IsSpectating) {
-            GameRecordManager.Instance.SwitchToRecordMode();
         }
         GameRecordManager.ClearDelayedSpectatorSession();
     }

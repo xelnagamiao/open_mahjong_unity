@@ -279,6 +279,8 @@ public partial class EndResultPanel : MonoBehaviour {
         ShowChangshaBirdPanel(null);
         HideGuobiaoConcealedKongs(guobiaoAngangCheckText);
         SetCheckedFocusSeatOnMap(focusPlayerIndex, recordView?.IndexToPosition);
+        if (isFinalPanel && GameRecordManager.Instance != null && GameRecordManager.Instance.IsTimedSpectatorLive)
+            SpectatorResultReadyAt = double.PositiveInfinity;
         EndButton.gameObject.SetActive(isFinalPanel);
         EndButton.interactable = false;
         EndButtonText.text = "确定";
@@ -595,6 +597,11 @@ public partial class EndResultPanel : MonoBehaviour {
 
     /// <summary>确定按钮倒计时：始终显示数字；仅 allowConfirmClick 时可点击。</summary>
     private IEnumerator CoPlayEndButtonCountdown(float confirmCountdownSeconds, bool allowConfirmClick) {
+        if (currentState == StateRecord && GameRecordManager.Instance != null && GameRecordManager.Instance.IsTimedSpectatorLive) {
+            SpectatorResultReadyAt = Time.realtimeSinceStartupAsDouble;
+            ShowSpectatorTransition(PlatformText.Get("等待中"));
+            yield break;
+        }
         if (IsLiveDealerChoice) {
             yield return PlayDealerChoice();
             yield break;
@@ -633,7 +640,7 @@ public partial class EndResultPanel : MonoBehaviour {
     /// <summary>
     /// 牌谱回放结算展示（不依赖对局内 player_to_score/手牌数据）：
     /// - 牌谱/观战不显示对局准备状态，四家使用正常座位底色
-    /// - 同步展示后显示「确认」按钮；观战模式下不显示确认，由 end tick 驱动下一局
+    /// - 牌谱显示「确认」，延时直播显示只读的切局倒计时
     /// </summary>
     public void DisplayRecordResult(int hepai_player_index, double hu_score, string[] hu_fan, string hu_class, string roomType,
         Dictionary<int, string> indexToPosition, Dictionary<string, string> positionToUsername,
@@ -641,14 +648,9 @@ public partial class EndResultPanel : MonoBehaviour {
         Dictionary<int, int> player_to_score_before, Dictionary<int, int> player_to_score_after, bool isSpectator = false,
         int? base_fu = null, string[] fu_fan_list = null, RiichiEndResultExtras riichiExtras = null,
         int[] changshaBirdTiles = null, int actualWinningTile = 0, int publicBaoTile = 0) {
-        // InitGameRound 会 HidePresentationVisual，牌谱直出面板须先恢复父 CanvasGroup
-        if (RoundEndPresentation.Instance != null) {
-            RoundEndPresentation.Instance.gameObject.SetActive(true);
-            var cg = RoundEndPresentation.Instance.GetComponent<CanvasGroup>();
-            if (cg != null) {
-                cg.alpha = 1f;
-            }
-        }
+        bool timed = isSpectator && GameRecordManager.Instance != null && GameRecordManager.Instance.IsTimedSpectatorLive;
+        RoundEndPresentation.Instance?.ShowRecordRoot(timed);
+        SpectatorResultReadyAt = timed ? double.PositiveInfinity : 0;
         matchEndMode = false;
         currentState = StateRecord;
         currentWinnerPointDelta = null;
@@ -789,7 +791,25 @@ public partial class EndResultPanel : MonoBehaviour {
         fanCount.ApplyFanColor();
     }
 
+    public double SpectatorResultReadyAt { get; private set; }
+
+    public void ShowSpectatorTransition(string caption) {
+        if (IsSichuanBoardVisible && spectatorBoardCaption != null) {
+            spectatorBoardCaption = caption;
+            return;
+        }
+        if (!IsAwaitingRecordResultConfirm || SpectatorResultReadyAt <= 0 || double.IsInfinity(SpectatorResultReadyAt)) return;
+        EndButton.interactable = false;
+        EndButton.gameObject.SetActive(true);
+        EndButtonText.text = caption;
+    }
+
     private void CompleteRecordFanReveal(bool isSpectator) {
+        if (isSpectator && SpectatorResultReadyAt > 0) {
+            SpectatorResultReadyAt = Time.realtimeSinceStartupAsDouble;
+            ShowSpectatorTransition(PlatformText.Get("等待中"));
+            return;
+        }
         // 牌谱需等报分结束后才可确认；观战仍由 end tick 推进。
         EndButton.gameObject.SetActive(!isSpectator);
         EndButton.interactable = !isSpectator;
@@ -1098,6 +1118,7 @@ public partial class EndResultPanel : MonoBehaviour {
     }
 
     private void BeginRecordSichuanPanelShell() {
+        SpectatorResultReadyAt = 0;
         matchEndMode = false;
         currentState = StateRecord;
         currentWinnerPointDelta = null;
@@ -1344,6 +1365,7 @@ public partial class EndResultPanel : MonoBehaviour {
     }
 
     public void ClearEndResultPanel(){
+        SpectatorResultReadyAt = 0;
         nanchangSettlementTotal = null;
         ResetDealerChoiceControls();
         RestoreSichuanBoardChildren();

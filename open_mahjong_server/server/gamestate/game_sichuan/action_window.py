@@ -43,8 +43,7 @@ async def collect_tactical_recheck(state, current_priority, submitted_actions):
         start_waiting_clocks(state)
         action, seat, data = await collect_real_time_claims(state, submitted_actions, recheck=True)
         if action == "hu" and current_priority == state.action_priority["hu"]:
-            # Another simultaneous winner joins the confirmed set, without
-            # restarting all remaining hu clocks for an equal-priority action.
+            # The real-time collector already handled any further draw transfers.
             return None
         return None if action is None or is_decline_action(action) else (state.action_priority[action], action, seat, data)
     loop = asyncio.get_running_loop()

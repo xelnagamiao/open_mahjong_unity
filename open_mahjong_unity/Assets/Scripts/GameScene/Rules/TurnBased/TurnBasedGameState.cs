@@ -46,6 +46,9 @@ public class TurnBasedGameState : GameStateBase {
                 OnGameEnd(response);
                 return true;
             case "ready_status":
+                // 准备是独立操作窗口，先同步序号，再交给可能延后显示结算的规则。
+                if (response.ready_status_info?.action_tick > 0)
+                    Clock.LastAskActionTick = response.ready_status_info.action_tick;
                 OnReadyStatus(response);
                 return true;
             default:

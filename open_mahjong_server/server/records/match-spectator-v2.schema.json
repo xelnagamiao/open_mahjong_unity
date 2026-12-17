@@ -141,6 +141,7 @@
         "success": {
           "const": true
         },
+        "playback": { "$ref": "#/$defs/playback" },
         "at_seq": {
           "type": "integer",
           "minimum": 0
@@ -225,6 +226,7 @@
         "success": {
           "const": true
         },
+        "playback": { "$ref": "#/$defs/playback" },
         "from_seq": {
           "type": "integer",
           "minimum": 1
@@ -417,6 +419,28 @@
     }
   ],
   "$defs": {
+    "playback": {
+      "type": "object",
+      "required": ["released_at_ms", "round_starts_ms"],
+      "properties": {
+        "released_at_ms": { "type": "integer" },
+        "round_starts_ms": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+          "additionalProperties": { "type": "integer" }
+        },
+        "round_timing": {
+          "type": "object",
+          "required": ["round_index", "next_round_start_ms"],
+          "properties": {
+            "round_index": { "type": "integer", "minimum": 1 },
+            "next_round_start_ms": { "type": "integer" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "wall_ref": {
       "type": "object",
       "properties": {
@@ -973,6 +997,12 @@
     },
     "event": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "round_timing" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
         {
           "type": "object",
           "properties": {

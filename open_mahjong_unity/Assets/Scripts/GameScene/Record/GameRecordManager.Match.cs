@@ -46,6 +46,7 @@ public partial class GameRecordManager {
     }
 
     public void LoadMatchSession(MatchRecordSession session) {
+        if (MatchSession == null && infoView) infoView.SetActive(false);
         BindMatchSession(session);
         RenderMatchTable(session.Position(session.ActiveTable, session.Mode == MatchRecordSession.PlaybackMode.Live));
     }
@@ -81,7 +82,7 @@ public partial class GameRecordManager {
         StopRecordAutoPlay();
         var cursor = MatchSession.ChangeMode(mode, currentRoundIndex, currentNode, selectedPlayerOriginalIndex);
         if (IsSpectating) SetSpectatorModeFlags(false);
-        if (!compare) RenderMatchTable(cursor);
+        if (!compare || (IsSpectating && EndResultPanel.Instance.IsSichuanBoardVisible)) RenderMatchTable(cursor);
         UpdateMatchControls();
         RefreshReplayPresentation(true);
     }
@@ -104,6 +105,7 @@ public partial class GameRecordManager {
         var table = MatchSession.Table(MatchSession.ActiveTable);
         var payload = (JObject)table["payload"];
         bool live = MatchSession.Mode == MatchRecordSession.PlaybackMode.Live;
+        var clock = MatchSession.Timeline(MatchSession.ActiveTable);
         int originalSeat = cursor.ViewSeat >= 0 ? cursor.ViewSeat : selectedPlayerOriginalIndex;
         bool infoOpen = infoView && infoView.activeSelf;
         loadingMatchTable = true;
@@ -114,6 +116,11 @@ public partial class GameRecordManager {
             foreach (var step in GameRecordJsonDecoder.DecodeRounds(payload, decoded)) yield return step;
             int roundIndex = (int)table["round_meta"][cursor.RoundKey]["round_index"];
             int node = cursor.Node;
+            if (live && clock != null) {
+                double target = clock.Target(SpectatorNowMs);
+                roundIndex = clock.RoundAt(target);
+                node = TimedCatchUpNode(clock, decoded.gameRound.rounds[roundIndex].actionTicks, roundIndex, target);
+            }
             if (jump != null) {
                 var rounds = decoded.gameRound.rounds;
                 if (rounds.ContainsKey(jump.Round)) roundIndex = jump.Round;
@@ -133,6 +140,8 @@ public partial class GameRecordManager {
             foreach (var step in LoadRecordAt(decoded, players, IsSpectating || !matchCloudSaved ? null : matchGameId,
                 roundIndex, originalSeat, startAtOpening && jump == null && node == 0 ? (int?)null : node)) yield return step;
         } finally { loadingMatchTable = false; }
+        timeline = clock;
+        ResetSpectatorTiming();
         if (IsSpectating) {
             ShowSpectatorModePanel(true); BindSpectatorButtons(); SetSpectatorModeFlags(live);
             if (autoPlayCoroutine != null) StopCoroutine(autoPlayCoroutine);
@@ -184,7 +193,9 @@ public partial class GameRecordManager {
             var updates = new JArray();
             bool replacedEpoch = renderedMatchEpoch != MatchSession.Epoch(streamId);
             bool appendOnly = !replacedEpoch && MatchSession.IsAppendOnlyUpdate(streamId);
-            bool rebuild = gameRecord == null || replacedEpoch || (!renderedMatchFinal && (string)table["record_state"] == "complete");
+            var playback = MatchSession.Playback(streamId);
+            bool rebuild = gameRecord == null || replacedEpoch ||
+                (!IsTimedSpectatorLive && !renderedMatchFinal && (string)table["record_state"] == "complete");
             foreach (var round in rounds.Properties()) {
                 int index = (int)table["round_meta"][round.Name]["round_index"];
                 var ticks = (JArray)round.Value["action_ticks"];
@@ -199,35 +210,45 @@ public partial class GameRecordManager {
                     }
                     if (old.actionTicks.Count < ticks.Count) updates.Add(new JObject {
                         ["type"] = "ticks", ["round_index"] = index,
+                        ["action_times_ms"] = round.Value["action_times_ms"] is JArray times
+                            ? new JArray(times.Skip(old.actionTicks.Count)) : null,
                         ["new_ticks"] = new JArray(ticks.Skip(old.actionTicks.Count).Select(t => t.DeepClone())) });
-                } else updates.Add(new JObject { ["type"] = "new_round", ["round_index"] = index, ["round_data"] = round.Value.DeepClone() });
+                } else updates.Add(new JObject { ["type"] = "new_round", ["round_index"] = index,
+                    ["round_start_ms"] = playback?["round_starts_ms"]?[index.ToString()],
+                    ["round_data"] = round.Value.DeepClone() });
             }
             if (rebuild) {
                 if (!replacedEpoch) MatchSession.Remember(currentRoundIndex, currentNode, selectedPlayerOriginalIndex);
                 RenderMatchTable(MatchSession.Position(streamId, IsLiveSpectatorMode));
             }
-            else if (updates.Count > 0) AppendSpectatorTicks(updates.ToString(Formatting.None));
+            else {
+                if (updates.Count > 0) AppendSpectatorTicks(updates.ToString(Formatting.None));
+                if (playback?["round_timing"] is JObject hint) timeline?.AnnounceNextRound(hint);
+            }
         }
-        if (IsSpectating && MatchSession.FinalStreamsApplied) {
-            int round = currentRoundIndex, node = currentNode;
-            string active = MatchSession.ActiveTable;
-            var completeRecord = MatchSession.ExportRecord();
-            var finished = MatchRecordSession.FromRecord(completeRecord, active);
-            finished.Mode = MatchSession.Mode == MatchRecordSession.PlaybackMode.Compare
-                ? MatchRecordSession.PlaybackMode.Compare : MatchRecordSession.PlaybackMode.History;
-            finished.RestorePlaybackFrom(MatchSession);
-            finished.Remember(round, node, selectedPlayerOriginalIndex);
-            NetworkManager.Instance?.LeaveMatchSpectator();
-            if (autoPlayCoroutine != null) { StopCoroutine(autoPlayCoroutine); autoPlayCoroutine = null; }
-            IsSpectating = false;
-            matchCloudSaved = finished.TableIds.Any(id => !string.IsNullOrEmpty((string)finished.Table(id)["table_record_id"]));
-            matchGameId = matchCloudSaved ? MatchRecordCodec.GameId(completeRecord) : null;
-            ShowSpectatorModePanel(false);
-            LoadMatchSession(finished);
-        }
+        if (IsSpectating && MatchSession.FinalStreamsApplied && !IsTimedSpectatorLive)
+            FinishMatchSpectator(false);
         gameInfoDocument = null;
         UpdateMatchControls();
         RefreshReplayPresentation(true);
+    }
+
+    private void FinishMatchSpectator(bool showResult) {
+        var completeRecord = MatchSession.ExportRecord();
+        var finished = MatchRecordSession.FromRecord(completeRecord, MatchSession.ActiveTable);
+        finished.Mode = MatchSession.Mode == MatchRecordSession.PlaybackMode.Compare
+            ? MatchRecordSession.PlaybackMode.Compare : MatchRecordSession.PlaybackMode.History;
+        finished.RestorePlaybackFrom(MatchSession);
+        finished.Remember(currentRoundIndex, currentNode, selectedPlayerOriginalIndex);
+        NetworkManager.Instance?.LeaveMatchSpectator();
+        if (autoPlayCoroutine != null) { StopCoroutine(autoPlayCoroutine); autoPlayCoroutine = null; }
+        IsSpectating = false;
+        matchCloudSaved = finished.TableIds.Any(id => !string.IsNullOrEmpty((string)finished.Table(id)["table_record_id"]));
+        matchGameId = matchCloudSaved ? MatchRecordCodec.GameId(completeRecord) : null;
+        ShowSpectatorModePanel(false);
+        LoadMatchSession(finished);
+        if (showResult && finished.Manifest["result"] is JObject && gameRecord.matchResult != null)
+            ShowRecordMatchResult();
     }
 
     private void ToggleMatchControls() {

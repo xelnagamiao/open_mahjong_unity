@@ -70,12 +70,12 @@ public partial class GameCanvas{
         if (registered?.Id=="baoting_initial" || registered?.Id=="ding_initial") displayText=registered.Announcement;
         var anchorRect = displayPos as RectTransform;
         if (registered != null && anchorRect && TableSeatActionEffect.TryExtendFlower(anchorRect, registered, displayText)) {
-            SoundManager.Instance?.QueueActionAnnouncement(playerPosition, TableActionVoice.Key(registered, ruleId, displayText));
+            SoundManager.Instance?.QueueActionAnnouncement(playerPosition, TableActionVoice.Key(registered, ruleId, displayText, manifest: rule));
             return;
         }
         // 同一座位上若已有操作文本（含未走完渐隐协程的残留），先清掉再显示，避免叠字/卡死
         ClearActionDisplayAt(displayPos);
-        if (TryRenderAnnouncement(playerPosition, registered, displayText, ruleId)) return;
+        if (TryRenderAnnouncement(playerPosition, registered, displayText, ruleId, rule)) return;
         try {
             // 实例化操作显示文本
             GameObject actionTextObj = Instantiate(ActionDisplayText, displayPos);
@@ -109,7 +109,7 @@ public partial class GameCanvas{
         actionInkCenters[anchor] = centers;
         return centers;
     }
-    bool TryRenderAnnouncement(string seat, TableActionCatalog.Action action, string sourceText, string rule) {
+    bool TryRenderAnnouncement(string seat, TableActionCatalog.Action action, string sourceText, string rule, RuleManifest manifest = null) {
         if (action?.Announcement == null) return false;
         try {
             if (ActionAnnouncementRenderer?.Invoke(seat, action, sourceText, rule) == true) return true;
@@ -121,7 +121,7 @@ public partial class GameCanvas{
             if (!TableSeatActionEffect.TryPlay(anchor, MeasureActionInk(anchor)[glyph], player, action, sourceText, rule))
                 return false;
             if (!(action.Id == "riichi" && rule == "riichi"))
-                SoundManager.Instance?.QueueActionAnnouncement(seat, TableActionVoice.Key(action, rule, sourceText));
+                SoundManager.Instance?.QueueActionAnnouncement(seat, TableActionVoice.Key(action, rule, sourceText, manifest: manifest));
             return true;
         } catch (System.Exception ex) {
             Debug.LogError($"[GameCanvas] TryRenderAnnouncement failed for '{action.Id}' ({sourceText}): {ex}");

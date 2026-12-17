@@ -9,7 +9,7 @@ internal static class ShanxiRuleBootstrap {
             BuildRoom = ShanxiRoomBuilder.Build,
             RuleId = "shanxi", DefaultSubRule = "shanxi/mil2023", DisplayName = "山西麻将", LobbyOrder = 11,
             LobbySubRules = new[] { new RuleLobbySubRule("shanxi/mil2023", "MIL 2023",
-                "MIL《山西麻将（推广）竞赛规则（试行2023版）》：136张、十三张手牌，不吃牌、无花无癞子；暗扣一张牌报听，三点可自摸、六点可点和。和牌时结算全桌杠账，未报听放铳须包全桌。线上使用房间配置，默认每局额外思考局时20秒、每次步时5秒，先用步时再扣局时；原书线下3秒报牌时限不另设线上上限。零局时只用步时，重连不重开窗口。") },
+                "山西麻将（MIL 2023）是国际麻将联盟规则委员会于 2023 年审定试行的《山西麻将（推广）竞赛规则》，属于麻将运动技术等级评定体系中的地方推广项目。规则使用 136 张无花无癞子牌，不吃牌，以暗扣一张牌报听（扣听）、未报听放铳包全桌以及和牌时统一结算全桌杠账为主要特点。") },
             CreateRoomDefaults = new Dictionary<string, object> {
                 { CreateRoomKeys.SubRule, 0 }, { CreateRoomKeys.GameRound, 4 },
                 { CreateRoomKeys.RoundTimer, 3 }, { CreateRoomKeys.StepTimer, 1 },
@@ -27,7 +27,7 @@ internal static class ShanxiRuleBootstrap {
             ScoreboardFanText = q => $"基本分 {q.HuScore}分",
             SettlementTotal = q => new SettlementTotalDisplay { FanText = "和牌基本分", ScoreText = $"{q.HuScore}分" },
             ActionCaption = word => word == "riichi" ? "听" : word == "riichi_cut" ? "报听"
-                : word == "riichi_cut_cancel" ? "取消报听" : null,
+                : null,
             // 六-2列出的有效报牌为“碰、杠、听、和”。操作按钮仍称“报听”。
             ActionVoice = word => word == "riichi" || word == "riichi_cut" ? "ting" : word == "hu_self" ? "hu" : null,
             HasFlowerReplacement = false,

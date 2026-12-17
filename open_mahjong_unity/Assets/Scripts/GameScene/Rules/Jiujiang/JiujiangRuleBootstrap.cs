@@ -30,7 +30,7 @@ internal static class JiujiangRuleBootstrap {
             SettlementTotal=q=>new SettlementTotalDisplay {FanText=$"{q.HuScore}分",ScoreText=""},
             ScoreboardFanText=q=>$"{q.HuScore}分",
             RoundName=r=>$"第{r}副",RoundStatusText=q=>$"第{q.current_round}副",MaxRoundText=r=>$"{r*4}副",
-            ActionCaption=a=>a=="riichi"||a=="riichi_cut" ? "报听" : a=="riichi_cut_cancel" ? "取消报听" : a=="buhua" ? "补发财" : null,
+            ActionCaption=a=>a=="riichi"||a=="riichi_cut" ? "报听" : a=="buhua" ? "补发财" : null,
             ActionVoice=a=>a=="riichi"||a=="riichi_cut" ? "ting" : a=="hu_self" ? "hu" : null,
             VisibleMeldTiles=(code,self)=>!self && code?.StartsWith("G")==true ? Array.Empty<int>() : null,
             HasFlowerReplacement=true,PeekAnkan=false,PublicReadyStateReplay=true,

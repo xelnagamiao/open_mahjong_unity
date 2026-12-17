@@ -15,6 +15,8 @@ public partial class GameRecordManager {
             }
             return;
         }
+        // A released prefix can end between transfers, before the real board arrives.
+        if(MatchSession?.IsLiveSession==true)return;
         int last=round.actionTicks.FindLastIndex(t=>t.Count>1&&(t[0]=="liuju"||t[0]=="blood")&&t[1]!="reveal_hu");
         if(last>=0&&node>last)RoundEndPresentation.Instance.PresentSichuanBoard(BuildLegacySichuanBoard(round),null,true);
     }
@@ -30,7 +32,7 @@ public partial class GameRecordManager {
         TryRefreshRecordScoreTable();
         bool hasSummary=round.actionTicks.Any(t=>t.Count>1&&t[0]=="liuju"&&t[1]=="board_summary");
         int last=round.actionTicks.FindLastIndex(t=>t.Count>1&&(t[0]=="liuju"||t[0]=="blood")&&t[1]!="reveal_hu");
-        if(!hasSummary&&currentNode==last) {
+        if(!hasSummary&&currentNode==last&&MatchSession?.IsLiveSession!=true) {
             RoundEndPresentation.Instance.PresentSichuanBoard(BuildLegacySichuanBoard(round),null,true);
         } else {
             StartCoroutine(AutoNextActionAfterDelay(0f));

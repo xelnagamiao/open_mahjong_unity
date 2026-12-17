@@ -71,6 +71,7 @@ class GameStateManager:
             game_server: 游戏服务器实例
         """
         self.game_server = game_server
+        self.spectator_tails = {}
         # 房间来源号的辅助索引；对局存续由 gamestate_id 管理。
         self.room_id_to_GuobiaoGameState: Dict[str, GuobiaoGameState] = {}
         self.room_id_to_QingqueGameState: Dict[str, QingqueGameState] = {}
@@ -387,6 +388,9 @@ class GameStateManager:
         for game_state in list(self.gamestate_id_to_game_state.values()):
             if hasattr(game_state, "remove_spectator"):
                 await game_state.remove_spectator(user_id)
+        for tail in list(getattr(self, "spectator_tails", {}).values()):
+            if user_id in tail.spectator_connections:
+                await tail.remove_spectator(user_id)
     
     async def player_reconnect(self, user_id: int, connection=None, expected_game_id=None):
         state = self.user_id_to_game_state.get(user_id)

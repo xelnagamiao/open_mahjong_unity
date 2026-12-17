@@ -115,7 +115,7 @@ def test_soft_expiry_keeps_real_routed_claim_and_does_not_charge_bank(clock, sub
             clock.now += 1
             await submit(state, 1, "pass")
             await asyncio.wait_for(task, 2)
-            assert state.player_list[1].remaining_time == 16
+            assert state.player_list[1].remaining_time == (17 if action == 'hu' else 16)
             assert state.player_list[2].remaining_time == 20
             assert state.waiting_players_list == []
             assert not any(state.action_dict.values())
@@ -407,9 +407,46 @@ def test_late_peng_immediately_interrupts_next_players_normal_clock(clock, sub_r
     asyncio.run(run())
 
 
+@pytest.mark.parametrize('tactical', [True, False])
+@pytest.mark.parametrize('late_hu', [True, False])
+def test_ron_chain_retains_short_claim_and_transfers_draw(clock, tactical, late_hu):
+    async def run():
+        state, _ = make_state(SUBRULES[0], tactical=tactical)
+        state.action_dict[3] = ['hu', 'pass']
+        state.sichuan_hu_results[3] = dict(state.sichuan_hu_results[1])
+        task = None
+        try:
+            await broadcast(state)
+            tick = state.server_action_tick
+            task = asyncio.create_task(wait_action(state))
+            await asyncio.sleep(0)
+            await submit(state, 1, 'hu')
+            await wait_until(lambda: state.server_action_tick == tick + 1)
+            await wait_until(lambda: state._real_time_claim_clocks[3].delivered is not None)
+            assert real_time.claim_clock_fields(state, 2)['step_remaining'] == 5
+            clock.now += 8
+            assert real_time.claim_clock_fields(state, 3)['claim_wait_mode'] == 'waiting_draw'
+            if late_hu:
+                await submit(state, 3, 'hu')
+                await wait_until(lambda: not state.action_dict[3])
+                await submit(state, 2, 'pass')
+            else:
+                await submit(state, 2, 'hu')
+                await wait_until(lambda: state.server_action_tick == tick + 2)
+                await wait_until(lambda: state._real_time_claim_clocks[3].delivered is not None)
+                fields = real_time.claim_clock_fields(state, 3)
+                assert (fields['remaining_time'], fields['step_remaining']) == (20, 5)
+                await submit(state, 3, 'hu')
+            await asyncio.wait_for(task, 2)
+            assert set(state.sichuan_hu_results) == ({1, 3} if late_hu else {1, 2, 3})
+        finally:
+            await cleanup(state, task)
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("sub_rule", SUBRULES)
 @pytest.mark.parametrize("first,second", [(1, 2), (2, 1)])
-def test_first_hu_gives_other_winners_full_recheck_regardless_of_seat(clock, sub_rule, first, second):
+def test_first_hu_promotes_only_next_drawer(clock, sub_rule, first, second):
     async def run():
         state, _ = make_state(sub_rule, tactical=True)
         task = None
@@ -423,7 +460,9 @@ def test_first_hu_gives_other_winners_full_recheck_regardless_of_seat(clock, sub
             await wait_until(lambda: state.server_action_tick == initial_tick + 1)
             await drain_viewer(state, second)
             assert state.action_dict[second] == ["hu", "pass"]
-            assert real_time.claim_clock_fields(state, second)["remaining_time"] == 5
+            fields = real_time.claim_clock_fields(state, second)
+            assert fields['remaining_time'] == (20 if first == 1 else 5)
+            assert fields['step_remaining'] == (5 if first == 1 else 0)
             await submit(state, second, "hu")
             await asyncio.wait_for(task, 2)
             assert state.game_status == "settle_win"

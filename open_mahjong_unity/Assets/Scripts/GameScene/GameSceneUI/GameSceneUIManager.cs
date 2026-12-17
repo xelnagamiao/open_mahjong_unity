@@ -78,7 +78,7 @@ public class GameSceneUIManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 牌谱回放结算展示（和牌）。观战模式下不显示确认按钮，由 end tick 驱动进入下一局。
+    /// 牌谱和牌展示。延时直播由观战时间轴驱动，观众不发送准备操作。
     /// </summary>
     public void ShowRecordResult(int hepai_player_index, double hu_score, string[] hu_fan, string hu_class, string roomType,
         Dictionary<int, string> indexToPosition, Dictionary<string, string> positionToUsername,

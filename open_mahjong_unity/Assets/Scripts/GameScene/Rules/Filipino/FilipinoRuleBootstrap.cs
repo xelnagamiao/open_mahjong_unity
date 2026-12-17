@@ -14,7 +14,7 @@ internal static class FilipinoRuleBootstrap {
         RuleRegistry.Register(new RuleManifest {
             RuleId=FilipinoGameState.RuleId, DefaultSubRule=FilipinoGameState.Classic16,
             DisplayName="菲律宾麻将", LobbyName="菲律宾麻将", LobbyOrder=34,
-            LobbySubRules=new[]{new RuleLobbySubRule(FilipinoGameState.Classic16,"经典十六张","Ging 2010：五组面子一对；字牌作花。和牌者掷骰定下家庄，默认自摸双付。")},
+            LobbySubRules=new[]{new RuleLobbySubRule(FilipinoGameState.Classic16,"经典十六张","菲律宾麻将（经典十六张）是参照 Ging 于 2010 年记录的菲律宾民间打法整理的十六张规则。规则使用 144 张牌，将全部字牌与花牌均作为奖励花牌补牌，仅用 108 张序数牌组成五组面子加一对将牌（十七张和牌），以开杠即时收分与和牌者掷骰定庄为主要特点。")},
             CreateRoomDefaults=defaults, LobbyHasDetailedConfig=true,
             BuildRoom=FilipinoRoomBuilder.Build, GameStateFactory=()=>new FilipinoGameState(), OutboundChannel="filipino",
             RulebookPath=(sub,config)=>"https://gingsbrain.blogspot.com/2010/10/how-to-play-filipino-mahjong.html",

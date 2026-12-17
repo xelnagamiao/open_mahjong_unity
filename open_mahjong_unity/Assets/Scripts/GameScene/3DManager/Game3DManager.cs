@@ -593,7 +593,8 @@ public partial class Game3DManager : MonoBehaviour, ITable3DHost {
                 Set3DTile(tileId, panel.discardsPosition, "DiscardWithoutAnimation", PlayerPosition, ShouldApplyMoqieDiscardGray(cut_class), isRiichi: isRiichi);
             }
             else {
-                Set3DTile(tileId, panel.buhuaPosition, "BuhuaWithoutAnimation", PlayerPosition);
+                Set3DTile(concealedDiscard && PlayerPosition != "self" ? 0 : tileId, panel.buhuaPosition,
+                    "BuhuaWithoutAnimation", PlayerPosition, privateFace: concealedDiscard);
             }
             return;
         }
@@ -754,7 +755,7 @@ public partial class Game3DManager : MonoBehaviour, ITable3DHost {
         if (actionType == "Buhua") {
             int generation = _handAnimationGeneration;
             if (IsRecordShowCardsModeActive() && PlayerPosition != "self") {
-                yield return RecordBuhuaShowCardsCoroutine(PlayerPosition, tileId, cut_class);
+                yield return RecordBuhuaShowCardsCoroutine(PlayerPosition, tileId, cut_class, concealedDiscard);
                 yield break;
             }
             if (IsSelfCardsPosition(panel.cardsPosition)) {
@@ -763,7 +764,8 @@ public partial class Game3DManager : MonoBehaviour, ITable3DHost {
             else {
                 yield return RemoveHandCardsCoroutine(panel.cardsPosition, 1, cut_class, tileId, null, skipRearrange: true, PlayerPosition, duocaiPostBacks);
             }
-            yield return Set3DTileCoroutine(concealedDiscard ? 0 : tileId, panel.buhuaPosition, "Buhua", PlayerPosition);
+            yield return Set3DTileCoroutine(concealedDiscard && PlayerPosition != "self" ? 0 : tileId,
+                panel.buhuaPosition, "Buhua", PlayerPosition, privateFace: concealedDiscard);
             // 摸补：摸牌区删花后保留主列与摸牌区间距，不收拢；手补仍收拢主列
             if (!cut_class) {
                 yield return FinishBuhuaHandRearrange(PlayerPosition,

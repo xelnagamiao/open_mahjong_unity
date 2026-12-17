@@ -116,14 +116,9 @@ class GuangdongStandardGameState(GuangdongGameState):
         return None
 
     async def _process_drawn_flowers(self, index, origin):
-        self.player_list[index].passed_win = False
         if not self.can_take_normal_tile():
             self.last_wall_drawer = index
         return await super()._process_drawn_flowers(index, origin)
-
-    def _clear_passed_wins(self):
-        for player in self.player_list:
-            player.passed_win = False
 
     def enter_water(self, index):
         # Only offered wins reach this hook. A shape below the current eligibility
@@ -132,10 +127,10 @@ class GuangdongStandardGameState(GuangdongGameState):
         return False
 
     def _finalize_ready_after_discard(self, index, declared):
-        pass
+        self.player_list[index].passed_win = False
 
     def _remember_claim_liability(self, *args):
-        self._clear_passed_wins()
+        pass
 
     def _claim_actions(self, tile, source):
         result = super()._claim_actions(tile, source)
@@ -168,14 +163,12 @@ class GuangdongStandardGameState(GuangdongGameState):
 
     async def execute_angang(self, index, tile):
         if self.kong_allowed(index, tile, "concealed"):
-            self._clear_passed_wins()
             await super().execute_angang(index, tile)
 
     async def finalize_jiagang(self):
         pending = self._pending_jiagang
         await TaiwanGameState.finalize_jiagang(self)
         if pending:
-            self._clear_passed_wins()
             await self._pay_kong(pending["player_index"], "added", pending["normal"])
 
     def next_dealer(self):

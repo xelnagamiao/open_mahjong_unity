@@ -103,11 +103,11 @@ public partial class GameCanvas{
         // 删牌/重建等结构变更先结束这段短动画，不能让旧动画继续写新手牌的位置。
         StopDrawReflowAnimation(finish: true);
 
-        if (ChangeType == "SyncHandCards") {
+        if (ChangeType == "SyncHandCards" || ChangeType == "SyncHandCardsWithDrawSlot") {
             for (int i = handCardsContainer.childCount - 1; i >= 0; i--) {
                 Destroyer.Instance.AddToDestroyer(handCardsContainer.GetChild(i));
             }
-            ChangeType = "InitHandCards";
+            ChangeType = ChangeType == "SyncHandCardsWithDrawSlot" ? "InitHandCardsWithDrawSlot" : "InitHandCards";
         }
 
         if (ChangeType == "SortMainHandCards") {

@@ -43,6 +43,10 @@ def test_websocket_reconnect_resumes_each_stream_and_rejects_stale_leave():
             for _ in range(3):
                 packet = first.receive_json()
                 check.validate(packet)
+                if packet["stream_id"] in ("open", "closed"):
+                    assert packet["playback"]["round_starts_ms"] == {"1": 100000}
+                    hand = packet["body"]["table_record"]["payload"]["game_round"]["round_index_1"]
+                    assert hand["action_times_ms"] == [101000, 102000]
                 cursors[packet["stream_id"]] = dict(stream_epoch=packet["stream_epoch"], applied_seq=packet["at_seq"])
             first.send_json(dict(type="spectator/stream_ack", protocol_version=2, subscription_id=old_subscription, cursors=cursors))
         pair.states["open"].spectator_manager.round_ticks[1].append(dict(timestamp=104, tick=["c", 27, "T"]))
@@ -51,12 +55,14 @@ def test_websocket_reconnect_resumes_each_stream_and_rejects_stale_leave():
             accepted = second.receive_json()
             current = accepted["subscription_id"]
             assert current != old_subscription
-            # Poll throttling may leave delivery to the next 1-second tick.
+            # Poll throttling may leave delivery to the next refresh.
             appended = second.receive_json()
             check.validate(appended)
             assert appended["type"] == "spectator/stream_delta"
             assert appended["stream_id"] == "open"
             assert appended["events"][0]["start_node"] == 2
+            assert appended["events"][0]["action_meta"][0]["occurred_at_ms"] == 104000
+            assert appended["playback"]["released_at_ms"] >= 104000
             second.send_json(dict(type="spectator/match_unsubscribe", protocol_version=2, subscription_id=old_subscription))
             error = second.receive_json()
             check.validate(error)

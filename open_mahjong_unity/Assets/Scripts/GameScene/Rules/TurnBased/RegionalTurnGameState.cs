@@ -62,18 +62,17 @@ internal sealed class RegionalTurnGameState : TurnBasedGameState {
         RuleRegistry.Register(kawuxing);
         RuleRegistry.RegisterSubRule(KawuxingThree, Manifest("kawuxing", KawuxingThree, "卡五星麻将（三人）", false, true));
         ActionWords.Register(new ActionWordSpec { Word = Transfer, Label = _ => "传牌",
-            RequiresManualChoice = true, BlocksAutoCut = true, Expand = TileChoices });
+            RequiresManualChoice = true, BlocksAutoCut = true, HandTargets = _ => Mirror.SelfHandTiles });
         ActionWords.Register(new ActionWordSpec { Word = "four_seas_pass", Label = _ => "不传",
             Kind = ActionWordKind.Pass });
-        ActionWords.Register(new ActionWordSpec { Word = Bury, Label = _ => "埋牌", BlocksAutoCut = true,
-            Expand = TileChoices });
+        ActionWords.Register(new ActionWordSpec { Word = Bury, Kind = ActionWordKind.Persistent, Label = _ => "埋牌", BlocksAutoCut = true,
+            HandTargets = _ => Mirror.SelfHandTiles });
         ActionWords.Register(new ActionWordSpec { Word = "kawuxing_liangdao", Label = _ => "亮倒",
             RequiresManualChoice = true, BlocksAutoCut = true,
-            Expand = word => (Info?.ready_discards ?? Array.Empty<int>())
-                .Select(tile => new ActionCandidate(word, new[] { tile }, tile)).ToArray() });
+            HandTargets = _ => Info?.ready_discards });
         ActionWords.Register(new ActionWordSpec { Word = "xiangshan_visible_kong", Label = _ => "亮暗杠",
-            Expand = action => Mirror.SelfHandTiles.GroupBy(tile => tile).Where(group => group.Count() == 4)
-                .Select(group => new ActionCandidate(action, group.ToArray(), group.Key)).ToArray() });
+            HandTargets = _ => Mirror.SelfHandTiles.GroupBy(tile => tile).Where(group => group.Count() == 4)
+                .Select(group => group.Key) });
     }
 
     private static RuleManifest Manifest(string rule, string subRule, string name, bool flowers, bool kawuxing = false) {
@@ -99,10 +98,6 @@ internal sealed class RegionalTurnGameState : TurnBasedGameState {
             StatsFanNames = RegionalTurnHints.FanNames(flowers, kawuxing)
         };
     }
-
-    private static IReadOnlyList<ActionCandidate> TileChoices(string action) =>
-        Mirror.SelfHandTiles.Distinct().OrderBy(tile => tile)
-            .Select(tile => new ActionCandidate(action, new[] { tile }, tile)).ToArray();
 
     internal static RoomCreationRequest BuildRoom(RoomCreationInput input) {
         bool flowers = input.SubRule == Xiangshan || input.Rule == "xiangshan";
@@ -142,7 +137,8 @@ internal sealed class RegionalTurnGameState : TurnBasedGameState {
         foreach (int[] entry in current.buried) {
             if (entry?.Length != 2) continue;
             string seat = Mirror.SeatOf(entry[0]);
-            Game3DManager.Instance?.Change3DTile("SetBuhuacardWithoutAnimation", 0, 0, seat, false, null);
+            int face = seat == "self" && !Session.IsRealtimeSpectator ? entry[1] : 0;
+            Game3DManager.Instance?.Change3DTile("SetBuhuacardWithoutAnimation", face, 0, seat, false, null, concealedDiscard: true);
         }
     }
 
@@ -162,19 +158,17 @@ internal sealed class RegionalTurnGameState : TurnBasedGameState {
         var info = response.do_action_info;
         if (info?.action_list == null) return;
         if (info.action_list.Contains("four_seas_transferred")) {
-            var snapshot = response.game_info;
-            var tiles = snapshot?.self_hand_tiles;
+            var tiles = response.game_info?.self_hand_tiles;
             bool drawSlot = current?.self_has_draw_slot == true;
-            void ApplyExchange() {
-                if (tiles == null || !ReferenceEquals(RuleRegistry.ActiveGameState, this)) return;
-                Mirror.SelfHandTiles = tiles.ToList();
-                GameCanvas.Instance?.ChangeHandCards(drawSlot ? "InitHandCardsWithDrawSlot" : "InitHandCards",
-                    0, tiles, null);
-                Game3DManager.Instance?.Change3DTile("InitHandCards", 0, 0, null, false, null);
-            }
             GameCanvas.Instance?.ClearActionButton();
-            if (GameCanvas.Instance?.PlayPublicSingleTileExchange(current?.transfer, Mirror.IndexToPosition, ApplyExchange) != true)
-                ApplyExchange();
+            // 先提交整手快照，避免飞牌结束时覆盖已到达的出牌或埋牌。
+            if (tiles != null && tiles.Length > 0) {
+                Mirror.SelfHandTiles = tiles.ToList();
+                Mirror.LastDealTileId = drawSlot ? tiles[tiles.Length - 1] : 0;
+                GameCanvas.Instance?.ChangeHandCards(drawSlot ? "SyncHandCardsWithDrawSlot" : "SyncHandCards",
+                    0, tiles, null);
+            }
+            if (current != null) GameCanvas.Instance?.PlayPublicSingleTileExchange(current.transfer, Mirror.IndexToPosition, null, current.transfer_seconds);
             return;
         }
         if (info.action_list.Contains("four_seas_buried")) {
@@ -190,7 +184,7 @@ internal sealed class RegionalTurnGameState : TurnBasedGameState {
             }
             else if (Mirror.Info(seat) is PlayerInfoClass player)
                 player.hand_tiles_count = Math.Max(0, player.hand_tiles_count - 1);
-            Game3DManager.Instance?.Change3DTile("Buhua", tile, 0, seat, info.cut_class == true, null, concealedDiscard: true);
+            Game3DManager.Instance?.Change3DTile("Buhua", Session.IsRealtimeSpectator ? 0 : tile, 0, seat, info.cut_class == true, null, concealedDiscard: true);
             GameCanvas.Instance?.ClearActionButton();
             return;
         }

@@ -110,7 +110,7 @@ public partial class GameRecordManager
         }
         SyncRecordBoardScores();
         RestoreSichuanBoardAfterSeek(roundData, Mathf.Max(0, safeActionIndex));
-        if (AtMatchEnd && !IsSpectatorSession) ShowRecordMatchResult();
+        if (AtMatchEnd && !IsSpectating && !IsSpectatorSession) ShowRecordMatchResult();
     }
 
     /// <summary>切换牌谱明牌时先释放旧公开行，再重建手牌和剩余批次，避免重复借用实体牌。</summary>
@@ -392,7 +392,9 @@ public partial class GameRecordManager
                 Game3DManager.Instance.PlaceRiichiTenbouAt(position);
             }
             foreach (int tileId in player.huapaiList) {
-                Game3DManager.Instance.Change3DTile("SetBuhuacardWithoutAnimation", tileId, 0, position, false, null);
+                bool privateFace = position == "self" && tileId == 0 && player.buriedTile > 0 && !GameSession.Current.IsRealtimeSpectator;
+                Game3DManager.Instance.Change3DTile("SetBuhuacardWithoutAnimation", privateFace ? player.buriedTile : tileId,
+                    0, position, false, null, concealedDiscard: privateFace);
             }
 
             for (int i = 0; i < player.combinationTiles.Count && i < player.combinationMasks.Count; i++) {

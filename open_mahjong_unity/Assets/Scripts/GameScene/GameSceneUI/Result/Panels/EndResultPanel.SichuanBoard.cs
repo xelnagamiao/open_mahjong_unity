@@ -4,6 +4,8 @@ using UnityEngine;
 
 public partial class EndResultPanel {
     private SichuanSettlementPanel sichuanBoardPanel;
+    private string spectatorBoardCaption;
+    public void CompleteSpectatorBoard() => sichuanBoardPanel.CompleteSpectatorBoard();
     private readonly Dictionary<GameObject,bool> sichuanLegacyVisibility=new Dictionary<GameObject,bool>();
     public bool IsSichuanBoardVisible => sichuanBoardPanel!=null&&sichuanBoardPanel.gameObject.activeInHierarchy;
 
@@ -19,6 +21,9 @@ public partial class EndResultPanel {
         StopActivePresentation();
         gameObject.SetActive(true);
         currentState=record?StateRecord:StateGame;
+        bool timed=record&&GameRecordManager.Instance!=null&&GameRecordManager.Instance.IsTimedSpectatorLive;
+        spectatorBoardCaption=timed?PlatformText.Get("等待中"):null;
+        SpectatorResultReadyAt=0;
         matchEndMode=!record&&nextStatus=="match_end";
         gameResultLifecycleActive=!record;
         endButtonConfirmed=!record&&!matchEndMode&&SettlementSync.SelfReady;
@@ -38,8 +43,8 @@ public partial class EndResultPanel {
             if(!record&&RoundEndPresentation.Instance.OpenPendingSichuanDuplicateResult())return;
             EndButtonClick();
         },
-            ()=>record?"确认":matchEndMode?"确定":SettlementSync.SelfReady?"已准备":SettlementSync.RemainingSeconds is int seconds?$"确定（{seconds}）":"确定",
-            ()=>EndButton.interactable, animate:!SettlementSync.IsRestoring,
+            ()=>spectatorBoardCaption??(record?"确认":matchEndMode?"确定":SettlementSync.SelfReady?"已准备":SettlementSync.RemainingSeconds is int seconds?$"确定（{seconds}）":"确定"),
+            ()=>spectatorBoardCaption==null&&EndButton.interactable, animate:!SettlementSync.IsRestoring,
             remaining:()=>!record&&!matchEndMode&&!SettlementSync.SelfReady?SettlementSync.RemainingSeconds:null);
         if(!record && !matchEndMode && !GameSession.Current.IsRealtimeSpectator)
             sichuanBoardPanel.ConfigureReady(EndButtonClick,
@@ -63,6 +68,7 @@ public partial class EndResultPanel {
     }
 
     private void RestoreSichuanBoardChildren() {
+        spectatorBoardCaption=null;
         if(sichuanBoardPanel!=null)sichuanBoardPanel.gameObject.SetActive(false);
         foreach(var item in sichuanLegacyVisibility)if(item.Key!=null)item.Key.SetActive(item.Value);
         sichuanLegacyVisibility.Clear();

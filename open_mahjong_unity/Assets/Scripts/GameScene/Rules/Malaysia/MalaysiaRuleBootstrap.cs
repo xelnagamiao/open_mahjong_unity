@@ -5,7 +5,7 @@ internal static class MalaysiaRuleBootstrap {
     private static bool IsOpeningFourFlies(IList<string> labels) =>
         labels?.Contains("MY|max|满番|起手四飞") == true;
 
-    public const string Description = "传统84张马来西亚三人麻将：筒子、字牌、16花与4飞。东南西三席，5番起和，可吃碰杠，飞可作百搭或当花。输家花分、飞牌分与即时杠花分分别结算；默认满番不叠加。规则依据 Cheah / Sloper 定型文，细节见平台规则书。";
+    public const string Description = "马来西亚三人麻将（传统 84 张）是流行于马来西亚的三人麻将玩法，本平台依据 Cheah 与 Sloper 整理的定型规则收录。规则去掉万子与条子，仅使用筒子、字牌、16 张花牌与 4 张“飞”牌，以“飞”既可作百搭替牌也可当花使用、5 番起和及花牌与杠花即时结算为主要特点。";
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Register() {
         foreach (string id in new[] { MalaysiaGameState.RuleId, MalaysiaGameState.SubRule }) {

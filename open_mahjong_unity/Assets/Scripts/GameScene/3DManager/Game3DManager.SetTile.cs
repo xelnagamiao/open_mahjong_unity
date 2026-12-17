@@ -110,7 +110,7 @@ public partial class Game3DManager : MonoBehaviour {
     }
 
     // 放置3D卡牌 id-位置-类型-玩家位置（协程版本）
-    private IEnumerator Set3DTileCoroutine(int tileId, Transform SetPosition, string SetType, string PlayerPosition, bool isMoqie = false, bool isRiichi = false, bool fastForward = false) {
+    private IEnumerator Set3DTileCoroutine(int tileId, Transform SetPosition, string SetType, string PlayerPosition, bool isMoqie = false, bool isRiichi = false, bool fastForward = false, bool privateFace = false) {
         Debug.Log($"Set3DTileCoroutine:{tileId} {SetType}, {PlayerPosition}, riichi={isRiichi}");
 
         Vector3 currentPosition = SetPosition.position;
@@ -182,11 +182,11 @@ public partial class Game3DManager : MonoBehaviour {
         Tile3D tile3D = cardObj.GetComponent<Tile3D>();
         if (tile3D != null) {
             tile3D.isRiichiHorizontal = useHorizontalLayout;
-            tile3D.SetConcealedFaceDown(tileId == 0);
+            tile3D.SetConcealedFaceDown(privateFace || tileId == 0);
         }
         cardObj.name = $"Card_{SetPosition.childCount}";
 
-        Card3DHoverManager.Instance.RegisterCard(cardObj, tileId);
+        Card3DHoverManager.Instance.RegisterCard(cardObj, privateFace ? 0 : tileId);
 
         if (isMoqie) {
             Card3DHoverManager.Instance.SetCardGrayOverlay(cardObj, Card3DHoverManager.Instance.MoqieOverlayColor, Card3DHoverManager.Instance.MoqieOverlayIntensity);
@@ -228,7 +228,7 @@ public partial class Game3DManager : MonoBehaviour {
     }
 
     // 放置3D卡牌 id-位置-类型-玩家位置
-    internal void Set3DTile(int tileId, Transform SetPosition, string SetType, string PlayerPosition, bool isMoqie = false, bool isRiichi = false, bool usePresentationCopy = false) {
+    internal void Set3DTile(int tileId, Transform SetPosition, string SetType, string PlayerPosition, bool isMoqie = false, bool isRiichi = false, bool usePresentationCopy = false, bool privateFace = false) {
         Debug.Log($"Set3DTile:{tileId} {SetType}, {PlayerPosition}, riichi={isRiichi}");
 
         Vector3 currentPosition = SetPosition.position;
@@ -316,7 +316,7 @@ public partial class Game3DManager : MonoBehaviour {
         Tile3D tile3D = cardObj.GetComponent<Tile3D>();
         if (tile3D != null) {
             tile3D.isRiichiHorizontal = useHorizontalLayout;
-            tile3D.SetConcealedFaceDown(tileId == 0);
+            tile3D.SetConcealedFaceDown(privateFace || tileId == 0);
         }
         // 和牌倒牌立牌姿态：牌背统一转 180°（回收时由 Tile3D 复位）。
         if (isRecordSet && tile3D != null) {
@@ -324,7 +324,7 @@ public partial class Game3DManager : MonoBehaviour {
         }
         cardObj.name = $"Card_{SetPosition.childCount}";
 
-        Card3DHoverManager.Instance.RegisterCard(cardObj, tileId);
+        Card3DHoverManager.Instance.RegisterCard(cardObj, privateFace ? 0 : tileId);
 
         if (isMoqie) {
             Card3DHoverManager.Instance.SetCardGrayOverlay(cardObj, Card3DHoverManager.Instance.MoqieOverlayColor, Card3DHoverManager.Instance.MoqieOverlayIntensity);
