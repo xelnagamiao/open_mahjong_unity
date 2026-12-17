@@ -139,3 +139,68 @@ def test_pao_transfers_correct_ron_honba(rule, winner, loser, honba_payer):
     expected[liable if honba_payer == 'liable' else loser] -= bonus
     asyncio.run(g._settle_hu())
     assert_settlement(g, sockets, before, expected)
+
+
+def test_aotenjou_repeated_ron_limits_the_transfer_in_scores_record_and_broadcast():
+    from ...game_calculation.riichi.rule_config import preset_room_config
+    g = table('four')
+    g.sub_rule, g.open_tobi = 'riichi/aotenjou', False
+    g.detailed_config = preset_room_config('aotenjou_touhou')['detailed_config']
+    for player in g.player_list:
+        player.score = 5_000_000
+    g.current_player_index, g.ron_player_index, g.honba, g.hu_class = 3, 0, 0, 'hu_first'
+    g.result_dict = {'hu_first': dict(han=26, fu=40, yaku=['四暗刻单骑'],
+                                      cost=dict(main=600_000_000), score=600_000_000)}
+    for payment in (600_000_000, 600_000_000, 600_000_000, 195_000_000, 0):
+        before = [p.score for p in g.player_list]
+        sockets = connect_players(g)
+        asyncio.run(g._settle_hu())
+        assert_settlement(g, sockets, before, [payment, 0, 0, -payment])
+        assert g.game_record['game_round']['round_index_1']['action_ticks'][-1][12] == payment
+        for socket in sockets.values():
+            payload = next(c.args[0]['show_result_info'] for c in socket.websocket.send_json.call_args_list
+                           if c.args[0]['type'] == 'gamestate/riichi/show_result')
+            assert payload['hu_score'] == payment
+        assert sum(p.score for p in g.player_list) == 20_000_000
+
+
+@pytest.mark.parametrize('room,lower_margin,sticks,expected,collected', [
+    (1_000_000, 300, 0, [8300, -300, -4000, -4000], 0),
+    (2000, 4000, 1, [1000, -400, -300, -300], 1),
+    (1500, 4000, 2, [500, -200, -200, -100], 1),
+    (0, 4000, 2, [0, 0, 0, 0], 0),
+])
+def test_aotenjou_tsumo_limits_and_deposits(room, lower_margin, sticks, expected, collected):
+    from ...game_calculation.riichi.aotenjou import PLAYER_SCORE_CLAMP, limit_win_payments
+    scores = {0: PLAYER_SCORE_CLAMP - room, 1: -PLAYER_SCORE_CLAMP + lower_margin, 2: 0, 3: 0}
+    changes = {0: 12000, 1: -4000, 2: -4000, 3: -4000}
+    assert limit_win_payments(scores, changes, 0, sticks) == collected
+    assert list(changes.values()) == expected
+    assert sum(changes.values()) == 0
+    assert scores[0] + changes[0] + collected * 1000 <= PLAYER_SCORE_CLAMP
+
+
+def test_aotenjou_tsumo_preserves_uncollected_sticks_and_reports_actual_base_after_honba():
+    from ...game_calculation.riichi.aotenjou import PLAYER_SCORE_CLAMP
+    from ...game_calculation.riichi.rule_config import preset_room_config
+    g = table('four')
+    g.sub_rule, g.open_tobi = 'riichi/aotenjou', False
+    g.detailed_config = preset_room_config('aotenjou_konami')['detailed_config']
+    g.current_player_index, g.honba, g.riichi_sticks, g.hu_class = 0, 1, 2, 'hu_self'
+    g.player_list[0].score = PLAYER_SCORE_CLAMP - 1500
+    g.result_dict = {'hu_self': dict(han=5, fu=30, yaku=['自摸'], cost=dict(main=7700), score=23100)}
+    sockets = connect_players(g)
+    before = [p.score for p in g.player_list]
+    asyncio.run(g._settle_hu())
+    deltas = [p.score - start for p, start in zip(g.player_list, before)]
+    assert deltas == [1500, -200, -200, -100]
+    assert g.riichi_sticks == 1
+    assert sum(deltas) + 1000 * (g.riichi_sticks - 2) == 0
+    tick = g.game_record['game_round']['round_index_1']['action_ticks'][-1]
+    assert tick[6] == deltas and tick[10:13] == [1, 1, 200]
+    for socket in sockets.values():
+        payload = next(c.args[0]['show_result_info'] for c in socket.websocket.send_json.call_args_list
+                       if c.args[0]['type'] == 'gamestate/riichi/show_result')
+        assert payload['hu_score'] == 200
+        assert payload['riichi_sticks_collected'] == 1
+        assert {int(i): v for i, v in payload['score_changes'].items()} == dict(enumerate(deltas))

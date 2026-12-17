@@ -3,10 +3,34 @@ from types import SimpleNamespace
 
 import pytest
 
-from .game_record_manager import build_game_title_data
+from .game_record_manager import (
+    build_game_title_data, player_action_record_angang, player_action_record_chipenggang,
+    player_action_record_gang_refund, player_action_record_jiagang,
+)
 from ..game_sichuan.SichuanGameState import SichuanGameState
 from ..game_sichuan.XueliuGameState import XueliuGameState
 from ..verifier.host import build_db_manager, build_game_server, build_room_data
+
+
+@pytest.mark.parametrize('seat_count', [3, 4])
+def test_kong_payments_and_refunds_are_recorded_in_seat_order(seat_count):
+    ticks = []
+    game = SimpleNamespace(seat_count=seat_count, player_action_tick=0, round_index=1,
+                           game_record={'game_round': {'round_index_1': {'action_ticks': ticks}}})
+    changes = {seat_count - 1: -2, 0: 2}
+    player_action_record_angang(game, 11, gang_score_changes=changes)
+    player_action_record_jiagang(game, 12, gang_score_changes=changes)
+    player_action_record_chipenggang(game, 'gang', 13, 0, gang_score_changes=changes)
+    player_action_record_gang_refund(game, {i: -v for i, v in changes.items()})
+    player_action_record_angang(game, 14, gang_score_changes={0: 0})
+    deltas = [2] + [0] * (seat_count - 2) + [-2]
+    assert ticks == [
+        ['ag', 11, 'F', 'gs', *deltas],
+        ['jg', 12, 'F', 'gs', *deltas],
+        ['g', 13, 0, 'gs', *deltas],
+        ['gr', 'gs', *[-value for value in deltas]],
+        ['ag', 14, 'F'],
+    ]
 
 
 def state(sub_rule, blood_battle=True):

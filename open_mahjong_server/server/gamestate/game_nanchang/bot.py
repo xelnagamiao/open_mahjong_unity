@@ -18,7 +18,7 @@ def choose_action(state,index,actions):
             return dict(action_type=action,target_tile=min(kong_tiles(state,index,action)))
     if "cut" in actions:
         counts = Counter(p.hand_tiles)
-        jing = book.jing_tiles(state.indicator)
+        jing = () if state.new_rule else book.jing_tiles(state.indicator)
         tile = min(legal_cuts(state,index),key=lambda t:(t in jing,counts[t]*4+
                    sum(counts[x] for seq in book.SEQUENCES_BY_TILE[t] for x in seq if x != t),-t))
         position = max(i for i,t in enumerate(p.hand_tiles) if t == tile)

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "salasasa_gate",
+  "version": "${version}",
+  "name": "Salasasa Gate",
+  "environment": "server",
+  "entrypoints": { "server": ["cn.salasasa.gate.SalasasaGate"] },
+  "depends": { "fabricloader": ">=0.19.5", "minecraft": "1.21.1", "java": ">=21", "fabric-api": "*" }
+}

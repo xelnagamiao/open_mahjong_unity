@@ -60,6 +60,27 @@ def test_worker_settings_and_gate(bonus,progressive):
     assert payload['no_joker_bonus']==bonus and payload['black_flower_progressive']==progressive
 
 
+@pytest.mark.parametrize('open_cuohe', [False, True])
+def test_joker_pair_on_fourth_copy_does_not_unlock_discard_win(open_cuohe):
+    s = state()
+    s.open_cuohe = open_cuohe
+    s.current_player_index = 0
+    s.tiles_list = [11, 12, 13]
+    # 七筒已有两张在牌河，一张在 789 筒副露里，本次打出第四张。
+    s.player_list[0].discard_tiles = [27]
+    s.player_list[2].discard_tiles = [27, 27]
+    player = s.player_list[1]
+    player.hand_tiles = [51]
+    player.combination_tiles = ['k26', 'k37', 's28', 's13']
+    player.huapai_list = [55, 56]
+    player.waiting_tiles = rule.waiting_tiles(player.hand_tiles, player.combination_tiles)
+    actions = check_action_after_cut(s, 27)
+    assert ('hu_first' in actions[1]) is open_cuohe
+    if open_cuohe:
+        result = s.result_dict['hu_first']
+        assert rule.qualifying_fan(result) == 7 and '和绝张' not in result[1]
+
+
 @pytest.mark.parametrize('visible', [2,3])
 @pytest.mark.parametrize('draw', [51,52,53,54,23])
 def test_last_copy_requires_actual_natural_draw(visible, draw):

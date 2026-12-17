@@ -31,8 +31,9 @@ public class Riichi_Create_RoomConfig {
     public System.Collections.Generic.Dictionary<string, object> DetailedConfig { get; set; }
 
     public bool Validate(out string error, bool passwordToggle, bool setRandomSeedToggle) {
-        if (StartingScore < 1000 || StartingScore > 1000000 || StartingScore % 100 != 0) {
-            error = "起始点数必须为 1000–1000000 之间的整数，且为 100 的倍数";
+        int maxStarting = SubRule == "riichi/aotenjou" ? 500000000 : 1000000;
+        if (StartingScore < 1000 || StartingScore > maxStarting || StartingScore % 100 != 0) {
+            error = $"起始点数必须为 1000–{maxStarting} 之间的整数，且为 100 的倍数";
             return false;
         }
         if (string.IsNullOrEmpty(RoomName)) {

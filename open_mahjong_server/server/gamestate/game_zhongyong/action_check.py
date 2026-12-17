@@ -106,7 +106,7 @@ async def async_refresh_waiting_tiles(game_state, player_index: int, *, exclude_
 def _add_chi_actions(game_state, actions: Dict[int, list[str]], cut_tile: int) -> None:
     if not _is_suited(cut_tile):
         return
-    next_player_index = (game_state.current_player_index + 1) % 4
+    next_player_index = (game_state.current_player_index + 1) % game_state.seat_count
     player = game_state.player_list[next_player_index]
     if player.is_hu:
         return

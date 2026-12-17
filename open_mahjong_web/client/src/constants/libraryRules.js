@@ -7,6 +7,8 @@ import { beijingRulebooks, BEIJING_DESCRIPTION } from './beijingRulebooks.js'
 import { hongqueRulebooks } from './hongqueRulebooks.js'
 import { FORMULA_RULEBOOK } from './formulaRulebook.js'
 
+const sanhua = customRulebooks.find(profile => profile.subRule === 'new_chinese/sanhua')
+
 /**
  * 麻雀图书馆规则目录
  * categories:
@@ -49,16 +51,16 @@ export const LIBRARY_SECTIONS = [
 ]
 
 export const LIBRARY_RULES = [
-  { key: 'sanhua', label: '散花天才麻将', short: '散花天才', categories: ['platform', 'custom'], accent: '#7b5340', description: customRulebooks[1].description, resources: customRulebooks[1].docs },
+  { key: 'sanhua', label: '散花天才麻将', short: '散花天才', categories: ['platform', 'custom'], accent: '#7b5340', description: sanhua.description, resources: sanhua.docs },
   { key: 'new_chinese', label: '新中式麻将', short: '新中式', categories: ['platform', 'custom'], accent: '#7b5340', description: NEW_CHINESE_DESCRIPTION, resources: newChineseRulebooks },
+  { key: 'kawuxing', label: '卡五星麻将', short: '卡五星', categories: ['platform', 'local'], accent: '#8b5e3c', description: '四人主规则使用120张，三人子规则使用84张。只能碰杠不能吃，番型相乘，包含亮倒、卡五星、七对、清一色和独立杠分。', resources: [{ title: '卡五星麻将平台综合版规则书', url: '/rulebooks/卡五星/卡五星麻将规则书.docx', filename: '卡五星麻将规则书.docx' }] },
   { key: 'beijing', label: '北京麻将（吃碰提）', short: '北京', categories: ['platform', 'local'], accent: '#925a46', description: BEIJING_DESCRIPTION, resources: beijingRulebooks },
   { key: 'duocai', label: '夺彩麻将', short: '夺彩', categories: ['platform', 'custom'], accent: '#8b6b32', description: DUOCAI_DESCRIPTION, resources: duocaiRulebooks },
   {
     key: 'fuzhou', label: '福州麻将', short: '福州', categories: ['platform', 'local'], accent: '#a77831',
     description: '十六张手牌，全部字牌及八花补花，开金、抢金、听金坎、一游及二游；动态留墩，最后四张只摸不打。',
     resources: [
-      { title: '福州麻将规则与平台补则', url: '/rulebooks/福州麻将规则书.html', filename: '福州麻将规则书.html' },
-      { title: '福州麻将规则书原文', url: '/rulebooks/福州麻将规则书.docx', filename: '福州麻将规则书.docx' },
+      { title: '福州麻将规则书', url: '/rulebooks/福州麻将规则书.docx', filename: '福州麻将规则书.docx' },
     ],
   },
   { key: 'shenyang', label: '沈阳麻将', short: '沈阳', categories: ['platform', 'mil'], accent: '#587c88', description: milRulebooks.shenyang[0].desc, resources: milRulebooks.shenyang },
@@ -78,7 +80,7 @@ export const LIBRARY_RULES = [
     key: 'singapore', label: '新加坡四人麻将', short: '新加坡', categories: ['platform', 'local'], accent: '#247b68',
     description: 'SPGG 2024：148张，1台起和、5台封顶，花季与动物婚配即时支付；含平台补充约定。',
     resources: [
-      { title: '新加坡 SPGG 平台规则', desc: '完整规则说明、计分及补充口径。', url: '/rulebooks/新加坡四人麻将规则（SPGG 2024）.html', filename: '新加坡四人麻将规则（SPGG 2024）.html' },
+      { title: '新加坡 SPGG 平台规则', desc: '完整规则说明、计分及补充口径。', url: '/rulebooks/新加坡四人麻将规则（SPGG 2024）.pdf', filename: '新加坡四人麻将规则（SPGG 2024）.pdf' },
       { title: 'SPGG 2024 英文原文', desc: 'Singapore Polytechnic Graduates Guild 发布。', url: 'https://www.spgg.org.sg/web/content/114907/', filename: 'spgg-2024.pdf' },
     ],
   },
@@ -110,10 +112,7 @@ export const LIBRARY_RULES = [
     key: 'yixing', label: '宜兴麻将', short: '宜兴', categories: ['platform', 'local'], accent: '#537c69',
     description: "宜兴麻将是江苏宜兴本地的特色玩法，由144张牌组成，其中万条筒各36张，东南西北中发白各4张，花牌8张，2花自摸，3花放冲，一花独吊，最先将手牌全部组成顺子和刻子的玩家赢得一局，起手花牌数能决定你当前牌局打法规划，牌局种类门清，碰碰胡，混一色，清一色等常见大牌，还包括独吊翻倍，杠开翻倍，海底翻倍，抢杠翻3倍等特殊机制，游戏尚在测试阶段，如对本规则感兴趣或有任何建议都可以添加Q541784531一同交流",
     resources: [
-      { title: '宜兴麻将规则书', url: '/rulebooks/宜兴麻将规则书.html' },
-      { title: '宜兴麻将规则书（最新 Word）', url: '/rulebooks/宜兴麻将规则书.docx', filename: '宜兴麻将规则.docx' },
-      { title: '宜兴麻将规则书（PDF）', url: '/rulebooks/宜兴麻将规则书.pdf' },
-      { title: '宜兴麻将规则书（DOC）', url: '/rulebooks/宜兴麻将规则书.doc', filename: '宜兴麻将规则.doc' },
+      { title: '宜兴麻将规则书', url: '/rulebooks/宜兴麻将规则书.docx', filename: '宜兴麻将规则.docx' },
     ],
   },
   {
@@ -139,7 +138,8 @@ export const LIBRARY_RULES = [
       {
         title: '国标十六张：扩展规则与牌例',
         desc: '以新编 MCR 为底本的本站十六张扩展，含逐番适用表与五面子计分补则。',
-        url: '/rulebooks/国标十六张扩展规则与牌例.html',
+        url: '/rulebooks/国标十六张扩展规则与牌例.pdf',
+        filename: '国标十六张扩展规则与牌例.pdf',
       },
     ],
   },
@@ -148,7 +148,7 @@ export const LIBRARY_RULES = [
     label: '立直麻将',
     short: '立直',
     categories: ['platform'],
-    description: '四人立直麻将，支持多种规则预设及役种、计分和流局设置',
+    description: '四人和三人立直麻将，支持多种规则预设及役种、计分和流局设置',
     accent: '#ef4444',
     resources: [
       {
@@ -156,6 +156,12 @@ export const LIBRARY_RULES = [
         desc: '香港麻将协会发布的立直麻将规则书。',
         url: '/rulebooks/立直麻将规则书（中文版）.pdf',
         filename: '立直麻将规则书（中文版）.pdf',
+      },
+      {
+        title: '关西三人麻将规则书',
+        desc: '关西三人麻将以日本大阪一带的雀庄打法为基础，融合了关西各地的三人立直麻将规则。使用 108 张麻将牌，以彩色宝牌和祝仪制为特色。牌局波动较大，更考验玩家对场况的细致判断和对攻守时机的把握。',
+        url: '/rulebooks/关西三人麻将规则书.docx',
+        filename: '关西三人麻将规则书.docx',
       },
       FORMULA_RULEBOOK,
     ],
@@ -233,8 +239,8 @@ export const LIBRARY_RULES = [
       {
         title: '古典麻将规则书',
         desc: '平台现行古典麻将版本。',
-        url: '/rulebooks/古典麻将规则.pdf',
-        filename: '古典麻将规则.pdf',
+        url: '/rulebooks/古典麻将规则.docx',
+        filename: '古典麻将规则.docx',
       },
       {
         title: '绘图麻雀牌谱',
@@ -325,8 +331,8 @@ export const LIBRARY_RULES = [
     resources: [{
         title: '中庸麻将与南雀规则说明',
         desc: '标准中庸的计分与支付方法，以及南雀血战到底的差异。',
-        url: '/rulebooks/中庸麻将与南雀规则说明.html',
-        filename: '中庸麻将与南雀规则说明.html',
+        url: '/rulebooks/中庸麻将与南雀规则说明.pdf',
+        filename: '中庸麻将与南雀规则说明.pdf',
       }],
   },
 

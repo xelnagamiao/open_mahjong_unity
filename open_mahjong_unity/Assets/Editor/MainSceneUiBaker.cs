@@ -87,6 +87,20 @@ public static class MainSceneUiBaker {
         Debug.Log("主场景固定 UI 与序列化引用检查通过。");
     }
 
+    public static void BakeMainSceneBatch() {
+        var scene = EditorSceneManager.OpenScene("Assets/Scenes/MainScene.unity", OpenSceneMode.Single);
+        foreach (var panel in Find<CreatePanel>(scene)) {
+            panel.RestoreDeferredPanelsForBaking();
+            panel.BakeRiichiCatalogSettings();
+            panel.SaveDeferredPanels();
+            panel.ValidateFixedRuleOptions();
+            MarkHierarchy(panel.gameObject);
+        }
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[MainSceneUiBaker] BakeMainSceneBatch complete.");
+    }
+
     public static void Validate(Scene scene) {
         InterfaceSceneCleanupBaker.Validate(scene);
         MainCanvasPresentationValidation.Validate(scene);

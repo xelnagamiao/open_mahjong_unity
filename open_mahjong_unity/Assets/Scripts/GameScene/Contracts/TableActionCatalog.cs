@@ -59,6 +59,12 @@ public static class TableActionCatalog {
         Add("tianting",Group.Ready,"天听","天听","beijing");
         Add("baoting_initial",Group.Ready,"原报","原报","guizhou");
         Add("baoqing",Group.Ready,"报清","报清","sanhua");
+        Add("kawuxing_liangdao",Group.Ready,"亮倒","亮倒","kawuxing");
+        Add("xiangshan_visible_kong",Group.Gang,"亮暗杠","亮暗杠","xiangshan");
+        Add("four_seas_transfer",Group.Other,"传牌",null,"new_chinese");
+        Add("four_seas_pass",Group.Cancel,"不传",null,"new_chinese");
+        Add("four_seas_bury",Group.Other,"埋牌","埋牌","new_chinese","four_seas_buried");
+        Add("vn_claim",Group.Other,"吃碰杠",null,"vietnamese");
         Add("chi_ting",Group.Ready,"吃听",null,"new_chinese","chi_left_ting","chi_mid_ting","chi_right_ting","new_chinese_chi_ting");
         Add("changsha_open_hand",Group.Other,"明牌","明牌","changsha");
         Add("changsha_open_hand_ready",Group.Ready,"明牌+报听","明牌 + 报听","changsha");
@@ -128,6 +134,7 @@ public static class TableActionCatalog {
         byId["hu_self"].forms.Add(new Form("riichi","自摸","自摸"));
         byId["hu_self"].forms.Add(new Form("guobiao","和","和"));
         byId["hu_self"].forms.Add(new Form("hongque","和","和"));
+        byId["hu_self"].forms.Add(new Form(NewChineseGameState.SubRule,"自摸","和"));
         byId["hu_self"].forms.Add(new Form("free","自摸","自摸"));
         byId["chi"].forms.Add(new Form("hongque","吃","吃"));
         byId["peng"].forms.Add(new Form("hongque","碰","碰"));
@@ -159,6 +166,11 @@ public static class TableActionCatalog {
         if (rule == "vietnamese" && Array.IndexOf(VietnameseShape.Jokers, tile.Value) >= 0) return "vn_replace";
         return word;
     }
+
+    public static string MeldAnnouncement(string word, string rule, int[] mask) =>
+        word == "angang" && rule == "xiangshan" && mask?.Length == 8 &&
+        mask[0] == 2 && mask[2] == 0 && mask[4] == 0 && mask[6] == 2
+            ? "xiangshan_visible_kong" : word;
 
     // The optional source caption is the rule's ORIGINAL, pre-localization wording. Only words
     // explicitly varying with rule state consult it, e.g. hu_self inside Hangzhou's ten-winds window.

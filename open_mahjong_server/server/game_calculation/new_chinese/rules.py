@@ -191,6 +191,10 @@ def _shape_fans(before, codes, tile, shape, self_obtained):
         flags.difference_update(("大四喜", "混幺九"))
     if "大四喜字一色" in flags:
         flags.difference_update(("大四喜", "字一色"))
+    if "小三元" in flags:
+        flags.discard("双箭刻")
+    if "三风刻" in flags:
+        flags.discard("双风刻")
     if "绿一色" in flags:
         flags.discard("清一色")
     if "七福星" in flags:
@@ -244,12 +248,12 @@ def waits(hand, codes=(), *, structural=False, self_draw=None, hepai_limit=0, ex
     eligible = set()
     for tile in legal:
         if any(score(before, codes, tile, source, hepai_limit=hepai_limit, exchange_three=exchange_three,
-                     chain=chain, after_kong=after_kong, visible=visible.get(tile, 0)) for source in sources):
+                     chain=chain, after_kong=after_kong, visible=visible) for source in sources):
             eligible.add(tile)
     return eligible
 
 
-def _base(shape, before, codes, source, tile):
+def _base(shape, before, codes, tile):
     if shape.kind == "seven_pairs":
         return 3
     if shape.kind == "standard" and all(m.kind != "sequence" for m in shape.melds):
@@ -258,25 +262,34 @@ def _base(shape, before, codes, source, tile):
         group = shape.melds[shape.winning_component]
         if group.kind == "sequence" and group.tile == tile:
             return 1
-    if shape.kind == "standard" and shape.winning_component < 0:
-        if len(before) == 1 and not any(c.startswith("G") for c in codes) or source == "bao_seen" and tile in HONORS:
-            return 1
+    if (shape.kind == "standard" and shape.winning_component < 0
+            and len(before) == 1 and not any(c.startswith("G") for c in codes)):
+        return 1
     return 0
 
 
-def score(hand, codes, winning_tile, source, *, after_kong=False, chain=0, visible=0,
-          dealer=False, payer_dealer=False, hepai_limit=0, exchange_three=False):
+def _last_out(before, legal, winning_tile, visible):
+    # 以和牌前的手牌和公开牌为准。明副露已经包含在 visible 中。
+    for tile in legal:
+        remaining = 4 - before.count(tile) - visible.get(tile, 0)
+        if remaining != (1 if tile == winning_tile else 0):
+            return False
+    return winning_tile in legal
+
+
+def score(hand, codes, winning_tile, source, *, after_kong=False, chain=0, visible=None,
+          dealer=False, hepai_limit=0, exchange_three=False):
     if source not in BASE or winning_tile not in TILES:
         return None
     before, codes = tuple(sorted(hand)), tuple(codes)
     _, qualified, legal, nine = _analysis(before, codes)
     self_obtained = source in ("self_draw", "bao_seen", "bao_draw")
     minimum_fan = EXCHANGE_FAN_LIMIT if exchange_three else hepai_limit
-    held = before.count(winning_tile)
+    last_out = source != "bao_draw" and _last_out(before, legal, winning_tile, visible or {})
     best, best_key = None, None
     for tile in sorted(legal if source == "bao_draw" else legal.intersection((winning_tile,))):
         shapes = qualified.get((tile, self_obtained), ())
-        allow_last_copy = source != "bao_draw" and not (held == 3 and any(s.kind == "seven_pairs" for s in shapes))
+        allow_last_copy = last_out and not (before.count(tile) == 3 and any(s.kind == "seven_pairs" for s in shapes))
         for shape in shapes:
             fans = dict(_shape_fans(before, codes, tile, shape, self_obtained))
             if "九宝莲灯之准灯高挂" not in fans:
@@ -286,8 +299,7 @@ def score(hand, codes, winning_tile, source, *, after_kong=False, chain=0, visib
                 elif len(legal) in WAIT_FANS:
                     name = WAIT_FANS[len(legal)]
                     fans[name] = VALUES[name]
-            if allow_last_copy and (visible >= 3 or (
-                    visible + held == 3 and shape.kind != "orphans" and shape.winning_component < 0)):
+            if allow_last_copy:
                 fans["绝张"] = VALUES["绝张"]
             if after_kong and source in ("self_draw", "bao_draw"):
                 fans["杠上开花"] = VALUES["杠上开花"]
@@ -296,12 +308,12 @@ def score(hand, codes, winning_tile, source, *, after_kong=False, chain=0, visib
                     fans[name] = VALUES[name]
                     break
             total = sum(fans.values())
-            base = _base(shape, before, codes, source, tile)
+            base = _base(shape, before, codes, tile)
             if total < minimum_fan and not (exchange_three and base in (2, 3)):
                 continue
             high, low = BASE[source][base]
             if source == "black":
-                points = (high if dealer or payer_dealer else low) + total * (3 if dealer else 2)
+                points = _black_points(high, low, total, dealer)
             else:
                 points = ordinary_points(high, low, total, dealer)
             key = (points, total, -tile, -shape.winning_component)
@@ -310,6 +322,11 @@ def score(hand, codes, winning_tile, source, *, after_kong=False, chain=0, visib
                 best = dict(fan=total, fans={name: fans[name] for name in VALUES if name in fans},
                             points=points, base=base, represented=tile, source=source, shape=shape.kind)
     return best
+
+
+def _black_points(high, low, fan, winner_is_dealer):
+    # 点黑（含抢杠和）按和家身份取档，放炮者只决定由谁包赔。
+    return high + 3 * fan if winner_is_dealer else low + 2 * fan
 
 
 def ordinary_points(high, low, fan, dealer):
@@ -329,8 +346,7 @@ def payments(detail, winner, payer=None, dealer=0):
     if detail["source"] == "black":
         if payer not in range(4) or payer == winner:
             raise ValueError("点黑必须指定放炮者")
-        base = high if dealer in (winner, payer) else low
-        changes[payer] = -base - detail["fan"] * (3 if winner == dealer else 2)
+        changes[payer] = -_black_points(high, low, detail["fan"], winner == dealer)
     else:
         for i in range(4):
             if i != winner:

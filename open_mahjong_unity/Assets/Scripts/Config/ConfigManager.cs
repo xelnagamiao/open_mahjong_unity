@@ -50,10 +50,10 @@ public partial class ConfigManager : MonoBehaviour {
         // the command line explicitly opts into the local development services.
         if (Array.IndexOf(Environment.GetCommandLineArgs(), "--local-services") >= 0) Debug = true;
         SetLocalServices(Debug);
-        releaseVersion = 40; // 发行版号(验证客户端-服务器版本是否一致)
-        base_version = 3; // 安卓框架基准版本(决定是否需要安装新 APK)
+        releaseVersion = 41; // 发行版号(验证客户端-服务器版本是否一致)
+        base_version = 4; // 安卓框架基准版本(决定是否需要安装新 APK)
         // 官方服务器链接网址 用于访问转到 （不影响游戏进程）
-        clientVersion = "0.5.94.9"; // 仅存储 [大版本号.发行版号.开发版本.开发小版本号]
+        clientVersion = "0.5.95.0"; // 仅存储 [大版本号.发行版号.开发版本.开发小版本号]
         mobileDownloadUrl = "https://salasasa.cn/mobile-download"; // Android APK 版本更新下载页
 #if UNITY_IOS && !UNITY_EDITOR
         mobileDownloadUrl = iosDownloadUrl;
@@ -92,6 +92,7 @@ public partial class ConfigManager : MonoBehaviour {
     private const string KEY_STREAMER_MODE = "StreamerMode";
     private const string KEY_REALTIME_SPECTATE_MODE = "RealtimeSpectateMode";
     private const string KEY_HAND_CUT_CONFIRM = "HandCutConfirmMode";
+    private const string KEY_WINDOW_FOCUS_CLICK_PROTECTION = "WindowFocusClickProtection";
     private const string KEY_HAND_SORT_SUIT_ORDER = "HandSortSuitOrderMode";
     private const string KEY_HAND_SORT_HONOR_ORDER = "HandSortHonorOrderMode";
     private const string KEY_HAND_SORT_DRAGON_ORDER = "HandSortDragonOrderMode";
@@ -175,6 +176,7 @@ public partial class ConfigManager : MonoBehaviour {
     /// <summary>两次点击确认出牌：0 关 1 开</summary>
     public int HandCutConfirmMode { get; private set; }
     public bool IsHandCutConfirmEnabled => HandCutConfirmMode == 1;
+    public bool WindowFocusClickProtectionEnabled { get; private set; }
     /// <summary>自动理牌花色顺序：索引对应 TileIdOrder.SuitOrderOptions（0-5，0 万饼条为默认）</summary>
     public int HandSortSuitOrderMode { get; private set; }
     /// <summary>自动理牌字牌位置：0 最后(默认) 1 第三 2 第二 3 最前（索引对应 TileIdOrder.HonorOrderOptions）</summary>
@@ -285,6 +287,8 @@ public partial class ConfigManager : MonoBehaviour {
         StreamerModeEnabled = PlayerPrefs.GetInt(KEY_STREAMER_MODE, 0) == 1;
         RealtimeSpectateMode = NormalizeRealtimeSpectateMode(PlayerPrefs.GetInt(KEY_REALTIME_SPECTATE_MODE, 0));
         HandCutConfirmMode = PlayerPrefs.GetInt(KEY_HAND_CUT_CONFIRM, DefaultHandCutConfirmMode);
+        WindowFocusClickProtectionEnabled = PlayerPrefs.GetInt(KEY_WINDOW_FOCUS_CLICK_PROTECTION, 0) == 1;
+        WindowFocusClickProtection.SetEnabled(WindowFocusClickProtectionEnabled);
         HandSortSuitOrderMode = Mathf.Clamp(PlayerPrefs.GetInt(KEY_HAND_SORT_SUIT_ORDER, 0), 0, TileIdOrder.SuitOrderOptions.Length - 1);
         HandSortHonorOrderMode = Mathf.Clamp(PlayerPrefs.GetInt(KEY_HAND_SORT_HONOR_ORDER, 0), 0, TileIdOrder.HonorOrderOptions.Length - 1);
         HandSortDragonOrderMode = Mathf.Clamp(PlayerPrefs.GetInt(KEY_HAND_SORT_DRAGON_ORDER, 0), 0, TileIdOrder.DragonOrderOptions.Length - 1);
@@ -293,7 +297,10 @@ public partial class ConfigManager : MonoBehaviour {
             ? PlayerPrefs.GetInt(KEY_LANGUAGE) : (int)SystemAppLanguage.Detect(), 0, LanguageOptionLabels.Length - 1);
         PlatformTypography.Refresh();
         TileCornerLabelsEnabled = PlayerPrefs.GetInt(TileCornerLabelsKey, 0) == 1;
-        DoraHintsEnabled = PlayerPrefs.GetInt(DoraHintsKey, 0) == 1;
+        if (PlayerPrefs.HasKey("RiichiDoraHintsEnabled")) {
+            PlayerPrefs.DeleteKey("RiichiDoraHintsEnabled");
+            PlayerPrefs.Save();
+        }
         GongHuSoundEnabled = PlayerPrefs.GetInt(KEY_GONG_HU_SOUND_ENABLED, 1) == 1;
         MatchSuccessSoundEnabled = PlayerPrefs.GetInt(KEY_MATCH_SUCCESS_SOUND_ENABLED, 1) == 1;
         OpeningAutoBuhuaEnabled = PlayerPrefs.GetInt(KEY_OPENING_AUTO_BUHUA_ENABLED, 1) == 1;
@@ -906,6 +913,15 @@ public partial class ConfigManager : MonoBehaviour {
 
     private static int NormalizeRealtimeSpectateMode(int mode) {
         return mode >= 0 && mode <= 2 ? mode : 0;
+    }
+
+    public void SetWindowFocusClickProtection(bool enabled) {
+        if (WindowFocusClickProtectionEnabled == enabled) return;
+        WindowFocusClickProtectionEnabled = enabled;
+        PlayerPrefs.SetInt(KEY_WINDOW_FOCUS_CLICK_PROTECTION, enabled ? 1 : 0);
+        PlayerPrefs.Save();
+        WindowFocusClickProtection.SetEnabled(enabled);
+        GameplaySettingsChanged?.Invoke();
     }
 
     public void SetHandCutConfirmMode(int mode) {

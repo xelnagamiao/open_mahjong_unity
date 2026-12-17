@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using TMPro;
@@ -8,7 +9,37 @@ using UnityEngine;
 using UnityEngine.UI;
 
 public static class NewChineseExchangeValidation {
+    public static void CheckWaitGrades(Action<bool,string> check) {
+        var exposed = new[] { "k42", "s32" };
+        var hand = NewChineseHand.Read(new[] { 21,22,23,27,28,29,46 }, exposed);
+        var seen = hand.Score(46, "bao_seen", dealer:true);
+        check(seen?.Base == 0 && seen.Fan == 20 && seen.Points == 84, "白板单吊通宝边和与全带幺");
+        check(hand.Score(46, "black", dealer:false)?.Points == 46, "闲家点黑和按 6 加两倍牌型番数");
+        check(hand.Score(46, "black", dealer:true)?.Points == 69, "庄家点黑和按 9 加三倍牌型番数");
+        check(hand.Score(46, "discard", dealer:false)?.Points == 64, "闲家平点边和仍由三家分付");
+        var three = NewChineseHand.Read(new[] {17,18,19,24,25,26,27,28,36,36}, new[] {"k16"});
+        var visible = new Dictionary<int,int> {{23,3},{26,2},{29,4}};
+        var edge = three.Score(23, "discard", visible:visible);
+        check(edge?.Points == 19 && edge.Fans.ContainsKey("听三张") && !edge.Fans.ContainsKey("绝张"), "六筒尚有余张");
+        check(three.Score(23, "discard", visible:visible, minimumFan:10) == null, "非绝张不补足起和番");
+        visible[26]++;
+        check(three.Score(23, "discard", visible:visible)?.Points == 34, "全部听口只余一张三筒");
+        visible[23]++;
+        visible[26]--;
+        check(three.Score(26, "self_draw", visible:visible)?.Fans.ContainsKey("绝张") == true, "计入手中六筒");
+        check(three.Score(26, "bao_draw", visible:visible)?.Fans.ContainsKey("绝张") == false, "摸宝不计绝张");
+        foreach (string source in new[] { "bao_seen", "bao_draw", "self_draw", "discard", "black" }) {
+            check(NewChineseHand.Read(new[] { 46 }, new[] { "k42","s32","s22","s28" }).Score(46, source)?.Base == 1,
+                source + " 手把一");
+            check(NewChineseHand.Read(new[] { 46 }, new[] { "G42","s32","s22","s28" }).Score(46, source)?.Base == 0,
+                source + " 暗杠不算手把一");
+            check(NewChineseHand.Read(new[] { 21,23,27,28,29,46,46 }, exposed).Score(22, source)?.Base == 1,
+                source + " 顺子夹张");
+        }
+    }
+
     public static IEnumerator Run(Action<bool,string> check) {
+        CheckWaitGrades(check);
         var canvas = GameCanvas.Instance;
         var manager = NormalGameStateManager.Instance;
         GameInfo fixture = SichuanPresentationValidation.Fixture(NewChineseGameState.SubRule, 0);

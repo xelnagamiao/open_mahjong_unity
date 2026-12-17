@@ -3,10 +3,30 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import catalog from '../../../open_mahjong_server/server/game_calculation/riichi/rule_options.json' with { type: 'json' }
 import { buildEventRoomSettings, createEventRoomForm } from '../src/utils/eventRoomSettings.js'
-import { applyRiichiPreset, selectedRiichiPreset } from '../src/utils/riichiRoomConfig.js'
+import { applyRiichiPreset, changeRiichiMode, selectedRiichiPreset } from '../src/utils/riichiRoomConfig.js'
 
 const require = createRequire(import.meta.url)
 const { readRoomSettings, applyRoomSettingsChange, resolveRoomSelection } = require('../../server/utils/eventRoomSettings.js')
+
+test('Aotenjou starting score range applies only to that mode in the browser and server', () => {
+  const form = createEventRoomForm({ room_rule: 'riichi' })
+  const doc = readRoomSettings({})
+  const save = payload => applyRoomSettingsChange(doc, {
+    kind: 'manual', body: { ...payload, revision: doc.revision }, userId: 10001, eventStatus: 'active',
+  }).settings.manual.room_config
+  for (const [mode, initial, max] of [['riichi/aotenjou', 120000, 500000000], ['riichi/standard', 25000, 1000000]]) {
+    changeRiichiMode(form, mode)
+    assert.equal(form.starting_score, initial)
+    form.starting_score = max
+    const payload = buildEventRoomSettings(form)
+    assert.equal(save(payload).starting_score, max)
+    for (const score of [max + 100, max - 1, 900]) {
+      form.starting_score = score
+      assert.throws(() => buildEventRoomSettings(form), /起始点数/)
+      assert.throws(() => save({ ...payload, room_config: { ...payload.room_config, starting_score: score } }), /起始点数/)
+    }
+  }
+})
 
 for (const preset of catalog.presets) {
   test(`${preset.id}: full preset survives edit, save, automatic matching and reopen`, () => {

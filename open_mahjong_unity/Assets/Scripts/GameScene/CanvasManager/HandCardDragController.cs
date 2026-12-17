@@ -206,6 +206,11 @@ public class HandCardDragController : MonoBehaviour {
         }
     }
 
+    internal void CancelMouseGesture() {
+        if (activePointerId < 0 && !isFinishingDrag && (pendingPress || dragSessionActive))
+            AbortPressSession("切离游戏窗口", forceRelayout: true);
+    }
+
     private void AbortPressSession(string reason, bool forceRelayout = false) {
         Debug.LogWarning($"[HandInput] 强制复位拖拽输入状态 | 原因={reason}");
         StopGapAnimation();

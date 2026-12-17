@@ -1,14 +1,10 @@
 <template>
-  <SiteShell v-if="useSiteShell">
-    <router-view />
-  </SiteShell>
-
-  <el-container v-else class="default-layout" :class="layoutToneClass">
+  <el-container class="default-layout" :class="layoutToneClass">
     <el-header class="layout-header">
       <nav-bar />
     </el-header>
 
-    <el-main class="layout-main">
+    <el-main class="layout-main" :class="{ 'layout-main--fluid': route.meta.responsiveShell }">
       <router-view />
     </el-main>
 
@@ -23,11 +19,8 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import NavBar from '@/components/NavBar.vue'
 import AppFooter from '@/components/AppFooter.vue'
-import SiteShell from '@/components/SiteShell.vue'
 
 const route = useRoute()
-
-const useSiteShell = computed(() => route.meta.responsiveShell === true)
 
 const layoutToneClass = computed(() => {
   const path = route.path || ''
@@ -87,5 +80,11 @@ const layoutToneClass = computed(() => {
   .layout-main {
     padding: 12px 12px 32px;
   }
+}
+
+/* PageShell 自身管理内容宽度和边距。 */
+.layout-main.layout-main--fluid {
+  max-width: none;
+  padding: 0;
 }
 </style>

@@ -30,7 +30,11 @@ namespace Riichi {
             foreach (int h in Honors) Yaojiu.Add(h);
         }
 
+        public static bool IsKansaiColor(int tileId) =>
+            (tileId / 1000 == 7 || tileId / 1000 == 8) && tileId % 1000 >= 11 && tileId % 1000 <= 47;
+
         public static int Normalize(int tileId) {
+            if (IsKansaiColor(tileId)) return tileId % 1000;
             tileId = WashizuTileEncoding.Face(tileId);
             if (tileId == 105) return 15;
             if (tileId == 205) return 25;

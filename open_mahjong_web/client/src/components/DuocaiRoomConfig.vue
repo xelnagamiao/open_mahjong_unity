@@ -18,7 +18,8 @@
       <el-form-item label="允许观战"><el-switch v-model="form.allow_spectator" /></el-form-item>
     </div>
     <p class="rule-summary">{{ profile?.description }}</p>
-    <p class="rule-summary">起始与返点均为40000点，顺位点为0；每副144张，包含8张不同赖子。两副牌组交替使用。</p>
+    <p class="rule-summary" v-if="profile?.value === 'duocai/guobiao'">四家从0点开始，允许负分，无击飞。每副144张，包含8张不同赖子。两副牌组交替使用。</p>
+    <p class="rule-summary" v-else-if="profile">起始与返点均为40000点，顺位点为0；每副144张，包含8张不同赖子。两副牌组交替使用。</p>
     <a href="/rulebook/duocai" target="_blank" rel="noopener">阅读夺彩麻将规则书与赖子图鉴</a>
   </div>
 </template>

@@ -43,7 +43,8 @@ namespace Salasasa.Home
             var mouse = Mouse.current;
             var touch = Touchscreen.current;
             bool pressed = (keyboard != null && (keyboard.escapeKey.wasPressedThisFrame || keyboard.f6Key.wasPressedThisFrame)) ||
-                (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)) ||
+                (!WindowFocusClickProtection.MouseBlocked && mouse != null &&
+                    (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)) ||
                 (touch != null && touch.primaryTouch.press.wasPressedThisFrame);
             if ((Time.frameCount > hiddenFrame && pressed) ||
                 (WindowsManager.Instance && WindowsManager.Instance.GetCurrentWindow() != window))

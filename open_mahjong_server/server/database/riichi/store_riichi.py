@@ -109,6 +109,8 @@ FAN_NAME_TO_FIELD = {
     "包牌": "sashikomi",
 }
 
+KANSAI_FANS = {'蓝宝牌': 'blue_dora', '金宝牌': 'gold_dora', '北宝牌': 'north_dora',
+               '大竹林': 'daichikurin', '流局役满': 'nagashi_yakuman'}
 STACKABLE_FANS = ["宝牌", "里宝牌", "赤宝牌"]
 EXCLUDED_FAN_NAMES = frozenset({"错和"})
 FAN_FIELDS = list(dict.fromkeys(FAN_NAME_TO_FIELD.values()))
@@ -117,6 +119,11 @@ FAN_FIELDS = list(dict.fromkeys(FAN_NAME_TO_FIELD.values()))
 def _accumulate_yaku_stats(fan_increment: dict, yaku_names: list) -> None:
     for fan_name in yaku_names:
         if not isinstance(fan_name, str) or fan_name in EXCLUDED_FAN_NAMES:
+            continue
+        name, _, amount = fan_name.partition('*')
+        if name in KANSAI_FANS:
+            key = KANSAI_FANS[name]
+            fan_increment[key] = fan_increment.get(key, 0) + (int(amount) if amount.isdigit() else 1)
             continue
         if "*" in fan_name:
             base_name, _, count_str = fan_name.partition("*")

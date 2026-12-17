@@ -4,6 +4,7 @@ const meld=(code:string):number[]=>code.startsWith('s[')?code.slice(2,-1).split(
 type Quote={fan:number;points:number;german:number;effective:number;shape:string}
 export class NanchangLocal {
   private get standard(){return this.c.rule_version==='nanchang-standard'}
+  private get newRule(){return this.c.rule_version==='nanchang-new'}
   private cap(value:number){return this.standard?value:Math.min(6,value)}
   jing:number[]
   private groupCache=new Map<string,boolean>()
@@ -45,13 +46,14 @@ export class NanchangLocal {
   private shapes(hand:number[],win=0,self=true,natural=false){
     if(!this.valid(hand)||!self&&!hand.includes(win))return []
     const key=[...hand].sort((a,b)=>a-b).join(',')+`/${win}/${self}/${natural}`;if(this.shapeCache.has(key))return this.shapeCache.get(key)!
-    const h=this.counts(hand,natural,self?undefined:win),result=[]
+    const h=this.counts(hand,natural||this.newRule,self?undefined:win),result=[]
     if(this.groups(h.counts,h.wild,4-this.melds.length,1))result.push('standard')
     if(this.melds.every(m=>new Set(meld(m)).size===1)&&this.groups(h.counts,h.wild,4-this.melds.length,1,true))result.push('all_triplets')
     if(!this.melds.length){if(this.pairs(h.counts,h.wild))result.push('seven_pairs');if(this.lan(h.counts,h.wild))result.push('thirteen_lan')}
     this.shapeCache.set(key,result);return result
   }
   private jingdiao(hand:number[]){
+    if(this.newRule)return false
     return this.jingdiaoShapes(hand).length>0
   }
   private jingdiaoShapes(hand:number[]){
@@ -65,7 +67,26 @@ export class NanchangLocal {
     return result
   }
   waiting(hand:number[]){return this.valid(hand,false)?TILES.filter(t=>this.shapes([...hand,t]).length>0):[]}
+  private scoreNew(hand:number[],win:number,self:boolean,payer:number|null):Quote|null {
+    const shapes=this.shapes(hand,win,self,true)
+    if(!shapes.length)return null
+    const winner=this.c.index??1
+    const sevenStars=Array.from({length:7},(_,i)=>i+41).every(tile=>hand.includes(tile))
+    let best:Quote|null=null
+    for(const shape of shapes){
+      const basePoints=shape==='standard'?4:shape==='thirteen_lan'?(sevenStars?32:8):16
+      const payment=(seat:number)=>{
+        const amount=basePoints*(winner===0||seat===0?2:1)*(self?2:1)
+        return shape==='standard'?Math.min(16,amount):amount
+      }
+      const points=[0,1,2,3].filter(seat=>seat!==winner).reduce((total,seat)=>total+payment(seat),0)
+      const quote={fan:0,points,german:0,effective:payment(payer??0),shape}
+      if(!best||quote.points>best.points||quote.points===best.points&&quote.shape>best.shape)best=quote
+    }
+    return best
+  }
   private score(hand:number[],win:number,self:boolean,payer:number|null,discarded:number[],other=true,declared=true):Quote|null {
+    if(this.newRule)return this.scoreNew(hand,win,self,payer)
     let shapes=this.shapes(hand,win,self);if(!shapes.length)return null
     const natural=this.shapes(hand,win,self,true)
     const before=[...hand];before.splice(before.indexOf(win),1)
@@ -91,10 +112,10 @@ export class NanchangLocal {
     const winner=this.c.index??1,discarded=[...(this.c.discarded??[])];if(cut!==null)discarded.push(cut)
     const before=[...hand];before.splice(before.indexOf(win),1);const jd=this.jingdiao(before);let floor=Infinity
     if(jd)for(const t of TILES){const q=this.score([...before,t],t,false,(winner+1)%4,discarded,true,false);if(q)floor=Math.min(floor,this.cap(q.fan+Number(winner===0)))}
-    const status=(q:Quote|null,self:boolean)=>!q||this.c.peida?'unmet':!this.standard&&!q.fan?'below_minimum':!self&&(this.c.declared_jingdiao||q.effective<=(this.c.missed_fan??-1)||jd&&this.cap(q.fan+Number(winner===0))<=floor)?'self_draw_only':'allowed'
+    const status=(q:Quote|null,self:boolean)=>!q||this.c.peida?'unmet':!this.standard&&!this.newRule&&!q.fan?'below_minimum':!self&&(this.c.declared_jingdiao||q.effective<=(this.c.missed_fan??-1)||!this.newRule&&jd&&this.cap(q.fan+Number(winner===0))<=floor)?'self_draw_only':'allowed'
     const statuses:Record<number,string>={},points:Record<number,number>={},upper=[]
     for(const payer of [0,1,2,3].filter(i=>i!==winner)){const q=this.score(hand,win,false,payer,discarded),state=status(q,false);statuses[payer]=state;points[payer]=state==='allowed'?q!.points:0;upper.push(state==='allowed'&&q!.german>0?this.score(hand,win,false,payer,discarded,false)!.points:points[payer])}
     const own=this.score(hand,win,true,null,discarded),selfStatus=status(own,true),values=Object.values(points)
-    return {tile:win,melds:[...this.melds],status:Object.values(statuses).includes('allowed')?'allowed':selfStatus==='below_minimum'?'below_minimum':selfStatus==='allowed'?'self_draw_only':'unmet',self_draw:selfStatus==='allowed',self_draw_points:selfStatus==='allowed'?own!.points:0,ron_status:statuses,ron_points:points,points:Math.max(...values),points_min:Math.min(...values.filter(v=>v>0),Infinity)===Infinity?0:Math.min(...values.filter(v=>v>0)),points_max:Math.max(...upper)}
+    return {tile:win,melds:[...this.melds],status:Object.values(statuses).includes('allowed')?'allowed':selfStatus==='below_minimum'?'below_minimum':selfStatus==='allowed'?'self_draw_only':'unmet',self_draw:selfStatus==='allowed',self_draw_points:selfStatus==='allowed'?own!.points:0,ron_status:statuses,ron_points:points,points:Math.max(...values),points_min:Math.min(...values.filter(v=>v>0),Infinity)===Infinity?0:Math.min(...values.filter(v=>v>0)),points_max:Math.max(...upper),unit:this.newRule?'子':'分'}
   }
 }

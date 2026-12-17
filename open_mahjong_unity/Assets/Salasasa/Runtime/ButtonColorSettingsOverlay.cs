@@ -155,7 +155,7 @@ namespace Salasasa.Home
             header.rectTransform.SetParent(panel, false);
             header.transform.SetAsFirstSibling();
             SettingsStyleCollection.Place(header.rectTransform, 0, 0, 456, 52);
-            var accent = page.controls.Single(f => f.key == "DoraHintsRow").choiceStates[1].fill;
+            var accent = page.controls.Single(f => f.key == "TileCornerLabelsRow").choiceStates[1].fill;
             header.Paint(accent, Color.clear, 0, SettingsShapeGraphic.Shape.Square);
             header.raycastTarget = false;
             panel.GetComponent<Image>().color = page.panelSurface.color;

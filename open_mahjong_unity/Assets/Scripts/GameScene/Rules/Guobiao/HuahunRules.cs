@@ -9,7 +9,7 @@ internal static class HuahunRules {
         "③赖子只能在摸到手的时候摸切，不准手切，他家点出的癞子无法点和和牌（起手赖子不得打出）\n\n" +
         "④手中摸到四个赖子可以花杠，和牌时剩下手牌必须符合基本和牌型，花杠算88番。\n\n" +
         "⑤（四朵红花用作赖子的情况下）补的黑花在结算时一朵算4番，两朵8番，三朵16番，四朵32番\n\n" +
-        "⑥四朵红花是春夏秋冬，四朵黑花是梅兰竹菊，自摸/点和癞子不算绝张，癞子能构成独听条件时构成独听（设置默认关闭癞子多面听）";
+        "⑥四朵红花是春夏秋冬，四朵黑花是梅兰竹菊。和牌张为癞子，或用手中癞子单吊实牌作将时，均不计和绝张。癞子用于其他面子时仍按正常条件判断和绝张。癞子能构成独听条件时构成独听（设置默认关闭癞子多面听）";
     internal static readonly string[] BonusLabels = { "无癞子+8分", "无癞子翻倍", "不额外加分" };
     internal static int BonusIndex(string value) => value == "none" ? 2 : value == "double" ? 1 : 0;
     internal static string BonusValue(int index) => index == 2 ? "none" : index == 1 ? "double" : "add8";

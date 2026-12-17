@@ -35,7 +35,7 @@ class GuangdongGameState(GuangdongTacticalMixin, GuangdongMatchMixin, GuangdongC
     def __init__(self, game_server, room_data, calculation_service, db_manager, gamestate_id):
         if room_data.get("sub_rule", self.profile) != self.profile:
             raise ValueError("广东花鬼执行器只接受 MIL2023 子规则")
-        config = book.normalize_config(room_data.get("detailed_config"), self.profile)
+        config = self.normalize_room_config(room_data.get("detailed_config"), self.profile)
         super().__init__(game_server, {**room_data, "detailed_config": None},
                          calculation_service, db_manager, gamestate_id)
         self.room_rule, self.sub_rule = "guangdong", self.profile
@@ -54,6 +54,8 @@ class GuangdongGameState(GuangdongTacticalMixin, GuangdongMatchMixin, GuangdongC
         self.smart_bot_action = guangdong_bot_action
         self.initialize_action_timing()
         self.initialize_tactical_calls(room_data)
+
+    normalize_room_config = staticmethod(book.normalize_config)
 
     def _reset_taiwan_players(self):
         super()._reset_taiwan_players()

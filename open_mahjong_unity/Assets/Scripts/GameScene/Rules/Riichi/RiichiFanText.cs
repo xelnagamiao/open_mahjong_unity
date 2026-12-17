@@ -78,6 +78,12 @@ internal static class RiichiFanText {
     public static string FanName(string subRule, string fanName) => YakuName(fanName);
 
     public static string FanValue(string subRule, string fanName) {
+        if (subRule == "riichi/kansai") {
+            if (fanName == "人和") return "8番";
+            if (fanName == "大竹林" || fanName == "流局役满") return "役满";
+            int star = fanName.IndexOf('*');
+            if (star > 0 && int.TryParse(fanName.Substring(star + 1), out int count)) return count + "番";
+        }
         if (FanToDisplayRiichi.TryGetValue(fanName, out string display)) {
             if (display == "双倍役满") {
                 var record = GameRecordManager.Instance;
@@ -100,7 +106,9 @@ internal static class RiichiFanText {
         return new SettlementTotalDisplay {
             Layout = SettlementTotalDisplay.LayoutKind.FanFuScore,
             FanText = $"{extras.Han}番",
-            FuText = $"{extras.Fu}符",
+            FuText = extras.KansaiChips != null && extras.KansaiChips.Length == 3
+                ? (extras.Fu == 0 ? "役满" : $"{extras.Fu}符") + $"  祝仪{System.Math.Max(extras.KansaiChips[0], System.Math.Max(extras.KansaiChips[1], extras.KansaiChips[2]))}枚"
+                : $"{extras.Fu}符",
             ScoreText = extras.LangyongMultiplier > 1
                 ? $"{q.HuScore}点*{extras.LangyongMultiplier}"
                 : $"{q.HuScore}点",

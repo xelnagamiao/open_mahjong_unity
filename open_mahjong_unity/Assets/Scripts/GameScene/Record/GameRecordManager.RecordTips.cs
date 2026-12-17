@@ -206,6 +206,7 @@ public partial class GameRecordManager {
             SelfDingqueSuit = selfPlayer.dingqueSuit,
             DetailedConfig = GetDetailedConfigSnapshot(),
             PlayersByPosition = new Dictionary<string, RecordTipsPlayerVisible>(),
+            RegionalTurn = roundData?.regionalTurn,
         };
 
         string perspectivePosition = indexToPosition.TryGetValue(selfPlayer.playerIndex, out string position)

@@ -78,6 +78,14 @@ public partial class Game3DManager : MonoBehaviour {
         return cumOffset;
     }
 
+    private Vector3 FlowerRowOrigin(Transform target) {
+        // 关西最多拔四张北，整行避开本家操作栏和牌谱工具条。
+        if (selfPosPanel != null && target == selfPosPanel.buhuaPosition &&
+            RuleRegistry.CurrentSubRule == "riichi/kansai")
+            return target.position - BackDirection.normalized * (1.45f * heightSpacing);
+        return target.position;
+    }
+
     // 落牌和自由模式落点提示共用同一套槽位计算，包含换行和河牌横置占宽。
     private Vector3 TableTileSlotPosition(Transform target, Vector3 rowDirection, Vector3 nextRowDirection,
         int cardsPerRow, bool isDiscard, bool horizontal) {
@@ -96,7 +104,7 @@ public partial class Game3DManager : MonoBehaviour {
                 col = offset % 10;
             }
         }
-        Vector3 origin = isDiscard ? DiscardRowOrigin(target, rowDirection) : target.position;
+        Vector3 origin = isDiscard ? DiscardRowOrigin(target, rowDirection) : FlowerRowOrigin(target);
         return origin + rowDirection.normalized * ComputeRowCenterOffset(target, index - col, col, horizontal)
             + nextRowDirection.normalized * heightSpacing * row;
     }

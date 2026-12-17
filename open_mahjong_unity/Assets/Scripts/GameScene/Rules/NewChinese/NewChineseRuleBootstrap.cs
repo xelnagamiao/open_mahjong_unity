@@ -13,8 +13,8 @@ internal static class NewChineseRuleBootstrap {
         RuleNameDictionary.ShortName[rule] = RuleNameDictionary.ShortName[sub] = "新中式";
         RuleRecordCodecRegistry.RegisterRoundProperty("new_chinese", (round, token) => round.newChinese = (token as Newtonsoft.Json.Linq.JObject)?.ToObject<NewChineseInfo>());
         RuleRegistry.Register(new RuleManifest {
-            RuleId=rule, DefaultSubRule=sub, DisplayName="新中式麻将", LobbyName="自定义规则", LobbyOrder=35,
-            LobbySubRules=new[]{new RuleLobbySubRule(sub,"新中式麻将",Description), new RuleLobbySubRule(SanhuaGameState.SubRule,"散花天才麻将",SanhuaGameState.Description)}, OutboundChannel=rule,
+            RuleId=rule, DefaultSubRule=sub, DisplayName="新中式麻将", LobbyName="自定义规则", LobbyOrder=RuleRegistry.CustomLobbyOrder,
+            LobbySubRules=new[]{new RuleLobbySubRule(sub,"新中式麻将",Description), new RuleLobbySubRule(SanhuaGameState.SubRule,"散花天才麻将",SanhuaGameState.Description), new RuleLobbySubRule(RegionalTurnGameState.FourSeas,"四海麻将",RegionalTurnGameState.FourSeasDescription)}, OutboundChannel=rule,
             BuildRoom=NewChineseRoomBuilder.Build, GameStateFactory=()=>new NewChineseGameState(),
             ReplayFactory=r=>r.CreateNewChineseReplayModule(), RulebookKey="custom", RulebookPath=(s,c)=>"/rulebook/custom?sub_rule="+Uri.EscapeDataString(s ?? sub),
             CreateRoomDefaults=new Dictionary<string,object> {
@@ -26,7 +26,7 @@ internal static class NewChineseRuleBootstrap {
             HasFlowerReplacement=false, DefaultHepaiLimit=0, FaceDownAnkan=true, PeekAnkan=true,
             PublicReadyStateReplay=true, RecordDangerUsesWaitHint=true, RonWinTileTravelsFromRiver=true,
             ActionCaption=a=>a=="riichi"||a=="riichi_cut"?"报听":a=="riichi_cut_cancel"?"取消报听":null,
-            ActionVoice=a=>a=="riichi"||a=="riichi_cut"?"baoting":a=="hu_self"?"hu":null,
+            ActionVoice=a=>a=="declare_kan"?"gang":a=="riichi"||a=="riichi_cut"?"baoting":a=="hu_self"?"hu":null,
             LiveVisibleIndicators=()=>NewChineseGameState.Active?.Info?.bao > 0 ? new[]{NewChineseGameState.Active.Info.bao} : Array.Empty<int>(),
             StatsFanNames=NewChineseHand.Values.Keys.ToDictionary(k=>k,k=>k),
             Tingpai=Waiting, DescribeWaitingTile=Describe, ScoreboardFanText=q=>$"{q.HuScore}点",
@@ -98,25 +98,27 @@ internal static class NewChineseRuleBootstrap {
         int[] passed = info.passed != null && i >= 0 && i < info.passed.Length ? info.passed[i] : info.passed_ron;
         int chain = info.chains != null && i >= 0 && i < info.chains.Length ? info.chains[i] : 0;
         if (info.best_chains != null && i >= 0 && i < info.best_chains.Length) chain = Math.Max(chain,info.best_chains[i]);
-        int visible = info.visible?.TryGetValue(tile,out int n)==true ? n : 0;
+        var visible = info.visible == null ? new Dictionary<int,int>() : new Dictionary<int,int>(info.visible);
         bool discardWindow = info.payer.HasValue && info.payer != i && info.phase=="waiting_action_after_cut";
-        if ((discardWindow || info.rob_from_discard) && info.cut_tile == tile) visible = Math.Max(0,visible-1);
-        if (q.PendingCutTileId == tile) visible++;
+        if ((discardWindow || info.rob_from_discard) && info.cut_tile == tile && visible.TryGetValue(tile, out int shown))
+            visible[tile] = Math.Max(0, shown - 1);
+        if (q.PendingCutTileId is int cut)
+            visible[cut] = visible.TryGetValue(cut, out int prior) ? prior + 1 : 1;
         bool afterKong = i >= 0 && i < (info.after_kongs?.Length ?? 0) ? info.after_kongs[i] : info.after_kong;
         int dealer = q.Record?.DealerIndex ?? GameSession.Current.DealerIndex;
         int minimumFan = q.Record?.HepaiLimit ?? q.HepaiLimit;
         bool exchange = (q.Record == null || minimumFan > 0) &&
             NewChinese_Create_RoomConfig.UsesExchange(q.Record?.DetailedConfig ?? q.DetailedConfig);
         bool belowMinimum = false;
-        NewChineseHand.Result Price(string source, bool payerDealer, bool kong, int seen) {
-            var price = hand.Score(tile,source,i==dealer,payerDealer,chain,kong,seen,minimumFan,exchange);
+        NewChineseHand.Result Price(string source, bool kong) {
+            var price = hand.Score(tile,source,i==dealer,chain,kong,visible,minimumFan,exchange);
             if (price == null && (exchange || minimumFan > 0) && !belowMinimum)
-                belowMinimum = hand.Score(tile,source,i==dealer,payerDealer,chain,kong,seen) != null;
+                belowMinimum = hand.Score(tile,source,i==dealer,chain,kong,visible) != null;
             return price;
         }
-        var self = level < 4 && (level < 3 || bao) ? Price(bao?"bao_draw":"self_draw",false,afterKong,visible) : null;
+        var self = level < 4 && (level < 3 || bao) ? Price(bao?"bao_draw":"self_draw",afterKong) : null;
         if (info.phase == "waiting_tongbao" && info.acting == i && bao && level < 4) {
-            var natural = Price("bao_seen",false,false,visible);
+            var natural = Price("bao_seen",false);
             if (natural != null) return WaitTileHint.TsumoOnly($"通宝\n{natural.Points}点");
         }
         var prices = new List<int>();
@@ -124,7 +126,7 @@ internal static class NewChineseRuleBootstrap {
             for (int payer=0; payer<4; payer++) {
                 if (payer == i || info.payer.HasValue && info.payer != payer) continue;
                 string mode = info.phase=="waiting_action_qianggang" || !IsReady(info,payer) ? "black" : "discard";
-                var ron = Price(mode,payer==dealer,false,visible);
+                var ron = Price(mode,false);
                 if (ron != null) prices.Add(ron.Points);
             }
         }

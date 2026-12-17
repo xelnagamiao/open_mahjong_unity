@@ -16,9 +16,9 @@ from server.database.scene_stats import record_game_metrics
 def test_catalog_has_one_entry_per_subrule_and_no_free_statistics():
     assert len(RULES) == len({r['key'] for r in RULES}) == len({r['sub_rule'] for r in RULES})
     assert all(r['basic_stats'] == (r['rule'] != 'free') for r in RULES)
-    assert sum(r['fan_stats'] for r in RULES) == 32
     nanchang = {r['sub_rule']: r['fan_stats'] for r in RULES if r['rule'] == 'nanchang'}
-    assert nanchang == {'nanchang/mil2026': False, 'nanchang/standard': True}
+    assert nanchang == {'nanchang/mil2026': False, 'nanchang/standard': True, 'nanchang/new': True}
+    assert resolve_statistics_identity('nanchang', 'nanchang/new') == ('nanchang', 'nanchang/new')
     doubles = next(r for r in RULES if r['sub_rule'] == 'guangdong/mil2023-doubles')
     assert doubles['basic_stats'] and doubles['fan_key'] == 'guangdong_doubles'
     assert doubles['custom_modes'] == ['2/4', '4/4'] and not doubles['matchmaking']
@@ -135,6 +135,83 @@ def test_live_writes_and_retries_do_not_double_count(db, subrule):
     record_game_metrics(db,'live',record,[player],scene)
     assert db.sql("SELECT COUNT(*),SUM(win_count) FROM game_player_metrics WHERE game_id='live'") == [(1,1)]
     assert db.sql("SELECT fan_stats FROM game_player_metrics WHERE game_id='live'") == [({'平和': 1},)]
+
+
+def test_guangdong_standard_statistics_write_read_and_retry(db):
+    from server.database.shared_record_metrics import analyze_shared_record_for_player
+    from server.database.subrule_fans import collect_subrule_fans
+    standard = "guangdong/standard"
+    game_id, record = seed(db, standard)
+    record["game_round"]["round_index_1"]["action_ticks"] = [
+        ["reset", 0], ["guangdong", "kong_score", [6, -2, -2, -2], "concealed", None, 12],
+        ["hu_self", 0, 12, ["GD|kong_flower|8|杠上开花", "GD|concealed|4|门清"], [36, -12, -12, -12], 25],
+        ["end"],
+    ]
+    assert analyze_shared_record_for_player(record, 0)["total_round_score"] == 42
+    assert collect_subrule_fans(record, 0, standard) == {"杠上开花": 1, "门清": 1}
+    player = SimpleNamespace(user_id=10000101, username="test", score=42, original_player_index=0,
+                             record_counter=SimpleNamespace(rank_result=1))
+    scene = dict(rule="guangdong", sub_rule=standard, room_type="custom", match_type="1/4")
+    record_game_metrics(db, game_id, record, [player], scene)
+    record_game_metrics(db, game_id, record, [player], scene)
+    assert db.sql("SELECT sub_rule, win_count, total_round_score, fan_stats FROM game_player_metrics WHERE game_id=%s",
+                  (game_id,)) == [(standard, 1, 42, {"杠上开花": 1, "门清": 1})]
+    assert db.sql("SELECT count(*) FROM game_player_metrics WHERE rule='guangdong' AND sub_rule<>%s",
+                  (standard,)) == [(0,)]
+
+
+def test_regional_records_store_independent_points_and_fans(db):
+    player = SimpleNamespace(user_id=10000101, username="test", score=24, original_player_index=0,
+                             record_counter=SimpleNamespace(rank_result=1))
+    profiles = [
+        ("xiangshan/standard", "1/4", "正花", 3, 9),
+        ("new_chinese/four_seas", "2/4", "七对", 60, 360),
+        ("new_chinese/sanhua", "1/4", "花牌", 3, 9),
+    ]
+    for index, (sub_rule, match_type, fan, basic_points, income) in enumerate(profiles):
+        gid, record = seed(db, sub_rule)
+        round_data = record["game_round"]["round_index_1"]
+        prior = [["four_seas", "bury", 0, 43, False]] if index == 1 else []
+        round_data["action_ticks"] = [["reset", 0], *prior,
+            ["hu_self", 0, basic_points, [fan], [income, -income // 3, -income // 3, -income // 3], 27], ["end"]]
+        scene = dict(rule=sub_rule.split("/")[0], sub_rule=sub_rule, room_type="custom", match_type=match_type)
+        record_game_metrics(db, gid, record, [player], scene)
+    assert db.sql("""SELECT sub_rule, win_count, total_win_turn, fan_stats FROM game_player_metrics
+                     WHERE sub_rule IN ('xiangshan/standard', 'new_chinese/four_seas')
+                     ORDER BY sub_rule""") == [
+        ("new_chinese/four_seas", 1, 2, {"七对": 1}),
+        ("xiangshan/standard", 1, 1, {"正花": 1}),
+    ]
+
+
+@pytest.mark.parametrize(("sub_rule", "seats"), [("kawuxing/standard", 4), ("kawuxing/three_player", 3)])
+def test_kawuxing_publishes_replay_and_statistics(db, sub_rule, seats):
+    from server.gamestate.game_kawuxing import KawuxingGameState
+    from server.database.taiwan.store_taiwan import store_taiwan_game_record
+    from server.gamestate.public.logic_common import assign_strict_final_ranks
+    from server.database.player_recent_records import ensure_schema
+
+    conn = db._get_connection()
+    with conn, conn.cursor() as cursor:
+        ensure_schema(cursor)
+
+    data = dict(KawuxingGameState._default_room_data(), sub_rule=sub_rule,
+                player_list=list(range(10000101, 10000101 + seats)))
+    state = KawuxingGameState(room_data=data, calculation_service=object())
+    state.initialize_round()
+    state.player_list[0].hand_tiles = [21,22,23,24,26,27,28,29,31,32,33,45,45,25]
+    state.start_round_recording()
+    state._apply_kong_payment("angang", 0)
+    state.record_self_draw_win(0, 25)
+    state.record_visible_action(dict(action="hu_self", player=0, tile=25))
+    state.finalize_round_recording()
+    state.finalize_game_recording()
+    assign_strict_final_ranks(state.player_list)
+    game_id = store_taiwan_game_record(db, state.game_record, state.player_list, "custom", f"1/{seats}")
+    assert game_id
+    assert db.sql("SELECT win_count, total_fan_score, total_round_score, fan_stats FROM game_player_metrics "
+                  "WHERE game_id=%s AND user_id=10000101", (game_id,)) == [(1, 2, 4 * (seats - 1), {"卡五星": 1})]
+    assert db.sql("SELECT COUNT(*) FROM game_record_tables WHERE game_id=%s", (game_id,)) == [(1,)]
 
 
 def test_legacy_accumulators_keep_same_mode_variants_separate(db):

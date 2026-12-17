@@ -220,6 +220,7 @@ class Ask_hand_action_info(BaseModel):
 
 class Ask_other_action_info(BaseModel):
     sbr_window: Optional[dict] = None
+    guangdong_tips: Optional[Dict[str, object]] = None
     nanchang_chows: Optional[Dict[str, List[int]]] = None
     remaining_time: int
     # 重连补发时的剩余步时；缺省则客户端叠房间完整步时
@@ -370,6 +371,7 @@ class Show_result_info(BaseModel):
     # 立直责任支付说明：大明杠岭上包付时为责任者座位及原因。
     pao_liable_player_index: Optional[int] = None
     pao_type: Optional[str] = None
+    kansai_chips: Optional[List[int]] = None
     # 四川麻将（血战到底）专用
     player_to_dingque: Optional[Dict[int, int]] = None  # 定缺完成广播：{player_index: suit(1万/2饼/3条)}
     round_continues: Optional[bool] = None  # 血战：本盘是否继续（True=还有玩家未和且牌墙未空）

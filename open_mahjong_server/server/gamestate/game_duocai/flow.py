@@ -160,7 +160,7 @@ class HandFlow:
             return self.settle_win(resolution[0], 'rob_kong' if rob else 'discard', tile, payer=actor)
         if rob:
             choice, self.pending_kong = self.pending_kong, None
-            return self.commit_kong(actor, choice)
+            return self.commit_kong(actor, choice, announced=True)
         self.complete_riichi(actor)
         if self.variant == 'riichi':
             if all(p.riichi for p in self.player_list):
@@ -244,7 +244,7 @@ class HandFlow:
         if sum(len(m.physical) >= 4 for m in p.melds) == 4:
             p.pao_liability.setdefault('四杠子', source)
 
-    def commit_kong(self, index, choice):
+    def commit_kong(self, index, choice, *, announced=False):
         p = self.player_list[index]
         self.interrupt_opening()
         drawn = p.has_draw_slot and p.hand_tiles[-1] in choice.take
@@ -261,7 +261,8 @@ class HandFlow:
             p.melds[position] = Meld(old.physical + choice.take, old.concealed, old.declared, old.source)
         self.update_melds(index)
         p.has_draw_slot = False
-        self._event(choice.kind, index, tile=action_tile, meld_index=position,
+        # The declaration already announced the kong before the robbing window.
+        self._event(choice.kind, index, tile=action_tile, meld_index=position, silent=announced,
                     meld_code=p.combination_tiles[position], combination_mask=p.combination_mask[position], is_mo_gang=drawn)
         return self.draw_for(index, kind='kong', fourth=fourth)
 

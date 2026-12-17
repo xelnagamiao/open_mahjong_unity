@@ -22,7 +22,9 @@ public sealed class RoomCreationInput {
     public bool CuoHe, RedDora, AllowKuikae, OpenXiru, OpenTobi, UseFlowers, TianDiRenHe, JokerMultiWait, BloodBattle;
     public bool ShanghaiLajiheDadiao;
     public bool GuangdongMinimumScore, ShanghaiQing3Hun2Peng2, ShanghaiTianQiao, ShanghaiSelfDrawExtraBase, YixingSevenPairs;
-    public bool TuidaoPingjiZimoNoChow;
+    public int GuangdongHorseCount, GuangdongDiscardMultiplier = 1;
+    public bool GuangdongChickenDiscard, GuangdongChow = true;
+    public bool TuidaoPingjiZimoNoChow, GuangdongDisableDiscardWin, TuidaoDisableReady;
     public int OpenKongCount, BirdCount, SmallHuScore, BigHuScore;
     public int ExchangeSelectionSeconds = 30;
     public int FirstExchangeWaitSeconds = 2;

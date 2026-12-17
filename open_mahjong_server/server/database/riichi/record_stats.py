@@ -93,6 +93,17 @@ def analyze_riichi_record(record, original_index, final_score=None, rank=None):
                 changes = tick[2]
                 if isinstance(changes, list) and len(changes) == count:
                     round_net += int(changes[seat])
+                if len(tick) > 4 and tick[3] == 'nagashi_yakuman':
+                    if seat in tick[4]:
+                        won = True
+                        out['win_count'] += 1
+                        out['self_draw_count'] += 1
+                        out['total_fan_score'] += 13
+                        out['total_win_turn'] += cuts[seat] + 1
+                        details['total_win_points'] += (34000 if seat == 0 else 26000) + 2000 * (rd.get('riichi') or {}).get('honba', 0)
+                        _accumulate_yaku_stats(fans, ['流局役满'])
+                    tsumo_lost = any(w != seat for w in tick[4])
+                    continue
                 if not drawn:
                     details["draw_round_count"] += 1
                     if len(tick) < 4 or tick[3] == "exhaustive":
@@ -106,7 +117,9 @@ def analyze_riichi_record(record, original_index, final_score=None, rank=None):
                 if not isinstance(changes, list) or len(changes) != count:
                     continue
                 round_net += int(changes[seat])
-                if any("错和" in str(y) for y in yaku):
+                if len(tick) > 16 and tick[16] and hu_class != 'hu_self':
+                    current = (winner - ('hu_self', 'hu_first', 'hu_second').index(hu_class)) % count
+                if any("错和"  in str(y) for y in yaku):
                     if winner == seat:
                         out["cuohe_count"] += 1
                     # 错和返还本局立直棒；实际结算 tick 不含这部分返还。
@@ -145,7 +158,11 @@ def analyze_riichi_record(record, original_index, final_score=None, rank=None):
     if final_score is not None:
         details["final_score_total"] = int(final_score)
         details["final_score_count"] = 1
-        details["busted_count"] = int(final_score < 0)
+        if title.get('sub_rule') == 'riichi/kansai':
+            busted = title.get("kansai_busted") or []
+            details["busted_count"] = int(final_score <= 0 or (len(busted) == count and busted[original_index]))
+        else:
+            details["busted_count"] = int(final_score < 0)
         # 结算分涵盖终局供托分配，自定义起始分不能默认为 25000。
         if start is not None:
             out["total_round_score"] = int(final_score) - int(start)

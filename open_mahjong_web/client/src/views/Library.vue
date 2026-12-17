@@ -147,6 +147,7 @@
     <footer class="foot">
       <span>Salasasa · Mahjong Library</span>
       <router-link to="/rule-research">规则搜集归档</router-link>
+      <router-link to="/">返回主站</router-link>
     </footer>
   </div>
 </template>
@@ -394,8 +395,7 @@ watch(
   gap: 10px;
   padding: 16px 0 18px;
   border-top: 1px solid var(--line);
-  /* 锚点跳转避开 SiteShell 的 sticky 顶栏 */
-  scroll-margin-top: calc(var(--app-nav-height) + 12px);
+  scroll-margin-top: 12px;
   animation: rise 0.65s ease both;
   animation-delay: var(--delay);
 }

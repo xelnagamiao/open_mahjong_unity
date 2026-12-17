@@ -15,6 +15,14 @@ public static class GuobiaoHuahunValidation {
         var checks = new List<string>();
         void Check(bool ok,string label) { if(!ok)throw new Exception(label);checks.Add(label); }
         const string sub=GuobiaoGameState.HuahunSubRule;
+        var calls=new List<string>{"k26","k37","s28","s13"};
+        var last=new List<string>{"点和","和绝张","花牌","花牌"};
+        foreach(bool multi in new[]{false,true}) {
+            var mixed=GuobiaoJokerLocal.Score(new List<int>{51,27},calls,last,27,sub,multi);
+            Check(mixed.score==15&&mixed.qualifying==7&&!mixed.fans.Contains("和绝张"),"单吊混牌不能靠和绝张起和");
+            var real=GuobiaoJokerLocal.Score(new List<int>{51,22,45,45,23},new List<string>{"s12","s25","s32"},last,23,sub,multi);
+            Check(real.fans.Contains("和绝张"),"混牌用于顺子时保留实牌和绝张");
+        }
         var rules=GuobiaoLobby.SubRules.Select(r=>r.Key).ToList();
         Check(rules.IndexOf(sub)+1==rules.IndexOf(GuobiaoGameState.FourJokersSubRule),"flower-mixed before four-jokers");
         var manifest=RuleRegistry.Resolve("guobiao");

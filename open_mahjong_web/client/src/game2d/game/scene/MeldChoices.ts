@@ -10,6 +10,11 @@ export interface ViewerAction {
   use_drawn_tile?: boolean
   ui64_value?: number
   server_action?: string
+  label?: string
+  candidate_id?: string
+  target_tile?: number
+  preview_tiles?: number[]
+  riichi_candidate_tiles?: number[]
 }
 
 /** Minimal viewer snapshot for meld choices. */
@@ -64,7 +69,8 @@ export class MeldChoices extends Container {
     const actionPriority: Record<string, number> = {
       flower: 9, discard_win: 10, rob_added_kong_win: 11, self_drawn_win: 12,
       melded_kong: 13, added_kong: 14, concealed_kong: 15,
-      pung: 16, chow: 17, pass: 0, final_pass: 1, force_pass: 1,
+      pung: 16, chow: 17, rule_action: 18, riichi_mode: 19, exchange_three: 20,
+      pass: 0, final_pass: 1, force_pass: 1,
     }
 
     const sorted = [...viewer.available_actions]
@@ -111,7 +117,7 @@ export class MeldChoices extends Container {
         if (shouldClear) {
           this.clear()
         }
-      }, small)
+      }, small, action.label, action.preview_tiles)
       this.buttons.push(btn)
 
       if (!hasBothPass || action.kind !== 'pass') {
@@ -152,6 +158,9 @@ function actionKindToMeldType(kind: ViewerAction['kind']): MeldButtonType {
     case 'pass': return 'pass'
     case 'final_pass': return 'final_pass'
     case 'force_pass': return 'force_pass'
+    case 'rule_action':
+    case 'riichi_mode':
+    case 'exchange_three': return 'rule_action'
     default: return 'final_pass'
   }
 }

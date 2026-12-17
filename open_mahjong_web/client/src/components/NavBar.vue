@@ -1,5 +1,5 @@
 <template>
-  <nav class="topnav">
+  <nav class="topnav" aria-label="主导航" @keydown.esc="closeMenu">
     <div class="nav-bar-row">
       <button
         v-if="isMobile"
@@ -116,7 +116,7 @@ const menuOpen = ref(false)
 const STEAM_STORE_URL = 'https://store.steampowered.com/app/4565740/Salasasa/'
 
 const items = [
-  { to: '/', label: '首页', match: (p) => p === '/' || p === '' },
+  { to: { name: 'Home' }, label: '首页', match: () => route.name === 'Home' },
   { to: '/events', label: '比赛', match: (p) => p.startsWith('/events') },
   { to: '/game-unity', label: '进入平台', match: (p) => p.startsWith('/game-unity') },
   { to: '/2d', label: '2D版', match: (p) => p === '/2d' || p.startsWith('/2d/') },
@@ -317,7 +317,28 @@ onBeforeUnmount(() => { clearInterval(summaryTimer); window.removeEventListener(
   transform: rotate(180deg);
 }
 
+@media (min-width: 769px) and (max-width: 1599px) {
+  .nav-link { padding-inline: clamp(5px, calc(2.8vw - 30.5px), 14px); }
+}
+
+@media (min-width: 769px) and (max-width: 1279px) {
+  .nav-link { font-size: 14px; }
+  .nav-controls :deep(.language-select__label) { display: none; }
+}
+
 @media (max-width: 768px) {
+  .nav-links.open {
+    max-height: calc(100dvh - 62px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .nav-controls { min-width: 0; }
+  .nav-controls :deep(.language-select__label) { display: none; }
+  .auth-trigger > span:first-child {
+    max-width: 19vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .topnav {
     padding: 0 12px;
   }

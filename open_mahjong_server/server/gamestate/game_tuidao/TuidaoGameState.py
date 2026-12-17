@@ -41,7 +41,7 @@ class TuidaoGameState(TaiwanGameState):
                          calculation_service, db_manager, gamestate_id)
         self.room_rule, self.sub_rule = "guangdong", book.SUB_RULE
         self.rules = replace(self.rules, dead_wall_count=12, ready_qualification_mode="disabled",
-            public_ready_enabled=True, declared_ready_win_policy="allow_pass",
+            public_ready_enabled=not config["disable_ready"], declared_ready_win_policy="allow_pass",
             declared_ready_auto_added_kong=False, multi_win_mode="head_bump",
             chow_discard_restriction_mode="none", pung_same_tile_discard_forbidden=False,
             allow_kong_from_upper_discard=True, direct_kong_replacement_win_allowed=True,
@@ -172,6 +172,8 @@ class TuidaoGameState(TaiwanGameState):
         return player.waiting_tiles
 
     def score_candidate(self, index, source, tile=None, *, ignore_pass=False, **_):
+        if source == "discard" and self.rules_dict["disable_discard_win"]:
+            return None
         player = self.player_list[index]
         if "peida" in player.tag_list:
             return None
@@ -199,7 +201,7 @@ class TuidaoGameState(TaiwanGameState):
     def ready_candidate_cuts(self, index):
         player = self.player_list[index]
         # 七-1明确为摸牌后的报听，不接受吃碰后立即报听。
-        if player.ready_locked or player.last_drawn_tile is None:
+        if not self.rules.public_ready_enabled or player.ready_locked or player.last_drawn_tile is None:
             return {}
         result = {}
         for tile in sorted(set(player.hand_tiles)):

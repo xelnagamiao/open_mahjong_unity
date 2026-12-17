@@ -11,10 +11,14 @@ from server.database.get_rule_stats import get_custom_rule_history
 
 
 SAMPLES = {
+    'xiangshan': ('正花', '正花'), 'kawuxing': ('屁和', '屁和'),
+    'nanchang': ('平胡', '平胡'), 'nanchang/new': ('平和', '平和'),
+    'new_chinese/four_seas': ('七对', '七对'),
     'guangdong': ('GD|chicken|0|鸡和', '鸡和'),
     'new_chinese': ('门清（5番）', '门清'),
     'new_chinese/sanhua': ('硬和', '硬和'),
     'guobiao': ('平和', 'pinghe'), 'riichi': ('平和', 'pinfu'),
+    'riichi/kansai': ('蓝宝牌*1', 'blue_dora'),
     'qingque': ('和牌', 'hepai'), 'classical': ('自摸', 'zimo'),
     'sichuan': ('清一色', '清一色'), 'changsha': ('清一色', '清一色'),
     'taiwan': ('清一色', '清一色'), 'hongkong': ('清一色', '清一色'),
@@ -47,7 +51,7 @@ def test_every_subrule_fan_profile_is_independent(definition):
     if not definition['fan_stats']:
         assert fans is None
     else:
-        key = SAMPLES.get(definition['sub_rule'], SAMPLES[definition['rule']])[1]
+        key = (SAMPLES.get(definition['sub_rule']) or SAMPLES[definition['rule']])[1]
         assert fans[key] == (3 if definition['rule'] == 'hongque' else 1)
         assert not any(collect_subrule_fans(record, 1, definition['sub_rule']).values())
 
@@ -93,6 +97,29 @@ def prepare(db):
     with conn.cursor() as cur:
         ensure_schema(cur)
     conn.commit()
+
+
+def test_kansai_fans_and_han_survive_record_write(db):
+    prepare(db)
+    definition = next(r for r in RULES if r['sub_rule'] == 'riichi/kansai')
+    record = replay(definition)
+    record['game_title']['starting_score'] = 35000
+    record['game_round']['round_index_1']['action_ticks'] = [
+        ['reset', 1], ['d', 44], ['nuki', 1, 44, 'T'], ['nd', 8036],
+        ['hu_riichi', 1, 'hu_self', 5, 30,
+         ['平和', '岭上开花', '金宝牌*1', '赤宝牌*1', '北宝牌*1'],
+         [-5000, 8000, -3000], [], [], 1, 0, 0, 8000, 0, [], [-3, 6, -3]], ['end']]
+    gid = writer(definition)(db, record, players(definition), 'custom', '2/3')
+    rows = db.sql("""SELECT sub_rule, match_type, win_count, self_draw_count, total_fan_score, fan_stats
+                     FROM game_player_metrics WHERE game_id=%s ORDER BY user_id""", (gid,))
+    assert len(rows) == 3
+    assert rows[0][:5] == ('riichi/kansai', '2/3', 1, 1, 5)
+    assert rows[0][5]['gold_dora'] == rows[0][5]['north_dora'] == rows[0][5]['akadora'] == 1
+    assert sum(rows[0][5].values()) == 5
+    assert all(row[4] == 0 and not any(row[5].values()) for row in rows[1:])
+    history = get_custom_rule_history(db, 10000101, 'riichi_kansai')
+    assert len(history) == 1 and history[0]['fan_stats']['gold_dora'] == 1
+    assert not get_custom_rule_history(db, 10000101, 'riichi_sanma')
 
 
 def test_real_record_writers_publish_all_subrules_without_backfill(db, monkeypatch):

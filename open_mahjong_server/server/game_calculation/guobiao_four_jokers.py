@@ -158,7 +158,7 @@ def _resolved_single_wait(before, melds, winning_tile):
 
 
 @lru_cache(maxsize=1024)
-def _score(hand, melds, way, winning_tile, joker_multi_wait, allow_single_wait):
+def _score(hand, melds, way, winning_tile, joker_multi_wait, allow_single_wait, exclude_joker_pair_last_copy=False):
     if winning_tile not in hand or not _can_win(hand, melds):
         return 0, ()
     if winning_tile == JOKER and not any(x in way for x in ("自摸", "杠上开花", "last_deal", "妙手回春")):
@@ -171,13 +171,13 @@ def _score(hand, melds, way, winning_tile, joker_multi_wait, allow_single_wait):
     way = tuple(x for x in way if x != "和单张" and not (winning_tile == JOKER and x == "和绝张"))
     single_wait_allowed = allow_single_wait and not (joker_multi_wait and JOKER in hand)
 
-    def resolved_way(logical, logical_win):
+    def resolved_way(logical, logical_win, flags=way):
         if single_wait_allowed:
             before = list(logical)
             before.remove(logical_win)
             if _resolved_single_wait(tuple(before), melds, logical_win):
-                return list(way) + ["和单张"]
-        return list(way)
+                return list(flags) + ["和单张"]
+        return list(flags)
 
     if JOKER not in hand:
         score, fans = checker.hepai_check(list(hand), list(melds), resolved_way(hand, winning_tile), winning_tile)
@@ -186,7 +186,7 @@ def _score(hand, melds, way, winning_tile, joker_multi_wait, allow_single_wait):
     best = (0, ())
     seen = set()
 
-    def accept(player, logical, logical_win):
+    def accept(player, logical, logical_win, flags=way):
         nonlocal best
         # A wait fan adds at most one point (or replaces chicken hand's eight).
         # Score the shape first; only competitive candidates need the ordinary
@@ -194,10 +194,10 @@ def _score(hand, melds, way, winning_tile, joker_multi_wait, allow_single_wait):
         # concealed pungs and fan lists. Never prune a possible chicken hand
         # before resolving its mandatory wait fan.
         original = player.__deepcopy__({}) if single_wait_allowed else None
-        score, fans = checker.fan_count(player, logical_win, list(way))
+        score, fans = checker.fan_count(player, logical_win, list(flags))
         if single_wait_allowed and score + 1 > best[0]:
-            fixed_way = resolved_way(logical, logical_win)
-            if len(fixed_way) > len(way):
+            fixed_way = resolved_way(logical, logical_win, flags)
+            if len(fixed_way) > len(flags):
                 score, fans = checker.fan_count(original, logical_win, fixed_way)
         candidate = (score, tuple(fans))
         if candidate[0] > best[0]:
@@ -207,6 +207,8 @@ def _score(hand, melds, way, winning_tile, joker_multi_wait, allow_single_wait):
     # soft/hard bonus or per-group joker bonus. This is precisely the shared
     # solver's logical_structure equivalence; physical permutations are free.
     policy = policy_for(melds)
+    # 花混单吊时按拆解判断。混牌用于其他面子时仍可和绝张。
+    check_pair = exclude_joker_pair_last_copy and "和绝张" in way and hand.count(winning_tile) == 1
     for shape in iter_winning_shapes(hand, melds, policy, winning_tile,
                                      equivalence="logical_structure"):
         logical_win = shape.assignment[shape.winning_index]
@@ -219,7 +221,10 @@ def _score(hand, melds, way, winning_tile, joker_multi_wait, allow_single_wait):
         if shape.kind == "standard":
             player = PlayerTiles([], list(melds) + list(closed), 14)
             player.initial_combination_count = len(melds)
-            accept(player, logical, logical_win)
+            flags = way
+            if check_pair and f"q{logical_win}" in closed and logical.count(logical_win) == 2:
+                flags = tuple(w for w in way if w != "和绝张")
+            accept(player, logical, logical_win, flags)
         else:
             player = PlayerTiles(logical, [], 0)
             candidates = []
@@ -250,9 +255,10 @@ def _score(hand, melds, way, winning_tile, joker_multi_wait, allow_single_wait):
     return best
 
 
-def hepai_check(hand, melds, way, winning_tile, joker_multi_wait=False, allow_single_wait=True):
+def hepai_check(hand, melds, way, winning_tile, joker_multi_wait=False, allow_single_wait=True,
+                *, exclude_joker_pair_last_copy=False):
     score, fans = _score(tuple(sorted(hand)), tuple(melds), tuple(sorted(way)), winning_tile,
-                         joker_multi_wait, allow_single_wait)
+                         joker_multi_wait, allow_single_wait, exclude_joker_pair_last_copy)
     return score, list(fans)
 
 

@@ -1,0 +1,11 @@
+{
+  "name": "salasasa-mc-qq",
+  "private": true,
+  "scripts": {
+    "test": "node --test *.test.mjs"
+  },
+  "dependencies": {
+    "@tencent-connect/qqbot-nodejs": "1.0.4",
+    "pg": "8.16.3"
+  }
+}

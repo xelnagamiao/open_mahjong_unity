@@ -1,5 +1,15 @@
 {
   "entries": [
+    {"key":"立直（青天井）","text":"Riichi (Aotenjou)"},
+    {"key":"青天井麻将","text":"Aotenjou-Mahjong"},
+    {"key":"关西三人麻将","text":"Kansai-Mahjong zu dritt"},
+    {"key":"广东麻将（标准）","text":"Guangdong (Standard)"},
+    {"key":"南昌麻将（标准）","text":"Nanchang (Standard)"},
+    {"key":"南昌麻将（新建）","text":"Nanchang (Xinjian)"},
+    {"key":"四海麻将","text":"Vier-Meere-Mahjong"},
+    {"key":"象山麻将","text":"Xiangshan-Mahjong"},
+    {"key":"卡五星麻将（四人）","text":"Kawuxing (4 Spieler)"},
+    {"key":"卡五星麻将（三人）","text":"Kawuxing (3 Spieler)"},
     {"key": "点击样例调整动作字色", "text": "Beispiel anklicken, um die Textfarbe der Gruppe zu ändern"},
     {"key": "动作设置", "text": "Aktionseffekte"},
     {"key": "随机动作", "text": "Beispiele mischen"},
@@ -9542,6 +9552,18 @@
       "text": "Abwurf mit zweimaligem Klicken bestätigen"
     },
     {
+      "key": "水群保护",
+      "text": "Klickschutz beim Wechsel"
+    },
+    {
+      "key": "点击切回游戏窗口时，第一次点击只用于激活窗口。",
+      "text": "Der Klick zurück zum Spiel aktiviert nur das Fenster."
+    },
+    {
+      "key": "此平台仅保存开关状态。",
+      "text": "Diese Plattform speichert nur die Einstellung."
+    },
+    {
       "key": "开局默认自动补花",
       "text": "Blumenersatz zu Spielbeginn standardmäßig automatisch"
     },
@@ -9994,6 +10016,22 @@
       "text": "Lajihe / Einzelziegelhand verbieten"
     },
     {
+      "key": "禁止点炮和牌",
+      "text": "Kein Gewinn auf Abwurf"
+    },
+    {
+      "key": "禁止报听",
+      "text": "Keine Höransage"
+    },
+    {
+      "key": "开启后不能和他家的弃牌，包括海底炮。自摸和抢杠和仍按原规则处理。",
+      "text": "Auch auf den letzten Abwurf darf man nicht gewinnen. Selbstziehen und Kong-Raub bleiben erlaubt."
+    },
+    {
+      "key": "开启后不能宣告报听或天听，仍可正常听牌及和牌。",
+      "text": "Keine Höransage, auch nicht beim ersten Zug. Eine wartende Hand und der Gewinn bleiben erlaubt."
+    },
+    {
       "key": "平鸡自摸禁吃",
       "text": "Kein Chi; Null-Fan-Hand nur selbstgezogen"
     },
@@ -10124,6 +10162,10 @@
     {
       "key": "1000–1000000 点，100 的倍数\n四家使用相同起始点数",
       "text": "1000–1000000 Punkte, Vielfaches von 100\nAlle vier Spieler starten mit derselben Punktzahl"
+    },
+    {
+      "key": "1000–500000000 点，100 的倍数\n四家使用相同起始点数",
+      "text": "1000–500000000 Punkte, Vielfaches von 100\nAlle vier Spieler starten mit derselben Punktzahl"
     },
     {
       "key": "小胡分数",
@@ -18322,6 +18364,10 @@
       "text": "Startpunkte: Eine ganze Zahl von 1000–1000000 eingeben, die ein Vielfaches von 100 ist."
     },
     {
+      "key": "起始点数：输入 1000–500000000 的整数，并且必须是 100 的倍数",
+      "text": "Startpunkte: Eine ganze Zahl von 1000–500000000 eingeben, die ein Vielfaches von 100 ist."
+    },
+    {
       "key": "花牌：选择牌山是否包含花牌",
       "text": "Blumen: Festlegen, ob die Mauer Blumenziegel enthält."
     },
@@ -18528,6 +18574,10 @@
     {
       "key": "起始点数必须为 1000–1000000 之间的整数，且为 100 的倍数",
       "text": "Die Startpunkte müssen eine ganze Zahl von 1000–1000000 und ein Vielfaches von 100 sein"
+    },
+    {
+      "key": "起始点数必须为 1000–500000000 之间的整数，且为 100 的倍数",
+      "text": "Die Startpunkte müssen eine ganze Zahl von 1000–500000000 und ein Vielfaches von 100 sein"
     },
     {
       "key": "和牌方式配置不合法",
@@ -32872,6 +32922,10 @@
     {
       "key": "起始点数须为 1000–1000000 之间的整数，且为 100 的倍数",
       "text": "Startpunkte müssen eine ganze Zahl zwischen 1000 und 1000000 und ein Vielfaches von 100 sein"
+    },
+    {
+      "key": "起始点数须为 1000–500000000 之间的整数，且为 100 的倍数",
+      "text": "Startpunkte müssen eine ganze Zahl zwischen 1000 und 500000000 und ein Vielfaches von 100 sein"
     },
     {
       "key": "未知日麻详细规则",

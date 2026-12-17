@@ -40,7 +40,7 @@ public partial class CreatePanel {
             var scroll = panel.transform.Find("Dialog/Create_Panel/ScrollArea")?.GetComponent<ScrollRect>();
             var nav = panel.transform.Find("Dialog/HeaderPanel/SectionJump")?.GetComponent<TMP_Dropdown>();
             if (nav && scroll) {
-                var anchors = new[] { content }.Concat(content.Cast<RectTransform>().Where(row => row.name.StartsWith("Section_"))).ToArray();
+                var anchors = new[] { content }.Concat(content.Cast<RectTransform>().Where(row => row.name.StartsWith("Section_") && row.name != "Section_彩色宝牌")).ToArray();
                 nav.ClearOptions(); nav.AddOptions(anchors.Select((row, i) => i == 0 ? "全部配置" : row.GetComponent<TMP_Text>().text).ToList());
                 var navigator = nav.GetComponent<CreateRoomSectionNavigator>();
                 if (!navigator) navigator = nav.gameObject.AddComponent<CreateRoomSectionNavigator>();

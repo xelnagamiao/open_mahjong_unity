@@ -32,7 +32,8 @@ class Recording:
         action,index,tile = event["action"],event["player"],event.get("tile")
         if action == "cut":
             record.append_action_tick(self,["reset",index])
-            record.player_action_record_cut(self,tile,bool(event.get("cutClass")),tile in book.jing_tiles(self.indicator))
+            is_jing = not self.new_rule and tile in book.jing_tiles(self.indicator)
+            record.player_action_record_cut(self,tile,bool(event.get("cutClass")),is_jing)
         elif action == "nc_jingdiao":
             record.append_action_tick(self,["nanchang","jingdiao",index,"",self.player_list[index].reserved_jing])
         else:

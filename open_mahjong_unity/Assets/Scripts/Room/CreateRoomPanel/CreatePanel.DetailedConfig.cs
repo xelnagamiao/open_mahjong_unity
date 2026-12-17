@@ -404,6 +404,11 @@ public partial class CreatePanel {
     }
 
     private void ResetDetailedConfig(DetailedConfigState state) {
+        if (state.Definition.RuleKey == "riichi" && GetSelectedRiichiSubRule() == "riichi/kansai") {
+            foreach (var option in state.Definition.Options)
+                if (option.Key.StartsWith("kansai_")) SetDetailedConfigDropdownValue(state, option, option.DefaultIndex);
+            return;
+        }
         ApplyDetailedConfigPreset(state, DefaultDetailedPresetIndex(state));
     }
 
@@ -566,7 +571,7 @@ public partial class CreatePanel {
     }
 
     private void ConfirmDetailedConfigChanges(DetailedConfigState state) {
-        if (state.Definition.RuleKey == "riichi" && state.PendingRoomPreset >= 0 && !WashizuDoubles.IsEnabled(GetSelectedRiichiSubRule())) {
+        if (state.Definition.RuleKey == "riichi" && state.PendingRoomPreset >= 0 && GetSelectedRiichiSubRule() != "riichi/kansai" && !WashizuDoubles.IsEnabled(GetSelectedRiichiSubRule())) {
             ApplyRiichiCommonPreset(state.PendingRoomPreset);
             state.PendingRoomPreset = -1;
         }
@@ -582,6 +587,8 @@ public partial class CreatePanel {
     }
 
     private Dictionary<string, object> BuildDetailedConfigValues(string ruleKey) {
+        if (GetSelectedSubRule() == RegionalTurnGameState.FourSeas)
+            return new Dictionary<string, object> { { "high_minimum", newChineseShowdownToggle.isOn } };
         if (ruleKey == NewChineseGameState.RuleId)
             return new Dictionary<string, object> {
                 { CreateRoomKeys.ExchangeThree, newChineseExchangeThreeToggle.isOn },
@@ -596,6 +603,7 @@ public partial class CreatePanel {
             int selected = state.SelectedIndices.TryGetValue(option.Key, out int index)
                 ? Mathf.Clamp(index, 0, option.ValueCount - 1)
                 : option.DefaultIndex;
+            if (ruleKey == "riichi" && option.Key.StartsWith("kansai_") != (GetSelectedRiichiSubRule() == "riichi/kansai")) continue;
             result[option.Key] = option.GetValue(selected);
         }
         if (state.Definition.FanTable != null) {
@@ -621,13 +629,25 @@ public partial class CreatePanel {
         CaptureDetailedConfigSnapshot(state);
         if (ruleKey == "riichi") {
             bool captain = WashizuDoubles.IsEnabled(GetSelectedRiichiSubRule());
+            bool kansai = GetSelectedRiichiSubRule() == "riichi/kansai";
+            bool aotenjou = GetSelectedRiichiSubRule() == "riichi/aotenjou";
+            foreach (Transform row in state.Content) {
+                if (row.name.StartsWith("Section_") || row.name.StartsWith("DetailedConfig_")) {
+                    bool isKansaiRow = row.name == "Section_彩色宝牌" || row.name.StartsWith("DetailedConfig_kansai_");
+                    bool isAotenjouRow = row.name == "Section_青天井设置" || row.name.StartsWith("DetailedConfig_aotenjou_");
+                    row.gameObject.SetActive(kansai ? isKansaiRow : (!isKansaiRow && (!isAotenjouRow || aotenjou)));
+                }
+            }
+            var jump = state.Panel.transform.Find("Dialog/HeaderPanel/SectionJump");
+            if (jump) jump.gameObject.SetActive(!kansai);
+            if (state.PresetDescription) state.PresetDescription.gameObject.SetActive(!kansai);
             foreach (string key in WashizuDoubles.FixedOptions.Keys) {
                 var row = state.Content.Find("DetailedConfig_" + key);
-                if (row) row.gameObject.SetActive(!captain);
+                if (row) row.gameObject.SetActive(!captain && !kansai);
             }
             var teammateRow = state.Content.Find("DetailedConfig_" + WashizuDoubles.VisibleTeammateHandKey);
             if (teammateRow) teammateRow.gameObject.SetActive(captain);
-            if (state.PresetDropdown) state.PresetDropdown.transform.parent.gameObject.SetActive(!captain);
+            if (state.PresetDropdown) state.PresetDropdown.transform.parent.gameObject.SetActive(!captain && !kansai);
             if (captain && state.PresetDescription) state.PresetDescription.text = WashizuDoubles.Description;
             else RefreshDetailedConfigPresetSelection(state);
         }

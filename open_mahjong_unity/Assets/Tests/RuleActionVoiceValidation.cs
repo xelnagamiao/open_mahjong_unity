@@ -12,6 +12,7 @@ public static class RuleActionVoiceValidation {
             throw new InvalidOperationException("Run voice validation outside Play mode.");
         const BindingFlags statics = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         foreach (var type in new[] {
+            typeof(BeijingRuleBootstrap), typeof(NewChineseRuleBootstrap), typeof(DuocaiRuleBootstrap),
             typeof(ChangchunRuleBootstrap), typeof(GuizhouRuleBootstrap), typeof(HangzhouRuleBootstrap),
             typeof(HongKongRuleBootstrap), typeof(HongzhongRuleBootstrap), typeof(ShanghaiRuleBootstrap),
             typeof(ShanxiRuleBootstrap), typeof(TuidaoRuleBootstrap), typeof(WenzhouRuleBootstrap),
@@ -19,6 +20,9 @@ public static class RuleActionVoiceValidation {
         }) type.GetMethod("Register", statics).Invoke(null, null);
 
         var rows = new (string rule, string sub, string ready, string tsumo, string flower)[] {
+            ("beijing", BeijingGameState.SubRule, null, "hu", "buhua"),
+            ("new_chinese", NewChineseGameState.SubRule, "baoting", "hu", "buhua"),
+            ("duocai", DuocaiGameState.SubRule, null, "zimo", "buhua"),
             ("changchun", "changchun/mil2024", "ting", "hu", "buhua"),
             ("guizhou", GuizhouGameState.SubRule, "tianting", "hu", "buhua"),
             ("hangzhou", HangzhouGameState.SubRule, null, "hu", "buhua"),
@@ -104,6 +108,8 @@ public static class RuleActionVoiceValidation {
                     Voice("hu", row.rule == "riichi" ? "rong" : "hu");
                     Voice("buhua", row.flower);
                     foreach (string action in new[] { "gang", "angang", "jiagang" }) Voice(action, "gang");
+                    if (row.rule == "beijing" || row.rule == "new_chinese" || row.rule == "duocai")
+                        Voice("declare_kan", "gang");
                     Voice("cut", null);
                     Voice("deal_tile", null);
                     if (row.rule == "hangzhou") {

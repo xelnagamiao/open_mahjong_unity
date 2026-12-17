@@ -30,6 +30,11 @@ public static class ActionEffectRegistry {
         return translated;
     }
     static readonly Dictionary<string,string[]> ShortCaptions=new Dictionary<string,string[]>{
+        {"亮倒",new[]{"亮倒","亮倒","Open Ready","Attente ouverte","Offenes Ting","Открытое ожидание","公開聴牌","Espera abierta"}},
+        {"亮暗杠",new[]{"亮暗杠","亮暗槓","Show Kong","Kong dévoilé","Kong zeigen","Показать конг","暗槓公開","Mostrar kong"}},
+        {"埋牌",new[]{"埋牌","埋牌","Bury","Enfouir","Vergraben","Скрыть","伏せ牌","Enterrar"}},
+        {"传牌",new[]{"传牌","傳牌","Pass a tile","Transmettre","Weitergeben","Передать","牌を渡す","Pasar ficha"}},
+        {"不传",new[]{"不传","不傳","Skip","Passer","Auslassen","Пропуск","見送り","Omitir"}},
         {"明牌+报听",new[]{"明牌报听","明牌報聽","Open Ready","Annonce à main ouverte","Offenes Ting","Открытое объявление","明示聴牌","Espera abierta"}},
         {"花胡",new[]{"花和","花和","Flower wins","Victoire par les fleurs","Blumengewinn","Победа цветами","花牌和了","Victoria con flores"}},
         {"起手胡",new[]{"起手和","起手和","Initial-hand win","Victoire initiale","Gewinn mit der Anfangshand","Победа с начальной рукой","配牌和了","Victoria inicial"}},

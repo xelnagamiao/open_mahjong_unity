@@ -18,6 +18,12 @@ namespace Riichi {
         public bool IsRiichiDeclarationRon;
         public bool IsPostKanDiscardRon;
         public bool IsSanma;
+        public bool IsKansai;
+        public bool IsAotenjou;
+        public string AotenjouYakumanMode = "compound";
+        public string AotenjouKokushiFu = "standard";
+        public bool IsRenhou;
+        public List<int> ExtractedNorth;
         public int NukiCount;
         public string SanmaTsumo = "loss";
 
@@ -68,6 +74,8 @@ namespace Riichi {
             LocalDaisharin = Flag("local_daisharin", false);
             KazoeLimit = values.TryGetValue("kazoe_limit", out var kazoe) ? kazoe.ToString() : "yakuman";
             SanmaTsumo = values.TryGetValue("sanma_tsumo", out var sanma) ? sanma.ToString() : "loss";
+            AotenjouYakumanMode = values.TryGetValue("aotenjou_yakuman_mode", out var ym) ? ym.ToString() : "compound";
+            AotenjouKokushiFu = values.TryGetValue("aotenjou_kokushi_fu", out var kf) ? kf.ToString() : "standard";
         }
 
         public List<int> DoraIndicators = new List<int>();

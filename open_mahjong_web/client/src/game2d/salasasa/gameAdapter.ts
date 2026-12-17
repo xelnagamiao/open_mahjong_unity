@@ -30,6 +30,7 @@ export function duocaiTileToMmcr(tile:number):number {
 }
 export function salasasaTileToMmcr(tile: number | null | undefined): number {
   if (!tile || tile < 0) return 0
+  if ([105, 205, 305].includes(tile) || (tile >= 7011 && tile <= 8047)) return 0x10000 + tile
   if ([61,62,63,64,71,72,73,74,81].includes(tile)) return 0x100 + tile
   const normalized = tile === 105 ? 15 : tile === 205 ? 25 : tile === 305 ? 35 : tile
   const suit = Math.floor(normalized / 10)
@@ -56,7 +57,7 @@ export function mmcrTileToSalasasa(tile: number | null | undefined): number {
   return 0
 }
 
-function parseMeld(target: string, mask: number[] | undefined, ownerSeat: number): MeldSnapshot | null {
+export function parseMeld(target: string, mask: number[] | undefined, ownerSeat: number): MeldSnapshot | null {
   if (!target) return null
   const prefix = target[0]
   const rawTile = Number(target.slice(1))
@@ -66,7 +67,7 @@ function parseMeld(target: string, mask: number[] | undefined, ownerSeat: number
     ? mask!.slice(0, horizontalPairIndex).filter((value, index) => index % 2 === 0 && !isMeldStack(value) && value !== 3 && value !== 4).length
     : horizontalPairIndex >= 0 ? Math.floor(horizontalPairIndex / 2) : 0
   const presentation = reserved || target === "G51"
-    ? { physical_mask: mask!.map((value, index) => index % 2 ? salasasaTileToMmcr(value) : value) } : {}
+    ? { physical_mask: (mask ?? []).map((value, index) => index % 2 ? salasasaTileToMmcr(value) : value) } : {}
   const meldFromRel = ([1, 2, 3][horizontalTilePosition] ?? 1) as number
   void ownerSeat
   if (prefix.toLowerCase() === 's') {

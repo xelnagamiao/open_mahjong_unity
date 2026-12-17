@@ -24,6 +24,8 @@ internal static class GuangdongLocalTips {
     }
 
     internal static HashSet<int> Waiting(TingpaiQuery query, bool record, int seat = 0) {
+        if (query.SubRule == GuangdongStandardHints.SubRule)
+            return GuangdongStandardHints.Waiting(query.Hand, query.Melds);
         if (localRequests.TryGetValue(record ? seat : -1, out var request)) {
             return new HashSet<int>(
                 LocalHintSnapshots.Rows(request, query.Hand, query.OnReady)?.Properties().Select(p => int.Parse(p.Name))
@@ -33,6 +35,12 @@ internal static class GuangdongLocalTips {
     }
 
     internal static WaitTileHint Describe(WaitHintQuery query) {
+        if (query.SubRule == GuangdongStandardHints.SubRule) {
+            localRequests.TryGetValue(query.Record?.SelfPlayerIndex ?? -1, out var snapshot);
+            JObject context = snapshot?["context"] as JObject;
+            if (context == null && query.DetailedConfig != null) context = JObject.FromObject(query.DetailedConfig);
+            return GuangdongStandardHints.Describe(query.HandWithWin, query.Melds, query.HepaiTile, context);
+        }
         if (localRequests.TryGetValue(query.Record?.SelfPlayerIndex ?? -1, out var request)) {
             var before = new List<int>(query.HandWithWin ?? new List<int>());
             before.Remove(query.HepaiTile);

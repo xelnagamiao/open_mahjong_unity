@@ -12,7 +12,7 @@ import {
   pickTileCoverColor,
   type SceneAppearanceSettings,
 } from '../../lib/sceneAppearance'
-import { ensureTexturesLoaded, setTileThemes } from './textures'
+import { ensureHongqueTexturesLoaded, ensureTexturesLoaded, setTileThemes } from './textures'
 import {
   getGameFontFamily,
   setGameFontTheme,
@@ -40,6 +40,18 @@ export type { WaitInfoData, AssistSettings }
 
 const AUTO_WIN_DELAY_MS = 1600
 const AUTO_DISCARD_DELAY_MS = 500
+
+// 按完整动作名匹配，让抢杠和的赢家报和。
+const CLAIM_CALLS = new Map<string, { label: string; voice: 'chi' | 'peng' | 'gang' | 'hu' }>([
+  ['chow', { label: '吃', voice: 'chi' }],
+  ['pung', { label: '碰', voice: 'peng' }],
+  ['melded_kong', { label: '杠', voice: 'gang' }],
+  ['added_kong', { label: '杠', voice: 'gang' }],
+  ['concealed_kong', { label: '杠', voice: 'gang' }],
+  ['discard_win', { label: '和', voice: 'hu' }],
+  ['rob_added_kong_win', { label: '和', voice: 'hu' }],
+  ['self_drawn_win', { label: '和', voice: 'hu' }],
+])
 
 type ViewerSyncContext = {
   category: string
@@ -109,6 +121,7 @@ function readResultSourceSeat(
  */
 export class MahjongScene {
   localizationRule = 'guobiao'
+  private ruleProfile = 'guobiao'
   // ── Pixi ──────────────────────────────────────────────────────────
   private app: Application | null = null
   private readonly backgroundLayer = new Container()
@@ -149,6 +162,10 @@ export class MahjongScene {
   private currentStageCounter = 0
   // private lastEventUi64Value = 0
   private currentViewerActions: Array<Record<string, any>> = []
+  private riichiDeclarationPending = false
+  private baseForbiddenDiscards = new Set<number>()
+  private riichiCandidateTiles = new Set<number>()
+  private exchangeSelectionActive = false
   private currentPendingStatus = 'none'
   private inputEnabled = false
   private openingReplacementTile: Tile | null = null
@@ -237,6 +254,11 @@ export class MahjongScene {
 
   setPresentationMode(mode: ScenePresentationMode): void {
     this.presentationMode = mode
+  }
+
+  setRuleProfile(rule: string): void {
+    this.ruleProfile = rule || 'guobiao'
+    this.localizationRule = this.ruleProfile
   }
 
   setReplayRecordVersion(version: number): void {
@@ -364,6 +386,12 @@ export class MahjongScene {
     await ensureTexturesLoaded()
     if (this.destroyed || generation !== this.mountGeneration || !hostElement.isConnected) {
       return false
+    }
+    if (this.ruleProfile.startsWith('hongque')) {
+      await ensureHongqueTexturesLoaded()
+      if (this.destroyed || generation !== this.mountGeneration || !hostElement.isConnected) {
+        return false
+      }
     }
 
     const { width: initialWidth, height: initialHeight } = this.getViewportSize()
@@ -721,11 +749,19 @@ export class MahjongScene {
   }
 
   private rememberViewer(viewer: Record<string, any>): void {
-    if (this.hands[0]) this.hands[0].forbiddenDiscards = new Set(viewer.forbidden_discard_tiles ?? [])
+    this.baseForbiddenDiscards = new Set(viewer.forbidden_discard_tiles ?? [])
+    this.riichiDeclarationPending = false
+    this.endExchangeSelection()
+    if (this.hands[0]) {
+      this.hands[0].forbiddenDiscards = new Set(this.baseForbiddenDiscards)
+      this.hands[0].drawnTileOnly = Boolean(viewer.drawn_tile_only)
+    }
     this.currentPendingStatus = typeof viewer.pending === 'string' ? viewer.pending : 'none'
     const incoming = Array.isArray(viewer.available_actions)
       ? viewer.available_actions as Array<Record<string, any>>
       : []
+    const riichi = incoming.find(action => action.kind === 'riichi_mode')
+    this.riichiCandidateTiles = new Set(riichi?.riichi_candidate_tiles ?? [])
     this.currentViewerActions = this.appearance.forcePassEnabled
       ? incoming
       : incoming.filter((action) => action.kind !== 'force_pass')
@@ -745,6 +781,7 @@ export class MahjongScene {
     // Clear before sending so a bubbling pointer event cannot submit a second
     // action (for example chow followed by the double-click pass shortcut).
     this.clearViewerDecision()
+    this.riichiDeclarationPending = false
     this.sendToServer('game.input', {
       ...payload,
       stage_counter: this.currentStageCounter,
@@ -757,6 +794,7 @@ export class MahjongScene {
   }
 
   private clearViewerDecision(): void {
+    this.endExchangeSelection()
     this.currentPendingStatus = 'none'
     this.currentViewerActions = []
     this.clearPendingChoicesTimeout()
@@ -887,6 +925,11 @@ export class MahjongScene {
       use_drawn_tile: action.use_drawn_tile,
       ui64_value: action.ui64_value,
       server_action: action.server_action,
+      label: action.label,
+      candidate_id: action.candidate_id,
+      target_tile: action.target_tile,
+      chi_combo_index: action.chi_combo_index,
+      preview_tiles: action.preview_tiles,
     })
   }
 
@@ -1055,6 +1098,11 @@ export class MahjongScene {
       return
     }
 
+    if (this.hasAction('exchange_three')) {
+      this.beginExchangeSelection()
+      return
+    }
+
     const visibleActions = this.viewerActionsAfterMeldFilter()
     const nonDiscard = visibleActions.filter((action) => action.kind !== 'discard_tile')
     if (nonDiscard.length > 0) {
@@ -1074,11 +1122,44 @@ export class MahjongScene {
           kind: 'discard_tile',
           tile: tid,
           use_drawn_tile: useDrawn,
+          declare_riichi: this.riichiDeclarationPending,
         })
       }, this.assist.confirmDiscard)
     } else {
       this.hands[0].unwaitDiscard()
     }
+  }
+
+  get isExchangeSelectionActive(): boolean {
+    return this.exchangeSelectionActive
+  }
+
+  confirmExchangeSelection(): void {
+    if (!this.exchangeSelectionActive) return
+    const tiles = this.hands[0].getSelectedTileIds()
+    if (tiles.length !== 3) return
+    this.sendGameInput({ kind: 'exchange_three', tiles })
+  }
+
+  cancelExchangeSelection(): void {
+    if (!this.exchangeSelectionActive) return
+    this.hands[0].clearTileSelection()
+    this.beginExchangeSelection()
+  }
+
+  private endExchangeSelection(): void {
+    if (!this.exchangeSelectionActive) return
+    this.exchangeSelectionActive = false
+    this.hands[0]?.clearTileSelection()
+    this.sendToServer('game.selection', { kind: 'exchange_three', count: 0, active: false })
+  }
+
+  private beginExchangeSelection(): void {
+    this.exchangeSelectionActive = true
+    const action = this.findAvailableAction(['exchange_three'])
+    this.hands[0].beginTileSelection(3, true, tiles => {
+      this.sendToServer('game.selection', { kind: 'exchange_three', server_action: action?.server_action, count: tiles.length, active: true })
+    })
   }
 
   private syncViewerControls(
@@ -1627,7 +1708,8 @@ export class MahjongScene {
       const seat = localSeats[localDir]
       if (!seat) continue
 
-      this.names[localDir] = displayPlayerName(seat.username)
+      const tableTags = Array.isArray(seat.table_tags) ? seat.table_tags.filter(Boolean) : []
+      this.names[localDir] = [displayPlayerName(seat.username), ...tableTags].join(' · ')
       if (seat.dingque_suit != null) {
         const suit = ['','万','筒','条'][seat.dingque_suit] || '未知'
         this.names[localDir] += ` · 缺${suit}`
@@ -1727,6 +1809,7 @@ export class MahjongScene {
 
     // Display
     this.stateDisplay.setRound(this.round, this.appearance.roundLabelFormat, this.roundLabelFormatter?.(this.round))
+    this.stateDisplay.setDoraIndicators(state.dora_indicators ?? [])
     this.applyCenterScores()
     this.stateDisplay.setRemaining(this.remainingTiles)
     this.stateDisplay.setCurrent(transDir(this.currentDir, this.selfDir, this.playerCount))
@@ -1958,7 +2041,11 @@ export class MahjongScene {
           const discarderRelDir = transDir(claimDiscarderSeat, this.selfDir, this.playerCount)
           const centralTile = tile ?? 0
           const chowMode = event.ui64_value ?? 0
-          this.hands[actorDir].chowFromRiver(this.rivers[discarderRelDir], centralTile, chowMode)
+          if (event.physical_mask?.length) {
+            this.hands[actorDir].physicalMeldFromRiver(this.rivers[discarderRelDir], event.physical_mask)
+          } else {
+            this.hands[actorDir].chowFromRiver(this.rivers[discarderRelDir], centralTile, chowMode)
+          }
           if (this.presentationMode === 'replay' && !event.silent) {
             this.showReplayClaimLabel(actorDir, tr('吃'), true)
           }
@@ -1970,7 +2057,11 @@ export class MahjongScene {
           const discarderRelDir = transDir(claimDiscarderSeat, this.selfDir, this.playerCount)
           const meldFromRel = backendMeldFromRel(actorSeat, claimDiscarderSeat)
           const t = tile ?? 0
-          this.hands[actorDir].pungFromRiver(this.rivers[discarderRelDir], meldFromRel, t)
+          if (event.physical_mask?.length) {
+            this.hands[actorDir].physicalMeldFromRiver(this.rivers[discarderRelDir], event.physical_mask)
+          } else {
+            this.hands[actorDir].pungFromRiver(this.rivers[discarderRelDir], meldFromRel, t)
+          }
           if (this.presentationMode === 'replay' && !event.silent) {
             this.showReplayClaimLabel(actorDir, tr('碰'), true)
           }
@@ -1982,11 +2073,26 @@ export class MahjongScene {
           const discarderRelDir = transDir(claimDiscarderSeat, this.selfDir, this.playerCount)
           const t = tile ?? 0
           const meldFromRel = backendMeldFromRel(actorSeat, claimDiscarderSeat)
-          this.hands[actorDir].meldedKongFromRiver(this.rivers[discarderRelDir], meldFromRel, t)
+          if (event.physical_mask?.length) {
+            this.hands[actorDir].physicalMeldFromRiver(this.rivers[discarderRelDir], event.physical_mask)
+          } else {
+            this.hands[actorDir].meldedKongFromRiver(this.rivers[discarderRelDir], meldFromRel, t)
+          }
           if (this.presentationMode === 'replay' && !event.silent) {
             this.showReplayClaimLabel(actorDir, tr('杠'), true)
           }
           if (!event.silent) this.playCallSound('gang', actorDir)
+          break
+        }
+        case 'physical_meld': {
+          const discarderSeat = Number(event.discarder_seat)
+          const mask = Array.isArray(event.physical_mask) ? event.physical_mask as number[] : []
+          if (discarderSeat >= 0 && discarderSeat < this.playerCount && mask.length >= 6) {
+            const discarderRelDir = transDir(discarderSeat, this.selfDir, this.playerCount)
+            this.lastDiscarderSeat = discarderSeat
+            this.hands[actorDir].physicalMeldFromRiver(this.rivers[discarderRelDir], mask)
+          }
+          if (!event.silent) this.playCallSound(event.action_label === '吃' ? 'chi' : 'peng', actorDir)
           break
         }
         case 'rob_kong_tile': {
@@ -2080,24 +2186,15 @@ export class MahjongScene {
 
     // ── Phase A-alt: TempLabel for CLAIM events ────────────────────
     if (category === 'claim') {
-      const labelMap: Record<string, string> = {
-        chow: '吃', pung: '碰', melded_kong: '杠', added_kong: '杠',
-        concealed_kong: '杠', discard_win: '和', rob_added_kong_win: '和',
-        self_drawn_win: '和',
-      }
-      const text = tr(labelMap[kind])
+      const call = CLAIM_CALLS.get(kind)
+      const text = event.action_label ?? (call && tr(call.label))
       if (text) {
         if (this.presentationMode === 'replay') {
           this.showReplayClaimLabel(actorDir, text, true)
         } else {
           new TempLabel(this.center, actorDir, text, 1000)
         }
-        if (!event.silent) {
-          if (kind === 'chow') this.playCallSound('chi', actorDir, false)
-          else if (kind === 'pung') this.playCallSound('peng', actorDir, false)
-          else if (kind.includes('kong')) this.playCallSound('gang', actorDir, false)
-          else if (kind.includes('win')) this.playCallSound('hu', actorDir, false)
-        }
+        if (call && !event.silent) this.playCallSound(call.voice, actorDir, false)
       }
     }
 
@@ -2105,7 +2202,8 @@ export class MahjongScene {
     // Seat status
     for (const ss of seatStatus) {
       const dir = transDir(ss.seat_index as number, this.selfDir, this.playerCount)
-      this.names[dir] = displayPlayerName(ss.username)
+      const tableTags = Array.isArray(ss.table_tags) ? ss.table_tags.filter(Boolean) : []
+      this.names[dir] = [displayPlayerName(ss.username), ...tableTags].join(' · ')
       this.duplicateRemainingTiles[dir] = ss.duplicate_remaining_tile_count as number | undefined
       if (typeof ss.rank === 'string') this.ranks[dir] = ss.rank || '—'
       this.scores[dir] = ss.score as number ?? 0
@@ -2145,6 +2243,7 @@ export class MahjongScene {
       this.stateDisplay.setRound(this.round, this.appearance.roundLabelFormat, this.roundLabelFormatter?.(this.round))
     }
     this.stateDisplay.setRemaining(state.remaining_tile_count ?? this.remainingTiles)
+    if (Array.isArray(state.dora_indicators)) this.stateDisplay.setDoraIndicators(state.dora_indicators)
     this.applyTileCoverPalette()
     // Meld choices
     if (category === 'transition') {
@@ -2232,18 +2331,10 @@ export class MahjongScene {
     const actorDir = transDir(actorSeat, this.selfDir, this.playerCount)
 
     if (category === 'claim') {
-      const labelMap: Record<string, string> = {
-        chow: '吃', pung: '碰', melded_kong: '杠', added_kong: '杠',
-        concealed_kong: '杠', discard_win: '和', rob_added_kong_win: '和',
-        self_drawn_win: '和',
-      }
-      const text = tr(labelMap[kind])
-      if (text) {
-        this.showReplayClaimLabel(actorDir, text, true)
-        if (kind === 'chow') this.playCallSound('chi', actorDir, false)
-        else if (kind === 'pung') this.playCallSound('peng', actorDir, false)
-        else if (kind.includes('kong')) this.playCallSound('gang', actorDir, false)
-        else if (kind.includes('win')) this.playCallSound('hu', actorDir, false)
+      const call = CLAIM_CALLS.get(kind)
+      if (call) {
+        this.showReplayClaimLabel(actorDir, tr(call.label), true)
+        if (!event.silent) this.playCallSound(call.voice, actorDir, false)
       }
       return
     }
@@ -2505,6 +2596,8 @@ export class MahjongScene {
       (action) => {
         if (action.kind === 'pass') {
           this.requestPassAction()
+        } else if (action.kind === 'riichi_mode') {
+          this.setRiichiDeclarationMode(!this.riichiDeclarationPending)
         } else {
           this.sendViewerAction(action)
         }
@@ -2515,6 +2608,25 @@ export class MahjongScene {
       () => { this.meldChoicesPanel = null },
     )
     this.playSound('08-inquire')
+  }
+
+  private setRiichiDeclarationMode(enabled: boolean): void {
+    this.riichiDeclarationPending = enabled
+    this.hands[0].forbiddenDiscards = new Set(this.baseForbiddenDiscards)
+    if (enabled) {
+      const handTiles = [...this.hands[0].rightList, ...(this.hands[0].drawnTile ? [this.hands[0].drawnTile] : [])]
+      for (const tile of handTiles) {
+        if (!this.riichiCandidateTiles.has(tile.tid)) this.hands[0].forbiddenDiscards.add(tile.tid)
+      }
+    }
+    if (this.hasAction('discard_tile')) {
+      this.hands[0].waitDiscard((tid, useDrawn) => {
+        this.countdown.stop()
+        this.clearMeldChoices()
+        this.sendGameInput({ kind: 'discard_tile', tile: tid, use_drawn_tile: useDrawn,
+          declare_riichi: this.riichiDeclarationPending })
+      }, this.assist.confirmDiscard)
+    }
   }
 
   /** Hide the meld buttons disabled in the expanded assist panel. Pass and win actions remain available. */

@@ -97,7 +97,11 @@ public sealed class HongKongGameState : TurnBasedGameState {
 
     protected override SettlementEnvelope BuildEnvelope(ShowResultInfo info) {
         var env=base.BuildEnvelope(info);
-        if (!string.IsNullOrEmpty(info.hongkong_flower_win)) { env.SkipHandReveal=true; env.WinTile=0; }
+        if (!string.IsNullOrEmpty(info.hongkong_flower_win)) {
+            env.SkipHandReveal = true;
+            env.HoldAfterHandReveal = true;
+            env.WinTile = 0;
+        }
         return env;
     }
 

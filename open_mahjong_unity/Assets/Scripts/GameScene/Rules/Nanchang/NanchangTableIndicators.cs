@@ -1,11 +1,18 @@
 using UnityEngine;
+using System;
 using System.Collections.Generic;
 
 public static class NanchangTableIndicators {
     public static NanchangInfo DisplayedInfo { get; private set; }
-    public static RoundIndicatorDisplay FieldState(NanchangInfo value) => new RoundIndicatorDisplay(new[] {
-        new RoundIndicatorTile(value?.indicator, "正"), new RoundIndicatorTile(value?.secondary, "副")
-    }, value == null || value.rule_version == NanchangGameState.StandardVersion ? null : "四人单打 · 六番封顶");
+    public static RoundIndicatorDisplay FieldState(NanchangInfo value) {
+        if (value == null || value.new_rule) return new RoundIndicatorDisplay(Array.Empty<RoundIndicatorTile>());
+        var tiles = new List<RoundIndicatorTile> {
+            new RoundIndicatorTile(value.indicator, "正"), new RoundIndicatorTile(value.secondary, "副")
+        };
+        if (value.lower_indicator.HasValue) tiles.Add(new RoundIndicatorTile(value.lower_indicator, "下"));
+        return new RoundIndicatorDisplay(tiles,
+            value.rule_version == NanchangGameState.StandardVersion ? null : "四人单打 · 六番封顶");
+    }
     public static void Refresh(NanchangInfo value, IReadOnlyDictionary<int, string> positions = null) {
         DisplayedInfo = value;
         if (Application.exitCancellationToken.IsCancellationRequested) return;
@@ -24,7 +31,7 @@ public static class NanchangTableIndicators {
 
     private static string DeclarationLabel(NanchangInfo info, int seat) {
         switch (info.declared_shapes?.Length == 4 ? info.declared_shapes[seat] : null) {
-            case "standard": return "精吊平胡";
+            case "standard": return "精吊平和";
             case "all_triplets": return "精吊大七对";
             case "seven_pairs": return "精吊小七对";
             default: return "已精吊";

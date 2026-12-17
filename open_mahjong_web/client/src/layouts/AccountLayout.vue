@@ -7,7 +7,7 @@
       <div class="account-top-actions">
         <router-link to="/" class="account-home">返回主站</router-link>
         <template v-if="auth.isLoggedIn">
-          <span class="account-user">{{ auth.username }}</span>
+          <span class="account-user" data-no-translate>{{ auth.username }} ({{ auth.userId }})</span>
           <el-button link type="danger" @click="onLogout">退出</el-button>
         </template>
         <el-button
@@ -27,6 +27,7 @@
             :key="item.index"
             class="account-nav-item"
             :class="{ active: activeMenu === item.index }"
+            replace
             :to="{ path: '/account', hash: `#${item.index}` }"
             :aria-current="activeMenu === item.index ? 'page' : undefined"
           >
@@ -49,6 +50,7 @@
         :key="item.index"
         class="account-bottom-item"
         :class="{ active: activeMenu === item.index }"
+        replace
         :to="{ path: '/account', hash: `#${item.index}` }"
         :aria-current="activeMenu === item.index ? 'page' : undefined"
       >
@@ -84,6 +86,7 @@
             :key="item.index"
             class="account-more-link"
             :class="{ active: activeMenu === item.index }"
+            replace
             :to="{ path: '/account', hash: `#${item.index}` }"
             @click="closeMore"
           >
@@ -264,7 +267,7 @@ onBeforeUnmount(() => {
 }
 
 .account-user {
-  max-width: 160px;
+  max-width: min(360px, 45vw);
   color: #606266;
   font-size: 13px;
   overflow: hidden;
@@ -425,7 +428,9 @@ onBeforeUnmount(() => {
   }
 
   .account-user {
-    display: none;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .account-body {

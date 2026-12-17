@@ -36,6 +36,9 @@ from .game_wenzhou.WenzhouGameState import WenzhouGameState
 from .game_nanchang.NanchangGameState import NanchangGameState
 from .game_shangrao.ShangraoGameState import ShangraoGameState
 from .game_new_chinese.NewChineseGameState import NewChineseGameState
+from .game_xiangshan import XiangshanGameState
+from .game_kawuxing import KawuxingGameState
+from .game_four_seas import FourSeasGameState
 from .game_beijing.BeijingGameState import BeijingGameState
 from .game_duocai.DuocaiGameState import DuocaiGameState
 from .game_hongzhong.HongzhongGameState import HongzhongGameState
@@ -44,6 +47,7 @@ from .game_singapore.SingaporeGameState import SingaporeGameState
 from .game_tuidao import TuidaoGameState
 from .game_guangdong import GuangdongGameState
 from .game_guangdong.doubles import GuangdongDoublesGameState
+from .game_guangdong.standard import GuangdongStandardGameState
 from ..game_calculation.guangdong.config import DOUBLES_SUB_RULE as GUANGDONG_DOUBLES
 from .game_shenyang import ShenyangGameState
 from .game_shanxi import ShanxiGameState
@@ -100,6 +104,8 @@ class GameStateManager:
         self.room_id_to_NanchangGameState: Dict[str, NanchangGameState] = {}
         self.room_id_to_ShangraoGameState: Dict[str, ShangraoGameState] = {}
         self.room_id_to_new_chinese: Dict[str, NewChineseGameState] = {}
+        self.room_id_to_xiangshan: Dict[str, XiangshanGameState] = {}
+        self.room_id_to_kawuxing: Dict[str, KawuxingGameState] = {}
         self.room_id_to_BeijingGameState: Dict[str, BeijingGameState] = {}
         self.room_id_to_DuocaiGameState: Dict[str, DuocaiGameState] = {}
         self.room_id_to_WuhanGameState: Dict[str, WuhanGameState] = {}
@@ -214,7 +220,7 @@ class GameStateManager:
             "zhongyong": ZhongyongGameState, "taiwan": TaiwanGameState,
             "shanghai": ShanghaiGameState, "hongque": HongqueGameState, "hongkong": HongKongGameState, "filipino": FilipinoGameState, "vietnamese": VietnameseGameState, "guangdong": TuidaoGameState,
             "shanxi": ShanxiGameState, "wuhan": WuhanGameState, "shenyang": ShenyangGameState,
-            "changchun": ChangchunGameState, "new_chinese": NewChineseGameState,
+            "changchun": ChangchunGameState, "new_chinese": NewChineseGameState, "xiangshan": XiangshanGameState, "kawuxing": KawuxingGameState,
             "free": FreeGameState, "guizhou": GuizhouGameState, "yixing": YixingGameState, "nanjing": NanjingGameState, "fuzhou": FuzhouGameState, "wenzhou": WenzhouGameState, "nanchang": NanchangGameState, "shangrao": ShangraoGameState, "beijing": BeijingGameState, "hangzhou": HangzhouGameState, "hongzhong": HongzhongGameState, "jiujiang": JiujiangGameState, "singapore": SingaporeGameState, "malaysia": MalaysiaGameState,
         }
         state_class = classes.get(room_data["room_rule"])
@@ -222,9 +228,13 @@ class GameStateManager:
             state_class = GuangdongGameState
         if room_data["room_rule"] == "guangdong" and room_data.get("sub_rule") == GUANGDONG_DOUBLES:
             state_class = GuangdongDoublesGameState
+        if room_data["room_rule"] == "guangdong" and room_data.get("sub_rule") == GuangdongStandardGameState.profile:
+            state_class = GuangdongStandardGameState
         if room_data["room_rule"] == "new_chinese" and room_data.get("sub_rule") == "new_chinese/sanhua":
             from .game_sanhua.SanhuaGameState import SanhuaGameState
             state_class = SanhuaGameState
+        if room_data["room_rule"] == "new_chinese" and room_data.get("sub_rule") == FourSeasGameState.rules.SUB_RULE:
+            state_class = FourSeasGameState
         if state_class is None:
             return Response(type="error_message", success=False, message="房间类型不支持")
         if room_data["room_rule"] == "sichuan" and room_data.get("sub_rule") == SBR_EXCHANGE_SUB_RULE:
@@ -287,6 +297,8 @@ class GameStateManager:
         for player in state.player_list:
             if player.user_id > 10 and self.is_user_in_active_game(player.user_id):
                 raise ValueError("玩家已有活跃对局")
+        if room_data.get("event_id"):
+            state.event_id = room_data["event_id"]
         state.origin_room_instance_id = room_data.get("instance_id")
         state.lifecycle_state = "running"
         state.close_reason = None

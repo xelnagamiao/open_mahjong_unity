@@ -251,6 +251,9 @@ async def send_game_packet(state, websocket, payload, viewer_index=None):
     gid = getattr(state, "gamestate_id", None)
     packet_gid = packet.get("gamestate_id")
     same_table = not packet_gid or packet_gid == str(gid)
+    display_registry = getattr(getattr(state, "game_server", None), "minecraft_table_registry", None)
+    if same_table and display_registry is not None and (packet.get("do_action_info") or packet.get("hongque_state")):
+        display_registry.offer_calls(state, packet)
     if same_table and packet.get("game_end_info"):
         from ...database.game_rewards import attach_currency_to_end_packet
         packet = attach_currency_to_end_packet(state, packet)

@@ -71,6 +71,8 @@ class Protocol(WindowProtocol):
         kind, seat = event["action"], event["player"]
         if kind == "buhua":
             record.player_action_record_buhua(self, event["tile"], seat, event["is_mo_gang"])
+        elif kind == "baoqing":
+            record.append_action_tick(self, ["sanhua", "baoqing", seat])
         elif kind == "sanhua_rob":
             record.append_action_tick(self, ["sanhua", "rob", seat, event["tile"]])
         else:

@@ -15,6 +15,8 @@ def honba_count(game):
 
 
 def next_honba(game, renchan):
+    if getattr(game, 'sub_rule', None) == 'riichi/kansai' and getattr(game, 'nagashi_mangan_winners', []):
+        return game.honba + 1 if renchan else 0
     if not option(game, 'honba_enabled'):
         return 0
     return game.honba + 1 if renchan or game.hu_class == 'ryuukyoku' else 0
@@ -57,6 +59,10 @@ def ankan_allowed(game, player, tile):
         return False
     if 'riichi' not in player.tag_list:
         return True
+    if game.sub_rule == 'riichi/kansai':
+        from ...game_calculation.riichi.kansai import waits
+        before = waits(player.hand_tiles[:-1])
+        return bool(before) and before == waits([t for t in player.hand_tiles if _normalize(t) != normal])
     if not player.hand_tiles or _normalize(player.hand_tiles[-1]) != normal:
         return False
     before = [_normalize(t) for t in player.hand_tiles[:-1]]
@@ -95,6 +101,10 @@ def ankan_allowed(game, player, tile):
 
 
 def match_should_end(game, renchan, round_after):
+    if getattr(game, 'sub_rule', None) == 'riichi/kansai':
+        return (any(p.score <= 0 or getattr(p, 'kansai_busted', False) for p in game.player_list)
+                or game.current_round >= 9
+                or game.current_round >= 6 and any(p.score >= 40000 for p in game.player_list))
     if getattr(game, 'is_team_game', False):
         from .doubles import should_end
         return should_end(game, round_after)
@@ -253,6 +263,9 @@ def finalize_scores(game):
     if getattr(game, '_riichi_finalized', False):
         return
     game._riichi_finalized = True
+    if getattr(game, 'sub_rule', None) == 'riichi/kansai':
+        from .kansai_settlement import finalize
+        return finalize(game)
     ranked = sorted(game.player_list, key=lambda p: (-p.score, p.original_player_index))
     tie_scores = {p.original_player_index: p.score for p in ranked}
     game._riichi_final_tie_scores = tie_scores

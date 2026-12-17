@@ -39,6 +39,22 @@ public partial class CreatePanel {
         RoomContent.anchoredPosition = scrollPosition;
     }
 
+    private void RefreshRiichiStartingScoreRange() {
+        bool aotenjou = GetSelectedRiichiSubRule() == "riichi/aotenjou";
+        RiichiStartingScoreInput.characterLimit = aotenjou ? 9 : 7;
+        string range = aotenjou ? "1000–500000000" : "1000–1000000";
+        string help = $"起始点数：输入 {range} 的整数，并且必须是 100 的倍数";
+        RiichiStartingScoreInput.GetComponent<CreateRoomHelpTrigger>()?.Configure(this, help);
+        RiichiStartingScoreInput.transform.parent.GetComponent<CreateRoomHelpTrigger>()?.Configure(this, help);
+        foreach (var label in RiichiStartingScorePanel.GetComponentsInChildren<TMPro.TMP_Text>(true)) {
+            var localized = label.GetComponent<LocalizedPlatformLabel>();
+            if ((localized ? localized.Source : label.text)?.StartsWith("1000–", StringComparison.Ordinal) != true) continue;
+            string hint = $"{range} 点，100 的倍数\n四家使用相同起始点数";
+            if (localized) localized.SetSource(hint);
+            else label.text = hint;
+        }
+    }
+
     private bool RiichiPresetMatches(int index) {
         var state = GetDetailedConfigState("riichi");
         if (state == null || GetSelectedRiichiSubRule() != RiichiRoomRules.Presets[index].SubRule) return false;

@@ -17,7 +17,7 @@ def analyze_shared_record_for_player(record, original_index):
     win_unit, loss_unit = statistic_units(title)
     sichuan = title.get("rule") == "sichuan"
     exchange_six = title.get("rule") == "changsha" and title.get("sub_rule") == "changsha/exchange_six"
-    own_turns = sichuan or title.get("rule") in ("zhongyong", "nanjing", "nanchang", "shangrao", "beijing", "new_chinese", "duocai", "malaysia", "fuzhou")
+    own_turns = sichuan or title.get("rule") in ("zhongyong", "nanjing", "nanchang", "shangrao", "beijing", "new_chinese", "duocai", "malaysia", "fuzhou", "xiangshan", "kawuxing")
     dealer_cut_turns = exchange_six or title.get("rule") in ("qingque", "classical", "shenyang", "wuhan")
     fractional_fan_total = Decimal(0)
     for rd in (record.get("game_round") or {}).values():
@@ -90,6 +90,11 @@ def analyze_shared_record_for_player(record, original_index):
             elif code == "c":
                 discards[actor] += 1
                 opening = False
+            elif (title.get("sub_rule") == "new_chinese/four_seas" and code == "four_seas"
+                  and len(tick) >= 4 and tick[1] == "bury"):
+                actor = _tick_int(tick, 2, actor) % count
+                discards[actor] += 1
+                opening = False
             elif title.get("rule") == "duocai" and code == "duocai" and len(tick) > 2:
                 if tick[1] == "action" and isinstance(tick[2], dict):
                     event = tick[2]
@@ -123,7 +128,7 @@ def analyze_shared_record_for_player(record, original_index):
                     fan_score = sum(int(parts[1]) for label in hu["yaku"]
                                     if isinstance(label, str) and len(parts := label.split("|")) == 4
                                     and parts[0] == "NC" and parts[2] == "番" and parts[1].isdigit())
-                if win_unit == "points" and changes is not None and title.get("rule") != "duocai":
+                if win_unit in ("points", "zi") and changes is not None and title.get("sub_rule") != "duocai/riichi":
                     fan_score = max(0, changes[winner])
                 if invalid:
                     out["cuohe_count"] += int(winner == seat)
@@ -148,7 +153,7 @@ def analyze_shared_record_for_player(record, original_index):
                         payer = _tick_int(tick, 7, actor) if len(tick) >= 9 else actor
                     if payer == seat:
                         out["deal_in_count"] += 1
-                        if loss_unit == "points" and changes is not None:
+                        if loss_unit in ("points", "zi") and changes is not None:
                             out["total_fangchong_score"] += max(0, -changes[seat])
                         else:
                             out["total_fangchong_score"] += fan_score
@@ -161,6 +166,8 @@ def analyze_shared_record_for_player(record, original_index):
                 changes = [0] * count
                 for original, mapped in enumerate(seats):
                     changes[mapped] = int(delta.get(original, delta.get(str(original), 0)))
+            elif title.get("sub_rule") == "guangdong/standard" and code == "guangdong" and len(tick) > 2 and tick[1] in ("kong_score", "refund_kongs"):
+                changes = _parse_score_changes(tick[2])
             elif title.get("sub_rule") == "guangdong/mil2023-doubles" and code == "guangdong" and len(tick) > 2 and tick[1] in ("kong_score", "penalty"):
                 changes = _parse_score_changes(tick[2])
                 if tick[1] == "penalty" and len(tick) >= 5 and tick[3] == seat and tick[4] == "false_win":
@@ -183,6 +190,8 @@ def analyze_shared_record_for_player(record, original_index):
                 changes = _parse_score_changes(tick[2])
             elif title.get("rule") == "malaysia" and code == "malaysia" and len(tick) > 2 and tick[1] == "payment":
                 changes = _parse_score_changes(tick[2])
+            elif code == "kawuxing" and len(tick) > 2 and tick[1] in ("kong", "ready_payment"):
+                changes = _parse_score_changes(tick[-1])
             elif title.get("rule") in ("shangrao", "beijing") and code == title.get("rule") and len(tick) > 2 and tick[1] == "payment" and isinstance(tick[2], dict):
                 changes = _parse_score_changes(tick[2].get("changes"))
             elif "gs" in tick:

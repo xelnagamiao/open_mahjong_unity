@@ -61,7 +61,7 @@ public partial class GameCanvas{
         // replay event already carries the confirmed first/second identity.
         string displayText = ruleId == "fuzhou" && actionType == "youjin"
             ? TableActionCatalog.Find(actionType).Announcement
-            : StandardActionCaptions.Resolve(rule, actionType);
+            : StandardActionCaptions.Announcement(rule, actionType);
         var registered = TableActionCatalog.Resolve(actionType, ruleId, displayText, qualifier);
         if (registered != null && registered.Announcement == null) return;
         if (string.IsNullOrEmpty(displayText)) displayText = registered?.Announcement;
@@ -254,7 +254,7 @@ public partial class GameCanvas{
     /// 再问词表（族登记的词），最后用通用文案。
     /// </summary>
     private static string GetActionDisplayText(string actionType, string roomRule) {
-        return StandardActionCaptions.Resolve(GameRecordManager.ResolveActionRuleManifest(roomRule), actionType);
+        return StandardActionCaptions.Announcement(GameRecordManager.ResolveActionRuleManifest(roomRule), actionType);
     }
     // 渐变消失协程
     private IEnumerator FadeOutActionDisplay(GameObject actionTextObj,Transform displayPos) {

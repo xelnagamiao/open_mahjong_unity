@@ -7,7 +7,8 @@ from pydantic import Field, StrictBool, StrictInt, field_validator
 from .room_validators import GBRoomValidator
 from .standard_room import create_standard_room, handle_create_standard_room
 
-from ..game_calculation.nanchang.rules import RULE_VERSION as EDITION, SUB_RULE, STANDARD_SUB_RULE, VERSIONS, normalize_config
+from ..game_calculation.nanchang.rules import (
+    RULE_VERSION as EDITION, SUB_RULE, STANDARD_SUB_RULE, NEW_SUB_RULE, VERSIONS, normalize_config)
 
 
 def normalize_nanchang_config(value=None, sub_rule=SUB_RULE):
@@ -56,7 +57,8 @@ class NanchangRoomValidator(GBRoomValidator):
 
 async def create_nanchang_room(manager, player_id, *, gameround=4, sub_rule=SUB_RULE, **config):
     return await create_standard_room(
-        manager, player_id, NanchangRoomValidator, 'nanchang', gameround=gameround, sub_rule=sub_rule, extra_room_fields={"hepai_limit": int(sub_rule != STANDARD_SUB_RULE)}, **config
+        manager, player_id, NanchangRoomValidator, 'nanchang', gameround=gameround, sub_rule=sub_rule,
+        extra_room_fields={"hepai_limit": int(sub_rule not in (STANDARD_SUB_RULE, NEW_SUB_RULE))}, **config
     )
 
 

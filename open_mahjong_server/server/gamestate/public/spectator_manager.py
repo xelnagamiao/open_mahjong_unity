@@ -111,7 +111,8 @@ class SpectatorManager:
         if not accepting:
             try:
                 await self._send(connection, Response(type="spectator/add_spectator",
-                    success=False, message="对局已结束，无法加入观战"))
+                    success=False, message="对局已结束，无法加入观战",
+                    gamestate_id=self.gamestate.gamestate_id))
             except Exception:
                 logger.debug("发送观战结束提示失败 user_id=%s", user_id, exc_info=True)
             return
@@ -140,6 +141,7 @@ class SpectatorManager:
                 type="spectator/add_spectator",
                 success=False,
                 message=msg,
+                gamestate_id=self.gamestate.gamestate_id,
                 message_info=MessageInfo(title="观战不可用", content=msg),
             )
             try:
@@ -162,6 +164,7 @@ class SpectatorManager:
                 type="spectator/add_spectator",
                 success=False,
                 message=msg,
+                gamestate_id=self.gamestate.gamestate_id,
                 message_info=MessageInfo(title="观战延迟", content=msg),
             )
             try:
@@ -185,7 +188,12 @@ class SpectatorManager:
         }
 
         try:
-            resp_ok = Response(type="spectator/add_spectator", success=True, message="已成功加入观战")
+            resp_ok = Response(
+                type="spectator/add_spectator",
+                success=True,
+                message="已成功加入观战",
+                gamestate_id=self.gamestate.gamestate_id,
+            )
             await self._send(connection, resp_ok)
         except Exception as e:
             logger.error(f"发送观战成功响应失败: {e}")

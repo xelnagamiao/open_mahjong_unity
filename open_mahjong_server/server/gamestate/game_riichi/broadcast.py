@@ -207,6 +207,11 @@ async def broadcast_ask_hand_action(self):
     for i in [self.current_player_index] + [j for j in range(len(self.player_list)) if j != self.current_player_index]:
         cp = self.player_list[i]
         try:
+            if self.sub_rule == 'riichi/kansai' and (cp.user_id in (0, 2, 3) or 'offline' in cp.tag_list):
+                from .kansai_bot import play
+                if self.action_dict.get(i):
+                    start_owned_task(self, play(self, i, self.action_dict[i], self.game_status))
+                continue
             if "offline" in cp.tag_list:
                 if self.action_dict.get(i, []):
                     start_owned_task(self, offline_auto_action(self, i, self.action_dict[i], bot_ask_hand_game_status(self, i)))
@@ -259,6 +264,11 @@ async def broadcast_ask_other_action(self):
     for i, cp in enumerate(self.player_list):
         try:
             if not self.action_dict.get(i):
+                continue
+            if self.sub_rule == 'riichi/kansai' and (cp.user_id in (0, 2, 3) or 'offline' in cp.tag_list):
+                from .kansai_bot import play
+                if self.action_dict.get(i):
+                    start_owned_task(self, play(self, i, self.action_dict[i], self.game_status))
                 continue
             if "offline" in cp.tag_list:
                 if self.action_dict.get(i, []):
@@ -420,6 +430,7 @@ async def broadcast_result(
     langyong_scored_points: Optional[int] = None,
     pao_liable_player_index: Optional[int] = None,
     pao_type: Optional[str] = None,
+    kansai_chips: Optional[List[int]] = None,
     simultaneous_hu_hands: Optional[Dict[int, List[int]]] = None,
     skip_hand_reveal: Optional[bool] = None,
     silent: bool = False,
@@ -478,6 +489,7 @@ async def broadcast_result(
                     langyong_scored_points=langyong_scored_points,
                     pao_liable_player_index=pao_liable_player_index,
                     pao_type=pao_type,
+                    kansai_chips=kansai_chips,
                     simultaneous_hu_hands=simultaneous_hu_hands,
                     skip_hand_reveal=skip_hand_reveal,
                     silent=True if silent else None,

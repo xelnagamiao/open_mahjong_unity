@@ -35,7 +35,7 @@ internal static class BeijingRuleBootstrap {
             SettlementTotal=q=>new SettlementTotalDisplay{FanText=$"基本分 {q.HuScore}点",ScoreText=q.WinnerPointDelta.HasValue?$"{q.WinnerPointDelta.Value:+#;-#;0}点":""},
             ScoreboardFanText=q=>$"{q.HuScore}点",
             HuPresentationAction=(word,fans,config)=>fans?.Any(f=>BeijingText.FanName(f)=="混儿杠")==true?"hun_gang":word,
-            ActionVoice=word=>word=="hu_self"||word=="hun_gang"?"hu":word=="tianting"?"tianting":null,
+            ActionVoice=word=>word=="declare_kan"?"gang":word=="hu_self"||word=="hun_gang"?"hu":word=="tianting"?"tianting":null,
             RoundIndicators=info=>BeijingTableIndicators.FieldState(info?.beijing_info),
             DefaultHepaiLimit=0,HasFlowerReplacement=false,PeekAnkan=true,ShowsRonDangerHints=false,RonWinTileTravelsFromRiver=true,
             AdjustHepaiPresentation=(request,robbed)=>{if(robbed){request.WinTileMode=HepaiWinTilePresentMode.RonInstantThenPause;request.RestoreRecordHandFromSnapshot=true;request.IsQianggang=false;request.DiscardPlayerPosition=null;}},

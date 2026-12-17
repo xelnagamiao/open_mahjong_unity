@@ -175,9 +175,12 @@ def second_suited_chow(s):
 
 def test_clear_declaration_before_third_call_locks_supplier():
     s=hand_state()
+    s.start_game_recording()
+    s.start_round_recording()
     p=s.player_list[0]
     w=invoke(s,second_suited_chow(s),{0:"baoqing"})
     assert p.baoqing and "baoqing" not in w["actions"][0]
+    assert s.game_record["game_round"]["round_index_1"]["action_ticks"].count(["sanhua", "baoqing", 0]) == 1
     s.player_list[2].discard_tiles=[17]
     s.player_list[2].riichi_flags=[False]
     w=s.window(Phase.RESPONSE,2,17,s.claims(2,17))

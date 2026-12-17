@@ -368,7 +368,9 @@ class RecordSim:
                 return
             if action in ("gd", "bd", "nd"):
                 from ....game_calculation.riichi.sanma import replacement_index
-                self.current_tiles_list.pop(replacement_index(self.replacement_draw_count, self.player_count == 3))
+                index = -1 if self.game_title.get('sub_rule') == 'riichi/kansai' else replacement_index(
+                    self.replacement_draw_count, self.player_count == 3)
+                self.current_tiles_list.pop(index)
                 self.replacement_draw_count += 1
             return
         if not self.current_tiles_list:
@@ -703,7 +705,8 @@ class RecordSim:
             winner = self.players[hepai]
             cuohe = "错和" in parse_hu_fan_list(tick, 5)
             winner.is_hu = not cuohe
-            if not cuohe and tick[2] in ("hu_first", "hu_second", "hu_third"):
+            instant = len(tick) > 16 and tick[16] == "1"
+            if not cuohe and not instant and tick[2] in ("hu_first", "hu_second", "hu_third"):
                 if self.last_winnable_tile_id >= 10 and not winner.has_ron_winning_tile:
                     winner.tile_list.append(self.last_winnable_tile_id)
                     winner.has_ron_winning_tile = True

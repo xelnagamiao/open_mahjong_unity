@@ -21,7 +21,14 @@ test('packaged WebGL worker calculates without network and preserves response id
   assert.deepEqual(JSON.parse(JSON.stringify(replies[1].result.waiting_tiles)),[45,46])
   assert.equal(replies[2].result.kind,'ron_only')
   assert.equal(replies[2].result.label,'仅点和')
-  assert.deepEqual(replies.map(row=>row.id),[10,11,12])
+  self.onmessage({data:{id:13,kind:'regional.snapshot',body:{
+    rule:'nanchang',hand:[11,12,13,21,22,23,31,32,33,41,41,41,45],melds:[],
+    context:{index:1,rule_version:'nanchang-new',indicator:null,missed_fan:-1,peida:false,declared_jingdiao:false,discarded:[]},
+  }}})
+  assert.deepEqual([...replies[3].result.waiting_tiles],[45])
+  const middle = replies[3].result.waiting_details[45]
+  assert.deepEqual([middle.points_min,middle.points_max,middle.self_draw_points,middle.unit],[16,16,32,'子'])
+  assert.deepEqual(replies.map(row=>row.id),[10,11,12,13])
 })
 
 test('packaged Guobiao worker preserves opening timing and actual self draw eligibility',()=>{

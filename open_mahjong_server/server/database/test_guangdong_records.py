@@ -15,6 +15,7 @@ from .taiwan.store_taiwan import store_taiwan_game_record
 from .player_recent_records import get_player_recent_records, update_player_recent_records
 from .scene_stats import record_game_metrics
 from ..game_calculation.guangdong.config import DEFAULT_CONFIG, SUB_RULE
+from ..game_calculation.guangdong.standard import DEFAULT_CONFIG as STANDARD_CONFIG, SUB_RULE as STANDARD_SUB_RULE
 from ..game_calculation.tuidao.rules import SUB_RULE as TUIDAO_SUB_RULE
 from ..room.tuidao_room import CONFIG as TUIDAO_CONFIG
 
@@ -31,6 +32,8 @@ def players():
 
 def record(sub_rule=SUB_RULE, *, require_minimum=True, room_type="custom"):
     config = {**DEFAULT_CONFIG, "require_minimum_score": require_minimum} if sub_rule == SUB_RULE else dict(TUIDAO_CONFIG)
+    if sub_rule == STANDARD_SUB_RULE:
+        config = dict(STANDARD_CONFIG)
     return {
         "game_title": {
             "rule": "guangdong", "sub_rule": sub_rule, "room_type": room_type,
@@ -71,7 +74,7 @@ def test_new_and_legacy_record_stores_use_the_generic_unfiltered_adapter():
     assert DatabaseManager.store_tuidao_game_record is store_taiwan_game_record
 
 
-@pytest.mark.parametrize("sub_rule", [SUB_RULE, TUIDAO_SUB_RULE])
+@pytest.mark.parametrize("sub_rule", [SUB_RULE, TUIDAO_SUB_RULE, STANDARD_SUB_RULE])
 @pytest.mark.parametrize("require_minimum", [False, True])
 @pytest.mark.parametrize("room_type", ["custom", "events"])
 def test_store_keeps_subrule_exact_config_joker_data_and_event_metrics(sub_rule, require_minimum, room_type):
@@ -108,7 +111,7 @@ def test_generic_bot_record_exclusion_still_applies_to_new_rule():
     db._get_connection.assert_not_called()
 
 
-@pytest.mark.parametrize("sub_rule", [SUB_RULE, TUIDAO_SUB_RULE])
+@pytest.mark.parametrize("sub_rule", [SUB_RULE, TUIDAO_SUB_RULE, STANDARD_SUB_RULE])
 def test_database_record_list_and_detail_preserve_family_identity(sub_rule):
     db, _, cursor = database()
     rows = player_rows(sub_rule)
@@ -159,7 +162,7 @@ def test_websocket_list_and_detail_roundtrip_keep_raw_joker_events_and_config(su
     assert detail["record_detail"]["record"] == source and detail["record_detail"]["cloud_saved"]
 
 
-@pytest.mark.parametrize("sub_rule", [SUB_RULE, TUIDAO_SUB_RULE])
+@pytest.mark.parametrize("sub_rule", [SUB_RULE, TUIDAO_SUB_RULE, STANDARD_SUB_RULE])
 def test_guangdong_custom_records_update_and_read_recent_placements(sub_rule):
     db, conn, cursor = database()
     source = record(sub_rule)
@@ -168,7 +171,8 @@ def test_guangdong_custom_records_update_and_read_recent_placements(sub_rule):
     update_player_recent_records(cursor, "gd-unit-record", source)
     updates = [call for call in cursor.execute.call_args_list if "UPDATE player_recent_records SET" in call.args[0]]
     assert len(updates) == 4
-    statistics_key = "guangdong" if sub_rule == SUB_RULE else "guangdong_tuidao"
+    statistics_key = {SUB_RULE: "guangdong", TUIDAO_SUB_RULE: "guangdong_tuidao",
+                      STANDARD_SUB_RULE: "guangdong_standard"}[sub_rule]
     assert all(call.args[1][3:] == (statistics_key, "custom") for call in updates)
     placements = updates[0].args[1][0].adapted
     assert placements[0]["game_id"] == "gd-unit-record" and placements[0]["rank"] == 1
@@ -182,6 +186,15 @@ def test_guangdong_custom_records_update_and_read_recent_placements(sub_rule):
     other_statistics_key = "guangdong_tuidao" if sub_rule == SUB_RULE else "guangdong"
     assert recent[other_statistics_key]["custom"] == {"placements": [], "big_win": None}
     conn.commit.assert_called_once()
+
+
+def test_standard_fan_names_use_standard_namespace():
+    from .statistics_fans import fan_names
+    from .subrule_fans import parse_fan_label
+    names = fan_names(STANDARD_SUB_RULE)
+    assert len(names) == 30 and "鸡和" in names and "四鬼和" not in names
+    assert "海底炮" in names and "海底炮" not in fan_names("guangdong/mil2023-doubles")
+    assert parse_fan_label("GD|last_discard|8|海底炮", "guangdong") == ("海底炮", 1)
 
 
 @pytest.mark.parametrize("sub_rule", [SUB_RULE, TUIDAO_SUB_RULE])

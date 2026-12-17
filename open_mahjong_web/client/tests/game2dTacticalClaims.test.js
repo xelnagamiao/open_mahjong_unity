@@ -117,6 +117,31 @@ function createTable(t, onInput = noop) {
   return { scene, adapter, sent, melds, action, ask }
 }
 
+test('抢杠和由和牌者报和，静音申请不重复播报', (t) => {
+  const { scene, action } = createTable(t)
+  const voices = []
+  scene.playCallSound = (voice, dir) => voices.push([voice, dir])
+  action('jiagang', 1, 3, { is_claim: true, combination_target: 'k13' })
+  action('jiagang', 1, 4, { is_claim: true, combination_target: 'k13', silent: true })
+  const win = action('hu_first', 2, 5, { is_claim: true })
+  assert.equal(win.events[0].event.kind, 'rob_added_kong_win')
+  assert.deepEqual(voices.map(([voice]) => voice), ['gang', 'hu'])
+  assert.notEqual(voices[0][1], voices[1][1])
+})
+
+test('回放按申请动作报杠和抢杠和，保留连续杠并跳过静音帧', (t) => {
+  const { scene } = createTable(t)
+  const voices = []
+  scene.presentationMode = 'replay'
+  scene.showReplayClaimLabel = noop
+  scene.playCallSound = (voice) => voices.push(voice)
+  scene.applyReplayCue('claim', { kind: 'concealed_kong', actor_seat: 1 })
+  scene.applyReplayCue('claim', { kind: 'added_kong', actor_seat: 1 })
+  scene.applyReplayCue('claim', { kind: 'added_kong', actor_seat: 1, silent: true })
+  scene.applyReplayCue('claim', { kind: 'rob_added_kong_win', actor_seat: 2 })
+  assert.deepEqual(voices, ['gang', 'gang', 'hu'])
+})
+
 function getButton(scene, label) {
   const panel = scene.meldChoicesPanel
   assert.ok(panel instanceof MeldChoices, 'expected a real MeldChoices panel')

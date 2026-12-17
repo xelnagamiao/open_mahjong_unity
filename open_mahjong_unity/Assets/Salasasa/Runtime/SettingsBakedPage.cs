@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,5 +20,11 @@ namespace Salasasa.Home
         public Button randomizeButtonSamples;
         public RectTransform buttonSamples, countdownSample, actionEffectsSection;
         public Slider countdownProgress;
+
+        [System.NonSerialized]
+        internal Dictionary<int, Vector2> authoredControlPositions;
+
+        [System.NonSerialized]
+        internal float[] authoredSectionBottomPadding;
     }
 }

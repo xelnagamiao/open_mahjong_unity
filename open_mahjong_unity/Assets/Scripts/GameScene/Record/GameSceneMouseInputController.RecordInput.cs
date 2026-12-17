@@ -37,6 +37,7 @@ public partial class GameSceneMouseInputController {
                 return;
             }
         }
+        if (WindowFocusClickProtection.MouseBlocked) return;
         if (Input.GetMouseButton(1)) {
             CancelRecordScreenHold();
             if (Input.GetMouseButtonDown(1) && manager != null && !IsRecordNavigationPointerBlocked(position)) {
@@ -168,6 +169,13 @@ public partial class GameSceneMouseInputController {
     }
 
     private void CancelRecordScreenHold() => recordScreenHolding = false;
+
+    internal void CancelMouseGestures() {
+        if (recordTouchFingerId < 0) CancelRecordScreenHold();
+        _lastLeftClickTime = _lastRightClickTime = -1f;
+        _rightPressSnapshotPhase = InputPhaseNone;
+        _rightPressMoqieEligible = _rightPressPassEligible = _rightHoldShortcutConsumed = false;
+    }
 
     private void OnDisable() => CancelRecordScreenHold();
     private void OnApplicationFocus(bool focused) { if (!focused) CancelRecordScreenHold(); }

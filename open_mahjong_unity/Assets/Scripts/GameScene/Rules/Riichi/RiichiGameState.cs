@@ -40,7 +40,7 @@ public class RiichiGameState : TurnBasedGameState {
     public static bool IsReadyLockTag(string tag) => tag == "riichi" || tag == "daburu_riichi";
 
     public override bool UsesClaimCandidates(string actionType) =>
-        actionType == "peng" && WashizuTile.UsesTransparentHands(Session.SubRule);
+        actionType == "peng" && (Session.SubRule == "riichi/kansai" || WashizuTile.UsesTransparentHands(Session.SubRule));
 
     public override bool TryHandleActionButtonClick(string actionType) {
         if (actionType == "riichi_cut") {
@@ -288,6 +288,7 @@ public class RiichiGameState : TurnBasedGameState {
             LangyongMultiplier = info.langyong_multiplier ?? 0,
             PaoLiablePlayerIndex = info.pao_liable_player_index,
             PaoType = info.pao_type,
+            KansaiChips = info.kansai_chips,
         };
     }
 
@@ -301,6 +302,10 @@ public class RiichiGameState : TurnBasedGameState {
                 RefreshRoundPanel();
             }
         } else if (env.HuClass == "ryuukyoku" || SpecialLiujuCaptions.IsSpecialLiuju(env.HuClass)) {
+            if (extras?.NagashiManganWinners?.Length > 0 && Session.SubRule == "riichi/kansai") {
+                RiichiSticks = 0;
+                RefreshRoundPanel();
+            }
             Game3DManager.Instance.ClearAllRiichiTenbous();
         }
     }

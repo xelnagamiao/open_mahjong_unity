@@ -80,6 +80,11 @@ public partial class CreatePanel {
         _lastDefaultRoomName = GetDefaultRoomName();
         roomNameInput.text = _lastDefaultRoomName;
         ApplyRuleDefaults(_ruleState);
+        if (_ruleState == NanchangGameState.RuleId) {
+            NanchangUpperLowerJingToggle?.SetIsOnWithoutNotify(false);
+            NanchangBuriedMineToggle?.SetIsOnWithoutNotify(false);
+            NanchangSameSongToggle?.SetIsOnWithoutNotify(false);
+        }
         if (_ruleState != "riichi" && DetailedConfigButton && DetailedConfigButton.gameObject.activeSelf)
             ResetDetailedConfig(GetDetailedConfigState(_ruleState));
         ApplyDefaultRoomPreset();

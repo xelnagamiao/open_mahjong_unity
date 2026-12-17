@@ -21,6 +21,7 @@ const { normalizeHongzhongRoomConfig } = require('./hongzhongRoomSettings');
 const { normalizeGuangdongDetails, GUANGDONG_SUB_RULES } = require('./guangdongRoomSettings');
 
 const { normalizeChangchunRoomConfig } = require('./changchunRoomSettings');
+const kansai = require('../../shared/riichiKansai.json');
 const riichiRules = require('../../shared/riichiRuleOptions.json');
 
 const MAX_PRESETS = 50;
@@ -219,7 +220,7 @@ function normalizeBaseRoomConfig(rule, raw) {
   const validSubRule = rule === 'guobiao'
     ? GUOBIAO_SUB_RULES.has(config.sub_rule)
     : rule === 'changsha' ? ['changsha/classic_double_bird', 'changsha/exchange_six'].includes(config.sub_rule)
-    : rule === 'riichi' ? ['riichi/standard', 'riichi/sanma', 'riichi/langyong', 'riichi/washizu', 'riichi/washizu_realtime', washizuCaptain.sub_rule].includes(config.sub_rule)
+    : rule === 'riichi' ? ['riichi/standard', 'riichi/aotenjou', 'riichi/sanma', 'riichi/kansai', 'riichi/langyong', 'riichi/washizu', 'riichi/washizu_realtime', washizuCaptain.sub_rule].includes(config.sub_rule)
     : rule === 'sichuan' ? ['sichuan/standard', 'sichuan/xuezhan_exchange', 'sichuan/xueliu', 'sichuan/xueliu_exchange', 'sichuan/doubles', 'sichuan/xueliu_doubles', 'sichuan/doubles_duplicate', 'sichuan/xueliu_doubles_duplicate'].includes(config.sub_rule)
     : rule === 'hongkong' ? ['hongkong/qingzhang', 'hongkong/new13', 'hongkong/new16', 'hongkong/new13_gametower', 'hongkong/new13_lianhuise', 'hongkong/qingzhang_lianhuise'].includes(config.sub_rule)
       : rule === 'guangdong' ? GUANGDONG_SUB_RULES.includes(config.sub_rule) : config.sub_rule === DEFAULT_SUB_RULES[rule];
@@ -281,6 +282,7 @@ function normalizeBaseRoomConfig(rule, raw) {
   if (rule === 'guangdong') {
     const detail = has(raw, 'detailed_config') ? raw.detailed_config : {};
     config.detailed_config = normalizeGuangdongDetails(config.sub_rule, detail, SettingsError);
+    if (config.sub_rule === 'guangdong/standard') config.tactical_call = false;
   }
   if (config.sub_rule === 'guangdong/mil2023-doubles' && ![2, 4].includes(config.game_round)) throw new SettingsError(400, '广东双打每盘八副');
   integerField(config, 'game_round', 1, 4, '圈数');
@@ -299,10 +301,22 @@ function normalizeBaseRoomConfig(rule, raw) {
   integerField(config, 'round_timer', 0, 1000, '局时');
   integerField(config, 'step_timer', 0, 100, '步时');
   const booleanKeys = Object.keys(defaults).filter(key => typeof defaults[key] === 'boolean');
-  if (rule === 'riichi') {
+  if (rule === 'riichi' && config.sub_rule === 'riichi/kansai') {
+    const detail = config.detailed_config;
+    if (!isObject(detail) || Object.keys(detail).some(k => !['kansai_color', 'kansai_tile'].includes(k))) {
+      throw new SettingsError(400, '无效的关西三人麻将配置');
+    }
+    const { kansai_color = 'blue', kansai_tile = 33 } = detail;
+    if (!['blue', 'gold'].includes(kansai_color) || !Number.isInteger(kansai_tile) || !kansai.tiles[kansai_tile]) {
+      throw new SettingsError(400, '无效的彩牌');
+    }
+    Object.assign(config, kansai.room, { detailed_config: { kansai_color, kansai_tile } });
+  } else if (rule === 'riichi') {
     if (!has(raw, 'starting_score') && config.sub_rule === 'riichi/sanma') config.starting_score = 35000;
     if (!has(raw, 'starting_score') && config.sub_rule === 'riichi/langyong') config.starting_score = 50000;
-    integerField(config, 'starting_score', 1000, 1000000, '起始点数');
+    const aotenjou = config.sub_rule === 'riichi/aotenjou';
+    if (!has(raw, 'starting_score') && aotenjou) config.starting_score = 120000;
+    integerField(config, 'starting_score', 1000, aotenjou ? 500000000 : 1000000, '起始点数');
     if (config.starting_score % 100 !== 0) throw new SettingsError(400, '起始点数必须为 100 的倍数');
     integerField(config, 'hepai_limit', 1, 64, '起和番（不含宝牌）');
     const detail = config.detailed_config;

@@ -252,7 +252,8 @@ async def minecraft_display_stream(websocket: WebSocket):
         if display is None or not secrets.compare_digest(display.token, token):
             await websocket.close(code=1008)
             return
-        await display.stream(websocket)
+        await display.stream(websocket, with_status=auth.get("table_status") == 1,
+                             board=auth.get("public_board") == 1)
         if websocket.client_state.name == "CONNECTED" and websocket.application_state.name == "CONNECTED":
             await websocket.close()
     except WebSocketDisconnect:

@@ -109,6 +109,8 @@ public partial class GameSceneMouseInputController : MonoBehaviour {
             return;
         }
 
+        if (WindowFocusClickProtection.MouseBlocked) return;
+
         // 右键快照须在 excludeRect 判断之前记录：手牌 UI 常在排除区内，否则抬起路径拿不到 pressPhase。
         if (state == StateGame && Input.GetMouseButtonDown(1)) {
             RecordRightPressSnapshot("Update按下");
@@ -268,7 +270,7 @@ public partial class GameSceneMouseInputController : MonoBehaviour {
     /// </summary>
     public void HandleExternalPointerClick(PointerEventData eventData) {
         // 主菜单等非游戏前台窗口不接收转发点击，避免挂后台时 ControPanel/手牌仍触发快捷操作。
-        if (!IsGameSceneForeground()) return;
+        if (!IsGameSceneForeground() || WindowFocusClickProtection.Blocks(eventData)) return;
 
         if (state == StateGame) {
             NormalGameStateManager gsm = NormalGameStateManager.Instance;

@@ -100,6 +100,9 @@ class Protocol:
             payload = wire.visible_action_payload(self,viewer,event)
             if event["action"] == "jiagang":
                 payload["do_action_info"]["combination_target"] = f"k{event['tile']}"
+                # 抢杠窗口前已由 declare_kan 宣告，确认帧仅更新副露。
+                if self.machine.phase == P.ROB_KONG:
+                    payload["do_action_info"]["silent"] = True
             if event["action"] in ("declare_kan", "rob_kan"):
                 payload["do_action_info"]["cut_tile"] = event["tile"]
             if event["action"] == "beijing_payment":

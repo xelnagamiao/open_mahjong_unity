@@ -1,3 +1,5 @@
+import { hongqueFaceIdToTile, isHongqueSceneTile } from './hongqueTiles'
+
 /**
  * 2D 牌面按国标数字 ID 取图：11-19万 21-29饼 31-39条 41-47字 51-58花。
  * 文件名即 ID（46.svg=白，47.svg=发），不再使用 Man/z/Zhong 等别名。
@@ -11,6 +13,8 @@ export const STANDARD_FACE_IDS: number[] = [
   ...Array.from({ length: 8 }, (_, i) => 51 + i),
   59, 105, 205, 305, 61,62,63,64,71,72,73,74,81,
 ]
+export const KANSAI_FACE_IDS = STANDARD_FACE_IDS.filter(t => (t === 11 || t === 19 || (t >= 21 && t <= 47)))
+  .flatMap(t => [7000 + t, 8000 + t])
 export const DUOCAI_FACE_IDS=[...Array.from({length:40},(_,i)=>5000+i),...[13,17,23,27,33,37].flatMap(t=>[1000+t,2000+t]),...[41,42,43,44,46].map(t=>3000+t)]
 
 export function isFlowerFaceId(id: number): boolean {
@@ -35,7 +39,7 @@ type FaceStyleOptions = { black?: boolean, guobiao?: boolean, unityFlower?: bool
 
 /** Shared by DOM images and Pixi so every view selects the same artwork. */
 export function tileFaceAssetVariant(faceId: number, options: FaceStyleOptions): 'guobiao' | 'unity' | 'black' | 'regular' {
-  if(DUOCAI_FACE_IDS.includes(faceId))return 'regular'
+  if (DUOCAI_FACE_IDS.includes(faceId) || KANSAI_FACE_IDS.includes(faceId)) return 'regular'
   const flower = isFlowerFaceId(faceId)
   if (options.guobiao && GUOBIAO_FACE_IDS.includes(faceId) && (!flower || options.unityFlower)) return 'guobiao'
   if (flower && options.unityFlower) return 'unity'
@@ -47,6 +51,8 @@ export function tileFaceAssetVariant(faceId: number, options: FaceStyleOptions):
 export function salasasaFaceId(tile: number): number {
   const value = Number(tile)
   if (!value || value < 0) return 0
+  if (isHongqueSceneTile(value)) return value
+  if (KANSAI_FACE_IDS.includes(value)) return value
   if (value === 105 || value === 205 || value === 305) return value
   return value >= 100 ? value % 100 : value
 }
@@ -71,6 +77,9 @@ export function tileFaceAssetUrl(
   faceId: number,
   options: { baseUrl: string } & FaceStyleOptions,
 ): string {
+  if (KANSAI_FACE_IDS.includes(faceId)) return `${options.baseUrl}game2d-assets/textures/kansai/${faceId}.svg`
+  const hongqueTile = hongqueFaceIdToTile(faceId)
+  if (hongqueTile) return `${options.baseUrl}game2d-assets/hongque-hand/${hongqueTile}.png`
   if(faceId>=5000&&faceId<5040)return `${options.baseUrl}rulebooks/duocai/tiles/${faceId}.png`
   if(DUOCAI_FACE_IDS.includes(faceId))return `${options.baseUrl}game2d-assets/textures/duocai/${faceId}.svg`
   const variant = tileFaceAssetVariant(faceId, options)

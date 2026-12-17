@@ -169,10 +169,280 @@ namespace Salasasa.Home
                     if (view.dropdown) view.dropdown.Hide();
         }
 
+        internal static void LayoutPageFields(SettingsBakedPage page)
+        {
+            if (!page || page.controls == null || page.sections == null || !page.content) return;
+
+            var originalSectionPositions = page.sections
+                .Select(section => section.root.anchoredPosition)
+                .ToArray();
+            page.authoredControlPositions ??= new Dictionary<int, Vector2>();
+            foreach (var field in page.controls)
+                if (field.root && !page.authoredControlPositions.ContainsKey(field.root.GetInstanceID()))
+                    page.authoredControlPositions.Add(field.root.GetInstanceID(), field.root.anchoredPosition);
+            page.authoredSectionBottomPadding ??= MeasureSectionBottomPadding(page);
+            var fieldRoots = new HashSet<RectTransform>(page.controls
+                .Where(field => field.root)
+                .Select(field => field.root));
+            var fieldKeys = new HashSet<string>(page.controls.Select(field => field.key));
+            foreach (var section in page.sections)
+            {
+                for (int i = 0; i < section.root.childCount; i++)
+                {
+                    var child = section.root.GetChild(i);
+                    if (fieldRoots.Contains(child as RectTransform)
+                        || !child.TryGetComponent<SettingsHintTarget>(out var hint)
+                        || string.IsNullOrEmpty(hint.key)) continue;
+                    child.gameObject.SetActive(fieldKeys.Contains(hint.key));
+                }
+            }
+
+            var fieldsBySection = page.controls
+                .Where(field => field.category == page.category)
+                .GroupBy(field => field.section)
+                .ToDictionary(group => group.Key, group => group.ToArray());
+
+            for (int i = 0; i < page.sections.Length; i++)
+            {
+                var section = page.sections[i];
+                if (page.actionEffectsSection && section.root == page.actionEffectsSection)
+                {
+                    section.root.gameObject.SetActive(true);
+                    continue;
+                }
+                var fields = fieldsBySection.TryGetValue(i, out var sectionFields)
+                    ? sectionFields
+                        .OrderByDescending(field => page.authoredControlPositions[field.root.GetInstanceID()].y)
+                        .ThenBy(field => page.authoredControlPositions[field.root.GetInstanceID()].x)
+                        .ToArray()
+                    : Array.Empty<SettingsStyleField>();
+                var preview = page.handPreview && page.handPreview.transform.parent == section.root
+                    ? page.handPreview.GetComponent<RectTransform>()
+                    : null;
+                bool hasAccessory = preview
+                    || IsWithin(page.actionEffectsSection, section.root)
+                    || IsWithin(page.buttonSamples, section.root)
+                    || IsWithin(page.countdownSample, section.root)
+                    || page.countdownProgress && IsWithin((RectTransform)page.countdownProgress.transform, section.root);
+                float topPadding = (section.header ? section.header.rect.height : 32) + 6;
+
+                if (!section.root || fields.Any(field => !field.root)) continue;
+                if (fields.Length == 0 && !hasAccessory)
+                {
+                    section.root.gameObject.SetActive(false);
+                    section.root.sizeDelta = new Vector2(section.root.sizeDelta.x, 0);
+                    continue;
+                }
+
+                section.root.gameObject.SetActive(true);
+                if (fields.Length == 0)
+                {
+                    LayoutAccessoryOnlySection(section, topPadding: section.header ? section.header.rect.height + 6 : 38);
+                    continue;
+                }
+
+                float sectionWidth = section.root.rect.width;
+                float fieldWidth = fields.Max(field => field.root.rect.width);
+                int columns = Mathf.Max(1, Mathf.RoundToInt((sectionWidth + 12) / (fieldWidth + 12)));
+                float rowHeight = fields.Max(field => field.root.rect.height);
+                const float rowGap = 4;
+                const float columnGap = 12;
+                int rowCount = Mathf.CeilToInt(fields.Length / (float)columns);
+                float gridHeight = topPadding + rowCount * rowHeight + (rowCount - 1) * rowGap;
+                float cellWidth = (sectionWidth - (columns - 1) * columnGap) / columns;
+                float existingGridBottom = fields
+                    .Select(field => -field.root.anchoredPosition.y + field.root.rect.height * field.root.pivot.y)
+                    .DefaultIfEmpty(topPadding)
+                    .Max();
+                float existingAccessoryBottom = 0;
+                var fieldRootSet = new HashSet<RectTransform>(fields.Select(field => field.root));
+                for (int childIndex = 0; childIndex < section.root.childCount; childIndex++)
+                {
+                    var child = section.root.GetChild(childIndex) as RectTransform;
+                    if (!child || fieldRootSet.Contains(child) || child == section.surface.rectTransform
+                        || child == section.header || child == section.rule.rectTransform
+                        || child == section.accent.rectTransform || !child.gameObject.activeSelf) continue;
+                    existingAccessoryBottom = Mathf.Max(existingAccessoryBottom,
+                        -child.anchoredPosition.y + child.rect.height * child.pivot.y);
+                }
+                float accessoryShift = gridHeight - existingGridBottom;
+                float accessoryBottom = 0;
+                for (int childIndex = 0; childIndex < section.root.childCount; childIndex++)
+                {
+                    var child = section.root.GetChild(childIndex) as RectTransform;
+                    if (!child || fieldRootSet.Contains(child) || child == section.surface.rectTransform
+                        || child == section.header || child == section.rule.rectTransform
+                        || child == section.accent.rectTransform || child == preview
+                        || !child.gameObject.activeSelf) continue;
+                    var position = child.anchoredPosition;
+                    position.y -= accessoryShift;
+                    child.anchoredPosition = position;
+                    accessoryBottom = Mathf.Max(accessoryBottom,
+                        -position.y + child.rect.height * child.pivot.y);
+                }
+                if (preview) accessoryBottom = Mathf.Max(accessoryBottom, gridHeight + 8 + preview.rect.height);
+                float sectionHeight = Mathf.Max(gridHeight, accessoryBottom) + page.authoredSectionBottomPadding[i];
+
+                for (int fieldIndex = 0; fieldIndex < fields.Length; fieldIndex++)
+                {
+                    var field = fields[fieldIndex];
+                    field.root.SetParent(section.root, false);
+                    field.root.gameObject.SetActive(true);
+                    Place(field.root,
+                        fieldIndex % columns * (cellWidth + columnGap),
+                        topPadding + fieldIndex / columns * (rowHeight + rowGap),
+                        cellWidth,
+                        rowHeight);
+                }
+
+                if (preview)
+                    Place(preview, 0, gridHeight + 8, sectionWidth, preview.rect.height);
+
+                section.root.sizeDelta = new Vector2(section.root.sizeDelta.x, sectionHeight);
+                Place(section.surface.rectTransform, 0, topPadding, sectionWidth, sectionHeight - topPadding);
+            }
+
+            var orderedSections = page.sections
+                .Select((section, index) => new { section, index })
+                .OrderByDescending(item => originalSectionPositions[item.index].y)
+                .ToArray();
+            float nextSectionTop = 0;
+            foreach (var item in orderedSections)
+            {
+                if (!item.section.root.gameObject.activeSelf) continue;
+                var rect = item.section.root;
+                rect.anchoredPosition = new Vector2(originalSectionPositions[item.index].x, -nextSectionTop);
+                nextSectionTop += rect.rect.height + 16;
+            }
+
+            float contentHeight = Mathf.Max(0, nextSectionTop - 16);
+            page.content.sizeDelta = new Vector2(page.content.sizeDelta.x, contentHeight);
+            ResizePageFrame(page, contentHeight);
+        }
+
+        static bool IsWithin(RectTransform rect, RectTransform parent)
+            => rect && parent && (rect == parent || rect.IsChildOf(parent));
+
+        static float[] MeasureSectionBottomPadding(SettingsBakedPage page)
+        {
+            var result = new float[page.sections.Length];
+            for (int i = 0; i < page.sections.Length; i++)
+            {
+                var section = page.sections[i];
+                if (page.actionEffectsSection && section.root == page.actionEffectsSection) continue;
+                var fields = page.controls.Where(field => field.category == page.category && field.section == i).ToArray();
+                float gridBottom = fields
+                    .Where(field => field.root)
+                    .Select(field => -field.root.anchoredPosition.y + field.root.rect.height * field.root.pivot.y)
+                    .DefaultIfEmpty(0)
+                    .Max();
+                float accessoryBottom = 0;
+                var fieldRoots = new HashSet<RectTransform>(fields.Where(field => field.root).Select(field => field.root));
+                for (int childIndex = 0; childIndex < section.root.childCount; childIndex++)
+                {
+                    var child = section.root.GetChild(childIndex) as RectTransform;
+                    if (!child || fieldRoots.Contains(child) || child == section.surface.rectTransform
+                        || child == section.header || child == section.rule.rectTransform
+                        || child == section.accent.rectTransform || !child.gameObject.activeSelf) continue;
+                    accessoryBottom = Mathf.Max(accessoryBottom,
+                        -child.anchoredPosition.y + child.rect.height * child.pivot.y);
+                }
+                if (page.handPreview && page.handPreview.transform.parent == section.root)
+                {
+                    var preview = page.handPreview.GetComponent<RectTransform>();
+                    accessoryBottom = Mathf.Max(accessoryBottom,
+                        -preview.anchoredPosition.y + preview.rect.height * preview.pivot.y);
+                }
+                result[i] = fields.Length == 0 && accessoryBottom == 0
+                    ? 0
+                    : Mathf.Max(0, section.root.rect.height - Mathf.Max(gridBottom, accessoryBottom));
+            }
+            return result;
+        }
+
+        static void LayoutAccessoryOnlySection(SettingsStyleSection section, float topPadding)
+        {
+            float accessoryTop = float.PositiveInfinity;
+            float accessoryBottom = 0;
+            for (int i = 0; i < section.root.childCount; i++)
+            {
+                var child = section.root.GetChild(i) as RectTransform;
+                if (!child || child == section.surface.rectTransform || child == section.header
+                    || child == section.rule.rectTransform || child == section.accent.rectTransform
+                    || !child.gameObject.activeSelf) continue;
+                float top = -child.anchoredPosition.y - child.rect.height * (1 - child.pivot.y);
+                accessoryTop = Mathf.Min(accessoryTop, top);
+                accessoryBottom = Mathf.Max(accessoryBottom,
+                    -child.anchoredPosition.y + child.rect.height * child.pivot.y);
+            }
+            if (float.IsPositiveInfinity(accessoryTop)) return;
+
+            float shift = topPadding - accessoryTop;
+            for (int i = 0; i < section.root.childCount; i++)
+            {
+                var child = section.root.GetChild(i) as RectTransform;
+                if (!child || child == section.surface.rectTransform || child == section.header
+                    || child == section.rule.rectTransform || child == section.accent.rectTransform
+                    || !child.gameObject.activeSelf) continue;
+                var position = child.anchoredPosition;
+                position.y -= shift;
+                child.anchoredPosition = position;
+            }
+
+            float height = Mathf.Max(topPadding, accessoryBottom + shift);
+            section.root.sizeDelta = new Vector2(section.root.sizeDelta.x, height);
+            Place(section.surface.rectTransform, 0, topPadding, section.root.rect.width, height - topPadding);
+        }
+
+        static void ResizePageFrame(SettingsBakedPage page, float contentHeight)
+        {
+            var presentation = page.GetComponent<SettingsPagePresentation>();
+            var scroll = presentation ? presentation.scroll : null;
+            var scrollRect = scroll ? scroll.GetComponent<RectTransform>() : null;
+            if (!page.panel || !scrollRect || !presentation.footer) return;
+
+            const float topArea = 94;
+            const float footerGap = 16;
+            const float bottomMargin = 16;
+            const float minimumPanelHeight = 360;
+            const float maximumPanelHeight = 540;
+            float footerHeight = presentation.footer.rect.height;
+            float panelHeight = Mathf.Clamp(topArea + contentHeight + footerGap + footerHeight + bottomMargin,
+                minimumPanelHeight, maximumPanelHeight);
+            float bodyHeight = Mathf.Max(1, panelHeight - topArea - footerGap - footerHeight - bottomMargin);
+
+            page.panel.sizeDelta = new Vector2(page.panel.sizeDelta.x, panelHeight);
+            if (page.panelSurface) Place(page.panelSurface.rectTransform, 0, 0, page.panel.rect.width, panelHeight);
+            if (page.panelShadow) Place(page.panelShadow.rectTransform, 4, 6, page.panel.rect.width, panelHeight);
+            if (page.ornament) Place(page.ornament.rectTransform, 4, 4, page.panel.rect.width - 8, panelHeight - 8);
+
+            var scrollPosition = scrollRect.anchoredPosition;
+            scrollPosition.y = -topArea;
+            scrollRect.anchoredPosition = scrollPosition;
+            scrollRect.sizeDelta = new Vector2(scrollRect.sizeDelta.x, bodyHeight);
+
+            var footerPosition = presentation.footer.anchoredPosition;
+            footerPosition.y = -(panelHeight - footerHeight - bottomMargin);
+            presentation.footer.anchoredPosition = footerPosition;
+
+            if (scroll.verticalScrollbar)
+            {
+                var scrollbar = scroll.verticalScrollbar.GetComponent<RectTransform>();
+                if (scrollbar)
+                {
+                    var scrollbarPosition = scrollbar.anchoredPosition;
+                    scrollbarPosition.y = -topArea - 8;
+                    scrollbar.anchoredPosition = scrollbarPosition;
+                    scrollbar.sizeDelta = new Vector2(scrollbar.sizeDelta.x, Mathf.Max(1, bodyHeight - 16));
+                }
+            }
+        }
+
         public void RefreshLayout(bool updateCanvases=true)
         {
             if (!IsBaked) return;
             ShowBakedPage(Variant, Category);
+            LayoutPageFields(currentPage);
             SyncVisibleControls();
             Fit();
             if (updateCanvases) Canvas.ForceUpdateCanvases();

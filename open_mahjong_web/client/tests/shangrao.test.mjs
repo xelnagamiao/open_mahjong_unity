@@ -1,3 +1,4 @@
+import { readRulebookWord } from './rulebookWord.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -29,14 +30,14 @@ test('bao keeps its printed identity without needing a wildcard pair',()=>{
   }
   assert.equal(solver.score(hand.map((t,i)=>i===1?15:t),26),null)
 })
-test('Shangrao publishes one rulebook directly readable in the page',async()=>{
+test('Shangrao publishes one rulebook using the current author document',async()=>{
   const {shangraoRulebooks}=await import('../src/constants/shangraoRulebooks.js')
   assert.equal(shangraoRulebooks.length,1)
-  assert.equal(shangraoRulebooks[0].url,'/rulebooks/上饶麻将规则书.html')
-  assert.equal(shangraoRulebooks[0].filename,undefined)
-  const html=fs.readFileSync(new URL('../public/rulebooks/上饶麻将规则书.html',import.meta.url),'utf8')
-  assert.ok(html.includes('宝牌可以作为万能牌使用，也可以作为普通牌使用'))
-  assert.doesNotMatch(html,/平台适用约定|历史资料|下载规则书原件|普通牌型、碰碰和保留既有用宝判定/)
+  assert.equal(shangraoRulebooks[0].url,'/rulebooks/上饶麻将规则书（0.2版，20261019）.docx')
+  const { text } = readRulebookWord(shangraoRulebooks[0])
+  assert.match(text,/版本号：V0.2/)
+  assert.ok(text.includes('宝牌可以作为万能牌使用，也可以作为普通牌使用'))
+  assert.doesNotMatch(text,/平台适用约定|历史资料|下载规则书原件|普通牌型、碰碰和保留既有用宝判定/)
 })
 test('five optional switches round trip through venue and event room payloads',()=>{
   const form=loadShangraoForm({room_rule:'shangrao'})

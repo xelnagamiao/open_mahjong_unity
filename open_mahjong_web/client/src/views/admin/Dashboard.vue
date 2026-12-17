@@ -10,6 +10,7 @@
         </el-card>
       </el-col>
     </el-row>
+    <ServiceMonitor />
     <el-card class="quick-card" shadow="never">
       <template #header>快捷入口</template>
       <el-space wrap>
@@ -32,6 +33,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import adminApi from '@/api/adminClient'
+import ServiceMonitor from '@/components/ServiceMonitor.vue'
 
 const loading = ref(true)
 const summary = ref(null)
@@ -60,6 +62,7 @@ onMounted(async () => {
 
 <style scoped>
 .page-title {
+  font-weight: 400;
   margin: 0 0 16px;
 }
 .stat-card {

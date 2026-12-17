@@ -119,6 +119,7 @@ def test_concealed_kong_and_fifth_tile_use_distinct_draw_sources(variant):
     added = [v for v in g.outbound_payloads
              if v.get('do_action_info', {}).get('action_list') == ['jiagang']]
     own = next(v['do_action_info'] for v in added if v['player_index'] == 0)
+    assert not own.get('silent')
     assert own['is_mo_gang'] and own['cut_tile'] == t.EMPEROR
     assert g.game_status == P.TURN.value
     payload = g.build_game_start_payload(1)['game_info']['players_info'][0]
@@ -141,6 +142,7 @@ def test_mixed_physical_concealed_kong_keeps_draw_identity_and_private_mask(vari
                if v.get('do_action_info', {}).get('action_list') == ['angang']]
     for packet in packets:
         action = packet['do_action_info']
+        assert not action.get('silent')
         assert action['is_mo_gang'] is (drawn_tile is not None)
         if variant == 'guobiao' and packet['player_index'] != 0:
             assert action['cut_tile'] is None
@@ -253,6 +255,54 @@ def test_draw_only_bot_never_uses_optional_actions():
     result = choose_action(g, 0, actions)
     assert result['action_type'] == 'cut' and result['TileId'] == p.hand_tiles[-1] and result['cutClass']
     assert choose_action(g, 0, ['hu', 'peng', 'gang', 'pass']) == dict(action_type='pass')
+
+
+def test_guobiao_all_melded_ron_separates_fan_from_payment_and_continues_with_negative_scores():
+    from ...database.shared_record_metrics import analyze_shared_record_for_player
+
+    g = game()
+    assert g.duocai_info()['start_scores'] == [0] * 4
+    winner = g.player_list[1]
+    winner.hand_tiles = [35]
+    winner.melds = [Meld((26, 27, 28), False, 'chi', 0), Meld((27, 28, 29), False, 'chi', 0),
+                    Meld((32, 32, 32), False, 'peng', 2), Meld((1033, 33, 33), False, 'peng', 0)]
+    g.update_melds(1)
+    turn(g, 2, [11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 35])
+    g.start_round_recording()
+    title = g.game_record['game_title']
+    assert title['starting_score'] == title['return_score'] == 0
+    apply(g, 2, 'cut', TileId=35, cutClass=True)
+    apply(g, 1, 'hu')
+    assert g.round_changes == [-8, 33, -17, -8] and not g.match_finishing
+    for viewer in range(4):
+        result = g.build_final_settlement_payload(viewer)['show_result_info']
+        assert result['hu_score'] == 9
+        assert result['player_to_score'] == dict(enumerate(g.round_changes))
+        assert result['next_status'] == 'round_end_by_ready'
+    g.finalize_round_recording()
+    ticks = g.game_record['game_round']['round_index_1']['action_ticks']
+    hu = next(t for t in ticks if t[0].startswith('hu_'))
+    assert hu[2] == 9 and hu[4] == g.round_changes
+    stats = analyze_shared_record_for_player(g.game_record, winner.original_player_index)
+    assert stats['total_fan_score'] == winner.record_counter.win_score == 33
+    assert [row['points'] for row in g.finalize_match_result()] == g.round_changes
+    g.machine.transition(P.READY)
+    g.advance_round_after_ready()
+    g.initialize_round()
+    assert g.round_start_scores == [33, -17, -8, -8]
+
+
+def test_only_riichi_ends_on_negative_scores():
+    g = game('riichi')
+    assert g.duocai_info()['start_scores'] == [40000] * 4
+    g.player_list[0].score = -100
+    g.finish_round(winner=1)
+    assert g.match_finishing
+    assert g.finalize_match_result()[0]['points'] == -40.1
+    g = game()
+    g.current_round = 16
+    g.finish_round(winner=0)
+    assert g.match_finishing
 
 
 def test_final_round_dealer_repeat_is_not_agari_yame():

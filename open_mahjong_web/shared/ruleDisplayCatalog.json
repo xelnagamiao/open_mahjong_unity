@@ -65,8 +65,16 @@
           "label": "浪涌麻将"
         },
         {
+          "sub_rule": "riichi/aotenjou",
+          "label": "青天井麻将"
+        },
+        {
           "sub_rule": "riichi/sanma",
           "label": "三人立直麻将"
+        },
+        {
+          "sub_rule": "riichi/kansai",
+          "label": "关西三人麻将"
         },
         {
           "sub_rule": "riichi/washizu",
@@ -237,6 +245,10 @@
         {
           "sub_rule": "guangdong/mil2023-doubles",
           "label": "MIL 2023（2V2 双打）"
+        },
+        {
+          "sub_rule": "guangdong/standard",
+          "label": "广东麻将（标准）"
         }
       ]
     },
@@ -395,6 +407,10 @@
         {
           "sub_rule": "nanchang/standard",
           "label": "南昌麻将（标准）"
+        },
+        {
+          "sub_rule": "nanchang/new",
+          "label": "南昌麻将（新建）"
         }
       ]
     },
@@ -483,6 +499,34 @@
         {
           "sub_rule": "new_chinese/sanhua",
           "label": "散花天才麻将"
+        },
+        {
+          "sub_rule": "new_chinese/four_seas",
+          "label": "四海麻将"
+        }
+      ]
+    },
+    {
+      "rule": "xiangshan",
+      "label": "象山麻将",
+      "subRules": [
+        {
+          "sub_rule": "xiangshan/standard",
+          "label": "象山麻将"
+        }
+      ]
+    },
+    {
+      "rule": "kawuxing",
+      "label": "卡五星麻将",
+      "subRules": [
+        {
+          "sub_rule": "kawuxing/standard",
+          "label": "游戏茶苑平台四人版"
+        },
+        {
+          "sub_rule": "kawuxing/three_player",
+          "label": "经典三人牌制"
         }
       ]
     }

@@ -2,7 +2,7 @@ from collections import Counter
 
 from ..game_zhongyong.ZhongyongGameState import ZhongyongGameState
 from ...game_calculation.duocai import tiles as t
-from ...game_calculation.duocai.config import RULE_VERSION, SUB_RULES, normalize_config
+from ...game_calculation.duocai.config import RULE_VERSION, STARTING_SCORES, SUB_RULES, normalize_config
 from ...game_calculation.duocai.evaluation import evaluate
 from ...game_calculation.duocai.furiten import discard_furiten
 from ...game_calculation.duocai.scoring import Context
@@ -28,8 +28,9 @@ class DuocaiGameState(HandFlow, Protocol, Recording, Runtime, EndOfHand, Zhongyo
         self.machine = StateMachine()
         super().__init__(game_server, data, calculation_service, db_manager, gamestate_id)
         self.player_list = [DuocaiPlayer(**vars(p)) for p in self.player_list]
+        self.starting_score = STARTING_SCORES[self.sub_rule]
         for p in self.player_list:
-            p.score = 40000
+            p.score = self.starting_score
         self.variant = self.sub_rule.split('/')[1]
         self.dora_tips = bool(data.get('dora_tips', True))
         self.rule_version, self.detailed_config = RULE_VERSION, normalize_config(data.get('detailed_config'))
@@ -41,7 +42,7 @@ class DuocaiGameState(HandFlow, Protocol, Recording, Runtime, EndOfHand, Zhongyo
         self.honba = self.riichi_sticks = 0
         self.domain_events, self.meld_choices = [], {}
         self.round_settlement, self.pending_kong = None, None
-        self.round_changes, self.round_start_scores = [0] * 4, [40000] * 4
+        self.round_changes, self.round_start_scores = [0] * 4, [self.starting_score] * 4
 
     @property
     def game_status(self):

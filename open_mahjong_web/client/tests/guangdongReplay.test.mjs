@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { analyzeRecords } from '../src/utils/recordAnalyzer.js'
-import { guangdongInfoAt, isGuangdongMilRecord, parseGuangdongFan } from '../src/utils/guangdongReplay.js'
+import { guangdongInfoAt, isGuangdongMilRecord, isGuangdongStandardRecord, parseGuangdongFan, usesGuangdongLedger } from '../src/utils/guangdongReplay.js'
 const compiled = await build({ entryPoints: [new URL('../src/game2d/replay/recordReplay.ts', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')], bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'silent' })
 const { RecordReplay, isRecordSilentTick } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString('base64')}`)
 function fixture(ticks, { sub_rule = 'guangdong/mil2023', wall = [11, 12, 13, 55, 56, 47], hands = [[55, 11, 11, 11, 11], [12], [], []], final = [0, 0, 0, 0] } = {}) {
@@ -87,6 +87,22 @@ test('广东暗杠先公示牌种，回放中间两张正面、两侧背面', ()
   const meld = r.build(0, 1).snapshot.seats[0].melds[0]
   assert.equal(meld.tile, 0x41)
   assert.deepEqual(meld.concealed_face_down, [true, false, false, true])
+})
+
+test('标准版海底保留两张，四张暗杠均扣放，买马从墙头移除', () => {
+  const detail = fixture([['ag', 11, 'F'], ['gd', 19],
+    ['guangdong', 'horses', { winner: 0, tiles: [41, 19], hits: [2, 0, 0, 0] }]], {
+    sub_rule: 'guangdong/standard', wall: [41, 19, 42],
+    hands: [[11, 11, 11, 11, 12], [14], [15], [16]],
+  })
+  assert.equal(isGuangdongStandardRecord(detail), true)
+  assert.equal(isGuangdongMilRecord(detail), false)
+  assert.equal(usesGuangdongLedger(detail), true)
+  const replay = new RecordReplay(detail)
+  assert.equal(replay.build(0, 0).snapshot.state.remaining_tile_count, 1)
+  assert.deepEqual(replay.build(0, 1).snapshot.seats[0].melds[0].concealed_face_down, [true, true, true, true])
+  assert.equal(replay.build(0, 2).snapshot.state.remaining_tile_count, 0)
+  assert.deepEqual(replay.remainingWallAt(0, 3), [])
 })
 
 test('双打双响只收走一张河牌，后续摸牌跳过和家，盘末逐笔结算', () => {

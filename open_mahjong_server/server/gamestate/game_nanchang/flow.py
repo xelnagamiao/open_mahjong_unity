@@ -96,7 +96,8 @@ class HandFlow:
         quote = self.score_win(index,"self_draw",tile)
         if p.has_draw_slot and quote and (self.standard or quote["qualifying_fan"]):
             p.missed_fan = max(p.missed_fan,quote["effective_fan"])
-        elif not p.has_draw_slot and not book.is_complete(p.hand_tiles,p.combination_tiles,indicator=self.indicator):
+        elif not p.has_draw_slot and not book.is_complete(
+                p.hand_tiles,p.combination_tiles,indicator=self.indicator,natural=self.new_rule):
             p.missed_fan = -1
         p.hand_tiles.pop(position)
         p.hand_tiles.sort()
@@ -154,7 +155,10 @@ class HandFlow:
         return self.begin_turn(index,discard_only=True)
 
     def transfer_jing(self,payer,receiver,tile):
-        if tile in book.jing_tiles(self.indicator):
+        if not self.new_rule and book.jing_value_with_options(
+                tile,self.indicator,
+                lower_indicator=self.lower_indicator if self.upper_lower_jing else None,
+                same_song=self.same_song):
             self.jing_transfers.append(dict(payer=payer,receiver=receiver,tile=tile))
 
     def declare_jingdiao(self,index):
@@ -219,6 +223,10 @@ class HandFlow:
             self.indicator_index = -1
         elif self.indicator_index > absolute:
             self.indicator_index -= 1
+        if absolute == self.lower_indicator_index:
+            self.lower_indicator_index = -1
+        elif self.lower_indicator_index > absolute:
+            self.lower_indicator_index -= 1
         tile = self.tiles_list.pop(position)
         p.hand_tiles.sort()
         p.hand_tiles.append(tile)

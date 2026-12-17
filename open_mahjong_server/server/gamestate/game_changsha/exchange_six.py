@@ -72,6 +72,7 @@ class ExchangeSixFlow:
         self.observed_waits = {}
         self.targets = {seat: {} for seat in range(4)}
         self.claim_tiles = []
+        self.claim_is_rob = False
         self.opening_done = False
         self.actual_draw_counts = {seat: 0 for seat in range(4)}
         self.first_draw_pending = set()
@@ -304,6 +305,7 @@ class ExchangeSixFlow:
         if self.phase in MULTI_ASK_PHASES:
             info.update({
                 "claim_tiles": list(self.claim_tiles),
+                "is_rob_kong": self.claim_is_rob,
                 "exchange_round": self.exchange_round,
                 "exchange_selection_seconds": state.exchange_selection_seconds,
                 "exchange_choice_seconds": self.exchange_choice_seconds(),
@@ -849,6 +851,7 @@ class ExchangeSixFlow:
         state = self.state
         opener = state.current_player_index
         self.claim_tiles = list(tiles)
+        self.claim_is_rob = rob
         results = {}
         actions = {}
         self.targets = {seat: {} for seat in range(4)}

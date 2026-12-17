@@ -118,8 +118,9 @@ internal static class GuobiaoJokerLocal {
         bool singleAllowed=allowSingle&&!way.Contains("天和")&&(!multi || h.Ghosts==0);
         var checker=flower?(Chinese_Hepai_Check)SharedFlowerScorer:SharedStandardChecker;
         int best=0;var fans=new List<string>();
-        List<string> ResolvedWay(List<int> logical,int logicalWin) {
-            var result=new List<string>(baseWay);
+        bool checkPair=Huahun(sub)&&h.Ghosts>0&&baseWay.Contains("和绝张")&&hand.Count(t=>t==win)==1;
+        List<string> ResolvedWay(List<int> logical,int logicalWin,List<string> flags=null) {
+            var result=new List<string>(flags??baseWay);
             if(singleAllowed&&Single(logical,melds,logicalWin,flower))result.Add("和单张");
             return result;
         }
@@ -131,10 +132,12 @@ internal static class GuobiaoJokerLocal {
                 var codes=h.Melds.Concat(flower?new[]{"H51"}:Array.Empty<string>()).Concat(shape.Closed).ToList();
                 var player=new PlayerTiles(new List<int>(),codes,14){initial_combination_count=h.Melds.Count};
                 var original=singleAllowed?player.DeepCopy():null;
-                var score=checker.FanCount(player,logicalWin,new List<string>(baseWay));
+                var flags=checkPair&&shape.Closed.Contains("q"+logicalWin)&&logical.Count(t=>t==logicalWin)==2
+                    ? baseWay.Where(w=>w!="和绝张").ToList() : baseWay;
+                var score=checker.FanCount(player,logicalWin,new List<string>(flags));
                 if(singleAllowed&&score.Item1+1>best) {
-                    var fixedWay=ResolvedWay(logical,logicalWin);
-                    if(fixedWay.Count>baseWay.Count)score=checker.FanCount(original,logicalWin,fixedWay);
+                    var fixedWay=ResolvedWay(logical,logicalWin,flags);
+                    if(fixedWay.Count>flags.Count)score=checker.FanCount(original,logicalWin,fixedWay);
                 }
                 Accept(score);
             }

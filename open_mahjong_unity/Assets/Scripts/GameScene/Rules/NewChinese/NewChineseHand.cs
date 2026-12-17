@@ -332,12 +332,12 @@ internal sealed class NewChineseHand {
         return flags;
     }
 
-    private int BaseFor(Shape shape, int tile, string source) {
+    private int BaseFor(Shape shape, int tile) {
         if (shape.Kind == "seven_pairs") return 3;
         if (shape.Kind != "standard") return 0;
         if (shape.Groups.All(g => !g.Chow)) return 2;
         if (shape.Win >= 0) return shape.Groups[shape.Win].Chow && shape.Groups[shape.Win].Face == tile ? 1 : 0;
-        return before.Length == 1 && exposed.All(g => g.Kind != 'G') || source == "bao_seen" && tile >= 41 ? 1 : 0;
+        return before.Length == 1 && exposed.All(g => g.Kind != 'G') ? 1 : 0;
     }
 
     private static readonly Dictionary<string,int[,]> Base = new Dictionary<string,int[,]> {
@@ -346,15 +346,24 @@ internal sealed class NewChineseHand {
         {"bao_seen", new[,]{{8,4},{24,16},{48,32},{56,32}}}
     };
 
-    internal Result Score(int winning, string source, bool dealer = false, bool payerDealer = false,
-                          int chain = 0, bool afterKong = false, int visible = 0,
+    private bool IsLastOut(int winning, IReadOnlyDictionary<int,int> visible) {
+        foreach (int tile in Legal) {
+            int shown = visible != null && visible.TryGetValue(tile, out int count) ? count : 0;
+            if (4 - hidden[tile] - shown != (tile == winning ? 1 : 0)) return false;
+        }
+        return Legal.Contains(winning);
+    }
+
+    internal Result Score(int winning, string source, bool dealer = false,
+                          int chain = 0, bool afterKong = false, IReadOnlyDictionary<int,int> visible = null,
                           int minimumFan = 0, bool exchangeThree = false) {
         bool self = source != "black" && source != "discard";
+        bool lastOut = source != "bao_draw" && IsLastOut(winning, visible);
         if (exchangeThree) minimumFan = ExchangeMinimumFan;
         Result best = null;
         foreach (int tile in Legal.OrderBy(t => t)) {
             if (source != "bao_draw" && tile != winning || !choices.TryGetValue((tile,self), out var list)) continue;
-            bool allowLastCopy = source != "bao_draw" && !(hidden[tile] == 3 && list.Any(c => c.shape.Kind == "seven_pairs"));
+            bool allowLastCopy = lastOut && !(hidden[tile] == 3 && list.Any(c => c.shape.Kind == "seven_pairs"));
             foreach (var choice in list) {
                 var fans = new Dictionary<string,int>(choice.fans);
                 void Add(string name) { fans[name] = Values[name]; }
@@ -362,16 +371,15 @@ internal sealed class NewChineseHand {
                     if (Nine) Add("准听九");
                     else if (Legal.Count >= 3 && Legal.Count <= 8) Add(WaitNames[Legal.Count]);
                 }
-                if (allowLastCopy && (visible >= 3 || visible + hidden[tile] == 3 &&
-                    choice.shape.Kind != "orphans" && choice.shape.Win < 0)) Add("绝张");
+                if (allowLastCopy) Add("绝张");
                 if (afterKong && (source == "self_draw" || source == "bao_draw")) Add("杠上开花");
                 if (chain >= 4) Add("连四杠");
                 else if (chain == 3) Add("三连杠");
                 else if (chain == 2) Add("杠上杠");
-                int total=fans.Values.Sum(), grade=BaseFor(choice.shape,tile,source);
+                int total=fans.Values.Sum(), grade=BaseFor(choice.shape,tile);
                 if (total < minimumFan && !(exchangeThree && (grade == 2 || grade == 3))) continue;
                 int high=Base[source][grade,0], low=Base[source][grade,1];
-                int points = source == "black" ? (dealer || payerDealer ? high : low) + total*(dealer ? 3 : 2)
+                int points = source == "black" ? (dealer ? high + 3*total : low + 2*total)
                     : (dealer ? 3*high : high+2*low) + 3*total;
                 if (best == null || points > best.Points || points == best.Points && total > best.Fan)
                     best = new Result { Points=points, Fan=total, Represented=tile, Base=grade, Fans=fans };

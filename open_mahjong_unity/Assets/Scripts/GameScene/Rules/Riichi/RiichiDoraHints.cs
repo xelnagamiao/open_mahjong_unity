@@ -35,10 +35,7 @@ public static class RiichiDoraHints {
 
     public static bool IsDora(int tile) {
         var record = GameRecordManager.Instance;
-        if (record && record.isActiveAndEnabled) {
-            if (!ConfigManager.Instance || !ConfigManager.Instance.DoraHintsEnabled) return false;
-            return record.IsVisibleRecordDora(tile);
-        }
+        if (record && record.isActiveAndEnabled) return record.IsVisibleRecordDora(tile);
         if (!GameSession.Current.DoraTips) return false;
         string ruleId = RuleRegistry.Current?.RuleId;
         if (ruleId == DuocaiGameState.RuleId) {
@@ -50,7 +47,9 @@ public static class RiichiDoraHints {
         if (ruleId != RiichiGameState.RuleId) return false;
         var state = RiichiGameState.Active;
         if (state == null) return false;
-        bool sanma = RuleRegistry.CurrentSubRule == "riichi/sanma";
+        bool kansai = RuleRegistry.CurrentSubRule == "riichi/kansai";
+        if (kansai && (Riichi.RiichiTileUtil.IsKansaiColor(tile) || tile == 44)) return true;
+        bool sanma = kansai || RuleRegistry.CurrentSubRule == "riichi/sanma";
         return Matches(tile, state.DoraIndicators, sanma, state.RedDora)
             || Matches(tile, state.KanDoraIndicators, sanma, false);
     }

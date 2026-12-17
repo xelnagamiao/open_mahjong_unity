@@ -34,7 +34,9 @@ class EndOfHand:
         if payer is not None:
             p.won_tiles.append(tile)
             self.transfer_jing(payer,winner,tile)
-        fans = [f"NC|{value}|{'分' if quote['fixed'] else '番'}|{name}" for name,value in quote["fan_values"].items()]
+        units = {name: "倍" for name in quote.get("multipliers", {})} if self.new_rule else {}
+        unit = quote.get("score_unit", "分" if quote["fixed"] else "番")
+        fans = [f"NC|{value}|{units.get(name,unit)}|{name}" for name,value in quote["fan_values"].items()]
         entry = dict(winner=winner,source=source,tile=tile,discarder=payer,points=quote["points"],
                      fan_ids=fans,fan_names=quote["fan_names"],fan_details=quote,score_changes=quote["changes"],
                      rule_version=self.rule_version,multi_ron=False,recycle_discard=source == "discard",hu_order=1)
@@ -49,7 +51,11 @@ class EndOfHand:
         owned = [list(p.hand_tiles)+list(p.discard_tiles)+list(p.won_tiles)+
                  [t for m in p.combination_tiles for t in book.meld_tiles(m)] for p in self.player_list]
         disabled = [i for i,p in enumerate(self.player_list) if "peida" in p.tag_list]
-        jing = book.jing_payments(owned,indicator=self.indicator,transfers=self.jing_transfers,disabled=disabled)
+        jing = (book.jing_payments(owned,indicator=self.indicator,transfers=self.jing_transfers,disabled=disabled,
+                                   lower_indicator=self.lower_indicator if self.upper_lower_jing else None,
+                                   same_song=self.same_song)
+                if not self.new_rule else dict(bases=[0]*4,sole=None,charges=[[0]*4 for _ in range(4)],
+                                                changes=[0]*4,liability=[]))
         kong = [sum(x["changes"][i] for x in self.kong_ledger if x["actor"] not in disabled) for i in range(4)]
         win = quote["changes"] if quote else [0]*4
         self.round_changes = [a+b+c for a,b,c in zip(jing["changes"],kong,win)]
@@ -57,9 +63,9 @@ class EndOfHand:
                                      jing_changes=jing["changes"],kong_changes=kong,win_changes=win,
                                      changes=list(self.round_changes))
         self.next_dealer = winner if winner is not None else 0
-        if self.standard:
+        if self.fixed_four_rounds:
             self.next_dealer = int(winner not in (None, 0))
-        self.match_finishing = self.current_round >= self.max_round*4 and (not self.standard or self.next_dealer != 0)
+        self.match_finishing = self.current_round >= self.max_round*4 and (not self.fixed_four_rounds or self.next_dealer != 0)
         self.ended_by = "wall" if winner is None else "win"
         self.machine.transition(P.END)
 

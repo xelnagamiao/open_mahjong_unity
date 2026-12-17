@@ -1,5 +1,6 @@
 from typing import Any
 from ..game_calculation.sanhua import rules as sanhua
+from ..game_calculation import four_seas
 
 from pydantic import Field, StrictBool, StrictInt, model_validator, field_validator, ValidationInfo
 
@@ -31,21 +32,40 @@ class NewChineseRoomValidator(GBRoomValidator):
     @field_validator("game_round")
     @classmethod
     def validate_game_round(cls, value):
-        if value not in (4, 8, 12, 16):
-            raise ValueError("圈数须为4、8、12或16")
-        return value
-
-    @field_validator("starting_score")
-    @classmethod
-    def zero_start(cls, value):
-        if value != 0:
-            raise ValueError("新中式麻将固定0起始分")
+        if value not in (2, 4, 8, 12, 16):
+            raise ValueError("圈数须为2、4、8、12或16")
         return value
 
     @model_validator(mode="before")
     @classmethod
-    def fixed_sanhua_settings(cls, data):
-        if isinstance(data, dict) and data.get("sub_rule") == sanhua.SUB_RULE:
+    def apply_profile_defaults(cls, data):
+        if not isinstance(data, dict):
+            return data
+        if data.get("sub_rule") == four_seas.SUB_RULE:
+            if data.get("game_round", 4) not in (2, 4):
+                raise ValueError("四海麻将只支持半庄或全庄")
+            detail = data.get("detailed_config")
+            if detail is None:
+                detail = {}
+            if not isinstance(detail, dict) or set(detail) - {"high_minimum", "rule_version"} or (
+                    "high_minimum" in detail and type(detail["high_minimum"]) is not bool) or (
+                    detail.get("rule_version", "four-seas-3.3") != "four-seas-3.3"):
+                raise ValueError("四海麻将规则配置无效")
+            start = data.get("starting_score", 1000)
+            if type(start) is not int or start != 1000:
+                raise ValueError("四海麻将固定1000起始分")
+            minimum = 40 if detail.get("high_minimum") else 20
+            limit = data.get("hepai_limit", minimum)
+            if type(limit) is not int or limit != minimum:
+                raise ValueError("四海麻将起和由房间模式决定")
+            return dict(data, hepai_limit=minimum, starting_score=start,
+                        detailed_config={"rule_version": "four-seas-3.3", "high_minimum": detail.get("high_minimum", False)})
+        if data.get("game_round", 4) not in (4, 8, 12, 16):
+            raise ValueError("圈数须为4、8、12或16")
+        start = data.get("starting_score", 0)
+        if type(start) is not int or start != 0:
+            raise ValueError("新中式麻将固定0起始分")
+        if data.get("sub_rule") == sanhua.SUB_RULE:
             if data.get("hepai_limit", 4) != 4 or data.get("detailed_config") not in (
                     None, {}, {"rule_version": sanhua.VERSION}, {"rule_version": "sanhua-2026-11"}):
                 raise ValueError("散花天才麻将固定四番起和")
@@ -54,21 +74,22 @@ class NewChineseRoomValidator(GBRoomValidator):
 
     @model_validator(mode="after")
     def apply_fan_limit(self):
-        if self.sub_rule == sanhua.SUB_RULE:
-            return self
-        self.hepai_limit = room_fan_limit(self.hepai_limit, self.detailed_config["exchange_three"])
+        if self.sub_rule == SUB_RULE:
+            self.hepai_limit = room_fan_limit(self.hepai_limit, self.detailed_config["exchange_three"])
         return self
 
     @field_validator("sub_rule")
     @classmethod
     def valid_profile(cls, value):
-        if value not in (SUB_RULE, sanhua.SUB_RULE):
+        if value not in (SUB_RULE, sanhua.SUB_RULE, four_seas.SUB_RULE):
             raise ValueError("新中式麻将子规则无效")
         return value
 
     @field_validator("detailed_config", mode="before")
     @classmethod
     def valid_config(cls, value, info: ValidationInfo):
+        if info.data.get("sub_rule") == four_seas.SUB_RULE:
+            return value
         if info.data.get("sub_rule") == sanhua.SUB_RULE:
             return {"rule_version": sanhua.VERSION}
         return normalize_new_chinese_config(value)

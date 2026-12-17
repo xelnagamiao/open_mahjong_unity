@@ -81,6 +81,10 @@ const playerMyEventsRoutes = require('./routes/player/myEvents');
 const player2dRecordsRoutes = require('./routes/player/records2d');
 const playerTileContentRoutes = require('./routes/player/tileContent');
 app.use('/api/player/auth', playerAuthRoutes);
+const minecraftBindings = require('./routes/minecraftBindings').createBindings();
+app.use('/api/player/minecraft-bindings', minecraftBindings.player);
+app.use('/api/admin/minecraft-bindings', minecraftBindings.admin);
+app.use('/api/minecraft', minecraftBindings.gate);
 app.use('/api/player', require('./routes/player/account'));
 app.use('/api/player/redeem', require('./routes/player/redeem'));
 app.use('/api/player/event-applications', playerEventApplicationsRoutes);
@@ -263,6 +267,7 @@ async function startServer() {
       console.error('趣味数据周榜初始化失败:', err);
     });
   startWeeklyScoreboardScheduler();
+  require('./services/serviceMonitor').monitor.start();
   server.listen(config.app.port, () => {
     console.log(`服务器运行在端口 ${config.app.port}`);
     config.printDebugConfig();

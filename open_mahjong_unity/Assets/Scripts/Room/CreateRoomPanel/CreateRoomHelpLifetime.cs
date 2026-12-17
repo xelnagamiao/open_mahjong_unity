@@ -29,7 +29,7 @@ public sealed class CreateRoomHelpLifetime : MonoBehaviour {
             }
             return false;
         }
-        return input.GetMouseButtonDown(0) && DismissAt(input.mousePosition, -1);
+        return !WindowFocusClickProtection.MouseBlocked && input.GetMouseButtonDown(0) && DismissAt(input.mousePosition, -1);
     }
 
     private bool DismissAt(Vector2 position, int pointerId) {

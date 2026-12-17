@@ -159,7 +159,10 @@ class RiichiPlayer:
         element = tiles_list.pop(0 if gamestate.sub_rule in WASHIZU_SUB_RULES else replacement_index(gamestate.rinshan_count, gamestate.sub_rule == 'riichi/sanma'))
         self.hand_tiles.append(element)
         self.has_draw_slot = True
-        self.temp_furiten_drawn = True
+        if gamestate.sub_rule == 'riichi/kansai':
+            gamestate.dead_wall_count -= 1
+        else:
+            self.temp_furiten_drawn = True
         gamestate.rinshan_count += 1
 
 
@@ -178,12 +181,18 @@ from .rule_logic import (
 class RiichiGameState:
     def __init__(self, game_server, room_data: dict, calculation_service: GameCalculationService, db_manager: DatabaseManager, gamestate_id: str):
         self.game_server = game_server
+        if room_data.get('sub_rule') == 'riichi/kansai':
+            from ...game_calculation.riichi.kansai import ROOM
+            if len(room_data['player_list']) != 3:
+                raise ValueError('关西三人麻将需要三位玩家')
+            room_data = dict(room_data, **ROOM, starting_scores=None)
         from ...game_calculation.riichi.rule_config import normalize_riichi_config
         self.detailed_config = normalize_riichi_config(room_data.get("detailed_config"), room_data.get("sub_rule"))
         self.calculation_service = calculation_service
         self.db_manager = db_manager
         self.gamestate_id = gamestate_id
         self.game_record: Dict[str, Any] = {}
+        self.nagashi_mangan_winners = []
         self.game_task: Optional[asyncio.Task] = None
 
         self.player_list: List[RiichiPlayer] = []
@@ -199,6 +208,7 @@ class RiichiGameState:
             else:
                 username = setting.get("username", f"用户{user_id}")
             p = RiichiPlayer(user_id, username, [], room_data["round_timer"])
+            p.kansai_chips = p.kansai_tobi = 0
             p.pao_liability = {}
             p.riichi_paid_this_round = False
             p.chombo_result_penalty = 0
@@ -449,6 +459,7 @@ class RiichiGameState:
             # 局差从开局计算，包含本局途中支付的立直供托。
             self._begin_round_score_history()
             init_riichi_tiles(self)
+            self.nagashi_mangan_winners = []
             self._first_round_discards = []
             self._first_round_valid = True
             self.total_kans = 0
@@ -541,7 +552,14 @@ class RiichiGameState:
                         if not is_nuki:
                             self.total_kans += 1
                         # 四杠散了判定：≥2 家合计 4 杠 → 等到本次岭上摸牌并打完后再判定流局
-                        if self.total_kans >= 4 and option(self, 'four_kan_abort'):
+                        kansai = self.sub_rule == 'riichi/kansai'
+                        if kansai and not is_nuki:
+                            await self._reveal_kan_dora()
+                            if self.total_kans == 4:
+                                from .kansai_actions import fourth_kan
+                                if await fourth_kan(self):
+                                    break
+                        elif not kansai and self.total_kans >= 4 and option(self, 'four_kan_abort'):
                             players_with_kan = set()
                             for p in self.player_list:
                                 for c in p.combination_tiles:
@@ -559,11 +577,16 @@ class RiichiGameState:
                             deal_tile=self.player_list[self.current_player_index].hand_tiles[-1],
                         )
                         # 暗杠：立即翻宝牌指示牌；明杠/加杠：延后到打完牌后翻，此处仅累加待翻数。
-                        if not is_nuki and (self._last_kan_type == "ankan" or option(self, "kan_dora_timing") == "immediate"):
+                        if kansai:
+                            if self._last_kan_type == 'daiminkan':
+                                self._rinshan_daiminkan_liable = self._pending_daiminkan_pao_liable
+                        elif not is_nuki and (self._last_kan_type == "ankan" or option(self, "kan_dora_timing") == "immediate"):
                             await self._reveal_kan_dora()
                         elif not is_nuki:
                             self._pending_kan_dora_count += 1
-                        if not is_nuki:
+                        if kansai:
+                            self._post_kan_discard_player = None
+                        elif not is_nuki:
                             self._rinshan_daiminkan_liable = (
                                 self._pending_daiminkan_pao_liable
                                 if self._last_kan_type == "daiminkan" else None
@@ -592,7 +615,15 @@ class RiichiGameState:
 
                     case "onlycut_after_action":
                         self.action_dict = {i: [] for i in range(len(self.player_list))}
-                        self.action_dict[self.current_player_index] = ["cut"]
+                        if self.sub_rule == 'riichi/kansai':
+                            from .kansai_actions import restrict_cuts, can_extract
+                            p = self.player_list[self.current_player_index]
+                            actions = self.action_dict[self.current_player_index]
+                            restrict_cuts(p, actions)
+                            if can_extract(self, p):
+                                actions.append('nuki')
+                        else:
+                            self.action_dict[self.current_player_index] = ["cut"]
                         self.game_status = "waiting_hand_action"
 
                     case _:
@@ -858,6 +889,8 @@ class RiichiGameState:
         winner_index = self._hu_winner_index()
         oya_win = winner_index == 0 or getattr(self, "_multi_ron_any_oya_win", False)
         oya_tenpai = False
+        if self.sub_rule == 'riichi/kansai' and self.hu_class == 'ryuukyoku' and self.nagashi_mangan_winners:
+            return 0 in self.nagashi_mangan_winners
         if self.hu_class == "ryuukyoku":
             oya_tenpai = option(self, "tenpai_renchan") and self._is_ryuukyoku_tenpai(self.player_list[0])
         renchan = oya_win or (self.hu_class == "ryuukyoku" and oya_tenpai)
@@ -1056,7 +1089,11 @@ class RiichiGameState:
         langyong_multiplier = None
         langyong_scored_points = None
         self.honba = honba_count(self)
-        if self.hu_class == "hu_self":
+        kansai = self.sub_rule == 'riichi/kansai'
+        if kansai:
+            from .kansai_settlement import settle_win
+            score_changes = settle_win(self, winner_index, result)
+        elif self.hu_class == "hu_self":
             from ...game_calculation.riichi.sanma import tsumo_payments
             for i, base in tsumo_payments(score_info, winner_index, len(self.player_list), option(self, 'sanma_tsumo')).items():
                 pay = base * _mult(i) + (self.honba * 100 if apply_honba else 0)
@@ -1101,8 +1138,9 @@ class RiichiGameState:
                 langyong_multiplier = max_mult
                 langyong_scored_points = scored
 
-        apply_pao(self, score_changes, winner_index, result, apply_honba)
-        apply_daiminkan_pao(self, score_changes, winner_index, result)
+        if not kansai:
+            apply_pao(self, score_changes, winner_index, result, apply_honba)
+            apply_daiminkan_pao(self, score_changes, winner_index, result)
         pao_liable_player_index = result.get("daiminkan_pao_liable")
         pao_type = "大明杠岭上包付" if pao_liable_player_index is not None else None
         if langyong:
@@ -1110,15 +1148,27 @@ class RiichiGameState:
 
         # 场供立直棒给予第一家荣和胜者
         collected = self.riichi_sticks if apply_riichi_sticks else 0
+        scored_points = result.get("score", 0)
+        from ...game_calculation.riichi.aotenjou import is_aotenjou_sub_rule, limit_win_payments
+        if is_aotenjou_sub_rule(self.sub_rule):
+            before_limit = score_changes[winner_index]
+            collected = limit_win_payments(
+                {p.player_index: p.score for p in self.player_list}, score_changes, winner_index, collected
+            )
+            if score_changes[winner_index] < before_limit:
+                bonus = self.honba * honba_total(len(self.player_list)) if apply_honba else 0
+                scored_points = max(0, score_changes[winner_index] - bonus)
         if apply_riichi_sticks:
             score_changes[winner_index] += collected * 1000
-            self.riichi_sticks = 0
+            self.riichi_sticks -= collected
             from .doubles import collected_deposits
             collected_deposits(self)
 
-        # 应用
-        for p in self.player_list:
-            p.score += score_changes[p.player_index]
+        if kansai:
+            self.player_list[winner_index].score += collected * 1000
+        else:
+            for p in self.player_list:
+                p.score += score_changes[p.player_index]
 
         if is_last_settle:
             renchan = self._compute_last_renchan()
@@ -1162,9 +1212,10 @@ class RiichiGameState:
             aka_count=aka_count,
             honba=self.honba,
             riichi_sticks_collected=collected,
-            scored_points=result.get("score", 0),
+            scored_points=scored_points,
             liability_player_index=pao_liable_player_index,
             liability_type=pao_type,
+            kansai_chips=result.get("chip_changes"), instant_kan=result.get("instant_kan", False),
         )
 
         from .dealer_choice import prepare as prepare_dealer_choice
@@ -1177,7 +1228,7 @@ class RiichiGameState:
             # player_to_score 按当局座位 player_index 为键（与 hepai_player_index / 客户端 indexToPosition 一致）；
             # score_changes 按 original_player_index 为键。与国标 broadcast 约定保持一致，避免过庄后座位错位。
             player_to_score={p.player_index: p.score for p in self.player_list},
-            hu_score=result.get("score", 0),
+            hu_score=scored_points,
             hu_fan=yaku,
             hu_class=self.hu_class,
             hepai_player_hand=self.player_list[winner_index].hand_tiles,
@@ -1196,6 +1247,7 @@ class RiichiGameState:
             langyong_scored_points=langyong_scored_points,
             pao_liable_player_index=pao_liable_player_index,
             pao_type=pao_type,
+            kansai_chips=result.get("chip_changes"),
             simultaneous_hu_hands=simultaneous_hu_hands,
             skip_hand_reveal=True if skip_hand_reveal else None,
             silent=True,
@@ -1307,14 +1359,23 @@ class RiichiGameState:
             self.refresh_waiting_tiles(p.player_index)
         tenpai_indexes = [p.player_index for p in self.player_list if self._is_ryuukyoku_tenpai(p)]
         noten_indexes = [p.player_index for p in self.player_list if not self._is_ryuukyoku_tenpai(p)]
-        changes, self.nagashi_mangan_winners = draw_payments(self, tenpai_indexes)
-        for p in self.player_list:
-            p.score += changes[p.player_index]
+        if self.sub_rule == 'riichi/kansai':
+            from .kansai_settlement import draw
+            changes = draw(self, tenpai_indexes)
+            if self.nagashi_mangan_winners:
+                player_action_record_ryuukyoku(self, [0] * 3, list(changes.values()), 'nagashi_yakuman')
+                return changes
+        else:
+            changes, self.nagashi_mangan_winners = draw_payments(self, tenpai_indexes)
+            for p in self.player_list:
+                p.score += changes[p.player_index]
         tenpai_flags = [1 if self._is_ryuukyoku_tenpai(p) else 0 for p in self.player_list]
         player_action_record_ryuukyoku(self, tenpai_flags=tenpai_flags, score_changes=[changes.get(i, 0) for i in range(len(self.player_list))], reason="nagashi_mangan" if self.nagashi_mangan_winners else "exhaustive")
         return changes
 
     def _is_ryuukyoku_tenpai(self, player: RiichiPlayer) -> bool:
+        if self.sub_rule == 'riichi/kansai' and self.nagashi_mangan_winners:
+            return False
         if not player.waiting_tiles:
             return False
         if "riichi" in player.tag_list or "daburu_riichi" in player.tag_list:
@@ -1345,7 +1406,9 @@ class RiichiGameState:
         next_kan_number = len(self.kan_dora_indicators) + 1
         if next_kan_number > 4:
             return
-        if self.sub_rule == 'riichi/sanma':
+        if self.sub_rule in ('riichi/sanma', 'riichi/kansai'):
+            if self.sub_rule == 'riichi/kansai':
+                self.dead_wall_count += 2
             new_ind = self._dora_slots[next_kan_number]
             self.kan_dora_indicators.append(new_ind)
             self.ura_kan_dora_indicators.append(self._ura_slots[next_kan_number])
@@ -1426,6 +1489,8 @@ class RiichiGameState:
     # ========== 观战 ==========
 
     def build_record_round_fields(self):
+        if self.sub_rule == 'riichi/kansai':
+            return {'kansai_dice': self.kansai_dice, 'dora_indicators': list(self.dora_indicators)}
         if self.sub_rule not in WASHIZU_SUB_RULES:
             return {}
         return {'washizu': {

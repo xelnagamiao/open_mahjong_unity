@@ -11,7 +11,11 @@ class Protocol:
     def nanchang_info(self,viewer=None):
         ended = self.machine.phase in (P.END,P.READY,P.FINISHED)
         result = dict(rule_version=self.rule_version,phase=self.game_status,base_hand_tiles=13,
-            hand_number=self.round_index,indicator=self.indicator,secondary=book.secondary_jing(self.indicator),
+            hand_number=self.round_index,indicator=self.indicator,
+            secondary=None if self.new_rule else book.secondary_jing(self.indicator),
+            lower_indicator=(self.lower_indicator if ended or not self.buried_mine else None),
+            upper_lower_jing=self.upper_lower_jing,buried_mine=self.buried_mine,
+            same_song=self.same_song,new_rule=self.new_rule,
             indicator_index=self.indicator_index,dice=list(self.dice),jing_dice=list(self.jing_dice),
             declared_jingdiao=[p.declared_jingdiao for p in self.player_list],
             seat_to_original=[p.original_player_index for p in self.player_list],
@@ -35,7 +39,8 @@ class Protocol:
         result["hand_tiles_count"] = len(p.hand_tiles)
         result["combination_tiles"] = wire.public_melds_for_viewer(p,viewer,reveal_final=ended)
         result["combination_mask"] = wire.public_combination_masks_for_viewer(p,viewer,reveal_final=ended)
-        result["discard_riichi_flags"] = [t in book.jing_tiles(self.indicator) for t in p.discard_tiles]
+        jing = set() if self.new_rule else set(book.jing_tiles(self.indicator))
+        result["discard_riichi_flags"] = [t in jing for t in p.discard_tiles]
         return result
 
     def _adapt(self,payload,viewer):
@@ -107,7 +112,8 @@ class Protocol:
             if self._announced_claim == (event["action"], event["player"]):
                 payload["do_action_info"]["silent"] = True
             if event["action"] == "cut":
-                payload["do_action_info"]["is_riichi_horizontal"] = event["tile"] in book.jing_tiles(self.indicator)
+                payload["do_action_info"]["is_riichi_horizontal"] = (
+                    not self.new_rule and event["tile"] in book.jing_tiles(self.indicator))
             if event["action"] == "jiagang":
                 payload["do_action_info"]["combination_target"] = f"k{event['tile']}"
             payloads.append(self._adapt(payload,viewer))

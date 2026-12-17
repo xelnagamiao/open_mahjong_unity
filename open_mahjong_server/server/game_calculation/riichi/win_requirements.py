@@ -7,11 +7,14 @@ from mahjong.hand_calculating.scores import ScoresCalculator
 BONUS_NAMES = ('宝牌', '赤宝牌', '里宝牌', '拔北宝牌')
 
 
-def standard_ron_score(han, fu, options, is_yakuman=False):
+def standard_ron_score(han, fu, options, is_yakuman=False, is_aotenjou=False, yakuman_mode='compound'):
     """Non-dealer ron equivalent, with no honba, deposits or payment multipliers."""
     if han <= 0:
         return 0
     config = HandConfig(player_wind=SOUTH, is_tsumo=False, options=options)
+    if is_aotenjou:
+        from .aotenjou import calculate_aotenjou_scores
+        return int(calculate_aotenjou_scores(han, fu, config, is_yakuman=is_yakuman, yakuman_mode=yakuman_mode)['main'])
     return int(ScoresCalculator.calculate_scores(han, fu, config, is_yakuman)['main'])
 
 

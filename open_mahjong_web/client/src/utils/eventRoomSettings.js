@@ -212,12 +212,14 @@ export function eventRoomSettingsSummary(settings, ruleLabels = {}) {
   if (form.room_rule === 'yixing') return `${rule} · ${form.game_round}圈 · 七小对${form.seven_pairs ? '开启' : '关闭'}`
   if (form.room_rule === 'malaysia') return `${rule} · ${form.game_round * 3}局 · 满番叠加${form.multiple_max ? '开启' : '关闭'}`
   if (form.room_rule === 'wenzhou') return `${rule} · MIL 2024 · ${form.game_round}圈`
-  if (form.room_rule === 'nanchang') return form.sub_rule === 'nanchang/standard' ? '南昌麻将（标准） · 四圈' : `${rule} · MIL 2026 · ${form.game_round * 4}副`
+  if (form.room_rule === 'nanchang') return form.sub_rule === 'nanchang/new' ? `南昌麻将（新建） · ${form.game_round * 4}副`
+    : form.sub_rule === 'nanchang/standard' ? '南昌麻将（标准） · 四圈' : `${rule} · MIL 2026 · ${form.game_round * 4}副`
   if (form.room_rule === 'shangrao') return `${rule} · ${form.game_round * 4}副`
   if (form.sub_rule === 'new_chinese/sanhua') return `散花天才麻将 · ${form.game_round}副 · 4番起和`
+  if (form.sub_rule === 'new_chinese/four_seas') return `四海麻将 · ${form.game_round === 2 ? '半庄' : '全庄'} · ${form.high_minimum ? '高起和' : '标准起和'}`
   if (form.room_rule === 'new_chinese') return `${eventRoomSubRuleLabel(form)} · ${form.game_round}圈 · ${form.exchange_three ? '换三张' : '不换牌'}${form.showdown ? ' · 摊牌' : ''} · ${newChineseWinLimit(form)}番起和`
   if (form.room_rule === 'beijing') return `${rule} · ${form.game_round}圈 · ${BEIJING_HUN_MODES[form.beijing_hun_mode]} · 庄和连庄`
-  if (form.room_rule === 'duocai') return `${rule} · ${duocaiProfile(form.sub_rule)?.label || form.sub_rule} · ${duocaiProfile(form.sub_rule)?.roundLabel || ''} · 起始40000点`
+  if (form.room_rule === 'duocai') return `${rule} · ${duocaiProfile(form.sub_rule)?.label || form.sub_rule} · ${duocaiProfile(form.sub_rule)?.roundLabel || ''} · 起始${form.starting_score}点`
   if (form.room_rule !== 'guobiao') return `${rule}${duplicate}`
   const round = ({ 1: '东风战', 2: '东南战', 3: '东西战', 4: '全庄战' })[form.game_round] || `${form.game_round} 圈`
   return `${rule} · ${isDuplicate ? (config.duplicate_round_count ? `${config.duplicate_round_count} 局` : '局数跟随密钥') : round} · 局时 ${form.round_timer}s · 步时 ${form.step_timer}s${duplicate}`
@@ -229,6 +231,7 @@ const subRuleLabels = {
   'guangdong/tuidao_mil2024': 'MIL 2024（无癞子）',
   'guangdong/mil2023-doubles': 'MIL 2023（2V2 双打）',
   'guangdong/mil2023': 'MIL 2023（花鬼）',
+  'guangdong/standard': '广东麻将（标准）',
   'guizhou/standard': '贵州 MIL 2023',
   'yixing/standard': '宜兴标准规则',
   'malaysia/traditional84': '马来西亚三人传统84张规则',
@@ -238,9 +241,12 @@ const subRuleLabels = {
   'wenzhou/mil2024': '温州 MIL 2024',
   'nanchang/standard': '南昌麻将（标准）',
   'nanchang/mil2026': '南昌 MIL 2026',
+  'nanchang/new': '南昌麻将（新建）',
   'shangrao/standard': '上饶麻将',
   'new_chinese/standard': '新中式麻将',
+  'new_chinese/four_seas': '四海麻将',
   'new_chinese/sanhua': '散花天才麻将',
+  'xiangshan/standard': '象山麻将',
   'hongque/v1.6': '虹雀² v1.7', 'hongque/w-v1.0': '虹雀 W v1.0',
   'beijing/chipengti': '北京麻将（吃碰提）',
   'duocai/guobiao': '夺彩·国标',
@@ -281,7 +287,9 @@ export function eventRoomSettingsRows(settings, ruleLabels = {}) {
     { label: '规则', value: ruleLabels[form.room_rule] || form.room_rule },
     { label: '房间名', value: form.room_name || '自动命名' },
     { label: '子规则', value: eventRoomSubRuleLabel(form) },
-    { label: form.room_rule === 'guizhou' ? '局数' : '圈数', value: form.room_rule === 'guizhou' ? `${form.game_round * 4}局` : ({ 1: '东风战', 2: '东南战', 3: '东西战', 4: '全庄战' })[form.game_round] || `${form.game_round} 圈` },
+    { label: form.room_rule === 'guizhou' ? '局数' : '圈数', value: form.room_rule === 'new_chinese' && form.sub_rule === 'new_chinese/four_seas'
+      ? (form.game_round === 2 ? '半庄' : '全庄')
+      : form.room_rule === 'guizhou' ? `${form.game_round * 4}局` : ({ 1: '东风战', 2: '东南战', 3: '东西战', 4: '全庄战' })[form.game_round] || `${form.game_round} 圈` },
     { label: form.room_rule === 'guizhou' ? '局时储备' : '局时', value: Number(form.round_timer) === 0 && !['guizhou', 'sichuan'].includes(form.room_rule) ? '不限时' : `${form.round_timer} 秒` },
     { label: '步时', value: `${form.step_timer} 秒` },
   ]
@@ -366,7 +374,7 @@ export function eventRoomSettingsRows(settings, ruleLabels = {}) {
   if (form.room_rule === 'guobiao') rows.push({ label: '起和番', value: `${form.hepai_limit} 番` })
   if (form.room_rule === 'riichi') rows.push(
     { label: '日麻预设', value: selectedRiichiPreset(form)?.label || '自定义规则' },
-    { label: '人数', value: form.sub_rule === 'riichi/sanma' ? '3人' : '4人' },
+    { label: '人数', value: ['riichi/sanma', 'riichi/kansai'].includes(form.sub_rule) ? '3人' : '4人' },
     { label: '起始点数', value: `${form.starting_score} 点` },
     { label: '起和番', value: `${form.riichi_hepai_limit} 番（不含宝牌）` },
     { label: '起和线', value: riichiWinLineLabel(form.minimum_win_score) },
@@ -375,7 +383,19 @@ export function eventRoomSettingsRows(settings, ruleLabels = {}) {
   if (form.room_rule === 'yixing') rows.push({ label: '七小对', value: enabled(form.seven_pairs) }, { label: '花牌', value: '固定八花' }, { label: '剩余张数提示', value: enabled(form.count_tips) }, { label: '指针提示', value: enabled(form.pointer_tips) })
   if (form.room_rule === 'malaysia') rows.push({ label: '满番叠加', value: enabled(form.multiple_max) }, { label: '花牌', value: '16花与4飞' }, { label: '剩余张数提示', value: enabled(form.count_tips) }, { label: '指针提示', value: enabled(form.pointer_tips) })
   if (form.room_rule === 'wenzhou') rows.push({ label: '规则版本', value: 'MIL 2024' }, { label: '财神', value: '每局翻财，非财神白板固定代本牌' }, { label: '剩余张数提示', value: enabled(form.count_tips) }, { label: '指针提示', value: enabled(form.pointer_tips) })
-  if (form.room_rule === 'nanchang') rows.push({ label: '规则版本', value: form.sub_rule === 'nanchang/standard' ? '南昌麻将（标准）' : 'MIL 2026 四人单打' }, { label: '精牌', value: '正副精，翻精牌仍可摸取' }, { label: '剩余张数提示', value: enabled(form.count_tips) }, { label: '指针提示', value: enabled(form.pointer_tips) })
+  if (form.room_rule === 'nanchang') {
+    const newRule = form.sub_rule === 'nanchang/new'
+    const version = newRule ? '南昌麻将（新建）' : form.sub_rule === 'nanchang/standard' ? '南昌麻将（标准）' : 'MIL 2026 四人单打'
+    rows.push({ label: '规则版本', value: version })
+    if (newRule) rows.push({ label: '精牌', value: '无' }, { label: '吃牌', value: '不允许' })
+    else {
+      rows.push({ label: '精牌', value: '正副精，翻精牌仍可摸取' },
+        { label: '上下翻精', value: enabled(form.upper_lower_jing) },
+        { label: '埋地雷', value: enabled(form.buried_mine) },
+        { label: '同一首歌', value: enabled(form.same_song) })
+    }
+    rows.push({ label: '剩余张数提示', value: enabled(form.count_tips) }, { label: '指针提示', value: enabled(form.pointer_tips) })
+  }
   if (form.room_rule === 'shangrao') {
     const row = rows.find(item => item.label === '圈数'); if (row) { row.label='副数'; row.value=`${form.game_round * 4}副` }
     rows.push({label:'和牌',value:'仅自摸'}, ...Object.entries(SHANGRAO_OPTIONS).map(([key,label])=>({label,value:enabled(form['shangrao_'+key])})))
@@ -392,6 +412,7 @@ export function eventRoomSettingsRows(settings, ruleLabels = {}) {
     if (round) { round.label = '副数'; round.value = `${form.game_round}副` }
     rows.push({ label: '起和番', value: '4番' })
   }
+  else if (form.sub_rule === 'new_chinese/four_seas') rows.push({ label: '高起和', value: enabled(form.high_minimum) }, { label: '起和线', value: form.high_minimum ? '自摸20分，点和40分' : '自摸10分，点和20分' })
   else if (form.room_rule === 'new_chinese') rows.push({ label: '换三张', value: enabled(form.exchange_three) }, { label: '摊牌', value: enabled(form.showdown) }, { label: '起和番', value: `${newChineseWinLimit(form)}番` })
   if (form.room_rule === 'beijing') {
     const timer = rows.find(row => row.label === '局时')
@@ -401,7 +422,7 @@ export function eventRoomSettingsRows(settings, ruleLabels = {}) {
   if (form.room_rule === 'duocai') {
     const timer = rows.find(row => row.label === '局时')
     if (timer) { timer.label = '局时储备'; timer.value = `${form.round_timer} 秒` }
-    rows.push({ label: '起始 / 返点', value: '40000 / 40000 点' }, { label: '顺位点', value: '0 / 0 / 0 / 0' },
+    rows.push({ label: '起始 / 返点', value: `${form.starting_score} / ${form.starting_score} 点` }, { label: '顺位点', value: '0 / 0 / 0 / 0' },
       { label: '牌组', value: '144张，8赖子；两副牌组交替' }, { label: '起和', value: form.sub_rule === 'duocai/guobiao' ? '8番，不含悬赏与纯赖子杠奖励' : '至少有一个役，奖励不提供役' },
       { label: '剩余张数提示', value: enabled(form.count_tips) }, { label: '指针提示', value: enabled(form.pointer_tips) })
   }

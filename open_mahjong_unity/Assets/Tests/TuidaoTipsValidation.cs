@@ -94,6 +94,10 @@ public static class TuidaoTipsValidation {
         Expect(restricted.Kind == WaitTileHint.KindTsumoOnly && restricted.Label.Contains("0番2分"), "开启后鸡胡仅自摸提示");
         chicken.HandWithWin = plain; chicken.Melds = M(); chicken.HepaiTile = 28;
         Expect(TuidaoHandCalculator.Describe(chicken).CanRon, "有番和牌仍可点和");
+        chicken.DetailedConfig = TuidaoRuleBootstrap.Detail(disableDiscardWin:true, disableReady:true);
+        Expect(TuidaoHandCalculator.Describe(chicken).Kind == WaitTileHint.KindTsumoOnly, "禁止点炮时有番也仅提示自摸");
+        chicken.DetailedConfig = TuidaoRuleBootstrap.Detail(disableReady:true);
+        Expect(TuidaoHandCalculator.Describe(chicken).CanRon, "禁止报听不影响点和");
         return new { passed = true, cases = cases.Length, checks };
     }
 }

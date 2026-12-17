@@ -21,6 +21,7 @@ namespace Salasasa.Home
                     config.SetMoqieShortcutMode(0);
                     config.SetAskOtherPassShortcutMode(0);
                     config.SetHandCutConfirmMode(ConfigManager.DefaultHandCutConfirmMode);
+                    config.SetWindowFocusClickProtection(false);
                     config.SetOpeningAutoBuhuaEnabled(true);
                     config.SetForcePassEnabled(false);
                     config.SetGuobiaoHintsDisabled(false);
@@ -38,7 +39,6 @@ namespace Salasasa.Home
                     config.SetHandSortRiichiDragonOrderMode(2);
                     config.SetWhiteDragonFaceMode(1);
                     config.SetTileCornerLabelsEnabled(false);
-                    config.SetDoraHintsEnabled(false);
                     config.ApplyTileOutlineStyle();
                     // The rule can still force spacing on; this only restores the user preference.
                     config.SetMeldSpacingEnabled(false);

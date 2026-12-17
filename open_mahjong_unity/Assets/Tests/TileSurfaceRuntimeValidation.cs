@@ -17,7 +17,7 @@ public sealed class TileSurfaceRuntimeValidation : MonoBehaviour {
     private readonly List<string> checks = new List<string>(), errors = new List<string>();
     private readonly Dictionary<string,int?> preferences = new Dictionary<string,int?>();
     private ConfigManager config;
-    private bool labels, dora;
+    private bool labels;
     private AppLanguage language;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -43,8 +43,8 @@ public sealed class TileSurfaceRuntimeValidation : MonoBehaviour {
     }
     private IEnumerator Start() {
         Directory.CreateDirectory(folder); config=ConfigManager.Instance;
-        labels=config.TileCornerLabelsEnabled; dora=config.DoraHintsEnabled; language=ConfigManager.CurrentLanguage;
-        foreach(string key in new[]{"AppLanguage",ConfigManager.TileCornerLabelsKey,ConfigManager.DoraHintsKey,ConfigManager.TileCornerIntroKey,SettingsStyleCollection.StylePreference})
+        labels=config.TileCornerLabelsEnabled; language=ConfigManager.CurrentLanguage;
+        foreach(string key in new[]{"AppLanguage",ConfigManager.TileCornerLabelsKey,ConfigManager.TileCornerIntroKey,SettingsStyleCollection.StylePreference})
             preferences[key]=PlayerPrefs.HasKey(key)?PlayerPrefs.GetInt(key):(int?)null;
         Application.logMessageReceived+=Log;
         var stack=new Stack<IEnumerator>(); stack.Push(Verify()); Exception failure=null;
@@ -56,7 +56,7 @@ public sealed class TileSurfaceRuntimeValidation : MonoBehaviour {
         }
         Application.logMessageReceived-=Log;
         bool success=failure==null&&errors.Count==0;
-        if(!success) { config.SetDoraHintsEnabled(dora); config.SetTileCornerLabelsEnabled(labels);config.SetLanguageMode((int)language); }
+        if(!success) { config.SetTileCornerLabelsEnabled(labels);config.SetLanguageMode((int)language); }
         foreach(var pref in preferences) {if(pref.Value.HasValue) PlayerPrefs.SetInt(pref.Key,pref.Value.Value);else PlayerPrefs.DeleteKey(pref.Key);}
         PlayerPrefs.Save();
         File.WriteAllText(Path.Combine(folder,"runtime-results.json"),JsonConvert.SerializeObject(new{success,count=checks.Count,checks,errors,exception=failure?.ToString()},Formatting.Indented));
@@ -101,23 +101,13 @@ public sealed class TileSurfaceRuntimeValidation : MonoBehaviour {
         var settings=FindObjectsByType<SettingsStyleCollection>(UnityEngine.FindObjectsSortMode.None).Single();settings.SelectCategory(2);
         foreach(int theme in new[]{0,2,1}) {
             settings.SelectVariant(theme);
-            var row=settings.controls.Single(f=>f.key=="DoraHintsRow");
-            row.root.GetComponentInParent<SettingsBakedPage>().GetComponent<SettingsPagePresentation>().EnsureVisible(row.root);
-            row.options[1].onClick.Invoke();yield return null;
-            Check(config.DoraHintsEnabled&&row.dropdown.value==1&&PlayerPrefs.GetInt(ConfigManager.DoraHintsKey)==1,"theme "+theme+" enables and persists dora highlights");
-            Check(row.options[1].GetComponent<SettingsShapeGraphic>().color==row.choiceStates[1].fill
-                &&row.options[0].GetComponent<SettingsShapeGraphic>().color==row.choiceStates[0].fill,
-                "theme "+theme+" visibly selects On");
-            row.options[0].onClick.Invoke();yield return null;
-            Check(!config.DoraHintsEnabled&&row.dropdown.value==0,"theme "+theme+" disables highlights");
-            Check(row.options[0].GetComponent<SettingsShapeGraphic>().color==row.choiceStates[1].fill
-                &&row.options[1].GetComponent<SettingsShapeGraphic>().color==row.choiceStates[0].fill,
-                "theme "+theme+" visibly selects Off");
-            Check(row.label.text=="Dora highlights","theme "+theme+" English setting name");
+            Check(settings.controls.All(f=>f.key!="DoraHintsRow"),"theme "+theme+" has no local dora hints setting");
         }
-        settings.controls.Single(f=>f.key=="DoraHintsRow").options[1].onClick.Invoke();
+        Check(!PlayerPrefs.HasKey("RiichiDoraHintsEnabled"),"obsolete local dora hints preference is removed");
+        settings.SelectVariant(0);
         yield return Settle();yield return Capture("settings-english");
         var kan=JObject.Parse(File.ReadAllText(Path.Combine(folder,"kan-replay.json")));
+        kan["record"]["game_title"]["dora_tips"] = true;
         yield return Load(kan,0);
         var record=GameRecordManager.Instance;
         Check(record.IsVisibleRecordDora(23)&&!record.IsVisibleRecordDora(25),"initial public indicator, no future kan dora");
@@ -129,11 +119,15 @@ public sealed class TileSurfaceRuntimeValidation : MonoBehaviour {
         record.GotoAction(21);yield return Settle();CheckFaces("four kongs");
         Check(FindObjectsByType<Tile3D>(UnityEngine.FindObjectsSortMode.None).Any(t=>t.IsConcealedFaceDown),"real replay contains face-down kong tiles");
         yield return Capture("sanma-kongs");
-        config.SetDoraHintsEnabled(false);yield return Settle();
-        Check(FindObjectsByType<DoraTileSheen>(UnityEngine.FindObjectsSortMode.None).All(s=>!s.IsVisible),"turning setting off clears all existing surfaces");
-        Check(FindObjectsByType<UnityEngine.UI.Image>(UnityEngine.FindObjectsSortMode.None).All(i=>i.material.shader.name!="Mahjong/DoraSheenUI"),
-            "turning setting off restores original face materials");
-        config.SetDoraHintsEnabled(true);
+        var noRoomDoraTips=(JObject)kan.DeepClone();
+        noRoomDoraTips["record"]["game_title"]["dora_tips"] = false;
+        yield return Load(noRoomDoraTips,12);
+        Check(!record.IsVisibleRecordDora(23)&&!record.IsVisibleRecordDora(25),"replay hides visible dora when the room disabled dora tips");
+        CheckFaces("room dora tips off");
+        var legacyRecord=(JObject)kan.DeepClone();
+        ((JObject)legacyRecord["record"]["game_title"]).Remove("dora_tips");
+        yield return Load(legacyRecord,0);
+        Check(record.IsVisibleRecordDora(23),"legacy replay without room dora metadata uses the default enabled setting");
 
         var sample=JObject.Parse(File.ReadAllText(Path.Combine(folder,"table-replay.json")));
         yield return Load(sample,60);

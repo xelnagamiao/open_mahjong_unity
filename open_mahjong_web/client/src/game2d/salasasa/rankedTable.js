@@ -9,7 +9,7 @@ export const actionNames = {
   supplement: '补牌', claim: '亮牌', kong: '杠', win: '和牌', ready: '确认',
   sequence: '吃', triplet: '碰', rainbow: '虹', dingque: '定缺', xueliu_exchange_three: '换三张',
 }
-const normalTile = t => ({ 105: 15, 205: 25, 305: 35 })[t] ?? t
+const normalTile = t => t >= 7011 && t <= 8047 ? t % 1000 : ({ 105: 15, 205: 25, 305: 35 })[t] ?? t
 function pieces(mask = []) {
   const slots = []
   for (let i = 0; i + 1 < mask.length; i += 2) {
@@ -21,12 +21,14 @@ function pieces(mask = []) {
 export class RankedTable {
   constructor(userId) {
     this.userId = userId
+    this.gameInfo = null
     this.seats = []
     this.hand = []
     this.prompt = {}
     this.sync = new SettlementSync()
     this.tick = 0
     this.eventId = 0
+    this.lastHongqueEvents = []
     this.ready = {}
   }
   get me() { return this.seats.find(p => p.user_id === this.userId) }
@@ -39,8 +41,8 @@ export class RankedTable {
 
   apply(message) {
     const start = isTableStart(message)
-    if (!start && (!this.id || (message.gamestate_id && message.gamestate_id !== this.id))) return
-    if (!this.sync.accept(message.settlement_sync, start, message.received_monotonic_ms)) return
+    if (!start && (!this.id || (message.gamestate_id && message.gamestate_id !== this.id))) return false
+    if (!this.sync.accept(message.settlement_sync, start, message.received_monotonic_ms)) return false
     const kind = message.type.split('/').at(-1)
     if (start) {
       this.id = message.gamestate_id || message.game_info.gamestate_id
@@ -50,6 +52,7 @@ export class RankedTable {
       this.subRule = snapshot.sub_rule
       this.final = null
       this.result = null
+      this.dora = []
       this.ready = {}
       this.prompt = {}
     }
@@ -94,6 +97,7 @@ export class RankedTable {
       this.final = Object.values(message.game_end_info.player_final_data).sort((a,b) => a.rank - b.rank)
       this.prompt = {}
     }
+    return true
   }
 
   updateDeadline(ask, received = performance.now()) {
@@ -103,6 +107,7 @@ export class RankedTable {
   }
 
   snapshot(game) {
+    this.gameInfo = game
     this.queue = game.match_queue_type
     this.stepTime = game.step_time
     this.round = game.current_round
@@ -159,6 +164,7 @@ export class RankedTable {
         const slots = pieces(info.combination_mask)
         const meld = { target: info.combination_target, slots }
         if (action === 'jiagang') {
+          meld.target = meld.target?.replace(/^k/, 'g')
           const index = seat.melds.findIndex(m => m.target?.slice(1) === meld.target?.slice(1))
           if (index >= 0) seat.melds[index] = meld
           this.remove(seat, slots.filter(s => s.mode === 3).map(s => s.tile))
@@ -177,23 +183,41 @@ export class RankedTable {
   }
 
   hongque(state) {
+    this.hongqueState = state
+    this.lastHongqueEvents = []
+    if (state.last_discard) {
+      this.lastDiscarder = state.last_discard.player
+      this.lastDiscardTile = state.last_discard.tile
+    }
     if (state.players) {
+      this.roomId = state.room_id
+      this.gameInfo = null
+      this.roomType = state.room_type
+      this.subRule = state.sub_rule ?? 'hongque/v1.6'
+      this.stepTime = state.step_time
       this.queue = state.match_queue_type
       this.hand = [...state.hand]
       this.drawn = state.pending_draw?.player === state.you
       this.seats = state.players.map(p => ({ ...p, count: p.hand_count, river: [...p.discards], flowers: [],
-        melds: p.melds.map(m => ({ slots: m.tiles.map(tile => ({tile})) })) }))
+        melds: p.melds.map(m => ({ ...m, slots: m.tiles.map(tile => ({tile})) })) }))
       this.eventId = Math.max(0, ...(state.events || []).map(e => e.id))
     } else for (const e of state.events || []) {
       if (e.id <= this.eventId) continue
       this.eventId = e.id
+      this.lastHongqueEvents.push(e)
       const seat = this.seats.find(p => p.index === e.player)
       if (!seat) continue
       if (e.type === 'draw' || e.type === 'supplement') this.draw(seat, e.tile)
-      else if (e.type === 'discard') { this.remove(seat, [e.tile]); seat.river.push(e.tile) }
+      else if (e.type === 'discard') {
+        this.remove(seat, [e.tile]); seat.river.push(e.tile)
+        this.lastDiscarder = e.player
+        this.lastDiscardTile = e.tile
+      }
       else if (e.type !== 'claim_apply' && e.hand_tiles && e.tiles) {
         this.remove(seat, e.hand_tiles)
-        const meld = { slots: e.tiles.map(tile => ({tile})) }
+        const meld = { kind: e.type, tiles: [...e.tiles], from_player: e.from_player,
+          claimed_tile: e.claimed_tile ?? e.tile, added_tiles: e.type === 'kong' ? [...(e.hand_tiles ?? [])] : [],
+          slots: e.tiles.map(tile => ({tile})) }
         if (e.type === 'kong') seat.melds[e.meld_index] = meld
         else {
           seat.melds.push(meld)
@@ -224,7 +248,7 @@ export class RankedTable {
   choices() {
     const out = []
     for (const action of new Set(this.actions)) {
-      if (['cut','discard','xueliu_exchange_three'].includes(action)) continue
+      if (['cut','discard'].includes(action)) continue
       if (action === 'dingque') {
         for (const n of [1,2,3]) out.push({ action, label: '缺' + suits[n], targetTile: n })
       } else if (['claim','kong','win'].includes(action)) {
@@ -237,6 +261,9 @@ export class RankedTable {
         const targets = this.prompt.kong_candidates?.[action] || [...new Set(available)].filter(t =>
           action === 'buhua' ? t >= 51 && t <= 58 : action === 'angang' ? tiles.filter(v => v === t).length === 4
             : this.me.melds.some(m => m.target === 'k' + t))
+        for (const targetTile of targets) out.push({ action, label: actionNames[action], targetTile, tiles: [targetTile] })
+      } else if (action === 'nuki') {
+        const targets = this.prompt.nuki_candidates || [...new Set(this.hand.filter(tile => normalTile(tile) === 44))]
         for (const targetTile of targets) out.push({ action, label: actionNames[action], targetTile, tiles: [targetTile] })
       } else if (action.startsWith('chi_')) {
         const t = normalTile(this.prompt.cut_tile)

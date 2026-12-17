@@ -10,13 +10,16 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public sealed class NanchangStandardPlayerValidation : MonoBehaviour {
     static string folder;
     static bool verifyJingdiao;
     static string tacticalScenario;
     static bool verifyMil;
-    static string ExpectedSubRule => verifyMil ? NanchangGameState.SubRule : NanchangGameState.StandardSubRule;
+    static bool verifyNew, verifyJingOptions;
+    static string ExpectedSubRule => verifyNew ? NanchangGameState.NewSubRule
+        : verifyMil ? NanchangGameState.SubRule : NanchangGameState.StandardSubRule;
     int tacticalTick = -1;
     Response opening;
     bool roomCreated;
@@ -37,6 +40,8 @@ public sealed class NanchangStandardPlayerValidation : MonoBehaviour {
         folder = Path.GetFullPath(args[index+1]);
         verifyJingdiao = Array.IndexOf(args, "--verify-jingdiao") >= 0;
         verifyMil = Array.IndexOf(args, "--verify-mil") >= 0;
+        verifyNew = Array.IndexOf(args, "--verify-new-nanchang") >= 0;
+        verifyJingOptions = Array.IndexOf(args, "--verify-jing-options") >= 0;
         int tactical = Array.IndexOf(args, "--verify-tactical");
         if (tactical >= 0) tacticalScenario = args[tactical + 1];
         var endpoint = new Uri(File.ReadAllText(Path.Combine(folder, "endpoint.txt")).Trim());
@@ -111,11 +116,21 @@ public sealed class NanchangStandardPlayerValidation : MonoBehaviour {
         rules.SetValueWithoutNotify(ri);
         type.GetMethod("OnRuleDropdownChanged",Private).Invoke(panel,new object[]{ri});
         var subs=Field<TMP_Dropdown>("SubRuleDropdown");
-        int si=subs.options.FindIndex(o=>o.text==(verifyMil ? "MIL 2026（单打）" : "南昌麻将（标准）"));
+        int si=subs.options.FindIndex(o=>o.text==(verifyNew ? "南昌麻将（新建）" : verifyMil ? "MIL 2026（单打）" : "南昌麻将（标准）"));
         Check(si>=0,"room subrule menu");
         subs.value=si;
         Field<TMP_InputField>("roomNameInput").text="南昌规则验证";
-        Check(Field<TMP_Text>("SubRuleDescriptionText").text == (verifyMil ? NanchangRuleBootstrap.Description : NanchangRuleBootstrap.StandardDescription), "room description");
+        var description = verifyNew ? NanchangRuleBootstrap.NewDescription : verifyMil ? NanchangRuleBootstrap.Description : NanchangRuleBootstrap.StandardDescription;
+        Check(Field<TMP_Text>("SubRuleDescriptionText").text == description, "room description");
+        var upper = Field<Toggle>("NanchangUpperLowerJingToggle");
+        var buried = Field<Toggle>("NanchangBuriedMineToggle");
+        var sameSong = Field<Toggle>("NanchangSameSongToggle");
+        Check(upper.gameObject.activeSelf == !verifyNew && buried.gameObject.activeSelf == !verifyNew && sameSong.gameObject.activeSelf == !verifyNew, "jing options only for variants with jing");
+        if (verifyJingOptions) {
+            buried.isOn = true;
+            sameSong.isOn = true;
+            Check(upper.isOn, "buried mine enables upper and lower jing");
+        }
         var request=panel.BuildRoomRequest();
         Check(request.IsValid,"room form");
         type.GetMethod("CreateRoom",Private).Invoke(panel,null);
@@ -130,7 +145,10 @@ public sealed class NanchangStandardPlayerValidation : MonoBehaviour {
         Check(opening != null, "game start received");
         yield return new WaitForSecondsRealtime(1.5f);
         Check(RuleRegistry.CurrentSubRule == ExpectedSubRule, "live subrule");
-        Check(NanchangGameState.Active.Info.indicator == 45, "table indicator");
+        Check(NanchangGameState.Active.Info.indicator == (verifyNew ? (int?)null : 45), "table indicator");
+        if (verifyJingOptions)
+            Check(NanchangGameState.Active.Info.buried_mine && NanchangGameState.Active.Info.same_song
+                && !NanchangGameState.Active.Info.lower_indicator.HasValue, "buried indicator is hidden during play");
         var info = opening.game_info;
         var hand = info.self_hand_tiles;
         Check(hand.Length == 13, "concealed opening hand");
@@ -185,6 +203,11 @@ public sealed class NanchangStandardPlayerValidation : MonoBehaviour {
         yield return new WaitForSecondsRealtime(1);
         Check(manager.NanchangRecordInfo?.ledger!=null,"replay settlement");
         Check(RuleRegistry.CurrentSubRule==ExpectedSubRule,"replay profile");
+        if (verifyNew)
+            Check(manager.NanchangRecordInfo.new_rule && (string)manager.NanchangRecordInfo.ledger["score"]["score_unit"] == "子", "new variant replays child points with no jing");
+        if (verifyJingOptions)
+            Check(manager.NanchangRecordInfo.lower_indicator.HasValue
+                && ((JArray)manager.NanchangRecordInfo.ledger["jing"]["groups"]).Any(group=>(string)group["name"]=="下精"), "buried indicator and its ledger appear at settlement in replay");
         if (verifyJingdiao)
             Check(manager.NanchangRecordInfo.declared_jingdiao[1] &&
                   (int)manager.NanchangRecordInfo.ledger["score"]["points"] == 47, "replay keeps declaration and highest win points");
@@ -265,8 +288,8 @@ public sealed class NanchangStandardPlayerValidation : MonoBehaviour {
             if (row != null) break;
             yield return null;
         } while (Time.realtimeSinceStartup < deadline);
-        Check(row?.self_draw_points == 8 && NanchangGameState.DescribeRow(row).Kind == WaitTileHint.KindRon,
-              "live opening wait for East, eight points on self-draw");
+        Check(row?.self_draw_points == (verifyNew ? 32 : 8) && NanchangGameState.DescribeRow(row).Kind == WaitTileHint.KindRon,
+              "live opening wait for East and self-draw points");
         Capture("table");
         TipsBlock.Instance.ShowTipsBlock(hand.ToList(), new System.Collections.Generic.List<string>());
         TipsBlock.Instance.OnPointerEnter(null);
@@ -274,7 +297,7 @@ public sealed class NanchangStandardPlayerValidation : MonoBehaviour {
         bool QuotesReady() {
             var labels = TipsContainer.Instance.GetComponentsInChildren<TipsFanCount>()
                 .SelectMany(cell => cell.GetComponentsInChildren<TMP_Text>()).Select(label => label.text).ToArray();
-            return labels.Any(label => label.Contains("分")) && !labels.Any(label => label.Contains("…") || label.Contains("..."));
+            return labels.Any(label => label.Contains(verifyNew ? "子" : "分")) && !labels.Any(label => label.Contains("…") || label.Contains("..."));
         }
         while (!QuotesReady() && Time.realtimeSinceStartup < deadline) yield return null;
         Check(TipsContainer.Instance.gameObject.activeInHierarchy && QuotesReady(), "hover shows all waiting quotes");

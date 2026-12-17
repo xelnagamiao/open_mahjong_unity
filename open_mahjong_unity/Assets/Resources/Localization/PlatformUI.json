@@ -1,5 +1,15 @@
 {
   "entries": [
+    {"key":"立直（青天井）","zh":"立直（青天井）","tw":"立直（青天井）","en":"Riichi (Aotenjou)"},
+    {"key":"青天井麻将","zh":"青天井麻将","tw":"青天井麻將","en":"Aotenjou Mahjong"},
+    {"key":"关西三人麻将","zh":"关西三人麻将","tw":"關西三人麻將","en":"Kansai Sanma"},
+    {"key":"广东麻将（标准）","zh":"广东麻将（标准）","tw":"廣東麻將（標準）","en":"Guangdong (standard)"},
+    {"key":"南昌麻将（标准）","zh":"南昌麻将（标准）","tw":"南昌麻將（標準）","en":"Nanchang (standard)"},
+    {"key":"南昌麻将（新建）","zh":"南昌麻将（新建）","tw":"南昌麻將（新建）","en":"Nanchang (Xinjian)"},
+    {"key":"四海麻将","zh":"四海麻将","tw":"四海麻將","en":"Four Seas Mahjong"},
+    {"key":"象山麻将","zh":"象山麻将","tw":"象山麻將","en":"Xiangshan Mahjong"},
+    {"key":"卡五星麻将（四人）","zh":"卡五星麻将（四人）","tw":"卡五星麻將（四人）","en":"Kawuxing (4 players)"},
+    {"key":"卡五星麻将（三人）","zh":"卡五星麻将（三人）","tw":"卡五星麻將（三人）","en":"Kawuxing (3 players)"},
     {"key": "点击样例调整动作字色", "zh": "点击样例调整动作字色", "tw": "點選範例調整動作字色", "en": "Click a sample to change its group’s text color"},
     {"key": "动作设置", "zh": "动作设置", "tw": "動作設定", "en": "Action effects"},
     {"key": "随机动作", "zh": "随机动作", "tw": "隨機動作", "en": "Shuffle samples"},
@@ -14556,6 +14566,24 @@
       "en": "Click twice to discard"
     },
     {
+      "key": "水群保护",
+      "zh": "水群保护",
+      "tw": "水群保護",
+      "en": "Return-click protection"
+    },
+    {
+      "key": "点击切回游戏窗口时，第一次点击只用于激活窗口。",
+      "zh": "点击切回游戏窗口时，第一次点击只用于激活窗口。",
+      "tw": "點擊切回遊戲視窗時，第一次點擊只用於啟用視窗。",
+      "en": "The click that brings the game window into focus only activates it."
+    },
+    {
+      "key": "此平台仅保存开关状态。",
+      "zh": "此平台仅保存开关状态。",
+      "tw": "此平台僅儲存開關狀態。",
+      "en": "This platform only saves the setting."
+    },
+    {
       "key": "开局默认自动补花",
       "zh": "开局默认自动补花",
       "tw": "開局默認自動補花",
@@ -15234,6 +15262,30 @@
       "en": "Forbid low-value wins / single-tile hand"
     },
     {
+      "key": "禁止点炮和牌",
+      "zh": "禁止点炮和牌",
+      "tw": "禁止點炮和牌",
+      "en": "No discard wins"
+    },
+    {
+      "key": "禁止报听",
+      "zh": "禁止报听",
+      "tw": "禁止報聽",
+      "en": "No ready declarations"
+    },
+    {
+      "key": "开启后不能和他家的弃牌，包括海底炮。自摸和抢杠和仍按原规则处理。",
+      "zh": "开启后不能和他家的弃牌，包括海底炮。自摸和抢杠和仍按原规则处理。",
+      "tw": "開啟後不能和他家的棄牌，包括海底炮。自摸和搶槓和仍按原規則處理。",
+      "en": "You cannot win on a discard, including the last discard. Self-draws and robbing a kong follow the usual rules."
+    },
+    {
+      "key": "开启后不能宣告报听或天听，仍可正常听牌及和牌。",
+      "zh": "开启后不能宣告报听或天听，仍可正常听牌及和牌。",
+      "tw": "開啟後不能宣告報聽或天聽，仍可正常聽牌及和牌。",
+      "en": "No ready declarations, including Heavenly Ready. You can still be in a ready hand and win."
+    },
+    {
       "key": "平鸡自摸禁吃",
       "zh": "平鸡自摸禁吃",
       "tw": "平雞自摸禁吃",
@@ -15430,6 +15482,12 @@
       "zh": "1000–1000000 点，100 的倍数\n四家使用相同起始点数",
       "tw": "1000–1000000 點，100 的倍數\n四家使用相同起始點數",
       "en": "1,000–1,000,000 points, in multiples of 100.\nAll four players start with the same score."
+    },
+    {
+      "key": "1000–500000000 点，100 的倍数\n四家使用相同起始点数",
+      "zh": "1000–500000000 点，100 的倍数\n四家使用相同起始点数",
+      "tw": "1000–500000000 點，100 的倍數\n四家使用相同起始點數",
+      "en": "1,000–500,000,000 points, in multiples of 100.\nAll four players start with the same score."
     },
     {
       "key": "小胡分数",
@@ -27738,6 +27796,12 @@
       "en": "Starting points: an integer from 1,000 to 1,000,000, in multiples of 100."
     },
     {
+      "key": "起始点数：输入 1000–500000000 的整数，并且必须是 100 的倍数",
+      "zh": "起始点数：输入 1000–500000000 的整数，并且必须是 100 的倍数",
+      "tw": "起始點數：輸入 1000–500000000 的整數，並且必須是 100 的倍數",
+      "en": "Starting points: an integer from 1,000 to 500,000,000, in multiples of 100."
+    },
+    {
       "key": "花牌：选择牌山是否包含花牌",
       "zh": "花牌：选择牌山是否包含花牌",
       "tw": "花牌：選擇牌山是否包含花牌",
@@ -28048,6 +28112,12 @@
       "zh": "起始点数必须为 1000–1000000 之间的整数，且为 100 的倍数",
       "tw": "起始點數必須為 1000–1000000 之間的整數，且為 100 的倍數",
       "en": "Starting points must be an integer from 1,000 to 1,000,000, in multiples of 100"
+    },
+    {
+      "key": "起始点数必须为 1000–500000000 之间的整数，且为 100 的倍数",
+      "zh": "起始点数必须为 1000–500000000 之间的整数，且为 100 的倍数",
+      "tw": "起始點數必須為 1000–500000000 之間的整數，且為 100 的倍數",
+      "en": "Starting points must be an integer from 1,000 to 500,000,000, in multiples of 100"
     },
     {
       "key": "和牌方式配置不合法",
@@ -47422,6 +47492,12 @@
       "zh": "起始点数须为 1000–1000000 之间的整数，且为 100 的倍数",
       "tw": "起始點數須為 1000–1000000 之間的整數，且為 100 的倍數",
       "en": "Starting points must be an integer from 1000 to 1000000 and a multiple of 100"
+    },
+    {
+      "key": "起始点数须为 1000–500000000 之间的整数，且为 100 的倍数",
+      "zh": "起始点数须为 1000–500000000 之间的整数，且为 100 的倍数",
+      "tw": "起始點數須為 1000–500000000 之間的整數，且為 100 的倍數",
+      "en": "Starting points must be an integer from 1000 to 500000000 and a multiple of 100"
     },
     {
       "key": "未知日麻详细规则",

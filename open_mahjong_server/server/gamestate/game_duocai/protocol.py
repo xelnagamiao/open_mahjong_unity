@@ -113,6 +113,8 @@ class Protocol:
         for viewer in range(4):
             payload = wire.visible_action_payload(self, viewer, event)
             info = payload['do_action_info']
+            if event.get('silent'):
+                info['silent'] = True
             info.update(duocai_meld_index=event.get('meld_index'), is_riichi_horizontal=event.get('is_riichi_horizontal', False),
                         duocai_wall_position=event.get('wall_position'))
             if event['action'] in ('angang', 'jiagang', 'rob_kan', 'declare_kan'):

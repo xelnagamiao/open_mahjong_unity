@@ -17,6 +17,7 @@ public partial class GameRecordManager {
         StateActions = { "wo" },
         SilentActions = { "wo" },
         ConsumeWallTile = action => {
+            if (IsKansaiRecord() && (action == "gd" || action == "nd")) recordDeadWallCount--;
             if (!IsWashizuRecord()) return false;
             // Washizu kan replacements share the front pool with ordinary draws.
             if (currentTilesList.Count > 0) {
@@ -27,6 +28,7 @@ public partial class GameRecordManager {
         GetVisibleIndicators = () => recordRiichiDoraIndicators,
     };
 
+    private bool IsKansaiRecord() => ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "") == "riichi/kansai";
     private bool IsSanmaRecord() => ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "") == "riichi/sanma";
     private int RecordPlayerCount => MahjongPlayerCount.ForSubRule(ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", ""));
     /// <summary>当前推演节点对应的场供立直棒数（开局值 + 宣告立直 - 和牌收走）。</summary>
@@ -41,6 +43,8 @@ public partial class GameRecordManager {
     }
 
     public bool IsVisibleRecordDora(int tile) {
+        if (gameRecord?.gameTitle != null && !ReadGameTitleBool(gameRecord.gameTitle, "dora_tips", true))
+            return false;
         if (RecordRuleManifest?.RuleId == DuocaiGameState.RuleId) {
             bool isDuocaiRiichi = recordDuocaiInfo?.variant == "riichi"
                 || (string.IsNullOrEmpty(recordDuocaiInfo?.variant) && ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "") == "duocai/riichi");
@@ -49,13 +53,16 @@ public partial class GameRecordManager {
         if (!IsRiichiRuleRecord() || gameRecord?.gameTitle == null) return false;
         bool red = !gameRecord.gameTitle.TryGetValue("red_dora", out object value)
             || !bool.TryParse(value?.ToString(), out bool enabled) || enabled;
-        return RiichiDoraHints.Matches(tile, recordRiichiDoraIndicators, IsSanmaRecord(), red);
+        if (IsKansaiRecord() && (tile == 44 || Riichi.RiichiTileUtil.IsKansaiColor(tile))) return true;
+        return RiichiDoraHints.Matches(tile, recordRiichiDoraIndicators, IsSanmaRecord() || IsKansaiRecord(), red);
     }
 
-    /// <summary>立直及香港牌谱起手分（按 original 0~3），从牌谱读取，不按当前规则回推。</summary>
+    /// <summary>采用起手分的规则由牌谱读取原始座位分数。</summary>
     private int[] GetRecordStartingScoresByOriginal() {
         var scores = new int[4];
-        if ((!IsRiichiRuleRecord() && !IsHongKongRecord() && RecordRuleManifest?.RuleId != "vietnamese" && RecordRuleManifest?.RuleId != "duocai") || gameRecord?.gameTitle == null) return scores;
+        bool fourSeas = ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "") == RegionalTurnGameState.FourSeas;
+        if ((!IsRiichiRuleRecord() && !IsHongKongRecord() && !fourSeas && RecordRuleManifest?.RuleId != "vietnamese"
+            && RecordRuleManifest?.RuleId != "duocai") || gameRecord?.gameTitle == null) return scores;
         var gt = gameRecord.gameTitle;
         if (gt.TryGetValue("starting_scores", out object arrObj)) {
             if (arrObj is JArray arr && arr.Count >= RecordPlayerCount) {
@@ -101,6 +108,7 @@ public partial class GameRecordManager {
         recordRiichiTenbousClearedAfterHu = false;
         // 所有规则的初始化/跳转都会调用这里；非日麻不能把暗牌山当作公开宝牌。
         if (!IsRiichiRuleRecord()) return;
+        if (IsKansaiRecord()) recordDeadWallCount = 10;
         if (IsWashizuRecord()) {
             if (roundData?.washizu?.dora_indicators != null)
                 recordRiichiDoraIndicators.AddRange(roundData.washizu.dora_indicators);
@@ -108,13 +116,14 @@ public partial class GameRecordManager {
         } else if (roundData?.riichi?.doraMarker >= 10) {
             recordRiichiDoraIndicators.Add(roundData.riichi.doraMarker);
         } else if (roundData?.tilesList != null && roundData.tilesList.Count >= 6) {
-            recordRiichiDoraIndicators.Add(roundData.tilesList[roundData.tilesList.Count - 6]);
+            recordRiichiDoraIndicators.Add(roundData.tilesList[roundData.tilesList.Count - (IsKansaiRecord() ? 10 : 6)]);
         }
         recordRiichiSticks = roundData?.riichi?.riichiSticks ?? 0;
         recordInitialRiichiSticks = recordRiichiSticks;
     }
 
     private void ApplyRecordRiichiDoraTick(int doraTile) {
+        if (IsKansaiRecord()) recordDeadWallCount += 2;
         if (IsWashizuRecord() && currentTilesList.Count > 0) {
             int index = currentTilesList.Count-1;
             consumedBackIndices.Add(currentOriginalIndices[index]);

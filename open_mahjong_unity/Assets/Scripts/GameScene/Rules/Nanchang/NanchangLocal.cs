@@ -9,6 +9,7 @@ internal sealed class NanchangLocal {
     private static readonly int[][] Sequences=Tiles.Where(t=>t<40&&t%10<=7).Select(t=>new[]{t,t+1,t+2}).Concat(new[]{new[]{41,42,43},new[]{41,42,44},new[]{41,43,44},new[]{42,43,44},new[]{45,46,47}}).ToArray();
     private readonly JObject context;
     private bool Standard => (string)context["rule_version"] == NanchangGameState.StandardVersion;
+    private bool NewRule => (string)context["rule_version"] == NanchangGameState.NewVersion;
     private int Cap(int value) => Standard ? value : Math.Min(6, value);
     private readonly List<string> melds;
     private readonly int[] jing;
@@ -45,13 +46,13 @@ internal sealed class NanchangLocal {
     private string[] Shapes(List<int> hand,int win=0,bool self=true,bool natural=false){
         if(!Valid(hand)||!self&&!hand.Contains(win))return System.Array.Empty<string>();
         string key=string.Join(",",hand.OrderBy(t=>t))+$"/{win}/{self}/{natural}";if(shapeCache.TryGetValue(key,out var saved))return saved;
-        var h=Counts(hand,natural,self?(int?)null:win);var result=new List<string>();
+        var h=Counts(hand,natural||NewRule,self?(int?)null:win);var result=new List<string>();
         if(Groups(h.counts,h.wild,4-melds.Count,1))result.Add("standard");
         if(melds.All(m=>Meld(m).Distinct().Count()==1)&&Groups(h.counts,h.wild,4-melds.Count,1,true))result.Add("all_triplets");
         if(melds.Count==0){if(Pairs(h.counts,h.wild))result.Add("seven_pairs");if(Lan(h.counts,h.wild))result.Add("thirteen_lan");}
         return shapeCache[key]=result.ToArray();
     }
-    private bool Jingdiao(List<int> hand)=>JingdiaoShapes(hand).Length>0;
+    private bool Jingdiao(List<int> hand)=>!NewRule&&JingdiaoShapes(hand).Length>0;
     private string[] JingdiaoShapes(List<int> hand){
         if(!Valid(hand,false))return System.Array.Empty<string>();
         var (counts,wild)=Counts(hand);
@@ -65,7 +66,25 @@ internal sealed class NanchangLocal {
     }
     internal int[] Waiting(List<int> hand)=>Valid(hand,false)?Tiles.Where(t=>Shapes(hand.Concat(new[]{t}).ToList()).Length>0).ToArray():System.Array.Empty<int>();
     private sealed class Quote{internal int Fan,Points,German;internal double Effective;internal string Shape;}
+    private Quote ScoreNew(List<int> hand,int win,bool self,int? payer){
+        var shapes=Shapes(hand,win,self,true);if(shapes.Length==0)return null;
+        int winner=(int?)context["index"]??1;
+        bool sevenStars=Enumerable.Range(41,7).All(hand.Contains);
+        Quote best=null;
+        foreach(string shape in shapes){
+            int basePoints=shape=="standard" ? 4 : shape=="thirteen_lan" ? (sevenStars ? 32 : 8) : 16;
+            int Amount(int seat) {
+                int amount=basePoints*(winner==0||seat==0?2:1)*(self?2:1);
+                return shape=="standard" ? Math.Min(16,amount) : amount;
+            }
+            int points=Enumerable.Range(0,4).Where(seat=>seat!=winner).Sum(Amount);
+            var quote=new Quote{Points=points,Effective=payer.HasValue?Amount(payer.Value):Amount(0),Shape=shape};
+            if(best==null||quote.Points>best.Points||quote.Points==best.Points&&String.CompareOrdinal(quote.Shape,best.Shape)>0)best=quote;
+        }
+        return best;
+    }
     private Quote Score(List<int> hand,int win,bool self,int? payer,int[] discarded,bool other=true,bool declared=true){
+        if(NewRule)return ScoreNew(hand,win,self,payer);
         var shapes=Shapes(hand,win,self);if(shapes.Length==0)return null;var natural=Shapes(hand,win,self,true);var before=new List<int>(hand);before.Remove(win);
         var declaredShapes = declared && (bool?)context["declared_jingdiao"] == true && self
             ? JingdiaoShapes(before) : Array.Empty<string>();
@@ -92,10 +111,10 @@ internal sealed class NanchangLocal {
         int winner=(int?)context["index"]??1;var discarded=context["discarded"]?.ToObject<List<int>>()??new List<int>();if(cut.HasValue)discarded.Add(cut.Value);
         var before=new List<int>(hand);before.Remove(win);bool jd=Jingdiao(before);int floor=int.MaxValue;
         if(jd)foreach(int t in Tiles){var q=Score(before.Concat(new[]{t}).ToList(),t,false,(winner+1)%4,discarded.ToArray(),declared:false);if(q!=null)floor=Math.Min(floor,Cap(q.Fan+(winner==0?1:0)));}
-        string Status(Quote q,bool self){if((bool?)context["peida"]==true)return "peida";if(q==null)return "unmet";if(!Standard&&q.Fan==0)return "below_minimum";if(!self&&((bool?)context["declared_jingdiao"]==true||q.Effective<=((double?)context["missed_fan"]??-1)||jd&&Cap(q.Fan+(winner==0?1:0))<=floor))return "self_draw_only";return "allowed";}
+        string Status(Quote q,bool self){if((bool?)context["peida"]==true)return "peida";if(q==null)return "unmet";if(!Standard&&!NewRule&&q.Fan==0)return "below_minimum";if(!self&&((bool?)context["declared_jingdiao"]==true||q.Effective<=((double?)context["missed_fan"]??-1)||!NewRule&&jd&&Cap(q.Fan+(winner==0?1:0))<=floor))return "self_draw_only";return "allowed";}
         var statuses=new JObject();var points=new JObject();var upper=new List<int>();
         foreach(int payer in Enumerable.Range(0,4).Where(i=>i!=winner)){var q=Score(hand,win,false,payer,discarded.ToArray());string status=Status(q,false);statuses[payer.ToString()]=status;int value=status=="allowed"?q.Points:0;points[payer.ToString()]=value;upper.Add(status=="allowed"&&q.German>0?Score(hand,win,false,payer,discarded.ToArray(),false).Points:value);}
         var own=Score(hand,win,true,null,discarded.ToArray());string selfStatus=Status(own,true);var values=points.Properties().Select(p=>(int)p.Value).ToArray();
-        return new JObject{["tile"]=win,["melds"]=new JArray(melds),["status"]=selfStatus=="peida"?"peida":statuses.Properties().Any(p=>(string)p.Value=="allowed")?"allowed":selfStatus=="below_minimum"?"below_minimum":selfStatus=="allowed"?"self_draw_only":"unmet",["self_draw"]=selfStatus=="allowed",["self_draw_points"]=selfStatus=="allowed"?own.Points:0,["ron_status"]=statuses,["ron_points"]=points,["points"]=values.Max(),["points_min"]=values.Where(v=>v>0).DefaultIfEmpty().Min(),["points_max"]=upper.Max()};
+        return new JObject{["tile"]=win,["melds"]=new JArray(melds),["status"]=selfStatus=="peida"?"peida":statuses.Properties().Any(p=>(string)p.Value=="allowed")?"allowed":selfStatus=="below_minimum"?"below_minimum":selfStatus=="allowed"?"self_draw_only":"unmet",["self_draw"]=selfStatus=="allowed",["self_draw_points"]=selfStatus=="allowed"?own.Points:0,["ron_status"]=statuses,["ron_points"]=points,["points"]=values.Max(),["points_min"]=values.Where(v=>v>0).DefaultIfEmpty().Min(),["points_max"]=upper.Max(),["unit"]=NewRule?"子":"分"};
     }
 }

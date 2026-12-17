@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { readFileSync } from 'node:fs'
+import { readRulebookWord } from './rulebookWord.mjs'
 import { buildBeijingRoomPayload, BEIJING_OPTIONS, BEIJING_HUN_MODES, BEIJING_DESCRIPTION } from '../src/utils/beijingRoomConfig.js'
 import { createEventRoomForm, buildEventRoomSettings, changeEventRoomRule, eventRoomSettingsRows, eventRoomSettingsSummary } from '../src/utils/eventRoomSettings.js'
 import { beijingRulebooks } from '../src/constants/beijingRulebooks.js'
@@ -90,11 +90,11 @@ test('room boundaries reject invalid values, wrong rules and incompatible settin
 })
 
 test('published rulebook retains the supplied introduction, table and all exponent formulas', () => {
-  assert.equal(beijingRulebooks.length, 2)
-  const html = readFileSync(new URL('../public/rulebooks/北京麻将（吃碰提）.html', import.meta.url), 'utf8')
-  assert.ok(html.includes(BEIJING_DESCRIPTION))
-  assert.ok(html.includes('<table>'))
-  assert.ok(html.includes('3×2<sup>F</sup>'))
-  assert.equal(html.match(/2<sup>F<\/sup>/g).length, 3)
-  for (const text of ['严格独听', '混儿减半', '包四口', '天听', '豪华七对']) assert.ok(html.includes(text))
+  assert.equal(beijingRulebooks.length, 1)
+  const { xml, text } = readRulebookWord(beijingRulebooks[0])
+  assert.ok(text.includes(BEIJING_DESCRIPTION))
+  assert.ok(xml.includes('<w:tbl>'))
+  assert.ok(text.includes('3×2F'))
+  assert.equal(xml.match(/<m:sSup>/g).length, 3)
+  for (const term of ['严格独听', '混儿减半', '包四口', '天听', '豪华七对']) assert.ok(text.includes(term))
 })

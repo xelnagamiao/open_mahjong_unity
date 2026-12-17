@@ -51,10 +51,14 @@ class DoublesClaimMixin:
                         choices[i] = action
                 final_claims = {i: a for i, a in choices.items() if not tactical.is_decline_action(a)}
                 final = max(final_claims, key=lambda i: rank(i, final_claims[i]))
-                retained = first == final or tactical.is_hu_claim_action(leading)
+                same_claim = first == final and final_claims[final] == leading
+                retained = same_claim or tactical.is_hu_claim_action(leading)
                 flush_unexecuted_claim_applications(self, tile, executed_player=first if retained else final,
                                                     executed_action_type=leading if retained else final_claims[final])
+                # 只有已播报的同一副露落桌时才静音。复询改报或截和仍须发声。
+                self._tactical_silent_action = same_claim and leading in ("peng", "gang")
             return await finish()
         finally:
+            self._tactical_silent_action = False
             self._guangdong_tactical_recheck = False
             tactical.clear_tactical_round_state(self)

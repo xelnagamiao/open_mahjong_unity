@@ -2,6 +2,7 @@ from ..public.ask_timing import get_ask_elapsed
 from ..public.action_window import expire_optional_claims, prepare_action_window, start_waiting_clocks
 from ..public.claim_protection import begin_claim_protection_interval, finalize_claim_protection
 from .broadcast import _send_do_action_payload_to_viewer, broadcast_update_dora
+from .kan_actions import reveal_pending_kan_dora
 """
 立直麻将等待行为：在古典逻辑基础上新增 riichi_cut 动作处理。
 """
@@ -69,6 +70,13 @@ def _is_valid_cut_action(self, player_index: int, action_data: dict) -> bool:
     action_type = action_data.get("action_type")
     player = self.player_list[player_index]
     from .washizu import enabled, valid_call_choice
+    if getattr(self, 'sub_rule', None) == 'riichi/kansai':
+        if action_type == 'peng':
+            return valid_call_choice(player, action_type, action_data.get('chi_combo_index', 0))
+        if action_type in ('cut', 'riichi_cut'):
+            tile = action_data.get('TileId')
+            if tile not in player.hand_tiles or _normalize(tile) == 44:
+                return False
     if enabled(self) and action_type in ('chi_left', 'chi_mid', 'chi_right', 'peng'):
         return valid_call_choice(player, action_type, action_data.get('chi_combo_index', 0))
     if action_type == 'nuki':
@@ -216,6 +224,17 @@ async def wait_action(self):
         for i in self.waiting_players_list:
             self.player_list[i].remaining_time = 0
 
+    if getattr(self, 'kansai_fourth_choice', False):
+        self.game_status = 'END' if action_type == 'hu_self' else 'deal_card_after_gang'
+        self.hu_class = 'hu_self' if action_type == 'hu_self' else None
+        return
+    if (getattr(self, 'sub_rule', None) == 'riichi/kansai' and self.game_status == 'waiting_action_qianggang'
+            and (self._pending_kan or {}).get('kind') == 'nuki' and action_type in ('peng', 'gang')
+            and not self._pending_ron_claims):
+        from .kansai_actions import expose_called_north
+        await expose_called_north(self)
+        self._first_round_valid = False
+
     match self.game_status:
         case "waiting_hand_action":
             if action_data:
@@ -252,8 +271,19 @@ async def wait_action(self):
             else:
                 player = self.player_list[self.current_player_index]
                 draw_slot = has_draw_slot(player)
-                is_moqie = draw_slot
-                tile_id = player.hand_tiles[-1] if draw_slot else _pick_timeout_cut_tile(player)
+                if self.sub_rule == 'riichi/kansai':
+                    from .nuki_actions import can_nuki, begin_nuki
+                    if (can_nuki(self, self.current_player_index)
+                            and (_normalize(player.hand_tiles[-1]) == 44 or
+                                 _normalize(_pick_timeout_cut_tile(player)) in
+                                 {_normalize(t) for t in player.kuikae_forbidden_tiles})):
+                        await begin_nuki(self)
+                        return
+                    tile_id = _pick_timeout_cut_tile(player)
+                    is_moqie = draw_slot and tile_id == player.hand_tiles[-1]
+                else:
+                    is_moqie = draw_slot
+                    tile_id = player.hand_tiles[-1] if draw_slot else _pick_timeout_cut_tile(player)
                 remove_cut_tile(player.hand_tiles, tile_id, is_moqie, draw_slot=draw_slot)
                 clear_draw_slot(player)
                 await _execute_cut(self, self.current_player_index, tile_id, is_moqie, None, is_riichi=False, already_removed=True, is_timeout_action=True)
@@ -330,7 +360,7 @@ async def wait_action(self):
                     combination_mask = [1, tile_id, 0, r1, 0, r2]
                 elif action_type == "peng":
                     from .washizu import enabled
-                    if enabled(self):
+                    if enabled(self) or self.sub_rule == "riichi/kansai":
                         p = self.player_list[player_index]
                         r1, r2 = p.chi_candidates['peng'][action_data.get('chi_combo_index', 0)]
                         p.hand_tiles.remove(r1)
@@ -580,12 +610,7 @@ async def _execute_cut(
 
     # Update dora before scoring the response snapshot, but send its notification
     # after the discard. No second hand analysis and no change to scoring order.
-    new_indicators = []
-    while getattr(self, "_pending_kan_dora_count", 0) > 0:
-        self._pending_kan_dora_count -= 1
-        indicator = await self._reveal_kan_dora(broadcast=False)
-        if indicator is not None:
-            new_indicators.append(indicator)
+    new_indicators = await reveal_pending_kan_dora(self, broadcast=False)
     refresh_waiting_tiles(self, self.current_player_index)
     if option(self, 'furiten_clear') == 'discard' and player.temp_furiten_drawn:
         player.temp_furiten = False

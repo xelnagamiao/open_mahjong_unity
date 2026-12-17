@@ -310,7 +310,7 @@ public partial class GamePlayerPanel {
     void Update() {
         if (actionMenu == null || !actionMenu.activeSelf) return;
         if (Time.frameCount <= _ignoreClickOutsideFrame) return;
-        if (!Input.GetMouseButtonDown(0)) return;
+        if (WindowFocusClickProtection.MouseBlocked || !Input.GetMouseButtonDown(0)) return;
         if (IsPointerOverActionMenuOrAvatar()) return;
         HideActionMenu();
     }

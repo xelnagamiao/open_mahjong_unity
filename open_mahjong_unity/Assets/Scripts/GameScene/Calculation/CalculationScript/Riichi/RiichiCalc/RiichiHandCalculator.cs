@@ -80,15 +80,42 @@ namespace Riichi {
             int bestScore = -1;
             int bestHan = 0, bestFu = 0;
 
-            int YakuHan(RiichiYakuDetector.DetectResult det) => det.YakumanMultiplier > 0
+            int YakuHan(RiichiYakuDetector.DetectResult det) => det.YakumanMultiplier > 0 && !(context.IsAotenjou && context.AotenjouYakumanMode == "compound")
                 ? det.YakumanMultiplier * 13 : det.Yaku.Where(y => !y.IsBonus).Sum(y => y.Han);
+            int KansaiScore(int han, int fu, int limits, bool dealer, bool tsumo) {
+                int basic = limits > 0 ? 8000 * limits : han >= 14 ? 8000 : han >= 11 ? 6000 :
+                    han >= 8 ? 4000 : han >= 6 ? 3000 : han == 5 ? 2000 : System.Math.Min(2000, fu << (han + 2));
+                int RoundUp(int points) => (points + 999) / 1000 * 1000;
+                return tsumo ? RoundUp(basic * 2) + RoundUp(dealer ? basic * 2 : basic) + 2000
+                    : RoundUp(basic * (dealer ? 6 : 4));
+            }
             int StandardScore(RiichiYakuDetector.DetectResult det, int han, int fu) =>
+                context.IsKansai ? KansaiScore(han, fu, det.YakumanMultiplier, false, false) :
+                context.IsAotenjou ? RiichiScoreCalc.CalculateAotenjouTotalScore(
+                    han - det.Yaku.Where(y => y.Name == "里宝牌").Sum(y => y.Han), fu, false, false,
+                    det.YakumanMultiplier > 0, context.AotenjouYakumanMode) :
                 RiichiScoreCalc.CalculateTotalScore(han - det.Yaku.Where(y => y.Name == "里宝牌").Sum(y => y.Han), fu, false, false, det.YakumanMultiplier,
                     context.KiriageMangan, context.KazoeLimit);
+            int TotalScore(RiichiYakuDetector.DetectResult det, int han, int fu) =>
+                context.IsAotenjou
+                    ? RiichiScoreCalc.CalculateAotenjouTotalScore(han, fu, context.PlayerWind == RiichiTileUtil.East,
+                        context.IsTsumo, det.YakumanMultiplier > 0, context.AotenjouYakumanMode)
+                    : RiichiScoreCalc.CalculateTotalScore(han, fu, context.PlayerWind == RiichiTileUtil.East,
+                        context.IsTsumo, det.YakumanMultiplier, context.KiriageMangan, context.KazoeLimit,
+                        context.IsSanma ? 3 : 4, context.SanmaTsumo);
+            int KokushiFu() => !context.IsAotenjou ? 25
+                : context.AotenjouKokushiFu == "fixed_30" ? 30
+                : context.AotenjouKokushiFu == "fixed_25" ? 25
+                : (context.IsTsumo ? 30 : 40);
             bool Qualifies(RiichiYakuDetector.DetectResult det, int han, int fu) => det != null
                 && YakuHan(det) >= System.Math.Max(1, context.MinimumYakuHan)
                 && StandardScore(det, han, fu) >= context.MinimumWinScore;
-            bool Prefer(RiichiYakuDetector.DetectResult det, int han, int fu, int score) {
+            bool Prefer(RiichiYakuDetector.DetectResult det, int han, int fu, ref int score) {
+                if (context.IsKansai) {
+                    score = KansaiScore(han, fu, det.YakumanMultiplier, context.PlayerWind == RiichiTileUtil.East, context.IsTsumo);
+                    if (score == bestScore && bestDetect != null && det.YakumanMultiplier != bestDetect.YakumanMultiplier)
+                        return det.YakumanMultiplier > bestDetect.YakumanMultiplier;
+                }
                 bool qualifies = Qualifies(det, han, fu);
                 bool bestQualifies = Qualifies(bestDetect, bestHan, bestFu);
                 if (qualifies != bestQualifies) return qualifies;
@@ -103,25 +130,26 @@ namespace Riichi {
                 var det = detector.Detect(kokushiSets,
                     context.IsTenhou && context.DoubleYakuman ? pairTileForKokushi : winNorm, HandShape.Kokushi);
                 int mult = det.YakumanMultiplier;
-                int han = mult * 13;
-                int fu = 25;
-                int score = RiichiScoreCalc.CalculateTotalScore(han, fu,
-                    context.PlayerWind == RiichiTileUtil.East, context.IsTsumo, mult, context.KiriageMangan, context.KazoeLimit, context.IsSanma ? 3 : 4, context.SanmaTsumo);
-                if (Prefer(det, han, fu, score)) {
+                int han = context.IsAotenjou && context.AotenjouYakumanMode == "compound"
+                    ? det.Yaku.Sum(y => y.Han)
+                    : mult * 13;
+                int fu = KokushiFu();
+                int score = TotalScore(det, han, fu);
+                if (Prefer(det, han, fu, ref score)) {
                     bestScore = score; bestDetect = det;
                     bestHan = han; bestFu = fu;
                 }
             }
 
             // 七对子
-            if (tilesCombination.Count == 0 && CheckChiitoitsu(normalizedHand, out var chiitoiSets)) {
+            if (tilesCombination.Count == 0 && CheckChiitoitsu(normalizedHand, context.IsKansai, out var chiitoiSets)) {
                 var det = detector.Detect(chiitoiSets, winTile, HandShape.Chiitoitsu);
                 if (det.HasYaku) {
-                    int han = det.Yaku.Sum(y => y.Han);
+                    int han = det.YakumanMultiplier > 0 && !(context.IsAotenjou && context.AotenjouYakumanMode == "compound")
+                        ? det.YakumanMultiplier * 13 : det.Yaku.Sum(y => y.Han);
                     int fu = RiichiFuCalc.Calculate(chiitoiSets, winTile, RiichiWaitType.Tanki, context, det, HandShape.Chiitoitsu);
-                    int score = RiichiScoreCalc.CalculateTotalScore(han, fu,
-                        context.PlayerWind == RiichiTileUtil.East, context.IsTsumo, det.YakumanMultiplier, context.KiriageMangan, context.KazoeLimit, context.IsSanma ? 3 : 4, context.SanmaTsumo);
-                    if (Prefer(det, han, fu, score)) {
+                    int score = TotalScore(det, han, fu);
+                    if (Prefer(det, han, fu, ref score)) {
                         bestScore = score; bestDetect = det;
                         bestHan = han; bestFu = fu;
                     }
@@ -141,11 +169,11 @@ namespace Riichi {
                         context.WinningSetIndex = setIndex;
                         var det = detector.Detect(decomp, winningTile, HandShape.Normal);
                         if (!det.HasYaku) continue;
-                        int han = det.Yaku.Sum(y => y.Han);
+                        int han = det.YakumanMultiplier > 0 && !(context.IsAotenjou && context.AotenjouYakumanMode == "compound")
+                            ? det.YakumanMultiplier * 13 : det.Yaku.Sum(y => y.Han);
                         int fu = RiichiFuCalc.Calculate(decomp, winningTile, det.WaitType, context, det, HandShape.Normal);
-                        int score = RiichiScoreCalc.CalculateTotalScore(han, fu,
-                            context.PlayerWind == RiichiTileUtil.East, context.IsTsumo, det.YakumanMultiplier, context.KiriageMangan, context.KazoeLimit, context.IsSanma ? 3 : 4, context.SanmaTsumo);
-                        if (Prefer(det, han, fu, score)) {
+                        int score = TotalScore(det, han, fu);
+                        if (Prefer(det, han, fu, ref score)) {
                             bestScore = score; bestDetect = det;
                             bestHan = han; bestFu = fu;
                         }
@@ -161,8 +189,12 @@ namespace Riichi {
             }
 
             if (bestDetect.YakumanMultiplier > 0) {
-                bestFu = 25;
-                bestHan = bestDetect.YakumanMultiplier * 13;
+                if (!context.IsAotenjou) {
+                    bestFu = context.IsKansai ? 0 : 25;
+                    bestHan = bestDetect.YakumanMultiplier * 13;
+                } else if (context.AotenjouYakumanMode != "compound") {
+                    bestHan = bestDetect.YakumanMultiplier * 13;
+                }
             }
 
             result.IsValid = true;
@@ -198,11 +230,16 @@ namespace Riichi {
 
         // ---------- 七对子 / 国士 ----------
 
-        private static bool CheckChiitoitsu(List<int> hand, out List<RiichiSet> sets) {
+        private static bool CheckChiitoitsu(List<int> hand, bool splitQuads, out List<RiichiSet> sets) {
             sets = null;
             if (hand.Count != 14) return false;
             var counts = new Dictionary<int, int>();
             foreach (int t in hand) counts[t] = counts.TryGetValue(t, out int c) ? c + 1 : 1;
+            if (splitQuads && counts.Values.All(n => n == 2 || n == 4)) {
+                sets = counts.SelectMany(kv => Enumerable.Range(0, kv.Value / 2)
+                    .Select(_ => new RiichiSet { Type = RiichiSetType.Pair, Tile = kv.Key })).ToList();
+                return true;
+            }
             if (counts.Count != 7) return false;
             foreach (var kv in counts) if (kv.Value != 2) return false;
             sets = counts.Keys.Select(t => new RiichiSet { Type = RiichiSetType.Pair, Tile = t, Opened = false }).ToList();

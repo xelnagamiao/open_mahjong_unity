@@ -260,9 +260,9 @@
           <p v-if="shangraoInfo.ledger">本副净分：{{ shangraoInfo.ledger.changes.join(' / ') }}</p>
         </section>
         <section v-if="nanchangInfo" class="nanchang-replay-info" :aria-label="tr('南昌精牌与结算')">
-          <strong>{{ tr('正精 {primary} · 副精 {secondary}', { primary: tr(wenzhouTileName(nanchangInfo.indicator)), secondary: tr(wenzhouTileName(nanchangInfo.secondary)) }) }}</strong>
-          <p>{{ tr('四人单打 · 精牌翻开后仍在牌墙中，可正常摸取。') }}</p>
-          <p v-for="row in nanchangLedgerRows(nanchangInfo)" :key="row.seat">{{ tr('{seat}：精分{jing}，杠分{kong}，和牌{win}，本副{total}分', { seat: tr(['东起','南起','西起','北起'][row.original]), jing: row.jing, kong: row.kong, win: row.win, total: row.total }) }}</p>
+          <strong v-if="!nanchangInfo.new_rule">{{ tr('正精 {primary} · 副精 {secondary}', { primary: tr(wenzhouTileName(nanchangInfo.indicator)), secondary: tr(wenzhouTileName(nanchangInfo.secondary)) }) }}<template v-if="nanchangInfo.lower_indicator != null"> · {{ tr('下精 {tile}', { tile: tr(wenzhouTileName(nanchangInfo.lower_indicator)) }) }}</template></strong>
+          <p v-if="!nanchangInfo.new_rule">{{ tr('四人单打 · 精牌翻开后仍在牌墙中，可正常摸取。') }}</p>
+          <p v-for="row in nanchangLedgerRows(nanchangInfo)" :key="row.seat">{{ nanchangInfo.new_rule ? tr('{seat}：杠分{kong}子，和牌{win}子，本副{total}子', { seat: tr(['东起','南起','西起','北起'][row.original]), kong: row.kong, win: row.win, total: row.total }) : tr('{seat}：精分{jing}，杠分{kong}，和牌{win}，本副{total}分', { seat: tr(['东起','南起','西起','北起'][row.original]), jing: row.jing, kong: row.kong, win: row.win, total: row.total }) }}</p>
         </section>
         <section v-if="fuzhouInfo" class="wenzhou-replay-info" aria-label="福州开金与宣言">
           <strong>金牌 {{ fuzhouInfo.gold_tile ? wenzhouTileName(fuzhouInfo.gold_tile) : '未开金' }} · 连庄 {{ fuzhouInfo.dealer_streak || 0 }} 次</strong>
@@ -278,7 +278,7 @@
         <GuizhouReplayLedger v-if="guizhouInfo?.ledger" :info="guizhouInfo" :players="detail?.players || []" />
         <HangzhouReplayState :info="hangzhouInfo" />
         <ChangshaReplayState v-if="changshaInfo" :info="changshaInfo" :tile-asset="mmcrTileAsset" />
-        <GuangdongReplayLedger v-if="guangdongInfo" :info="guangdongInfo" :players="detail?.players || []" :seats="currentRound?.seats || [0, 1, 2, 3]" />
+        <GuangdongReplayLedger v-if="guangdongInfo" :info="guangdongInfo" :standard="isGuangdongStandardRecord(detail)" :players="detail?.players || []" :seats="currentRound?.seats || [0, 1, 2, 3]" />
         <div v-if="loading || errorMessage" class="replay-state">
           <div class="replay-state__card">
             <strong>{{ tr(errorMessage ? '无法打开牌谱' : '正在读取牌谱') }}</strong>
@@ -534,7 +534,7 @@ import { buildChangchunWaitData, qualifiedWaits as changchunQualifiedWaits } fro
 import { jiujiangWaitDataAt, jiujiangHintsAt, jiujiangKnownTiles, parseJiujiangFan } from '@/utils/jiujiangReplay.js'
 import { parseShanxiFan } from '@/utils/shanxiPresentation.js'
 import { hongzhongInfoAt, hongzhongKongEventsAt, parseHongzhongFan, hongzhongWaitDataAt, hongzhongKnownTiles } from '@/utils/hongzhongReplay.js'
-import { guangdongInfoAt, isGuangdongMilRecord, parseGuangdongFan } from '@/utils/guangdongReplay.js'
+import { guangdongInfoAt, isGuangdongStandardRecord, parseGuangdongFan, usesGuangdongLedger } from '@/utils/guangdongReplay.js'
 import { regionalReplayHints, regionalReplayWaitData } from '@/utils/regionalReplayHints.js'
 import GuangdongReplayLedger from '@/components/GuangdongReplayLedger.vue'
 
@@ -687,6 +687,7 @@ function subRuleDisplayName(subRule: unknown): string {
     'guobiao/huahun': '国标（花混癞子）',
   'guobiao/sixteen': '国标麻将（十六张）',
   'guobiao/four_jokers': '国标麻将(四癞子)',
+    'riichi/kansai': '关西三人麻将',
     'riichi/washizu_doubles': '鹫巢麻将（双打）',
     'sichuan/doubles': '血战双打·2V2', 'sichuan/xueliu_doubles': '血流双打·2V2',
     'hongzhong/mil2024': 'MIL 红中2024',
@@ -888,7 +889,7 @@ const beijingInfo = computed(() => detail.value?.rule === 'beijing' ? beijingInf
 const shangraoInfo = computed(() => detail.value?.rule === 'shangrao' ? shangraoInfoAt(currentRound.value,node.value) : null)
 const nanchangInfo = computed(() => detail.value?.rule === 'nanchang' ? nanchangInfoAt(currentRound.value, node.value) : null)
 const guizhouInfo = computed(() => detail.value?.rule === 'guizhou' ? guizhouInfoAt(currentRound.value, node.value) : null)
-const guangdongInfo = computed(() => isGuangdongMilRecord(detail.value) ? guangdongInfoAt(currentRound.value, node.value) : null)
+const guangdongInfo = computed(() => usesGuangdongLedger(detail.value) ? guangdongInfoAt(currentRound.value, node.value) : null)
 
 const exchangeResultSeat = ref<number | null>(null)
 watch([roundIndex, node], () => { exchangeResultSeat.value = null })
@@ -1195,7 +1196,8 @@ const scoreboardSettlements = computed(() => replay.value?.rounds.map((round) =>
   const mainFan = fans.find((fan) => !fan.startsWith('花牌')) || fans[0]
   if (detail.value?.rule === 'beijing') return parseBeijingFan(mainFan)?.name || `${Number(terminal[2]) || 0}点`
   if (detail.value?.rule === 'shangrao') return parseShangraoFan(mainFan)?.name || `${Number(terminal[2]) || 0}分`
-  return (detail.value?.rule === 'fuzhou' ? parseFuzhouFan(mainFan)?.name : detail.value?.rule === 'malaysia' ? parseMalaysiaFan(mainFan)?.name : detail.value?.rule === 'guizhou' ? parseGuizhouFan(mainFan)?.name : detail.value?.rule === 'yixing' ? parseYixingFan(mainFan)?.name : detail.value?.rule === 'nanchang' ? parseNanchangFan(mainFan)?.name : detail.value?.rule === 'wenzhou' ? parseWenzhouFan(mainFan)?.name : detail.value?.rule === 'hangzhou' ? parseHangzhouFan(mainFan)?.name : detail.value?.rule === 'shanxi' ? parseShanxiFan(mainFan).name : isGuangdongMilRecord(detail.value) ? parseGuangdongFan(mainFan)?.name : mainFan) || `${Number(terminal[2]) || 0}${['fuzhou', 'malaysia', 'guizhou', 'yixing', 'hangzhou', 'jiujiang', 'shanxi', 'nanchang', 'shangrao'].includes(detail.value?.rule || '') ? '分' : '番'}`
+  if (isGuangdongStandardRecord(detail.value)) return parseGuangdongFan(mainFan)?.name || `${Number(terminal[2]) || 0}分`
+  return (detail.value?.rule === 'fuzhou' ? parseFuzhouFan(mainFan)?.name : detail.value?.rule === 'malaysia' ? parseMalaysiaFan(mainFan)?.name : detail.value?.rule === 'guizhou' ? parseGuizhouFan(mainFan)?.name : detail.value?.rule === 'yixing' ? parseYixingFan(mainFan)?.name : detail.value?.rule === 'nanchang' ? parseNanchangFan(mainFan)?.name : detail.value?.rule === 'wenzhou' ? parseWenzhouFan(mainFan)?.name : detail.value?.rule === 'hangzhou' ? parseHangzhouFan(mainFan)?.name : detail.value?.rule === 'shanxi' ? parseShanxiFan(mainFan).name : usesGuangdongLedger(detail.value) ? parseGuangdongFan(mainFan)?.name : mainFan) || `${Number(terminal[2]) || 0}${['fuzhou', 'malaysia', 'guizhou', 'yixing', 'hangzhou', 'jiujiang', 'shanxi', 'nanchang', 'shangrao'].includes(detail.value?.rule || '') ? '分' : '番'}`
 }) ?? [])
 
 function stopPlaying() {

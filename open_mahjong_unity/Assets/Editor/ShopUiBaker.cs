@@ -253,6 +253,7 @@ public static class ShopUiBaker {
         scroll.verticalScrollbarVisibility = UnityEngine.UI.ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
         scroll.verticalScrollbarSpacing = 8;
         scroll.horizontal = false; scroll.vertical = true;
+        scroll.scrollSensitivity = ShopPanel.DescriptionScrollSensitivity;
         scroll.movementType = UnityEngine.UI.ScrollRect.MovementType.Clamped;
         foreach (var component in root.GetComponentsInChildren<Component>(true)) if (component) EditorUtility.SetDirty(component);
         EditorUtility.SetDirty(caption); if (localized) EditorUtility.SetDirty(localized);

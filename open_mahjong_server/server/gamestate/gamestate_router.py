@@ -170,8 +170,16 @@ async def handle_gamestate_message(game_server, Connect_id: str, message: dict, 
         from .game_hangzhou.get_action import handle_action
         await handle_action(game_server, Connect_id, message, websocket)
     elif message_type in {"gamestate/new_chinese/cut_tile", "gamestate/new_chinese/send_action", "gamestate/new_chinese/riichi_cut"}:
-        from .game_new_chinese.get_action import handle_action
-        await handle_action(game_server, Connect_id, message, websocket)
+        from .game_four_seas import FourSeasGameState
+        if gid and isinstance(state, FourSeasGameState):
+            from .regional_turn_game import handle_action
+            await handle_action(game_server, Connect_id, message, websocket, "new_chinese")
+        else:
+            from .game_new_chinese.get_action import handle_action
+            await handle_action(game_server, Connect_id, message, websocket)
+    elif message_type in {"gamestate/xiangshan/cut_tile", "gamestate/xiangshan/send_action", "gamestate/kawuxing/cut_tile", "gamestate/kawuxing/send_action"}:
+        from .regional_turn_game import handle_action
+        await handle_action(game_server, Connect_id, message, websocket, "xiangshan" if "xiangshan" in message_type else "kawuxing")
     elif message_type in {"gamestate/beijing/cut_tile", "gamestate/beijing/send_action"}:
         from .game_beijing.get_action import handle_action
         await handle_action(game_server, Connect_id, message, websocket)
@@ -553,7 +561,8 @@ async def _handle_add_spectator_locked(game_server, Connect_id: str, message: di
             response = Response(
                 type="spectator/add_spectator",
                 success=False,
-                message="游戏状态不存在"
+                message="游戏状态不存在",
+                gamestate_id=gamestate_id,
             )
             await websocket.send_json(response.model_dump(exclude_none=True))
             return
@@ -564,7 +573,8 @@ async def _handle_add_spectator_locked(game_server, Connect_id: str, message: di
             response = Response(
                 type="spectator/add_spectator",
                 success=False,
-                message="连接不存在"
+                message="连接不存在",
+                gamestate_id=gamestate_id,
             )
             await websocket.send_json(response.model_dump(exclude_none=True))
             return
@@ -577,7 +587,8 @@ async def _handle_add_spectator_locked(game_server, Connect_id: str, message: di
             response = Response(
                 type="spectator/add_spectator",
                 success=False,
-                message="请先登录"
+                message="请先登录",
+                gamestate_id=gamestate_id,
             )
             await websocket.send_json(response.model_dump(exclude_none=True))
             return
@@ -586,7 +597,8 @@ async def _handle_add_spectator_locked(game_server, Connect_id: str, message: di
             response = Response(
                 type="spectator/add_spectator",
                 success=False,
-                message="正在匹配队列中，请先取消匹配再进入观战"
+                message="正在匹配队列中，请先取消匹配再进入观战",
+                gamestate_id=gamestate_id,
             )
             await websocket.send_json(response.model_dump(exclude_none=True))
             return
@@ -598,7 +610,8 @@ async def _handle_add_spectator_locked(game_server, Connect_id: str, message: di
             response = Response(
                 type="spectator/add_spectator",
                 success=False,
-                message="您已经是游戏玩家，不能观战"
+                message="您已经是游戏玩家，不能观战",
+                gamestate_id=gamestate_id,
             )
             await websocket.send_json(response.model_dump(exclude_none=True))
             return
@@ -617,7 +630,8 @@ async def _handle_add_spectator_locked(game_server, Connect_id: str, message: di
         response = Response(
             type="spectator/add_spectator",
             success=False,
-            message=f"添加观战失败: {str(e)}"
+            message=f"添加观战失败: {str(e)}",
+            gamestate_id=message.get("gamestate_id"),
         )
         try:
             await websocket.send_json(response.model_dump(exclude_none=True))
@@ -818,4 +832,3 @@ async def _send_vote_tip(websocket, msg_type, success, message):
         await websocket.send_json(response.model_dump(exclude_none=True))
     except Exception:
         pass
-

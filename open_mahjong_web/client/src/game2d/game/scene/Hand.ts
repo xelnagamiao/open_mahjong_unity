@@ -5,7 +5,7 @@ import {
 } from './constants'
 import { Tile, TILE_HOVER_TINT } from './Tile'
 import { River } from './River'
-import type { RiverMatchHighlight } from './RiverMatchHighlight'
+import { matchFace, type RiverMatchHighlight } from './RiverMatchHighlight'
 import { DiscardHelper } from './DiscardHelper'
 import { WaitDisplay } from './WaitDisplay'
 import { splitWinningTileFromRevealedHand } from '../../lib/settlementHand.js'
@@ -46,6 +46,11 @@ export class Hand extends Container {
   private readonly discardHelperList: DiscardHelper[] = []
   private pendingDiscardTile: Tile | null = null
   private pendingDiscardHelper: DiscardHelper | null = null
+  private readonly tileSelectionHandlers = new Map<Tile, (event: FederatedPointerEvent) => void>()
+  private readonly selectedTiles = new Set<Tile>()
+  private tileSelectionCount = 0
+  private tileSelectionSameSuit = false
+  private tileSelectionListener: ((tiles: number[]) => void) | null = null
   private hoveredHandTile: Tile | null = null
   private requireDiscardConfirmation = false
   private readonly handScale: number
@@ -524,6 +529,7 @@ export class Hand extends Container {
   // ── Discard interaction ──────────────────────────────────────────
 
   forbiddenDiscards = new Set<number>()
+  drawnTileOnly = false
 
   waitDiscard(
     onDiscard: (tid: number, useDrawnTile: boolean) => void,
@@ -541,6 +547,7 @@ export class Hand extends Container {
         this.getXRight(0) + TILE_WIDTH + TILE_SEP, TILE_HEIGHT / 2 + TILE_WIDTH * 4)
     }
 
+    if (this.drawnTileOnly) return
     for (let i = 0; i < this.rightList.length; i += 1) {
       const t = this.rightList[i]
       if (this.forbiddenDiscards.has(t.tid)) continue
@@ -551,6 +558,70 @@ export class Hand extends Container {
         onDiscard(t.tid, false)
       }, this.getXRight(i), hy)
     }
+  }
+
+  beginTileSelection(count: number, sameSuit: boolean, onChange: (tiles: number[]) => void): void {
+    this.unwaitDiscard()
+    this.tileSelectionCount = Math.max(1, Math.trunc(count))
+    this.tileSelectionSameSuit = sameSuit
+    this.tileSelectionListener = onChange
+    for (const tile of [...this.rightList, ...(this.drawnTile ? [this.drawnTile] : [])]) {
+      const handler = (event: FederatedPointerEvent): void => {
+        if (event.button !== 0) return
+        this.toggleSelectedTile(tile)
+      }
+      this.tileSelectionHandlers.set(tile, handler)
+      tile.eventMode = 'static'
+      tile.cursor = 'pointer'
+      tile.on(IS_MOBILE_PHONE ? 'pointertap' : 'pointerdown', handler)
+    }
+    this.notifyTileSelection()
+  }
+
+  getSelectedTileIds(): number[] {
+    return [...this.selectedTiles].map(tile => tile.tid)
+  }
+
+  clearTileSelection(): void {
+    for (const [tile, handler] of this.tileSelectionHandlers) {
+      tile.off(IS_MOBILE_PHONE ? 'pointertap' : 'pointerdown', handler)
+      tile.setSelectionTint(false)
+      tile.setHoverEnabled(tile.shown)
+    }
+    this.tileSelectionHandlers.clear()
+    this.selectedTiles.clear()
+    this.tileSelectionCount = 0
+    this.tileSelectionListener = null
+  }
+
+  private toggleSelectedTile(tile: Tile): void {
+    if (!this.tileSelectionHandlers.has(tile)) return
+    if (this.selectedTiles.has(tile)) {
+      this.selectedTiles.delete(tile)
+      tile.setSelectionTint(false)
+      this.notifyTileSelection()
+      return
+    }
+    if (this.selectedTiles.size >= this.tileSelectionCount) return
+    if (this.tileSelectionSameSuit && this.selectedTiles.size > 0) {
+      const suit = Hand.selectionSuit(this.selectedTiles.values().next().value?.tid ?? 0)
+      if (Hand.selectionSuit(tile.tid) !== suit) return
+    }
+    this.selectedTiles.add(tile)
+    tile.setSelectionTint(true)
+    this.notifyTileSelection()
+  }
+
+  private notifyTileSelection(): void {
+    this.tileSelectionListener?.(this.getSelectedTileIds())
+  }
+
+  private static selectionSuit(tile: number): number {
+    const face = matchFace(tile)
+    const normalized = face >= 0x10000 ? face - 0x10000 : face
+    const suitCode = normalized & 0xe0
+    const suit = ({ 0x40: 1, 0x60: 2, 0xc0: 3, 0xa0: 4, 0xe0: 5 } as Record<number, number>)[suitCode]
+    return suit ?? Math.floor(normalized / 10)
   }
 
   private bindClick(
@@ -611,6 +682,7 @@ export class Hand extends Container {
   }
 
   unwaitDiscard(): void {
+    this.clearTileSelection()
     if (this.hoveredHandTile && !this.rightList.includes(this.hoveredHandTile)
       && this.hoveredHandTile !== this.drawnTile) {
       this.hoveredHandTile = null
@@ -835,6 +907,27 @@ export class Hand extends Container {
     this.updateDisplay(true)
   }
 
+  /** Render a rule-specific open meld using its exact physical tile order. */
+  physicalMeldFromRiver(river: River, physicalMask: number[]): void {
+    const entries: Array<{ mode: number; tile: number }> = []
+    for (let index = 0; index + 1 < physicalMask.length; index += 2) {
+      entries.push({ mode: physicalMask[index], tile: physicalMask[index + 1] })
+    }
+    if (!entries.length) return
+
+    this.unwaitDiscard()
+    for (const entry of entries) {
+      const tile = entry.mode === 1
+        ? river.popTile() ?? this.createVisibleTile(entry.tile)
+        : this.popFromHand(entry.tile) ?? this.createVisibleTile(entry.tile)
+      tile.setRecordDangerHighlighted(false)
+      tile.updateTid(entry.tile)
+      tile.show()
+      this.appendLeftList(tile, entry.mode === 1)
+    }
+    this.updateDisplay(true)
+  }
+
   meldedKongFromRiver(river: River, meldFromRel: number, tid: number): void {
     const normalized = Hand.normalizeOpenMeldFromRel(meldFromRel)
     if (!normalized) return
@@ -895,7 +988,8 @@ export class Hand extends Container {
       this.unwaitDiscard()
       removed.forEach((tile,index)=>{
         tile.setRecordDangerHighlighted(false); tile.updateTid(physicalTiles[index]!)
-        tile.setConcealedFaceDown(false); this.appendLeftList(tile,false)
+        tile.setConcealedFaceDown(faceDown?.[index] ?? false, this.direction === 0 && !this.replayStyle)
+        this.appendLeftList(tile, false)
       })
       this.settleDrawnTile(); this.updateDisplay(true); return
     }
@@ -935,7 +1029,7 @@ export class Hand extends Container {
     }
     let ti = -1
     for (let i = 0; i < this.leftList.length; i += 1) {
-      if (this.leftList[i].tid === tid && this.leftList[i].posy !== 0) { ti = i; break }
+      if (matchFace(this.leftList[i].tid) === matchFace(tid) && this.leftList[i].posy !== 0) { ti = i; break }
     }
     if (ti >= 0) this.addKongOn(tile, ti)
     this.updateDisplay(true)

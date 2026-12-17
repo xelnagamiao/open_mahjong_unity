@@ -168,8 +168,10 @@ def test_conditional_fans_count_on_actual_winning_tile_and_projection_sees_disca
     p = s.player_list[1]
     s.hepai_limit = rules.VALUES["绝张"]
     p.hand_tiles, p.combination_tiles = [*DRAGON, 17], ["k41"]
-    prior_discards(s, 0, 17, 17)
+    prior_discards(s, 0, 17)
+    assert 17 not in ready_cuts(p.hand_tiles, p.combination_tiles, **wait_context(s, 1))[17]
+    prior_discards(s, 0, 14, 14, 14, 14)
     assert 17 in ready_cuts(p.hand_tiles, p.combination_tiles, **wait_context(s, 1))[17]
-    assert not rules.score(DRAGON, ["k41"], 17, "self_draw", hepai_limit=s.hepai_limit, visible=2)
-    assert rules.score(DRAGON, ["k41"], 17, "self_draw", hepai_limit=s.hepai_limit, visible=3)
+    assert not rules.score(DRAGON, ["k41"], 17, "self_draw", hepai_limit=s.hepai_limit, visible={17:2})
+    assert rules.score(DRAGON, ["k41"], 17, "self_draw", hepai_limit=s.hepai_limit, visible={17:2,14:4})
     assert rules.score(DRAGON, ["k41"], 17, "self_draw", hepai_limit=5, after_kong=True)

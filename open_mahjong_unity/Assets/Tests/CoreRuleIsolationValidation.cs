@@ -230,6 +230,7 @@ public static class CoreRuleIsolationValidation {
         RunOne("RecordWinningHandValidation", () => RecordWinningHandValidation.Run());
         RunOne("ReplayWallPolicyValidation", () => ReplayWallPolicyValidation.Run());
         RunOne("RiichiFieldStateValidation", () => RiichiFieldStateValidation.Run());
+        RunOne("RiichiAotenjouValidation", () => RiichiAotenjouValidation.Run());
         RunOne("RiichiSanmaValidation", () => RiichiSanmaValidation.Run());
         RunOne("RiichiWinRequirementsValidation", () => RiichiWinRequirementsValidation.Run());
         RunOne("RonOnlyTipsValidation", () => RonOnlyTipsValidation.Run());

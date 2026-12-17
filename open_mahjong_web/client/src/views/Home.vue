@@ -1,9 +1,8 @@
 <template>
-  <PageShell>
-    <div class="home">
-      <header class="welcome">
-        <h1>欢迎来到salasasa.cn</h1>
-      </header>
+  <div class="home">
+    <header class="welcome">
+      <h1>欢迎来到salasasa.cn</h1>
+    </header>
 
     <section class="plat">
       <div class="hd">
@@ -29,7 +28,7 @@
           </select>
         </label>
       </div>
-      <SplitLayout class="plat-body">
+      <div class="bd">
         <div class="stats-side">
           <div class="filter-row">
             <div class="tier-tabs">
@@ -65,14 +64,12 @@
             </div>
           </div>
         </div>
-        <template #rail>
-          <aside class="query-side">
-            <h3>数据站</h3>
-            <p>可查询平台/玩家的对局数据，进行筛选或分析</p>
-            <router-link class="btn" to="/player-data">进入数据站</router-link>
-          </aside>
-        </template>
-      </SplitLayout>
+        <aside class="query-side">
+          <h3>数据站</h3>
+          <p>可查询平台/玩家的对局数据，进行筛选或分析</p>
+          <router-link class="btn" to="/player-data">进入数据站</router-link>
+        </aside>
+      </div>
     </section>
 
     <section class="sec">
@@ -225,8 +222,7 @@
         </template>
       </div>
     </section>
-    </div>
-  </PageShell>
+  </div>
 </template>
 
 <script setup>
@@ -237,8 +233,6 @@ import { eventStatusLabel } from '@/utils/eventMeta'
 import { usePlayerAuthStore } from '@/stores/playerAuth'
 import { locale, tr } from '@/i18n'
 import DiscordEntry from '@/components/DiscordEntry.vue'
-import PageShell from '@/components/layout/PageShell.vue'
-import SplitLayout from '@/components/layout/SplitLayout.vue'
 
 const auth = usePlayerAuthStore()
 
@@ -303,9 +297,9 @@ const battleLinks = [
     footerHref: '/community',
   },
   {
-    to: '/minecraft-download',
+    href: import.meta.env.DEV ? '/minecraft-download' : 'https://mc.salasasa.cn/',
     title: 'Salasasa for Minecraft',
-    description: '安装Mod，在Minecraft中进行Salasasa对局',
+    description: '安装Mod，在Minecraft中进行十余种麻将规则的对局，\n或参与mc.salasasa.cn的官方服务器游玩。',
     color: '#3c8527',
   },
   { to: '/github', title: 'Github项目', description: '转至github项目页面', color: '#6699cc' },
@@ -359,17 +353,14 @@ onMounted(() => {
 })
 </script>
 
-<style lang="scss" scoped>
-@use '../styles/breakpoints' as bp;
-
+<style scoped>
 .home {
   color: #333;
-  min-width: 0;
 }
 
 .welcome {
-  margin-bottom: var(--space-4);
-  padding: clamp(16px, 3vw, 22px) clamp(14px, 4vw, 20px);
+  margin-bottom: 18px;
+  padding: 22px 20px;
   background: #1a1a1a;
   color: #fff;
   text-align: center;
@@ -377,7 +368,7 @@ onMounted(() => {
 
 .welcome h1 {
   margin: 0;
-  font-size: clamp(1.25rem, 1.8vw + 1rem, 1.6rem);
+  font-size: 1.55rem;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -403,14 +394,14 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  flex: 1 1 360px;
+  width: 50%;
   min-width: 0;
   gap: 0;
 }
 
 .hd-rules button {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1;
+  min-width: max-content;
   padding: 14px 8px;
   font-size: 14px;
   color: #ccc;
@@ -419,23 +410,19 @@ onMounted(() => {
   cursor: pointer;
   font-family: inherit;
   text-align: center;
-  white-space: normal;
-  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .rule-picker {
-  flex: 1 1 220px;
   margin-left: auto;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
   padding: 8px 12px;
 }
 
 .rule-picker select {
-  width: min(200px, 100%);
+  width: 200px;
   max-width: 100%;
   color: #eee;
   background: #2a2a2a;
@@ -448,7 +435,7 @@ onMounted(() => {
   display: none;
 }
 
-@include bp.down(tablet) {
+@media (max-width: 767.98px) {
   .hd {
     padding: 8px 12px;
   }
@@ -500,6 +487,12 @@ onMounted(() => {
   color: #fff;
   font-weight: 700;
   background: #409eff;
+}
+
+.bd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  min-height: 200px;
 }
 
 .stats-side {
@@ -565,7 +558,7 @@ onMounted(() => {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(120px, 11vw, 150px)), 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px 12px;
 }
 
@@ -859,17 +852,28 @@ onMounted(() => {
 .grid {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
+}
+
+.g3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.g2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.g4 {
+  grid-template-columns: repeat(4, 1fr);
 }
 
 .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: block;
   padding: 22px 18px;
   min-height: 140px;
   color: #fff;
   text-decoration: none;
-  overflow-wrap: anywhere;
-  min-width: 0;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
@@ -911,7 +915,7 @@ onMounted(() => {
 }
 
 .ad-slot {
-  grid-column: auto;
+  grid-column: span 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -934,10 +938,73 @@ onMounted(() => {
 }
 
 .card p {
+  white-space: pre-line;
   font-size: 13px;
   opacity: 0.95;
   line-height: 1.5;
 }
 
-/* 列数与间距交给 auto-fit / clamp；不再按 900/560 改列数。 */
+@media (max-width: 900px) {
+  .hd-rules {
+    width: 100%;
+  }
+
+  .bd {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+
+  .filter-sep {
+    display: none;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .g3,
+  .g4,
+  .g2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .home:is(:lang(fr), :lang(de), :lang(ru), :lang(es)) .g3,
+  .home:is(:lang(fr), :lang(de), :lang(ru), :lang(es)) .g4,
+  .home:is(:lang(fr), :lang(de), :lang(ru), :lang(es)) .g2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home:is(:lang(fr), :lang(de), :lang(ru), :lang(es)) .ad-slot {
+    grid-column: auto;
+  }
+
+  .welcome h1 {
+    font-size: 1.25rem;
+  }
+
+  .hd-rules button {
+    padding: 12px 6px;
+    font-size: 13px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .g3,
+  .g4,
+  .g2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tier-tabs button {
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 480px) {
+  .g2, .g3, .g4 { grid-template-columns: minmax(0, 1fr); }
+  .ad-slot { grid-column: auto; }
+}
 </style>

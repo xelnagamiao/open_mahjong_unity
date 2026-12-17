@@ -79,6 +79,7 @@ public sealed class HangzhouGameState : TurnBasedGameState {
         var envelope = base.BuildEnvelope(info);
         if (info.hangzhou_win_source == "ten_winds") {
             envelope.SkipHandReveal = true;
+            envelope.HoldAfterHandReveal = true;
             envelope.WinTile = 0;
             envelope.AfterHandReveal = () => {
                 if (Active != this) return;

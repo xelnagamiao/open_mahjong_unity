@@ -59,6 +59,37 @@ def make_room(users, rule="guobiao", room_type="custom"):
     return room
 
 
+@pytest.mark.parametrize("sub_rule", ["new_chinese/standard", "new_chinese/sanhua", "beijing/chipengti",
+                                      "wuhan/mil2025", "guobiao/standard"])
+def test_venue_id_follows_room_registration_into_replay(sub_rule):
+    from server.gamestate.public.game_record_manager import init_game_record
+
+    async def run():
+        rule = sub_rule.split("/")[0]
+        server = make_server(USERS)
+        manager = server.room_manager
+        server.db_manager.get_event.return_value = {"kind": "base", "status": "active"}
+        result = await manager.create_empty_event_room("venue-replay-test", rule,
+                                                       {"sub_rule": sub_rule}, broadcast=False)
+        assert result.success, result.message
+        room = next(iter(manager.rooms.values()))
+        seats = make_room(USERS)
+        for key in ("player_list", "player_settings", "ready_list", "host_user_id", "host_name"):
+            room[key] = seats[key]
+        gm = server.gamestate_manager
+        assert await gm.start_game(str(USERS[0]), room["room_id"], _paired_prepare=True) is None
+        state = gm.get_game_state_by_room_id(room["room_id"])
+        try:
+            init_game_record(state)
+            title = state.game_record["game_title"]
+            assert (title["sub_rule"], title["room_type"], title["event_id"]) == (
+                sub_rule, "events", "venue-replay-test")
+        finally:
+            await gm.cleanup_game_state_complete(gamestate_id=state.gamestate_id)
+
+    asyncio.run(run())
+
+
 @asynccontextmanager
 async def game(users=USERS, rule="guobiao", room_type="custom"):
     server = make_server(users)

@@ -12,7 +12,7 @@ internal static class RiichiRuleBootstrap {
             RuleId = RiichiGameState.RuleId,
             DefaultSubRule = "riichi/standard",
             DisplayName = "日本麻将",
-            RulebookPath = (subRule, config) => WashizuTile.IsWashizu(subRule) ? "/rulebook/washizu" : "/rulebook/riichi",
+            RulebookPath = (subRule, config) => subRule == "riichi/kansai" ? "/rulebook/kansai" : WashizuTile.IsWashizu(subRule) ? "/rulebook/washizu" : "/rulebook/riichi",
             PrepareHandDisplay = info => GameCanvas.Instance.PrepareWashizuRealtimeHand(info),
             LobbyOrder = 1,
             LobbyName = "立直麻将",
@@ -30,7 +30,7 @@ internal static class RiichiRuleBootstrap {
             DeferWaitingTileHints = true,
             LiveVisibleIndicators = () => RiichiGameState.Active != null ? RiichiGameState.Active.LiveVisibleIndicatorTiles() : System.Array.Empty<int>(),
             CollectLivePlayerVisibleTiles = (p, isSelf, add) => {
-                if (GameSession.Current.SubRule == "riichi/sanma" && p.huapai_list != null)
+                if ((GameSession.Current.SubRule == "riichi/sanma" || GameSession.Current.SubRule == "riichi/kansai") && p.huapai_list != null)
                     foreach (int tile in p.huapai_list) add(tile);
                 if (!WashizuTile.UsesTransparentHands(GameSession.Current.SubRule) || p.combination_masks == null) return false;
                 foreach (var mask in p.combination_masks)

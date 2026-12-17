@@ -32,7 +32,7 @@ function statsKeySql(subExpression) {
 function normalizeMatchType(mode, subRule) {
   const match = /^(\d+)\/(3|4)(?:_sanma)?(_rank)?$/.exec(mode || '');
   if (!match) return mode;
-  const sanma = ['riichi/sanma','guobiao/sanma'].includes(subRule) || mode.includes('_sanma') || match[2] === '3';
+  const sanma = ['riichi/sanma','riichi/kansai','guobiao/sanma'].includes(subRule) || mode.includes('_sanma') || match[2] === '3';
   return `${match[1]}/${sanma ? 3 : 4}${match[3] || ''}`;
 }
 
