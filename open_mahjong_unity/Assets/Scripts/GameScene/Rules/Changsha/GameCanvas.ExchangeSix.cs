@@ -22,6 +22,7 @@ public partial class GameCanvas {
     private bool exchangeSixDealDiceShown;
     private bool exchangeSixDealDicePlaying;
     private RectTransform exchangeSixReceiptNotice;
+    private int renderedExchangeTick = -1;
     private int exchangeSixAnimatedRound, exchangeSixLiftedRound, exchangeSixSubmittedTick = -1;
     private bool exchangeSixControlsVisible, exchangeSixTableActive;
 
@@ -66,8 +67,43 @@ public partial class GameCanvas {
             && view.public_state.completed_exchange_rounds > exchangeSixLiftedRound
             && view.private_state.received_tiles?.Length == 6) {
             exchangeSixLiftedRound = view.public_state.completed_exchange_rounds;
-            ShowTableReceived(view.private_state.received_tiles, 0);
+            if (exchangeSixLiftedRound == 1) ShowFirstReceipt(view.private_state.received_tiles);
+            else ShowTableReceived(view.private_state.received_tiles, 0);
         }
+    }
+
+    private Coroutine firstReceipt;
+    private readonly List<TileCard> receiptHighlights = new List<TileCard>();
+
+    private void ShowFirstReceipt(int[] tiles) {
+        ClearFirstReceipt();
+        firstReceipt = StartCoroutine(HighlightFirstReceipt(tiles));
+    }
+
+    private IEnumerator HighlightFirstReceipt(int[] tiles) {
+        yield return new WaitUntil(() => !IsChangeHandCardProcessing);
+        // 服务端按保留牌、换入牌的顺序构建手牌。自动排序和拖拽只改变显示位置。
+        var received = handCardsContainer.GetComponentsInChildren<TileCard>()
+            .OrderByDescending(card => card.InitialHandIndex).Take(tiles.Length).ToArray();
+        if (!received.Select(card => card.tileId).OrderBy(id => id).SequenceEqual(tiles.OrderBy(id => id)))
+            received = MatchSbrTiles(tiles).ToArray();
+        CancelCompetingHandReflowAnimations("换入六张");
+        var ordered = GetMainHandCardsOrdered();
+        TileIdOrder.SortHand(ordered, card => card.tileId);
+        var draw = GetPinnedDrawTile();
+        ApplyHandLayoutPositions(BuildHandLayoutPositions(ordered, draw), ordered, draw);
+        foreach (var card in received) {
+            card.SetExchangeReceipt(true);
+            receiptHighlights.Add(card);
+        }
+        firstReceipt = null;
+    }
+
+    private void ClearFirstReceipt() {
+        if (firstReceipt != null) StopCoroutine(firstReceipt);
+        firstReceipt = null;
+        foreach (var card in receiptHighlights) if (card) card.SetExchangeReceipt(false);
+        receiptHighlights.Clear();
     }
 
     private IEnumerator PlayChangshaTableExchange(ChangshaExchangeSixPublic data, Dictionary<int, string> positions, int[] outgoing) {
@@ -314,7 +350,7 @@ public partial class GameCanvas {
         string detail = readOnly ? "" : selecting ? waiting ? "等待其他玩家…" : threeSuits
             ? $"已选 {exchangeSixSelection.Count}/6 张 · 三门判相公" : $"已选 {exchangeSixSelection.Count}/6 张 · 最多两门"
             : repeat ? "两秒内最先提交生效，超时不再换牌" : "两秒内无人选择则开始换牌";
-        SetTableExchangeHud(prompt, detail);
+        SetTableExchangeHud(prompt, detail, promptY: -36f);
         SetDingqueTip(string.Empty);
         if (dingqueCountdownText) dingqueCountdownText.text = string.Empty;
         bool submit = !waiting && selecting && exchangeSixSelection.Count == 6;
@@ -353,11 +389,17 @@ public partial class GameCanvas {
 
     public void ShowExchangeSixState(ChangshaExchangeSixState snapshot, bool handChanged) {
         EnsureExchangeSixPanel();
-        bool newWindow = exchangeSixState == null || exchangeSixState.action_tick != snapshot.action_tick;
+        bool newWindow = exchangeSixState == null || renderedExchangeTick != snapshot.action_tick;
+        renderedExchangeTick = snapshot.action_tick;
         if (snapshot.phase != "exchange_dice") FinishChangshaTableExchange();
         if (snapshot.phase != "exchange_dice" && exchangeSixLiftedRound > 0 && sbrReceive != null) ClearSbrReceived();
         if (newWindow || handChanged) ClearExchangeSixSelection();
         exchangeSixState = snapshot;
+        if (snapshot.phase == "exchange_repeat_choice" && snapshot.public_state.exchange_choice == null) {
+            if (!GameSession.Current.IsRealtimeSpectator && firstReceipt == null && receiptHighlights.Count == 0
+                && snapshot.private_state.received_tiles?.Length == 6)
+                ShowFirstReceipt(snapshot.private_state.received_tiles);
+        } else if (snapshot.phase != "exchange_dice") ClearFirstReceipt();
         if (snapshot.phase == "exchange" && snapshot.private_state.selected_tiles?.Length == 6
             && exchangeSixSelection.Count == 0) exchangeSixSelection.AddRange(MatchSbrTiles(snapshot.private_state.selected_tiles));
         ShowExchangeSixPrivateNotice(snapshot.private_state.open_hand_pass_hint);
@@ -387,6 +429,9 @@ public partial class GameCanvas {
         exchangeSixPrivateNotice.gameObject.SetActive(visible);
     }
 
+    internal static string EarlyBirdNames(int[] tiles) =>
+        string.Join("   ", tiles.Select(tile => (tile % 10).ToString() + " 万筒条"[tile / 10]));
+
     private void RenderExchangeSixState() {
         var snapshot = exchangeSixState;
         var data = snapshot.public_state;
@@ -410,6 +455,11 @@ public partial class GameCanvas {
         } else {
             HideChangshaDice();
             SetChangshaNotice(null);
+        }
+        if (data.early_birds?.Length == 3) {
+            SetChangshaNotice("提前看鸟", EarlyBirdNames(data.early_birds));
+        } else if (phase == "early_bird_choice") {
+            SetChangshaNotice("已确认开杠", "选择过或投票未通过，照常开杠");
         }
         bool isChoice = phase == "exchange_start_choice" || phase == "exchange_repeat_choice";
         bool isExchange = phase == "exchange_decision" || isChoice || phase == "exchange";
@@ -505,6 +555,7 @@ public partial class GameCanvas {
             case "changsha_open_hand_ready": return "明牌\n+报听";
             case "changsha_open_hand": return "明牌";
             case "changsha_blind_kong": return "闷杠";
+            case "changsha_early_birds": return "提前看鸟";
             case "changsha_blind_reveal": return "查看后继续";
             case "angang": case "jiagang": case "gang": return "开杠";
             case "buzhang": return "补张";
@@ -529,6 +580,7 @@ public partial class GameCanvas {
         if (!keepDeclarations) ClearChangshaDeclarations();
         ClearChangshaExchangeControls();
         StopChangshaRecordTransfer();
+        ClearFirstReceipt();
         if (exchangeSixLiftedRound > 0) ClearSbrReceived();
         if (exchangeSixEventAnim != null) { StopCoroutine(exchangeSixEventAnim); exchangeSixEventAnim = null; }
         ClearExchangeSixSelection();

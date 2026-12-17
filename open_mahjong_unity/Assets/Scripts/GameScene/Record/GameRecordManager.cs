@@ -1205,7 +1205,9 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             } else if (RecordHuTickFollowsShuhewei()) {
                 // 古典流局演出已在 shuhewei 里播过，这里不再弹流局面板。
             } else {
-                RoundEndPresentation.Instance.PresentLiuju("流局", false, publicBaoTile: NewChineseRecordSettlementBao);
+                string caption = IsExchangeSixRecord() ? exchangeSixFailureCaption : null;
+                if (caption != null) GameCanvas.Instance?.HideExchangeSixState(keepDeclarations: true);
+                RoundEndPresentation.Instance.PresentLiuju(caption ?? "流局", false, publicBaoTile: NewChineseRecordSettlementBao);
                 HideRecordRiichiSticksOnLiuju();
                 StartCoroutine(AutoNextActionAfterDelay(2f));
             }

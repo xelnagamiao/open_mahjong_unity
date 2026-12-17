@@ -124,6 +124,7 @@ public partial class GameCanvas{
                 GameObject cardObj = Instantiate(tileCardPrefab, handCardsContainer);
                 TileCard tileCard = cardObj.GetComponent<TileCard>();
                 tileCard.SetTile(TilesList[i], ChangeType == "InitHandCardsWithDrawSlot" && i == TilesList.Length - 1);
+                tileCard.InitialHandIndex = i;
                 tileCard.handSortIndex = i;
             }
             LayoutHandCardsFromCurrentOrder();

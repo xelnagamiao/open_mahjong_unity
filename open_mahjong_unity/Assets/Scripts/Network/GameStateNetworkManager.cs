@@ -359,6 +359,7 @@ public class GameStateNetworkManager : MonoBehaviour {
     private static void ClearGameTimerIfVoteRequires(VoteInfo info) {
         if (info == null || string.IsNullOrEmpty(info.phase)) return;
         switch (info.phase) {
+            case "voting" when info.vote_type == "redeal" || info.vote_type == "early_birds":
             case "paused":
             case "resume_voting":
             case "resume_countdown":
@@ -372,13 +373,13 @@ public class GameStateNetworkManager : MonoBehaviour {
     }
 
     /// <summary>发起投票（vote_type: "pause" / "end"）。仅自定义房间对局真人玩家可发。</summary>
-    public async void SendVoteStart(string voteType) {
+    public async void SendVoteStart(string voteType, int? dealId = null) {
         if (NormalGameStateManager.Instance.IsRealtimeSpectator) return;
         try {
             var request = new VoteStartRequest {
                 type = "gamestate/vote_start",
                 gamestate_id = UserDataManager.Instance.GamestateId,
-                vote_type = voteType,
+                vote_type = voteType, deal_id = dealId,
             };
             await GetWebSocket().SendText(JsonConvert.SerializeObject(request));
         } catch (Exception e) {
@@ -387,13 +388,13 @@ public class GameStateNetworkManager : MonoBehaviour {
     }
 
     /// <summary>提交投票（vote: "agree" / "refuse"）。</summary>
-    public async void SendVoteResponse(string vote) {
+    public async void SendVoteResponse(string vote, string exchangeVoteId = null) {
         if (NormalGameStateManager.Instance.IsRealtimeSpectator) return;
         try {
             var request = new VoteResponseRequest {
                 type = "gamestate/vote_response",
                 gamestate_id = UserDataManager.Instance.GamestateId,
-                vote = vote,
+                vote = vote, exchange_vote_id = exchangeVoteId,
             };
             await GetWebSocket().SendText(JsonConvert.SerializeObject(request));
         } catch (Exception e) {

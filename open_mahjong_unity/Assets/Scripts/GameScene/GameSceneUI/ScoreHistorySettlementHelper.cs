@@ -24,6 +24,7 @@ public static class ScoreHistorySettlementHelper {
             return SichuanRoundLabel.ToDisplayText(snapshot.sichuanRoundLabel);
         }
         if (ManifestOf(subRule)?.ScoreboardMainFanFromRoundLabel == true) return "—";
+        if (snapshot.IsEarlyBirdFailure) return "看鸟未开";
         if (snapshot.isLiuju) return "流局";
         if (snapshot.huFan == null || snapshot.huFan.Length == 0) return "—";
         string mainFan = PickMainFanName(subRule, snapshot.huFan);
@@ -242,6 +243,7 @@ public static class ScoreHistorySettlementHelper {
     }
 
     public static string BuildAllFansText(string subRule, RoundSettlementSnapshot snapshot) {
+        if (snapshot?.IsEarlyBirdFailure == true) return string.Join("\n", snapshot.huFan);
         if (snapshot == null) return "";
         var sb = new StringBuilder();
 
@@ -273,6 +275,7 @@ public static class ScoreHistorySettlementHelper {
 
     public static string BuildScoreSummaryText(string subRule, RoundSettlementSnapshot snapshot) {
         if (snapshot == null || !string.IsNullOrEmpty(snapshot.sichuanRoundLabel)) return "";
+        if (snapshot.IsEarlyBirdFailure) return $"赔付 {System.Math.Abs(snapshot.huScore)} 分";
         if (snapshot.isLiuju) return "";
 
         var query = new SettlementTotalQuery {
