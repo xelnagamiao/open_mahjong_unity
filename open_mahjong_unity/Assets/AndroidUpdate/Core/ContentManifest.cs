@@ -6,30 +6,30 @@ using System.Text.RegularExpressions;
 
 namespace OmUpdate {
     [Serializable] public sealed class ContentManifest {
-        public int schemaVersion = 1;
+        public int schemaVersion = 2;
         public string status;
         public int baseVersion;
         public int releaseVersion;
         public string baseline;
-        public string file;
-        public long sizeBytes;
+        public string indexFile;
+        public long indexSizeBytes;
+        public string indexSha256;
         public long unpackedBytes;
-        public string sha256;
+        public int fileCount;
         public string signature;
-        public string downloadPath;
-        public string[] assemblies;
-        public string[] metadata;
-        public string[] bundles;
-        public string scene;
+        public string indexDownloadPath;
+        public string objectsBasePath;
 
         public string SignedText() => string.Join("\n", schemaVersion, baseVersion, releaseVersion,
-            baseline, file, sizeBytes, unpackedBytes, sha256);
+            baseline, indexFile, indexSizeBytes, indexSha256, unpackedBytes, fileCount);
 
         public void Validate(int installedBase, string installedBaseline, string publicKey) {
-            if (schemaVersion != 1 || baseVersion != installedBase || baseline != installedBaseline
-                || releaseVersion < 1 || sizeBytes < 1 || sizeBytes > 2147483648L
+            if (schemaVersion != 2 || baseVersion != installedBase || baseline != installedBaseline
+                || releaseVersion < 1
+                || indexSizeBytes < 2 || indexSizeBytes > 16L * 1024 * 1024
                 || unpackedBytes < 1 || unpackedBytes > 4294967296L
-                || !IsHash(sha256) || file != "content-" + sha256 + ".zip")
+                || fileCount < 1 || fileCount > 50000
+                || !IsHash(indexSha256) || indexFile != "content-index-" + indexSha256 + ".json")
                 throw new InvalidDataException("内容包与已安装框架不兼容，或清单无效。");
             using (var rsa = new RSACryptoServiceProvider()) {
                 rsa.FromXmlString(publicKey);
@@ -39,6 +39,9 @@ namespace OmUpdate {
         }
 
         public static bool IsHash(string value) => value != null && Regex.IsMatch(value, "\\A[a-f0-9]{64}\\z");
+        public static string HashBytes(byte[] data) {
+            using (var hash = SHA256.Create()) return Hex(hash.ComputeHash(data));
+        }
         public static string HashFile(string file, Action<long, long> progress = null) {
             using (var hash = SHA256.Create())
             using (var stream = File.OpenRead(file)) {

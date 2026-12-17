@@ -17,9 +17,14 @@ async function ensureTileContentTables() {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       reviewed_at TIMESTAMP NULL,
-      CONSTRAINT tile_content_kind_chk CHECK (kind IN ('tile_face', 'tile_background')),
+      CONSTRAINT tile_content_kind_chk CHECK (kind IN ('tile_face', 'hongque_tile_face', 'tile_background')),
       CONSTRAINT tile_content_status_chk CHECK (status IN ('pending', 'approved', 'rejected'))
     )
+  `);
+  await pool.query(`
+    ALTER TABLE tile_content_submissions
+      DROP CONSTRAINT IF EXISTS tile_content_kind_chk,
+      ADD CONSTRAINT tile_content_kind_chk CHECK (kind IN ('tile_face', 'hongque_tile_face', 'tile_background'))
   `);
   await pool.query(`
     ALTER TABLE tile_content_submissions

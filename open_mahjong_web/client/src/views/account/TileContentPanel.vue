@@ -3,8 +3,14 @@
     <template #header>上传内容</template>
     <div class="upload-grid">
       <section class="upload-block">
-        <h3>牌面</h3>
-        <pre class="format-help">{{ FACE_HELP }}</pre>
+        <div class="block-head">
+          <h3>{{ faceKind === 'hongque_tile_face' ? '虹雀牌面' : '牌面' }}</h3>
+          <el-radio-group v-model="faceKind" size="small">
+            <el-radio-button label="tile_face">普通牌面</el-radio-button>
+            <el-radio-button label="hongque_tile_face">虹雀牌面</el-radio-button>
+          </el-radio-group>
+        </div>
+        <pre class="format-help">{{ faceKind === 'hongque_tile_face' ? HONGQUE_FACE_HELP : FACE_HELP }}</pre>
         <el-form label-width="72px" @submit.prevent="submitFace">
           <el-form-item label="名称">
             <el-input v-model="faceName" maxlength="64" show-word-limit />
@@ -68,7 +74,7 @@
         <el-table-column label="名称" min-width="160">
           <template #default="{ row }">
             {{ row.name }}
-            <TilePackPreview v-if="active && row.kind === 'tile_face'" :row="row" />
+            <TilePackPreview v-if="active && (row.kind === 'tile_face' || row.kind === 'hongque_tile_face')" :row="row" />
           </template>
         </el-table-column>
         <el-table-column label="描述" min-width="160" show-overflow-tooltip>
@@ -147,6 +153,14 @@ scale = 95
 也可直接上传 Unity「牌面设计 / 卡牌设计」导出的完整牌包，保留背景、牌背、颜色和全部微调。`
 
 
+const HONGQUE_FACE_HELP = `虹雀牌面上传格式
+
+上传一个 .zip，直接放一套按虹雀牌面代号命名的 PNG（AX1.png～GY9.png，共 126 张彩色牌；可选包含 HX1.png～HX9.png 无色牌）。2D 手牌与 3D 桌牌共用这套单图。
+
+PNG 保留原始比例，2D 手牌固定宽度不拉伸，3D 桌牌等比居中铺满。推荐 3:4 比例（如 300×400 或 400×532），单边不超过 4096 像素，单张不超过 4MB，压缩包及解压后总大小不超过 128MB。
+
+缺失牌面（包括未提供的 HX1～HX9 无色牌）在对局中自动回退官方内置虹雀牌面。不需要手牌/3D 分目录。`
+
 const BACKGROUND_HELP = `手牌牌面背景：用于在手牌牌面使用透明通道的情况下替换背景，默认尺寸 272*389。
 手牌牌背：用于在里宝牌区或者2D展示中显示牌背
 3D牌面背景：用于在3D卡牌的正面叠底在3D花纹下显示
@@ -155,6 +169,7 @@ const BACKGROUND_HELP = `手牌牌面背景：用于在手牌牌面使用透明�
 const faceInput = ref(null)
 const backgroundInput = ref(null)
 const resubmitInput = ref(null)
+const faceKind = ref('tile_face')
 const faceFile = ref(null)
 const backgroundFile = ref(null)
 const faceName = ref('')
@@ -169,7 +184,9 @@ const items = ref([])
 const resubmitRow = ref(null)
 
 function kindLabel(kind) {
-  return kind === 'tile_background' ? '牌面背景' : '牌面'
+  if (kind === 'tile_background') return '牌面背景'
+  if (kind === 'hongque_tile_face') return '虹雀牌面'
+  return '牌面'
 }
 
 function statusLabel(s) {
@@ -225,7 +242,7 @@ async function submitFace() {
   faceLoading.value = true
   try {
     const res = await postZip({
-      kind: 'tile_face',
+      kind: faceKind.value,
       name: faceName.value,
       description: faceDescription.value,
       file: faceFile.value,
@@ -347,6 +364,16 @@ onMounted(loadMine)
 }
 .upload-block {
   min-width: 0;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.block-head h3 {
+  margin: 0;
 }
 .upload-block h3 {
   margin: 0 0 10px;

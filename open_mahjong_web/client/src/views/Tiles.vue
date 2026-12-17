@@ -4,6 +4,7 @@
       <div class="sec-h">■ 牌面 <router-link to="/account#sec-uploads">去上传</router-link></div>
       <el-radio-group v-model="kindFilter" size="small" class="kind-tabs" @change="load">
         <el-radio-button label="tile_face">牌面</el-radio-button>
+        <el-radio-button label="hongque_tile_face">虹雀牌面</el-radio-button>
         <el-radio-button label="tile_background">牌面背景</el-radio-button>
       </el-radio-group>
       <div v-if="loading" class="tip">加载中…</div>
@@ -15,7 +16,7 @@
             <span>{{ kindLabel(row.kind) }}</span>
             <span>{{ row.username || '—' }}</span>
           </div>
-          <TilePackPreview v-if="row.kind === 'tile_face'" :row="row" />
+          <TilePackPreview v-if="row.kind === 'tile_face' || row.kind === 'hongque_tile_face'" :row="row" />
           <div v-if="row.description" class="desc">{{ row.description }}</div>
           <a
             class="dl"
@@ -39,7 +40,9 @@ const loading = ref(true)
 const kindFilter = ref('tile_face')
 
 function kindLabel(kind) {
-  return kind === 'tile_background' ? '牌面背景' : '牌面'
+  if (kind === 'tile_background') return '牌面背景'
+  if (kind === 'hongque_tile_face') return '虹雀牌面'
+  return '牌面'
 }
 
 function fileUrl(row) {

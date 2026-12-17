@@ -20,7 +20,7 @@ public static class LegacyFacePlacement
     }
     static Dictionary<string, Entry> cache;
 
-    static bool TryEntry(int tileId, string pack, bool table, out Entry entry)
+    static bool TryEntry(int tileId, string pack, bool table, out Entry entry, bool hasCustomArtwork = false)
     {
         entry = null;
         if (tileId < 0 || ConfigManager.Instance == null || HongqueTileVisual.IsHongqueId(tileId)
@@ -28,7 +28,11 @@ public static class LegacyFacePlacement
             || SingaporeTileVisual.IsAnimal(tileId) || MalaysiaTileVisual.Contains(tileId)) return false;
         pack = pack ?? ConfigManager.Instance.StandardTilePackId;
         if (TilePackLayoutConfig.HasTileDefaults(pack, tileId, table)) return false;
-        if (TilePackIds.IsCustomPack(pack) && !TileFaceResolver.HasCustomArtwork(tileId, table)) pack = TilePackIds.PackOfficial;
+        if (TilePackIds.IsCustomPack(pack)) {
+            if (hasCustomArtwork || pack != ConfigManager.Instance.StandardTilePackId
+                || TileFaceResolver.HasCustomArtwork(tileId, table)) return false;
+            pack = TilePackIds.PackOfficial;
+        }
         if (!TilePackIds.IsBuiltinPack(pack)) return false;
         if (cache == null) {
             cache = new Dictionary<string, Entry>(StringComparer.Ordinal);
@@ -42,12 +46,12 @@ public static class LegacyFacePlacement
         return cache.TryGetValue(pack + ":" + WashizuTile.Face(tileId), out entry);
     }
 
-    public static Placement Hand(int tileId, Vector2 bodySize, string pack = null)
+    public static Placement Hand(int tileId, Vector2 bodySize, string pack = null, bool hasCustomArtwork = false)
     {
         tileId=DuocaiTileVisual.ArtworkFace(tileId);
         if (TilePackLayoutConfig.TryImageLayout(pack, tileId, false, out var image))
             return new Placement { offset = new Vector2(image.x, image.y), scale = Vector2.one * image.scale, hasLegacy = true };
-        if (!TryEntry(tileId, pack, false, out var entry) || bodySize.x <= 0 || bodySize.y <= 0) return Placement.Identity;
+        if (!TryEntry(tileId, pack, false, out var entry, hasCustomArtwork) || bodySize.x <= 0 || bodySize.y <= 0) return Placement.Identity;
         int face = WashizuTile.Face(tileId);
         if (TilePackLayoutConfig.HasTileDefaults(entry.pack, face, false)) {
             // An incomplete uploaded pack falls back to the official artwork.

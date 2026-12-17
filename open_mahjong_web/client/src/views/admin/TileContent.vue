@@ -11,6 +11,7 @@
       <el-radio-group v-model="kindFilter" size="small" @change="onFilterChange">
         <el-radio-button label="">全部类型</el-radio-button>
         <el-radio-button label="tile_face">牌面</el-radio-button>
+        <el-radio-button label="hongque_tile_face">虹雀牌面</el-radio-button>
         <el-radio-button label="tile_background">牌面背景</el-radio-button>
       </el-radio-group>
       <el-button size="small" :loading="loading" @click="load">刷新</el-button>
@@ -136,7 +137,9 @@ const previewTitle = computed(() => {
 })
 
 function kindLabel(kind) {
-  return kind === 'tile_background' ? '牌面背景' : '牌面'
+  if (kind === 'tile_background') return '牌面背景'
+  if (kind === 'hongque_tile_face') return '虹雀牌面'
+  return '牌面'
 }
 
 function statusLabel(s) {

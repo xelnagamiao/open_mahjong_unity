@@ -406,12 +406,12 @@ public class MahjongObjectPool : MonoBehaviour {
                 Material template = FindTileMaterialTemplate(cardObj);
                 if (template == null) return;
                 material = new Material(template) { name = $"Hongque_{HongqueTileVisual.ToCode(tileId)}" };
-                material.SetTexture("_FrontTex", texture);
-                ApplyTableFaceFallback(material);
-                CardBackManager.SyncSharedVisualsToMaterial(material);
                 hongqueMaterialCache[tileId] = material;
             }
-            tile3D.SetStandaloneCardTexture(tileId, texture, material);
+            material.SetTexture("_FrontTex", texture);
+            ApplyTableFaceFallback(material);
+            CardBackManager.SyncSharedVisualsToMaterial(material);
+            tile3D.SetStandaloneCardTextureContain(tileId, texture, material, 1f);
             return;
         }
 

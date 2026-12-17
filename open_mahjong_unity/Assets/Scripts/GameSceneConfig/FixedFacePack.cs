@@ -43,19 +43,10 @@ public static class FixedFacePack
             : source == CardFaceFamilyPreview.Source.Malaysia ? "Malaysia/" + id
             : source == CardFaceFamilyPreview.Source.Vietnamese ? "Vietnamese/Tiles/" + id : "Duocai/Tiles/" + id;
         if (Sprites.TryGetValue(path, out var sprite)) return sprite;
-        if (source == CardFaceFamilyPreview.Source.Hongque && !table) {
+        if (source == CardFaceFamilyPreview.Source.Hongque) {
             sprite = HongqueTileVisual.LoadSprite(id, cacheForGame: false);
             if (sprite != null) Sprites[path] = sprite;
             return sprite;
-        }
-        if (source == CardFaceFamilyPreview.Source.Hongque && table) {
-            var texture = Resources.Load<Texture2D>(path);
-            if (texture == null) return null;
-            // Match the real 3D card's UV window, independent of its compressed texture dimensions.
-            float height = texture.height / HongqueTileVisual.TableVerticalScale;
-            sprite = Sprite.Create(texture, new Rect(0, (texture.height - height) * .5f, texture.width, height),
-                new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
-            return Sprites[path] = sprite;
         }
         sprite = Resources.Load<Sprite>(path);
         if (sprite == null) {
@@ -64,6 +55,18 @@ public static class FixedFacePack
             sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
         }
         return Sprites[path] = sprite;
+    }
+
+    internal static void ClearHongquePreviewCache() {
+        if (Sprites.Count == 0) return;
+        var keys = new List<string>();
+        foreach (var key in Sprites.Keys) {
+            if (key.StartsWith("hongque/", System.StringComparison.Ordinal)
+                || key.StartsWith(TilePackIds.HongqueTableRoot + "/", System.StringComparison.Ordinal)) {
+                keys.Add(key);
+            }
+        }
+        for (int i = 0; i < keys.Count; i++) Sprites.Remove(keys[i]);
     }
 
     internal static void ReleasePreview(bool hongque) {
@@ -81,8 +84,6 @@ public static class FixedFacePack
         Decode(pack, tileId, out var source, out int id);
         if (source == CardFaceFamilyPreview.Source.Vietnamese) aspect = VietnameseTileVisual.ArtworkAspect;
         else if (source == CardFaceFamilyPreview.Source.Duocai && DuocaiTiles.Joker(id)) aspect = DuocaiTileVisual.JokerArtworkAspect;
-        // Hongque's preview sprite already contains the same UV crop as its 3D model.
-        else if (table && source == CardFaceFamilyPreview.Source.Hongque) aspect = TileTextureLayout.TableAspect;
         return aspect > 0f;
     }
     public static void ApplyPreview(CardFacePreviewSlot slot, string pack, int key, bool table) {
