@@ -64,9 +64,14 @@ async function saveZip({ kind, zipBuffer }) {
     throw err;
   }
   let catalog;
-  if (kind === 'tile_face') {
-    try { catalog = await renderTilePackPreview(parsed.previews); }
-    catch { throw Object.assign(new Error('无法生成牌包预览，请检查 11、21、31、41 的 PNG 图片'), { status: 400 }); }
+  if (kind === 'tile_face' || kind === 'hongque_tile_face') {
+    try { catalog = await renderTilePackPreview(parsed.previews, kind); }
+    catch {
+      const hint = kind === 'hongque_tile_face'
+        ? '无法生成虹雀牌包预览，请检查压缩包内的 PNG 图片'
+        : '无法生成牌包预览，请检查 11、21、31、41 的 PNG 图片';
+      throw Object.assign(new Error(hint), { status: 400 });
+    }
   }
   const key = newStorageKey();
   try {
@@ -86,14 +91,14 @@ async function saveZip({ kind, zipBuffer }) {
   };
 }
 
-async function catalogPreview(storageKey) {
+async function catalogPreview(storageKey, kind = 'tile_face') {
   const filePath = previewPath(storageKey, CATALOG_PREVIEW);
   try { return await fs.promises.readFile(filePath); }
   catch (err) { if (err.code !== 'ENOENT') throw err; }
   if (!catalogBuilds.has(storageKey)) {
     const build = async () => {
       const entries = readZip(readZipFile(storageKey), { maxUncompressed: MAX_UNCOMPRESSED });
-      const image = await renderTilePackPreview(entries);
+      const image = await renderTilePackPreview(entries, kind);
       if (fs.existsSync(packZipPath(storageKey))) writeAtomic(filePath, image);
       return image;
     };

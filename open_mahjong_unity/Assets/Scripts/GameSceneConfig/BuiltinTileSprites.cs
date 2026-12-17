@@ -115,6 +115,7 @@ public static class BuiltinTileSprites {
             if (UnityEditor.AssetDatabase.GetAssetPath(sprite.texture) == UnityEditor.AssetDatabase.GetAssetPath(pack.Atlas))
 #endif
                 pages.Add(sprite.texture);
+            Object.Destroy(sprite);
         }
         Resources.UnloadAsset(pack.Atlas);
         foreach (var page in pages) if (page != null) Resources.UnloadAsset(page);

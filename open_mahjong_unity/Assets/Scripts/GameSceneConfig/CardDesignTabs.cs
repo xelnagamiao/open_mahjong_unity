@@ -32,8 +32,15 @@ public sealed class CardDesignTabs : MonoBehaviour
         if (exportPackButtons != null) foreach (var button in exportPackButtons) if (button != null)
             button.onClick.AddListener(ExportPack);
         if (downloadPackButtons != null) foreach (var button in downloadPackButtons) if (button != null)
-            button.onClick.AddListener(() => CardPackBrowser.Open(transform,
-                button.GetComponentInChildren<TMPro.TMP_Text>(true)?.font, facePanel.ImportZip));
+            button.onClick.AddListener(() => {
+                var font = button.GetComponentInChildren<TMPro.TMP_Text>(true)?.font;
+                var familyPreview = GetComponentInChildren<CardFaceFamilyPreview>(true);
+                string initialKind = familyPreview != null && familyPreview.IsShowingHongque
+                    ? CardPackBrowser.KindHongque : CardPackBrowser.KindStandard;
+                CardPackBrowser.Open(transform, font, facePanel.ImportZip,
+                    (bytes, fileName) => HongqueTilePackLibrary.ImportWithDialog(transform, font, bytes, fileName),
+                    initialKind);
+            });
         for (int i = 0; i < faceTabs.Length; i++) {
             int tab = i;
             faceTabs[i].onClick.AddListener(() => ShowFace(tab));

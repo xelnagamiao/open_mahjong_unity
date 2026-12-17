@@ -103,4 +103,98 @@ test('invalid parameters and manifests are rejected', async t => {
 });
 test('signing format matches the C# version manifest', () => {
   assert.equal(signedText({ schemaVersion: 1, baseVersion: 2, releaseVersion: 33, baseline: 'b', file: 'c.zip', sizeBytes: 20, unpackedBytes: 30, sha256: 'a' }), '1\n2\n33\nb\nc.zip\n20\n30\na');
+  assert.equal(signedText({ schemaVersion: 2, baseVersion: 4, releaseVersion: 41, baseline: 'b', indexFile: 'content-index-a.json', indexSizeBytes: 120, indexSha256: 'a', unpackedBytes: 300, fileCount: 5 }), '2\n4\n41\nb\ncontent-index-a.json\n120\na\n300\n5');
+});
+
+async function incrementalFixture(t) {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'omu-content-v2-'));
+  const objectsDir = path.join(root, 'hotupdate', 'objects');
+  const releaseDir = path.join(root, 'hotupdate', '4', '41');
+  await fs.mkdir(objectsDir, { recursive: true });
+  await fs.mkdir(releaseDir, { recursive: true });
+  const hash = buf => crypto.createHash('sha256').update(buf).digest('hex');
+  const bundleBytes = Buffer.from('UnityFS-shared-fonts-bundle-bytes');
+  const codeBytes = Buffer.from('MZ-hot-update-dll-bytes');
+  const bundleHash = hash(bundleBytes);
+  const codeHash = hash(codeBytes);
+  await fs.writeFile(path.join(objectsDir, bundleHash), bundleBytes);
+  await fs.writeFile(path.join(objectsDir, codeHash), codeBytes);
+  const indexObj = {
+    baseVersion: 4,
+    releaseVersion: 41,
+    baseline: 'c'.repeat(64),
+    assemblies: ['a00.dll'],
+    metadata: [],
+    bundles: ['bundles/res_fonts'],
+    scene: 'Assets/Scenes/MainScene.unity',
+    files: [
+      { path: 'bundles/res_fonts', size: bundleBytes.length, sha256: bundleHash },
+      { path: 'code/a00.dll', size: codeBytes.length, sha256: codeHash },
+    ],
+  };
+  const indexBytes = Buffer.from(JSON.stringify(indexObj), 'utf8');
+  const indexSha256 = hash(indexBytes);
+  const indexFile = `content-index-${indexSha256}.json`;
+  const manifest = {
+    schemaVersion: 2,
+    baseVersion: 4,
+    releaseVersion: 41,
+    baseline: 'c'.repeat(64),
+    indexFile,
+    indexSizeBytes: indexBytes.length,
+    indexSha256,
+    unpackedBytes: bundleBytes.length + codeBytes.length,
+    fileCount: 2,
+    signature: 'A'.repeat(512),
+  };
+  await fs.writeFile(path.join(releaseDir, indexFile), indexBytes);
+  await fs.writeFile(path.join(releaseDir, 'content-update.json'), JSON.stringify(manifest));
+  let target = { baseVersion: 4, releaseVersion: 41 };
+  const app = express();
+  app.use('/api/client-updates/android', createRouter(createContentStore(root), async () => target, createAndroidUpdateStore(root)));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(r => server.once('listening', r));
+  const origin = `http://127.0.0.1:${server.address().port}/api/client-updates/android`;
+  t.after(async () => { await new Promise(r => server.close(r)); await fs.rm(root, { recursive: true, force: true }); });
+  return { root, objectsDir, releaseDir, origin, manifest, indexBytes, bundleBytes, codeBytes, bundleHash, codeHash,
+    setTarget: v => { target = v; },
+    check: (base = 4, release = 40) => fetch(`${origin}/content?baseVersion=${base}&releaseVersion=${release}`) };
+}
+
+test('v2 incremental manifest advertises index and object pool endpoints with resumable immutable downloads', async t => {
+  const f = await incrementalFixture(t);
+  const res = await f.check();
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  const m = await res.json();
+  assert.equal(m.status, 'available');
+  assert.equal(m.schemaVersion, 2);
+  assert.equal(m.indexDownloadPath, `/api/client-updates/android/content/4/41/index/${f.manifest.indexSha256}`);
+  assert.equal(m.objectsBasePath, '/api/client-updates/android/objects');
+
+  const indexRes = await fetch(new URL(m.indexDownloadPath, f.origin));
+  assert.equal(indexRes.status, 200);
+  assert.match(indexRes.headers.get('cache-control'), /immutable/);
+  assert.deepEqual(Buffer.from(await indexRes.arrayBuffer()), f.indexBytes);
+
+  const objUrl = new URL(`${m.objectsBasePath}/${f.bundleHash}`, f.origin);
+  const objRes = await fetch(objUrl);
+  assert.equal(objRes.status, 200);
+  assert.match(objRes.headers.get('cache-control'), /immutable/);
+  assert.deepEqual(Buffer.from(await objRes.arrayBuffer()), f.bundleBytes);
+
+  const partial = await fetch(objUrl, { headers: { Range: 'bytes=7-' } });
+  assert.equal(partial.status, 206);
+  assert.deepEqual(Buffer.from(await partial.arrayBuffer()), f.bundleBytes.subarray(7));
+  assert.equal((await fetch(objUrl, { headers: { Range: 'bytes=9999-' } })).status, 416);
+  assert.equal((await fetch(new URL(`${m.objectsBasePath}/${'d'.repeat(64)}`, f.origin))).status, 404);
+});
+
+test('v2 release stays pending when any referenced object is missing or tampered', async t => {
+  const f = await incrementalFixture(t);
+  const objPath = path.join(f.objectsDir, f.codeHash);
+  await fs.writeFile(objPath, Buffer.alloc(f.codeBytes.length, 9));
+  assert.equal((await (await f.check()).json()).status, 'pending');
+  assert.equal((await fetch(`${f.origin}/objects/${f.codeHash}`)).status, 404);
+  await fs.unlink(objPath);
+  assert.equal((await (await f.check()).json()).status, 'pending');
 });

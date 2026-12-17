@@ -264,40 +264,54 @@ public static class AndroidContentBuild {
                 ContentIndex index = Pack(staging, metadataSource, metadata, native);
                 // Reject new AOT API references absent from the archived framework.
                 CheckAotReferences(staging, baseRoot, freshFramework);
-                SealContentIndex(staging, index);
+                string indexJsonPath = SealContentIndex(staging, index, out string indexSha256, out long indexSizeBytes, out long unpackedBytes);
                 string publication = Path.Combine(Output, "hotupdate", ConfigManager.base_version.ToString(), ConfigManager.releaseVersion.ToString());
+                string objectsDir = Path.Combine(Output, "hotupdate", "objects");
                 Directory.CreateDirectory(publication);
-                string zip = Path.Combine(staging, "../content-" + Guid.NewGuid().ToString("N") + ".zip");
-                using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create)) {
-                    foreach (string file in Directory.GetFiles(staging, "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal)) {
-                        var entry = archive.CreateEntry(file.Substring(staging.Length + 1).Replace('\\', '/'), System.IO.Compression.CompressionLevel.Optimal);
-                        entry.LastWriteTime = new DateTimeOffset(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
-                        using (var source = File.OpenRead(file)) using (var output = entry.Open()) source.CopyTo(output);
-                    }
-                }
-                string hash = ContentManifest.HashFile(zip);
-                string name = "content-" + hash + ".zip";
-                var manifest = new ContentManifest { baseVersion = ConfigManager.base_version, releaseVersion = ConfigManager.releaseVersion,
-                    baseline = native, file = name, sizeBytes = new FileInfo(zip).Length,
-                    unpackedBytes = Directory.GetFiles(staging, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length), sha256 = hash };
+                Directory.CreateDirectory(objectsDir);
+                string indexFileName = "content-index-" + indexSha256 + ".json";
+                var manifest = new ContentManifest {
+                    schemaVersion = 2,
+                    baseVersion = ConfigManager.base_version,
+                    releaseVersion = ConfigManager.releaseVersion,
+                    baseline = native,
+                    indexFile = indexFileName,
+                    indexSizeBytes = indexSizeBytes,
+                    indexSha256 = indexSha256,
+                    unpackedBytes = unpackedBytes,
+                    fileCount = index.files.Length,
+                };
                 manifest.signature = Convert.ToBase64String(rsa.SignData(Encoding.UTF8.GetBytes(manifest.SignedText()), "SHA256"));
                 string manifestFile = Path.Combine(publication, "content-update.json");
                 if (File.Exists(manifestFile)) {
                     var old = JsonUtility.FromJson<ContentManifest>(File.ReadAllText(manifestFile));
-                    if (old.sha256 != hash) throw new BuildFailedException("This base/release version already has different content. Increment releaseVersion; published versions are immutable.");
+                    if (old.indexSha256 != indexSha256) throw new BuildFailedException("This base/release version already has different content. Increment releaseVersion; published versions are immutable.");
                 }
-                File.Copy(zip, Path.Combine(publication, name), true);
+                PublishObjects(staging, index, objectsDir);
+                string publishedIndexPath = Path.Combine(publication, indexFileName);
+                CopyAtomic(indexJsonPath, publishedIndexPath);
                 ContentStore.AtomicWrite(manifestFile, JsonUtility.ToJson(manifest, true));
+                string seedZip = null;
                 if (apk) {
+                    seedZip = Path.Combine(staging, "../embedded-seed-" + Guid.NewGuid().ToString("N") + ".zip");
+                    using (var archive = ZipFile.Open(seedZip, ZipArchiveMode.Create)) {
+                        foreach (string file in Directory.GetFiles(staging, "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal)) {
+                            var entry = archive.CreateEntry(file.Substring(staging.Length + 1).Replace('\\', '/'), System.IO.Compression.CompressionLevel.Optimal);
+                            entry.LastWriteTime = new DateTimeOffset(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
+                            using (var source = File.OpenRead(file)) using (var output = entry.Open()) source.CopyTo(output);
+                        }
+                    }
+                    string seedHash = ContentManifest.HashFile(seedZip);
+                    long seedSize = new FileInfo(seedZip).Length;
                     string embedded = "Assets/StreamingAssets/OmUpdate";
                     Directory.CreateDirectory(embedded);
-                    foreach (string old in Directory.GetFiles(embedded, "content-*.zip").Where(p => Path.GetFileName(p) != name)) {
+                    foreach (string old in Directory.GetFiles(embedded, "*.zip")) {
                         string archive = Path.Combine(Work, "native-asset-staging-archives", Guid.NewGuid().ToString("N"));
                         Directory.CreateDirectory(archive);
                         File.Move(old, Path.Combine(archive, Path.GetFileName(old)));
                         if (File.Exists(old + ".meta")) File.Move(old + ".meta", Path.Combine(archive, Path.GetFileName(old) + ".meta"));
                     }
-                    File.Copy(Path.Combine(publication, name), Path.Combine(embedded, name), true);
+                    File.Copy(seedZip, Path.Combine(embedded, "embedded-seed.zip"), true);
                     File.Copy(manifestFile, Path.Combine(embedded, "content-update.json"), true);
                     File.WriteAllText(Path.Combine(embedded, "boot.json"), JsonUtility.ToJson(new BootSettings {
                         baseVersion = ConfigManager.base_version, releaseVersion = ConfigManager.releaseVersion, baseline = native,
@@ -318,20 +332,21 @@ public static class AndroidContentBuild {
                             locationPathName = Path.Combine(Output, "open_mahjong_unity.apk"), options = BuildOptions.None });
                     } finally { BuildingBootstrapPlayer = false; }
                     if (report.summary.result != BuildResult.Succeeded) throw new BuildFailedException("Android APK build failed.");
-                    ValidateApkLayout(Path.Combine(Output, "open_mahjong_unity.apk"), manifest);
+                    ValidateApkLayout(Path.Combine(Output, "open_mahjong_unity.apk"), manifest, seedHash, seedSize);
                     ContentStore.AtomicWrite(apkCodeFile, nextCode.ToString());
                     ContentStore.AtomicWrite(baselineFile, JsonUtility.ToJson(baseline, true));
                 }
                 File.WriteAllText(Path.Combine(Output, "android-content-build-result.json"), JsonUtility.ToJson(new BuildResultInfo {
                     success = true, apk = apk, baseVersion = manifest.baseVersion, releaseVersion = manifest.releaseVersion,
-                    manifest = manifestFile, sha256 = hash, sizeBytes = manifest.sizeBytes,
+                    manifest = manifestFile, sha256 = indexSha256, sizeBytes = unpackedBytes, fileCount = manifest.fileCount,
                 }, true));
-                Directory.Delete(staging, true); File.Delete(zip);
+                Directory.Delete(staging, true);
+                if (seedZip != null && File.Exists(seedZip)) File.Delete(seedZip);
                 Debug.Log("ANDROID_CONTENT_BUILD_SUCCEEDED " + manifestFile);
             }
         } catch (Exception e) { Debug.LogException(e); throw; }
     }
-    [Serializable] sealed class BuildResultInfo { public bool success, apk; public int baseVersion, releaseVersion; public string manifest, sha256; public long sizeBytes; }
+    [Serializable] sealed class BuildResultInfo { public bool success, apk; public int baseVersion, releaseVersion, fileCount; public string manifest, sha256; public long sizeBytes; }
     // Global URP assets deserialize before ContentBoot can load the hot game
     // assembly. Keep their game-defined renderer features out of the shell.
     sealed class BootstrapRenderPipelineScope : IDisposable {
@@ -412,7 +427,7 @@ public static class AndroidContentBuild {
         }
     }
     [Serializable] sealed class ScriptingAssemblyRegistry { public string[] names; public int[] types; }
-    static void ValidateApkLayout(string apk, ContentManifest expected) {
+    static void ValidateApkLayout(string apk, ContentManifest expected, string expectedSeedSha256, long expectedSeedSize) {
         var currentPlayerFiles = new HashSet<string>(Directory.GetFiles("Library/PlayerDataCache/Android/Data", "*", SearchOption.AllDirectories)
             .Select(Path.GetFileName), StringComparer.Ordinal);
         using (var archive = ZipFile.OpenRead(apk)) {
@@ -435,11 +450,18 @@ public static class AndroidContentBuild {
                 if (at < 0 || registry.types[at] != 16)
                     throw new BuildFailedException("APK scripting assembly registry is missing the HybridCLR user assembly registration (type 16): " + name);
             }
-            var payloads = archive.Entries.Where(e => e.FullName.StartsWith("assets/OmUpdate/content-", StringComparison.Ordinal) && e.FullName.EndsWith(".zip", StringComparison.Ordinal)).ToArray();
-            if (payloads.Length != 1 || payloads[0].FullName != "assets/OmUpdate/" + expected.file || payloads[0].Length != expected.sizeBytes)
-                throw new BuildFailedException("APK contains missing or stale embedded content. Refusing to publish Android update metadata.");
+            var payloads = archive.Entries.Where(e => e.FullName.StartsWith("assets/OmUpdate/", StringComparison.Ordinal) && e.FullName.EndsWith(".zip", StringComparison.Ordinal)).ToArray();
+            if (payloads.Length != 1 || payloads[0].FullName != "assets/OmUpdate/embedded-seed.zip" || payloads[0].Length != expectedSeedSize)
+                throw new BuildFailedException("APK contains missing or stale embedded seed content. Refusing to publish Android update metadata.");
             using (var sha = SHA256.Create()) using (var stream = payloads[0].Open())
-                if (ContentManifest.Hex(sha.ComputeHash(stream)) != expected.sha256) throw new BuildFailedException("APK embedded content hash mismatch.");
+                if (ContentManifest.Hex(sha.ComputeHash(stream)) != expectedSeedSha256) throw new BuildFailedException("APK embedded seed hash mismatch.");
+            var embeddedManifest = archive.GetEntry("assets/OmUpdate/content-update.json");
+            if (embeddedManifest == null) throw new BuildFailedException("APK is missing embedded content-update.json.");
+            using (var reader = new StreamReader(embeddedManifest.Open())) {
+                var parsed = JsonUtility.FromJson<ContentManifest>(reader.ReadToEnd());
+                if (parsed == null || parsed.indexSha256 != expected.indexSha256 || parsed.schemaVersion != 2)
+                    throw new BuildFailedException("APK embedded content-update.json does not match the published manifest.");
+            }
             foreach (var entry in archive.Entries.Where(e => e.FullName.StartsWith("assets/bin/Data/", StringComparison.Ordinal))) {
                 string name = Path.GetFileName(entry.FullName);
                 int split = name.LastIndexOf(".split", StringComparison.Ordinal);
@@ -466,9 +488,60 @@ public static class AndroidContentBuild {
         Directory.CreateDirectory(Path.GetDirectoryName(archive));
         Directory.Move(assets, archive);
     }
+    static string ResourceBundleName(string assetPath, string key, Type assetType) {
+        if (assetType == typeof(Font) || assetType == typeof(TMPro.TMP_FontAsset)
+            || assetPath.IndexOf("/TextMesh Pro/Resources/", StringComparison.OrdinalIgnoreCase) >= 0
+            || key.StartsWith("font/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Localization/MixedFonts/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Localization/FontSources/", StringComparison.OrdinalIgnoreCase))
+            return "res_fonts";
+        if (key.StartsWith("Localization/", StringComparison.OrdinalIgnoreCase))
+            return "res_localization";
+        if (assetPath.IndexOf("/TaiseiCharacters/", StringComparison.OrdinalIgnoreCase) >= 0)
+            return "res_characters";
+        if (key.StartsWith("image/Board/", StringComparison.OrdinalIgnoreCase))
+            return "res_image_board";
+        if (key.StartsWith("image/UI/", StringComparison.OrdinalIgnoreCase))
+            return "res_image_ui";
+        if (key.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            return "res_image_misc";
+        if (key.StartsWith("ActionButtons/", StringComparison.OrdinalIgnoreCase))
+            return "res_actionbuttons";
+        if (key.StartsWith("CreateRoomPanels/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("SettingsPages/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("UI/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Currency/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("TableActionEffects/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Icon/", StringComparison.OrdinalIgnoreCase))
+            return "res_ui_panels";
+        if (assetType == typeof(AudioClip) || key.StartsWith("Sound/", StringComparison.OrdinalIgnoreCase))
+            return "res_sound";
+        if (key.StartsWith("CardPackSources/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Qingque13/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Duocai/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Malaysia/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Vietnamese/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Washizu/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Hongque/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Countdown/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("TableDice/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("3D/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Effects/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Materials/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Shaders/", StringComparison.OrdinalIgnoreCase)
+            || key.StartsWith("Animation/", StringComparison.OrdinalIgnoreCase))
+            return "res_rules";
+        return "res_misc";
+    }
+    static readonly string[] BundleOrder = {
+        "res_fonts", "res_localization", "res_characters", "res_image_board", "res_image_ui",
+        "res_image_misc", "res_actionbuttons", "res_ui_panels", "res_sound", "res_rules", "res_misc",
+    };
     static ContentIndex Pack(string staging, string metadataSource, string[] metadata, string baseline) {
         var builds = new List<AssetBundleBuild>();
         var resources = new List<ResourceEntry>();
+        var groupedAssets = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (string group in BundleOrder) groupedAssets[group] = new List<string>();
         foreach (string path in AssetDatabase.GetAllAssetPaths().Where(p => p.StartsWith("Assets/", StringComparison.Ordinal) && !AssetDatabase.IsValidFolder(p)).OrderBy(p => p, StringComparer.Ordinal)) {
             if (DevelopmentExpressionBuild.ExcludedFromRelease(path)) continue;
             int at = path.LastIndexOf("/Resources/", StringComparison.Ordinal);
@@ -477,7 +550,9 @@ public static class AndroidContentBuild {
             var assetType = AssetDatabase.GetMainAssetTypeAtPath(path);
             if (assetType == null || assetType.Namespace?.StartsWith("UnityEditor", StringComparison.Ordinal) == true) continue;
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            resources.Add(new ResourceEntry { key = key, asset = path, bundle = "bundles/resources",
+            string group = ResourceBundleName(path, key, assetType);
+            groupedAssets[group].Add(path);
+            resources.Add(new ResourceEntry { key = key, asset = path, bundle = "bundles/" + group,
                 type = assetType.AssemblyQualifiedName, sprites = importer != null && importer.textureType == TextureImporterType.Sprite });
         }
         var gamePipeline = UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline;
@@ -487,30 +562,40 @@ public static class AndroidContentBuild {
         const string pipelineKey = "OmUpdate/GameRenderPipeline";
         if (resources.Any(r => r.key.Equals(pipelineKey, StringComparison.OrdinalIgnoreCase)))
             throw new BuildFailedException("Reserved Android content resource key is already in use: " + pipelineKey);
+        groupedAssets["res_misc"].Add(gamePipelinePath);
         resources.Add(new ResourceEntry { key = pipelineKey, asset = gamePipelinePath,
-            bundle = "bundles/resources", type = gamePipeline.GetType().AssemblyQualifiedName });
-        builds.Add(new AssetBundleBuild { assetBundleName = "resources", assetNames = resources.Select(r => r.asset).Distinct(StringComparer.Ordinal).ToArray() });
+            bundle = "bundles/res_misc", type = gamePipeline.GetType().AssemblyQualifiedName });
+        foreach (string group in BundleOrder) {
+            var assets = groupedAssets[group].Distinct(StringComparer.Ordinal).OrderBy(p => p, StringComparer.Ordinal).ToArray();
+            if (assets.Length > 0) builds.Add(new AssetBundleBuild { assetBundleName = group, assetNames = assets });
+        }
         builds.Add(new AssetBundleBuild { assetBundleName = "scenes", assetNames = new[] { "Assets/Scenes/MainScene.unity" } });
-        // Explicit resource roots already belong to resources. Assign implicit
-        // dependencies used by both bundles once, instead of embedding a copy
-        // into each bundle (fonts, materials and shader dependencies included).
+        // Extract implicit dependencies referenced by two or more bundles into
+        // a single shared bundle so assets are never duplicated across bundles.
         var explicitAssets = new HashSet<string>(builds.SelectMany(b => b.assetNames), StringComparer.Ordinal);
-        var resourceDependencies = new HashSet<string>(AssetDatabase.GetDependencies(builds[0].assetNames, true), StringComparer.Ordinal);
-        var shared = AssetDatabase.GetDependencies(builds[1].assetNames, true)
-            .Where(p => resourceDependencies.Contains(p) && !explicitAssets.Contains(p) && p.StartsWith("Assets/", StringComparison.Ordinal)
+        var dependencyCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var build in builds) {
+            var deps = new HashSet<string>(AssetDatabase.GetDependencies(build.assetNames, true), StringComparer.Ordinal);
+            foreach (string dep in deps) {
+                if (explicitAssets.Contains(dep)) continue;
+                dependencyCounts[dep] = dependencyCounts.TryGetValue(dep, out int c) ? c + 1 : 1;
+            }
+        }
+        var shared = dependencyCounts.Where(pair => pair.Value >= 2).Select(pair => pair.Key)
+            .Where(p => p.StartsWith("Assets/", StringComparison.Ordinal)
                 && !AssetDatabase.IsValidFolder(p) && !p.Contains("/Editor/")
                 && !new[] { ".cs", ".dll", ".asmdef", ".asmref" }.Contains(Path.GetExtension(p).ToLowerInvariant()))
             .Where(p => { var type = AssetDatabase.GetMainAssetTypeAtPath(p);
                 return type != null && type != typeof(DefaultAsset) && type.Namespace?.StartsWith("UnityEditor", StringComparison.Ordinal) != true; })
-            .Distinct().OrderBy(p => p, StringComparer.Ordinal).ToArray();
+            .Distinct(StringComparer.Ordinal).OrderBy(p => p, StringComparer.Ordinal).ToArray();
         if (shared.Length > 0) builds.Insert(0, new AssetBundleBuild { assetBundleName = "shared", assetNames = shared });
-        Debug.Log("[AndroidContent] Shared implicit dependencies (" + shared.Length + "): " + string.Join(", ", shared));
+        Debug.Log("[AndroidContent] Bundle plan (" + builds.Count + "): "
+            + string.Join(", ", builds.Select(b => b.assetBundleName + "(" + b.assetNames.Length + ")")));
         // Match the ordinary Player build's TMP preprocessor: discard only the
         // dynamic glyph caches whose own clear-on-build flag is enabled.
         new TMPro.TMP_PreBuildProcessor().OnPreprocessBuild(null);
         AssetDatabase.SaveAssets();
-        // Keep Unity's own dependency/type-tree cache between runs. Each export
-        // still contains both complete bundles, never a hand-maintained delta.
+        // Keep Unity's own dependency/type-tree cache between runs.
         string bundleCache = BundleCache;
         Directory.CreateDirectory(bundleCache);
         BuildingContentBundles = true;
@@ -539,7 +624,7 @@ public static class AndroidContentBuild {
             bundles = builds.Select(b => "bundles/" + b.assetBundleName).ToArray(), resources = resources.ToArray(),
             initializers = CollectInitializers(ordered, dllRoot) };
     }
-    static void SealContentIndex(string staging, ContentIndex index) {
+    static string SealContentIndex(string staging, ContentIndex index, out string indexSha256, out long indexSizeBytes, out long unpackedBytes) {
         // Store short filenames after native dependency verification. Android's
         // loader uses the identity inside each DLL and reads paths from the index.
         index.assemblies = ShortenAssemblyFilenames(Path.Combine(staging, "code"), index.assemblies);
@@ -547,7 +632,42 @@ public static class AndroidContentBuild {
         index.files = Directory.GetFiles(staging, "*", SearchOption.AllDirectories).Select(f => new ContentFile {
             path = f.Substring(staging.Length + 1).Replace('\\', '/'), size = new FileInfo(f).Length, sha256 = ContentManifest.HashFile(f),
         }).OrderBy(f => f.path, StringComparer.Ordinal).ToArray();
-        File.WriteAllText(Path.Combine(staging, "content-index.json"), JsonUtility.ToJson(index, true));
+        unpackedBytes = index.files.Sum(f => f.size);
+        string indexPath = Path.Combine(staging, "content-index.json");
+        string json = JsonUtility.ToJson(index, true);
+        File.WriteAllText(indexPath, json, new UTF8Encoding(false));
+        indexSizeBytes = new FileInfo(indexPath).Length;
+        indexSha256 = ContentManifest.HashFile(indexPath);
+        Debug.Log("[AndroidContent] Sealed index files=" + index.files.Length + " unpackedBytes=" + unpackedBytes
+            + " indexBytes=" + indexSizeBytes + " indexSha256=" + indexSha256);
+        return indexPath;
+    }
+    static void PublishObjects(string staging, ContentIndex index, string objectsDir) {
+        int written = 0, reused = 0;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in index.files) {
+            if (!seen.Add(file.sha256)) continue;
+            string source = ContentStore.SafePath(staging, file.path);
+            string target = Path.Combine(objectsDir, file.sha256);
+            if (File.Exists(target) && new FileInfo(target).Length == file.size) {
+                reused++;
+                continue;
+            }
+            CopyAtomic(source, target);
+            written++;
+        }
+        Debug.Log("[AndroidContent] Published objects written=" + written + " reused=" + reused + " total=" + seen.Count);
+    }
+    static void CopyAtomic(string source, string destination) {
+        Directory.CreateDirectory(Path.GetDirectoryName(destination));
+        string temp = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try {
+            File.Copy(source, temp, true);
+            ContentStore.AtomicMove(temp, destination);
+        } catch {
+            if (File.Exists(temp)) File.Delete(temp);
+            throw;
+        }
     }
     static string[] ShortenAssemblyFilenames(string directory, string[] names) {
         var reserved = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);

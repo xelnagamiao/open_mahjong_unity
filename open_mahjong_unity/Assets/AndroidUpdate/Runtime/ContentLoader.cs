@@ -9,13 +9,20 @@ using UnityEngine.SceneManagement;
 
 namespace OmUpdate {
     public static class ContentLoader {
-        public static async Task Load(string directory, ContentIndex index) {
+        public static async Task Load(ContentStore store, ContentIndex index) {
             var timing = System.Diagnostics.Stopwatch.StartNew();
             long previous = 0;
             void Stage(string name) {
                 long now = timing.ElapsedMilliseconds;
                 Debug.Log("[AndroidContent] startup " + name + " " + (now - previous) + "ms (total " + now + "ms)");
                 previous = now;
+            }
+            var fileMap = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var file in index.files ?? Array.Empty<ContentFile>()) fileMap[file.path] = file.sha256;
+            string Resolve(string relative) {
+                if (!fileMap.TryGetValue(relative, out string sha256))
+                    throw new InvalidDataException("内容索引缺少文件：" + relative);
+                return store.ObjectPath(sha256);
             }
             // These DLLs were copied from the published framework's archived
             // stripped AOT output, never from an unrelated content-only build.
@@ -24,17 +31,17 @@ namespace OmUpdate {
             if (api == null || mode == null) throw new InvalidOperationException("当前安装包未包含代码热更新运行环境。");
             var supplement = api.GetMethod("LoadMetadataForAOTAssembly", new[] { typeof(byte[]), mode });
             foreach (var name in index.metadata ?? Array.Empty<string>()) {
-                var result = supplement.Invoke(null, new object[] { File.ReadAllBytes(ContentStore.SafePath(directory, "metadata/" + name)), Enum.ToObject(mode, 1) });
+                var result = supplement.Invoke(null, new object[] { File.ReadAllBytes(Resolve("metadata/" + name)), Enum.ToObject(mode, 1) });
                 int code = Convert.ToInt32(result);
                 if (code != 0) throw new InvalidDataException("基础程序集元数据加载失败：" + name + " (" + code + ")");
             }
             Stage("metadata");
             var loaded = new List<Assembly>();
-            foreach (var name in index.assemblies) loaded.Add(Assembly.Load(File.ReadAllBytes(ContentStore.SafePath(directory, "code/" + name))));
+            foreach (var name in index.assemblies) loaded.Add(Assembly.Load(File.ReadAllBytes(Resolve("code/" + name))));
             Stage("assemblies");
             var bundles = new Dictionary<string, AssetBundle>();
             foreach (var name in index.bundles) {
-                var request = AssetBundle.LoadFromFileAsync(ContentStore.SafePath(directory, name));
+                var request = AssetBundle.LoadFromFileAsync(Resolve(name));
                 while (!request.isDone) await Task.Yield();
                 if (!request.assetBundle) throw new InvalidDataException("无法加载资源包：" + name);
                 bundles.Add(name, request.assetBundle);

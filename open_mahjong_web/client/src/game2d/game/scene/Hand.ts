@@ -27,6 +27,8 @@ type SnapshotMeldSpec = {
 }
 
 function handSortWeight(tid: number): number {
+  const face = matchFace(tid)
+  if (face !== tid) return face + 0.1
   const suit = tid & 0xe0
   if (suit === 0xe0) return tid + 2000
   if (suit === 0xa0) return tid + 1000

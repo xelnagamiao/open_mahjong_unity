@@ -24,6 +24,7 @@ public static class TileFaceResolver {
     private static bool webGlLoadStarted;
     private static bool ownsRuntimeTextures;
     private static int loadVersion;
+    private static int notifyVersion;
     private static Sprite flatTableBackground;
 
     public static bool HasCustomStandardPack =>
@@ -67,10 +68,11 @@ public static class TileFaceResolver {
         diskLoaded = false;
         webGlLoadStarted = false;
         DestroyCustomTextures();
+        int beforeNotify = notifyVersion;
         if (TilePackIds.IsCustomPack(packId)) {
             EnsureLoaded();
         }
-        NotifyChanged();
+        if (notifyVersion == beforeNotify) NotifyChanged();
     }
 
     public static void ApplyImported(TilePackImporter.Result imported, bool persist, bool enableFlag) {
@@ -143,6 +145,9 @@ public static class TileFaceResolver {
 
     /// <summary>The shared atlas sprite actually used by this tile, including the official missing-face fallback.</summary>
     public static Sprite LoadSharedTableSprite(int tileId) {
+        if (!DuocaiTileVisual.IsCurrent(tileId) && HongqueTileVisual.IsHongqueId(tileId)) {
+            return HongqueTileVisual.LoadSharedTableSprite(tileId);
+        }
         if (FixedFacePack.TryResolve(tileId, out _, out _)) return null;
         EnsureLoaded();
         int faceId = ResolveFaceId(tileId, applyWhiteDragonFaceSetting: true);
@@ -433,6 +438,7 @@ public static class TileFaceResolver {
     }
 
     private static void NotifyChanged() {
+        notifyVersion++;
         string pack = CurrentPackId();
         if (TilePackIds.IsCustomPack(pack)) {
             // A partial or asynchronously loading pack still needs the official missing-face fallback.

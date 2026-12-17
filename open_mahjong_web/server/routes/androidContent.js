@@ -11,6 +11,43 @@ async function gameTarget() {
   return target;
 }
 
+async function streamImmutable(req, res, handle, sizeBytes, sha256, contentType) {
+  const etag = `"sha256-${sha256}"`;
+  let start = 0;
+  let end = sizeBytes - 1;
+  let partial = false;
+  if (sizeBytes > 0 && req.get('Range') && (!req.get('If-Range') || req.get('If-Range') === etag)) {
+    const ranges = req.range(sizeBytes, { combine: true });
+    if (ranges === -1) {
+      await handle.close();
+      return res.status(416).set('Content-Range', `bytes */${sizeBytes}`).end();
+    }
+    if (Array.isArray(ranges) && ranges.type === 'bytes' && ranges.length === 1) {
+      ({ start, end } = ranges[0]);
+      partial = true;
+    }
+  }
+  const contentLength = sizeBytes === 0 ? 0 : (end - start + 1);
+  res.set({
+    'Content-Type': contentType,
+    'Accept-Ranges': 'bytes',
+    ETag: etag,
+    'Content-Length': String(contentLength),
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  if (partial) res.status(206).set('Content-Range', `bytes ${start}-${end}/${sizeBytes}`);
+  if (req.method === 'HEAD' || sizeBytes === 0) {
+    await handle.close();
+    return res.end();
+  }
+  const stream = handle.createReadStream({ autoClose: true, start, end });
+  stream.on('error', () => res.destroy());
+  res.on('close', () => stream.destroy());
+  stream.pipe(res);
+  return undefined;
+}
+
 function createRouter(store = createContentStore(releaseDirectory), targetProvider = gameTarget,
   apkStore = createAndroidUpdateStore()) {
   const router = express.Router();
@@ -30,6 +67,14 @@ function createRouter(store = createContentStore(releaseDirectory), targetProvid
       if (base !== target.baseVersion) return res.json({ status: 'apk_required', ...target });
       if (release === target.releaseVersion) return res.json({ status: 'current', ...target });
       opened = await store.readTarget(target.baseVersion, target.releaseVersion);
+      if (opened.manifest.schemaVersion === 2) {
+        return res.json({
+          ...opened.manifest,
+          status: 'available',
+          indexDownloadPath: `/api/client-updates/android/content/${target.baseVersion}/${target.releaseVersion}/index/${opened.manifest.indexSha256}`,
+          objectsBasePath: '/api/client-updates/android/objects',
+        });
+      }
       return res.json({ ...opened.manifest, status: 'available',
         downloadPath: `/api/client-updates/android/content/${target.baseVersion}/${target.releaseVersion}/${opened.manifest.sha256}` });
     } catch (_) { return res.json({ status: 'pending', message: '对应版本的内容包尚未完整发布。' }); }
@@ -49,6 +94,37 @@ function createRouter(store = createContentStore(releaseDirectory), targetProvid
     } catch (_) { return res.json({ status: 'pending' }); }
     finally { if (opened) await opened.handle.close(); }
   });
+  router.get('/content/:base/:release/index/:sha256', async (req, res) => {
+    let opened;
+    try {
+      const base = Number(req.params.base), release = Number(req.params.release);
+      if (!integer(base) || !integer(release) || !hashPattern.test(req.params.sha256)) return res.status(404).end();
+      opened = await store.readTarget(base, release);
+      const m = opened.manifest;
+      if (m.schemaVersion !== 2 || req.params.sha256 !== m.indexSha256) throw new Error('Wrong index hash');
+      const handle = opened.handle;
+      opened = null;
+      return await streamImmutable(req, res, handle, m.indexSizeBytes, m.indexSha256, 'application/json; charset=utf-8');
+    } catch (_) {
+      if (opened) await opened.handle.close();
+      if (!res.headersSent) res.status(404).set('Cache-Control', 'no-store').end();
+      else res.destroy();
+    }
+  });
+  router.get('/objects/:sha256', async (req, res) => {
+    let opened;
+    try {
+      if (!hashPattern.test(req.params.sha256)) return res.status(404).end();
+      opened = await store.openObject(req.params.sha256);
+      const { handle, sizeBytes, sha256 } = opened;
+      opened = null;
+      return await streamImmutable(req, res, handle, sizeBytes, sha256, 'application/octet-stream');
+    } catch (_) {
+      if (opened) await opened.handle.close();
+      if (!res.headersSent) res.status(404).set('Cache-Control', 'no-store').end();
+      else res.destroy();
+    }
+  });
   router.get('/content/:base/:release/:sha256', async (req, res) => {
     let opened;
     try {
@@ -56,25 +132,10 @@ function createRouter(store = createContentStore(releaseDirectory), targetProvid
       if (!integer(base) || !integer(release) || !hashPattern.test(req.params.sha256)) return res.status(404).end();
       opened = await store.readTarget(base, release);
       const m = opened.manifest;
-      if (req.params.sha256 !== m.sha256) throw new Error('Wrong content hash');
-      const etag = `"sha256-${m.sha256}"`;
-      let start = 0, end = m.sizeBytes - 1, partial = false;
-      if (req.get('Range') && (!req.get('If-Range') || req.get('If-Range') === etag)) {
-        const ranges = req.range(m.sizeBytes, { combine: true });
-        if (ranges === -1) { await opened.handle.close(); opened = null;
-          return res.status(416).set('Content-Range', `bytes */${m.sizeBytes}`).end(); }
-        if (Array.isArray(ranges) && ranges.type === 'bytes' && ranges.length === 1) {
-          ({ start, end } = ranges[0]); partial = true;
-        }
-      }
-      res.set({ 'Content-Type': 'application/zip', 'Accept-Ranges': 'bytes', ETag: etag,
-        'Content-Length': String(end - start + 1), 'Cache-Control': 'public, max-age=31536000, immutable',
-        'X-Content-Type-Options': 'nosniff' });
-      if (partial) res.status(206).set('Content-Range', `bytes ${start}-${end}/${m.sizeBytes}`);
-      if (req.method === 'HEAD') { await opened.handle.close(); opened = null; return res.end(); }
-      const stream = opened.handle.createReadStream({ autoClose: true, start, end });
+      if (m.schemaVersion !== 1 || req.params.sha256 !== m.sha256) throw new Error('Wrong content hash');
+      const handle = opened.handle;
       opened = null;
-      stream.on('error', () => res.destroy()); res.on('close', () => stream.destroy()); stream.pipe(res);
+      return await streamImmutable(req, res, handle, m.sizeBytes, m.sha256, 'application/zip');
     } catch (_) {
       if (opened) await opened.handle.close();
       if (!res.headersSent) res.status(404).set('Cache-Control', 'no-store').end();

@@ -51,7 +51,7 @@ public sealed class CardFacePackThumbnail : MonoBehaviour {
         artwork.sprite = custom ? customSprite : BuiltinTilePreviews.Load(pack, tileId);
         artwork.enabled = artwork.sprite != null;
         TileFaceFit.ApplyHandArtwork(artwork, background, custom && customSprite != null ? customTileId : tileId,
-            HandSurfaceLibrary.CurrentFaceLayout, pack);
+            HandSurfaceLibrary.CurrentFaceLayout, pack, custom && customSprite != null);
     }
 
     void ReleaseCustomImage() {

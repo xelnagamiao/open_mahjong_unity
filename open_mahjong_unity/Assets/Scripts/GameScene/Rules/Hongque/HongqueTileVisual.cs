@@ -1,26 +1,58 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 /// <summary>
 /// 虹雀牌的网络代码、整数牌 ID 与牌面资源之间的映射。
-/// 资源统一在 Cards/Faces/hongque 下，分为 hand 与 table 两套。
+/// 向标准麻将牌设计统一：2D 手牌（固定宽度自适应高度、不裁切不拉伸）与 3D 桌牌（Contain 等比居中）
+/// 共用同一套源图；内置默认共用 hand 图集（272x389），外部/自定义包共用单套散装 PNG。
 /// </summary>
 public static class HongqueTileVisual {
     public const int BaseId = 1000;
     public const int ColourCount = 15;
     public const int NumberCount = 9;
-    // The original 3D mapping crops the table texture vertically around its center.
     public const float TableVerticalScale = 1.1f;
 
     private static readonly string[] ColourCodes = {
         "AX", "AY", "BX", "BY", "CX", "CY", "DX",
         "DY", "EX", "EY", "FX", "FY", "GX", "GY", "HX"
     };
-    private static readonly Dictionary<int, Texture2D> TableTextureCache = new Dictionary<int, Texture2D>();
+    public static event Action OnPackChanged;
+    private static readonly Dictionary<int, Texture2D> OverrideTextureCache = new Dictionary<int, Texture2D>();
     private static readonly Dictionary<int, Sprite> SpriteCache = new Dictionary<int, Sprite>();
     private static readonly HashSet<int> GeneratedHandIds = new HashSet<int>();
+    private static Dictionary<int, byte[]> customPngs;
+    private static string overrideDirectory;
+    private static bool selectedPackInitialized;
     private static bool texturesPreloaded;
+
+    public static string OverrideDirectory => overrideDirectory;
+
+    /// <summary>设置单套虹雀牌面的外部目录覆盖（如用于预览/自定义包）；传 null 恢复内置默认。</summary>
+    public static void SetOverrideDirectory(string directory) {
+        string normalized = string.IsNullOrWhiteSpace(directory) ? null : Path.GetFullPath(directory);
+        if (string.Equals(overrideDirectory, normalized, StringComparison.OrdinalIgnoreCase)) return;
+        ClearRuntimeCache(releaseBuiltinAtlas: false);
+        overrideDirectory = normalized;
+        selectedPackInitialized = true;
+        OnPackChanged?.Invoke();
+    }
+
+    /// <summary>应用已下载/导入的虹雀自定义单套 PNG 字节表；传 null 恢复内置默认。</summary>
+    public static void SetCustomPngs(Dictionary<int, byte[]> pngs) {
+        ClearRuntimeCache(releaseBuiltinAtlas: false);
+        customPngs = pngs != null && pngs.Count > 0 ? new Dictionary<int, byte[]>(pngs) : null;
+        selectedPackInitialized = true;
+        OnPackChanged?.Invoke();
+    }
+
+    private static void EnsureSelectedPackLoaded() {
+        if (selectedPackInitialized) return;
+        selectedPackInitialized = true;
+        if (!string.IsNullOrEmpty(overrideDirectory) || customPngs != null) return;
+        customPngs = HongqueTilePackLibrary.TryLoadSelectedSync();
+    }
 
     public static bool IsHongqueId(int tileId) {
         int value = tileId - BaseId;
@@ -42,30 +74,77 @@ public static class HongqueTileVisual {
         return ColourCodes[value / 10] + (value % 10);
     }
 
-    /// <summary>3D 卡牌牌面资源路径（HQv3.1-table）。</summary>
+    /// <summary>无色牌（HX1~HX9）回退贴图路径。</summary>
     public static string TableResourcePath(int tileId) {
         string code = ToCode(tileId);
         return code == null ? null : TilePackIds.HongqueTableRoot + "/" + code;
     }
 
-    /// <summary>加载 3D 卡牌牌面贴图（HQv3.1-table），供 3D 渲染使用。</summary>
+    /// <summary>
+    /// 返回内置共享图集的 Sprite（用于 Tile3D 的 usesUnifiedArtwork 路径，与标准麻将牌一致）。
+    /// 当存在外部覆盖贴图或是无色牌动态合成图时返回 null，改走独立 Texture2D Contain 路径。
+    /// </summary>
+    public static Sprite LoadSharedTableSprite(int tileId) {
+        if (!IsHongqueId(tileId) || tileId >= 1141) return null;
+        if (TryLoadOverrideTexture(tileId) != null) return null;
+        return BuiltinTileSprites.Hand("hongque", ToCode(tileId));
+    }
+
+    /// <summary>加载 3D 桌牌贴图（优先外部单套覆盖，否则复用内置共享手牌图集，无色牌回退默认贴图）。</summary>
     public static Texture2D LoadTableTexture(int tileId) {
         if (!IsHongqueId(tileId)) return null;
-        if (TableTextureCache.TryGetValue(tileId, out Texture2D cached)) return cached;
-        string path = TableResourcePath(tileId);
-        Texture2D texture = path == null ? null : Resources.Load<Texture2D>(path);
-        if (texture != null) {
-            texture.filterMode = FilterMode.Trilinear;
-            texture.mipMapBias = 0f;
-            TableTextureCache[tileId] = texture;
+        Texture2D custom = TryLoadOverrideTexture(tileId);
+        if (custom != null) return custom;
+        if (tileId < 1141) {
+            Sprite shared = BuiltinTileSprites.Hand("hongque", ToCode(tileId));
+            if (shared != null && shared.texture != null) return shared.texture;
         }
+        string path = TableResourcePath(tileId);
+        Texture2D fallback = path == null ? null : Resources.Load<Texture2D>(path);
+        if (fallback != null) {
+            fallback.filterMode = FilterMode.Trilinear;
+            fallback.mipMapBias = 0f;
+        }
+        return fallback;
+    }
+
+    private static Texture2D TryLoadOverrideTexture(int tileId) {
+        EnsureSelectedPackLoaded();
+        bool hasDir = !string.IsNullOrEmpty(overrideDirectory);
+        bool hasMemory = customPngs != null;
+        if (!hasDir && !hasMemory) return null;
+        if (OverrideTextureCache.TryGetValue(tileId, out Texture2D cached)) return cached;
+        string code = ToCode(tileId);
+        if (code == null) return null;
+        byte[] bytes = null;
+        if (hasDir) {
+            string file = Path.Combine(overrideDirectory, code + ".png");
+            if (File.Exists(file)) bytes = File.ReadAllBytes(file);
+        }
+        if (bytes == null && hasMemory) {
+            customPngs.TryGetValue(tileId, out bytes);
+        }
+        if (bytes == null) {
+            OverrideTextureCache[tileId] = null;
+            return null;
+        }
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) {
+            name = "HongqueOverride_" + code,
+            filterMode = FilterMode.Trilinear,
+            mipMapBias = 0f,
+            wrapMode = TextureWrapMode.Clamp,
+        };
+        if (!ImageConversion.LoadImage(texture, bytes, false)) {
+            UnityEngine.Object.Destroy(texture);
+            OverrideTextureCache[tileId] = null;
+            return null;
+        }
+        texture.Apply(true, true);
+        OverrideTextureCache[tileId] = texture;
         return texture;
     }
 
-    /// <summary>
-    /// 虹雀有 126 张不同牌面。若在每次摸牌/出牌时才同步 Resources.Load，
-    /// 首次出现的新牌面会在主线程产生明显卡点；开局一次性预热后，实战只查字典。
-    /// </summary>
+    /// <summary>开局一次性预热全部虹雀牌面，实战只查字典。</summary>
     public static void PreloadAllTextures() => ReplayFrameLoader.Finish(PrepareHandSprites());
 
     internal static System.Collections.IEnumerable PrepareHandSprites() {
@@ -79,15 +158,23 @@ public static class HongqueTileVisual {
 
     public static Sprite LoadSprite(int tileId) => LoadSprite(tileId, true);
 
-    // A settings preview may share a live game's sprite, but must not pin the entire gallery in its cache.
+    // 2D 手牌严格保持完整原图比例（绝不裁切、不拉伸），由 TileFaceFit.ApplyFixedWidth 按固定宽度自适应高度。
     internal static Sprite LoadSprite(int tileId, bool cacheForGame) {
         if (!IsHongqueId(tileId)) return null;
         if (SpriteCache.TryGetValue(tileId, out Sprite cached) && cached != null) return cached;
-        Sprite sprite = tileId >= 1141 ? CreateColourlessHand(tileId) : null;
-        if (sprite == null) sprite = BuiltinTileSprites.Hand("hongque", ToCode(tileId));
+        Sprite sprite = null;
+        Texture2D custom = TryLoadOverrideTexture(tileId);
+        if (custom != null) {
+            sprite = Sprite.Create(custom, new Rect(0f, 0f, custom.width, custom.height),
+                new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+        } else if (tileId >= 1141) {
+            sprite = CreateColourlessHand(tileId);
+        } else {
+            sprite = BuiltinTileSprites.Hand("hongque", ToCode(tileId));
+        }
         if (sprite != null && cacheForGame) {
             SpriteCache[tileId] = sprite;
-            if (tileId >= 1141 && sprite.texture != null) GeneratedHandIds.Add(tileId);
+            if (custom == null && tileId >= 1141 && sprite.texture != null) GeneratedHandIds.Add(tileId);
         }
         return sprite;
     }
@@ -120,7 +207,9 @@ public static class HongqueTileVisual {
     }
 
     /// <summary>释放已结束虹雀牌谱独占的缓存。挂起牌谱不会调用此方法。</summary>
-    internal static void ReleaseGameCache() {
+    internal static void ReleaseGameCache() => ClearRuntimeCache(releaseBuiltinAtlas: true);
+
+    private static void ClearRuntimeCache(bool releaseBuiltinAtlas) {
         foreach (int tileId in GeneratedHandIds) {
             if (SpriteCache.TryGetValue(tileId, out Sprite sprite) && sprite != null) {
                 Texture2D texture = sprite.texture;
@@ -129,11 +218,16 @@ public static class HongqueTileVisual {
             }
             SpriteCache.Remove(tileId);
         }
+        foreach (var pair in OverrideTextureCache) {
+            if (SpriteCache.TryGetValue(pair.Key, out Sprite sprite) && sprite != null) {
+                UnityEngine.Object.Destroy(sprite);
+            }
+            if (pair.Value != null) UnityEngine.Object.Destroy(pair.Value);
+        }
+        OverrideTextureCache.Clear();
         GeneratedHandIds.Clear();
         SpriteCache.Clear();
-        TableTextureCache.Clear();
         texturesPreloaded = false;
-        BuiltinTileSprites.ReleaseHongqueHandCache();
+        if (releaseBuiltinAtlas) BuiltinTileSprites.ReleaseHongqueHandCache();
     }
-
 }

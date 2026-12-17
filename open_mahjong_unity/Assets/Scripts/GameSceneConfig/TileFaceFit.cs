@@ -111,10 +111,10 @@ public static class TileFaceFit {
     }
 
     // 香港麻将万子略收小花纹，保留牌体尺寸和原图的透明留白。
-    public static float HandArtworkScale(int tileId) {
+    public static float HandArtworkScale(int tileId, string pack = null) {
         tileId=DuocaiTileVisual.ArtworkFace(tileId);
-        return ConfigManager.Instance != null
-            && ConfigManager.Instance.StandardTilePackId == TilePackIds.PackHkMahjong
+        string effectivePack = pack ?? (ConfigManager.Instance != null ? ConfigManager.Instance.StandardTilePackId : null);
+        return effectivePack == TilePackIds.PackHkMahjong
             && tileId >= 11 && tileId <= 19 ? .92f : 1f;
     }
 
@@ -158,7 +158,7 @@ public static class TileFaceFit {
     }
 
     public static void ApplyHandArtwork(UnityEngine.UI.Image artwork, UnityEngine.UI.Image background, int tileId,
-        HandSurfaceLibrary.FaceLayout layout, string pack = null) {
+        HandSurfaceLibrary.FaceLayout layout, string pack = null, bool hasCustomArtwork = false) {
         tileId=DuocaiTileVisual.ArtworkFace(tileId);
         if (artwork == null || background == null || background.sprite == null || artwork == background) return;
         TileArtworkSampling.Apply(artwork);
@@ -178,7 +178,7 @@ public static class TileFaceFit {
         layout = layout.Normalized;
         Vector2 offsetFit = TilePackLayoutConfig.HandCanvasFit(pack, tileId, size);
         var adjustment = HandFaceAdjustmentSettings.ForTile(tileId, pack, offsetFit);
-        var baseline = LegacyFacePlacement.Hand(tileId, size, pack);
+        var baseline = LegacyFacePlacement.Hand(tileId, size, pack, hasCustomArtwork);
         float totalScale = layout.scale * adjustment.scale;
         Vector2 relative = new Vector2(layout.x, layout.y)
             + new Vector2(adjustment.x, adjustment.y) * layout.scale + baseline.offset * totalScale;
@@ -187,7 +187,7 @@ public static class TileFaceFit {
         Vector2 artworkSize = ArtworkCanvasSize(artwork, parentSize, tileId, pack, false);
         CenterArtwork(artwork.rectTransform, artworkSize, (Vector2)(localCenter + offset) - parent.rect.center);
         artwork.rectTransform.localRotation = Quaternion.Inverse(parent.rotation) * body.rotation;
-        float fallbackScale = baseline.hasLegacy ? 1f : HandArtworkScale(tileId);
+        float fallbackScale = baseline.hasLegacy ? 1f : HandArtworkScale(tileId, pack);
         artwork.rectTransform.localScale = new Vector3(totalScale * baseline.scale.x * fallbackScale,
             totalScale * baseline.scale.y * fallbackScale, 1);
     }

@@ -7,9 +7,10 @@ const { MAX_UNCOMPRESSED } = require('../../utils/tilePackValidate');
 const store = require('../../services/tileContentStore');
 
 const router = express.Router();
-const KINDS = new Set(['tile_face', 'tile_background']);
+const KINDS = new Set(['tile_face', 'hongque_tile_face', 'tile_background']);
 const KIND_LABEL = {
   tile_face: '牌面',
+  hongque_tile_face: '虹雀牌面',
   tile_background: '牌面背景',
 };
 
@@ -171,9 +172,9 @@ async function readableSubmission(req, res, next) {
 
 router.get('/:id/preview', previewLimiter, optionalPlayer, readableSubmission, async (_req, res, next) => {
   const row = res.locals.submission;
-  if (row.kind !== 'tile_face') return res.sendStatus(404);
+  if (row.kind !== 'tile_face' && row.kind !== 'hongque_tile_face') return res.sendStatus(404);
   try {
-    const image = await store.catalogPreview(row.storage_key);
+    const image = await store.catalogPreview(row.storage_key, row.kind);
     res.set('Cache-Control', 'private, no-cache').type('png').send(image);
   } catch (err) { next(err); }
 });

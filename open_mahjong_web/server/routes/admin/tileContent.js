@@ -5,7 +5,7 @@ const store = require('../../services/tileContentStore');
 
 const router = express.Router();
 const STATUSES = new Set(['pending', 'approved', 'rejected']);
-const KINDS = new Set(['tile_face', 'tile_background']);
+const KINDS = new Set(['tile_face', 'hongque_tile_face', 'tile_background']);
 
 function publicRow(row) {
   return {

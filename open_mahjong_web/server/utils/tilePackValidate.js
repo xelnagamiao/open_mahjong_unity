@@ -8,6 +8,20 @@ const MAX_UNCOMPRESSED = 128 * 1024 * 1024;
 const MAX_BG_PNG_BYTES = 8 * 1024 * 1024;
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const PREVIEW_FACE_IDS = [11, 15, 19, 21, 25, 29, 31, 35, 39, 41, 45, 46, 47, 51, 105];
+const HONGQUE_COLOURS = ['AX', 'AY', 'BX', 'BY', 'CX', 'CY', 'DX', 'DY', 'EX', 'EY', 'FX', 'FY', 'GX', 'GY', 'HX'];
+const HONGQUE_PREVIEW_CODES = ['AX1', 'AY5', 'BX9', 'BY5', 'CX1', 'CY5', 'DX3', 'EY5', 'FX7', 'GX1', 'GY9', 'HX1'];
+
+function isHongqueCode(code) {
+  return typeof code === 'string' && /^(?:[A-G][XY]|HX)[1-9]$/.test(code);
+}
+
+function hongqueStandardCodes() {
+  const codes = [];
+  for (let i = 0; i < 14; i += 1) {
+    for (let n = 1; n <= 9; n += 1) codes.push(`${HONGQUE_COLOURS[i]}${n}`);
+  }
+  return codes;
+}
 
 function isStandardFaceId(tileId) {
   if (tileId === 59 || tileId === 2 || tileId === 105 || tileId === 205 || tileId === 305) return true;
@@ -206,8 +220,74 @@ function validateTileBackground(zipBuffer) {
   };
 }
 
+function validateHongqueTileFace(zipBuffer) {
+  const entries = readZip(zipBuffer, { maxUncompressed: MAX_UNCOMPRESSED });
+  const shared = new Map();
+  const warnings = [];
+  const previews = [];
+  const configs = entries.filter((e) => /\.cfg$/i.test(fileName(e.name)));
+  if (configs.length > 1) return { error: '牌面包只能包含一个 .cfg 文件' };
+  if (configs.length === 1) {
+    if (fileName(configs[0].name).toLowerCase() !== 'tiles.cfg') return { error: '牌面配置须命名为 tiles.cfg' };
+    if (configs[0].data.length > MAX_CFG_BYTES) return { error: '牌面配置超过 64KB' };
+  }
+  for (const entry of entries) {
+    const full = entry.name.replace(/\\/g, '/').replace(/^\/+/, '');
+    const name = fileName(full);
+    if (full.split('/').some((part) => /^(hand|table|手牌牌面|3d牌面)$/i.test(part))) {
+      return { error: '虹雀牌面包需使用一套单图 PNG（按 AX1.png～GY9.png 命名）' };
+    }
+    if (/\.cfg$/i.test(name) || name.toLowerCase() === 'manifest.json' || name.toLowerCase() === 'preview.png') continue;
+    if (!name.toLowerCase().endsWith('.png')) {
+      if (!name.startsWith('.')) pushWarning(warnings, `已忽略非 PNG: ${name}`);
+      continue;
+    }
+    if (entry.data.length > MAX_PNG_BYTES) {
+      pushWarning(warnings, `单张超过 4MB，已跳过: ${name}`);
+      continue;
+    }
+    const code = name.replace(/\.png$/i, '').toUpperCase();
+    if (!isHongqueCode(code)) {
+      pushWarning(warnings, `无法识别的虹雀牌面文件名: ${name}`);
+      continue;
+    }
+    const size = readPngSize(entry.data);
+    if (!size || size.width > MAX_IMAGE_EDGE || size.height > MAX_IMAGE_EDGE) {
+      pushWarning(warnings, `尺寸不合法（需 ≤4096）: ${name}`);
+      continue;
+    }
+    if (shared.has(code)) return { error: `虹雀牌面代号重复: ${full}` };
+    shared.set(code, entry.data);
+  }
+  if (!shared.size) return { error: '压缩包内没有可识别的虹雀 PNG 牌面（AX1.png～GY9.png）' };
+  const missing = hongqueStandardCodes().filter((code) => !shared.has(code)).length;
+  if (missing) pushWarning(warnings, `缺 ${missing} 张彩色牌，对局中将回退官方虹雀牌面`);
+  for (const code of HONGQUE_PREVIEW_CODES) {
+    if (shared.has(code)) previews.push({ name: `${code}.png`, label: `${code}.png`, data: shared.get(code) });
+  }
+  if (previews.length < 4) {
+    for (const [code, data] of shared.entries()) {
+      if (previews.length >= 12) break;
+      if (!previews.some((p) => p.name === `${code}.png`)) {
+        previews.push({ name: `${code}.png`, label: `${code}.png`, data });
+      }
+    }
+  }
+  return {
+    meta: {
+      format_version: 2,
+      shared_count: shared.size,
+      config_file: configs[0] ? fileName(configs[0].name) : null,
+      warnings,
+      previews: previews.map((p) => ({ name: p.name, label: p.label })),
+    },
+    previews,
+  };
+}
+
 function validateZip(kind, zipBuffer) {
   if (kind === 'tile_background') return validateTileBackground(zipBuffer);
+  if (kind === 'hongque_tile_face') return validateHongqueTileFace(zipBuffer);
   return validateTileFace(zipBuffer);
 }
 
