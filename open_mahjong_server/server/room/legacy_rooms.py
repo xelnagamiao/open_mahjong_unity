@@ -593,7 +593,7 @@ async def create_riichi_room(
                 open_cuohe=open_cuohe, hepai_limit=hepai_limit, red_dora=red_dora,
                 dora_tips=dora_tips, show_moqie_hint=show_moqie_hint,
                 starting_score=starting_score if starting_score is not None else (
-                    35000 if sub_rule == "riichi/sanma" else 50000 if sub_rule == "riichi/langyong" else 25000
+                    35000 if sub_rule in ("riichi/sanma", "riichi/kansai") else 50000 if sub_rule == "riichi/langyong" else 120000 if sub_rule == "riichi/aotenjou" else 25000
                 ),
                 sub_rule=sub_rule, detailed_config=detailed_config,
                 allow_kuikae=allow_kuikae, open_xiru=open_xiru,
@@ -605,7 +605,7 @@ async def create_riichi_room(
             manager, player, profile,
             room_rule="riichi", sub_rule=sub_rule, validated=validated,
             password=password, tips=tips, tourist_limit=tourist_limit,
-            allow_spectator=allow_spectator, max_player=3 if sub_rule == "riichi/sanma" else 4,
+            allow_spectator=allow_spectator, max_player=3 if sub_rule in ("riichi/sanma", "riichi/kansai") else 4,
             event_id=event_id, count_tips=count_tips, pointer_tips=pointer_tips,
         )
     except Exception as e:

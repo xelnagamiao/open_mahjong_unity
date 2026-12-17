@@ -6,6 +6,14 @@ export function isGuangdongMilRecord(detail) {
   return ['guangdong/mil2023', 'guangdong/mil2023-doubles'].includes(detail?.sub_rule || detail?.record?.game_title?.sub_rule)
 }
 
+export function isGuangdongStandardRecord(detail) {
+  return (detail?.sub_rule || detail?.record?.game_title?.sub_rule) === 'guangdong/standard'
+}
+
+export function usesGuangdongLedger(detail) {
+  return isGuangdongMilRecord(detail) || isGuangdongStandardRecord(detail)
+}
+
 export function guangdongScoreChanges(tick) {
   return tick?.[0] === 'guangdong' && ['kong_score', 'refund_kongs', 'penalty'].includes(tick[1]) ? tick[2] : null
 }

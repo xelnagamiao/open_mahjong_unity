@@ -325,7 +325,7 @@ public partial class ScoreHistoryPanel : MonoBehaviour, IPointerClickHandler
         subRule == NanchangGameState.StandardSubRule ? RoundTextDictionary.WindSeatRoundName(round)
         : subRule == "guobiao/sanma" ? RoundTextDictionary.ThreePlayerWindSeatRoundName(round)
         : rule == "guobiao" ? RoundTextDictionary.WindSeatRoundName(round)
-        : subRule == "riichi/sanma" ? RiichiRoundText.SanmaName(round)
+        : (subRule == "riichi/sanma" || subRule == "riichi/kansai") ? RiichiRoundText.SanmaName(round)
         : rule == "riichi" || (rule?.StartsWith("riichi/") ?? false) ? RoundTextDictionary.WindNumberRoundName(round)
         : RoundTextDictionary.GetRoundName(rule, round);
 

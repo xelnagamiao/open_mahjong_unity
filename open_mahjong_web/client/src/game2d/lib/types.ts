@@ -93,6 +93,12 @@ export interface ViewerAction {
   ui64_value?: number
   /** Original Salasasa action (hu_first / chi_left / …) so encode does not re-derive. */
   server_action?: string
+  label?: string
+  candidate_id?: string
+  target_tile?: number
+  chi_combo_index?: number
+  preview_tiles?: number[]
+  riichi_candidate_tiles?: number[]
 }
 
 export interface SeatSnapshot {
@@ -108,6 +114,7 @@ export interface SeatSnapshot {
   username: string | null
   rank?: string | null
   voice_id?: number
+  table_tags?: string[]
   discard_pile: number[]
   discard_drawn_flags?: boolean[]
   discard_blue_flags?: boolean[]
@@ -121,6 +128,7 @@ export interface SeatSnapshot {
 
 export interface ViewerSnapshot {
   forbidden_discard_tiles?: number[]
+  drawn_tile_only?: boolean
   seat_index: number
   pending: string
   decision_timer_ms: number | null
@@ -133,6 +141,7 @@ export interface GameState {
   round_counter: number
   stage_counter: number
   remaining_tile_count: number
+  dora_indicators?: number[]
   current_player?: number | null
   last_actor?: number | null
   last_event_kind?: string | null
@@ -168,8 +177,18 @@ export interface GameEventSnapshot {
   stage_counter: number
   actor_seat: number
   timestamp_ms: number
+  action_label?: string
+  discarder_seat?: number
+  draw_source?: string
   drawn_tiles?: number[]
   tile?: number
+  physical_mask?: number[]
+  physical_tiles?: number[]
+  concealed_face_down?: boolean[]
+  silent?: boolean
+  settle_drawn_tile?: boolean
+  opening_buhua_complete?: boolean
+  suppress_result_display?: boolean
   use_drawn_tile?: boolean
   forced?: boolean
   draw_from_back?: boolean

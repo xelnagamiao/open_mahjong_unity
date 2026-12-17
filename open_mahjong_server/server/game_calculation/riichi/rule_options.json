@@ -227,7 +227,7 @@
         "打牌后",
         "立即"
       ],
-      "help": "后翻时，在本次打牌或下一次成功开杠前翻开；暗杠始终立即翻。"
+      "help": "后翻时，在本次弃牌后，或再次宣告杠牌、拔北前翻开上一杠的指示牌。暗杠补牌后立即翻开本次的指示牌。"
     },
     {
       "section": "立直与流局",
@@ -844,6 +844,40 @@
         "开"
       ],
       "help": "大明杠后，杠家立即岭上自摸时，由提供大明杠牌的玩家承担本次自摸分担；本场只支付一次。"
+    },
+    {
+      "section": "青天井设置",
+      "key": "aotenjou_yakuman_mode",
+      "label": "青天井役满处理",
+      "default": "compound",
+      "values": [
+        "compound",
+        "yakuman_only",
+        "fixed_limit"
+      ],
+      "choices": [
+        "复合普通役与宝牌",
+        "仅役满按公式计分",
+        "役满固定点数"
+      ],
+      "help": "仅适用于青天井立直。复合普通役与宝牌（KONAMI/东方幻想麻雀标准）：役满按13番（双倍26番）计并可与非下位普通役及宝牌复合；仅役满按公式计分：不叠加普通役与宝牌；役满固定点数：闲家1000万/庄家1500万点乘以倍数。"
+    },
+    {
+      "section": "青天井设置",
+      "key": "aotenjou_kokushi_fu",
+      "label": "国士无双符数",
+      "default": "standard",
+      "values": [
+        "standard",
+        "fixed_30",
+        "fixed_25"
+      ],
+      "choices": [
+        "自摸30符/荣和40符",
+        "固定30符",
+        "固定25符"
+      ],
+      "help": "仅适用于青天井立直。决定国士无双在青天井公式中使用的符数。"
     }
   ],
   "presets": [
@@ -914,7 +948,9 @@
         "local_five_tile_groups": false,
         "local_three_identical_sequences": false,
         "local_daisharin": false,
-        "pao_daiminkan_rinshan": false
+        "pao_daiminkan_rinshan": false,
+        "aotenjou_yakuman_mode": "compound",
+        "aotenjou_kokushi_fu": "standard"
       }
     },
     {
@@ -984,7 +1020,9 @@
         "local_five_tile_groups": false,
         "local_three_identical_sequences": false,
         "local_daisharin": false,
-        "pao_daiminkan_rinshan": false
+        "pao_daiminkan_rinshan": false,
+        "aotenjou_yakuman_mode": "compound",
+        "aotenjou_kokushi_fu": "standard"
       }
     },
     {
@@ -1054,7 +1092,9 @@
         "local_five_tile_groups": false,
         "local_three_identical_sequences": false,
         "local_daisharin": false,
-        "pao_daiminkan_rinshan": false
+        "pao_daiminkan_rinshan": false,
+        "aotenjou_yakuman_mode": "compound",
+        "aotenjou_kokushi_fu": "standard"
       }
     },
     {
@@ -1124,7 +1164,9 @@
         "local_five_tile_groups": false,
         "local_three_identical_sequences": false,
         "local_daisharin": false,
-        "pao_daiminkan_rinshan": false
+        "pao_daiminkan_rinshan": false,
+        "aotenjou_yakuman_mode": "compound",
+        "aotenjou_kokushi_fu": "standard"
       }
     },
     {
@@ -1194,7 +1236,9 @@
         "local_five_tile_groups": false,
         "local_three_identical_sequences": false,
         "local_daisharin": false,
-        "pao_daiminkan_rinshan": false
+        "pao_daiminkan_rinshan": false,
+        "aotenjou_yakuman_mode": "compound",
+        "aotenjou_kokushi_fu": "standard"
       },
       "sub_rule": "riichi/sanma"
     },
@@ -1265,7 +1309,9 @@
         "local_five_tile_groups": false,
         "local_three_identical_sequences": false,
         "local_daisharin": false,
-        "pao_daiminkan_rinshan": false
+        "pao_daiminkan_rinshan": false,
+        "aotenjou_yakuman_mode": "compound",
+        "aotenjou_kokushi_fu": "standard"
       },
       "sub_rule": "riichi/sanma"
     },
@@ -1336,7 +1382,9 @@
         "local_five_tile_groups": false,
         "local_three_identical_sequences": false,
         "local_daisharin": false,
-        "pao_daiminkan_rinshan": false
+        "pao_daiminkan_rinshan": false,
+        "aotenjou_yakuman_mode": "compound",
+        "aotenjou_kokushi_fu": "standard"
       }
     },
     {
@@ -1406,7 +1454,155 @@
         "local_five_tile_groups": false,
         "local_three_identical_sequences": false,
         "local_daisharin": false,
-        "pao_daiminkan_rinshan": false
+        "pao_daiminkan_rinshan": false,
+        "aotenjou_yakuman_mode": "compound",
+        "aotenjou_kokushi_fu": "standard"
+      }
+    },
+    {
+      "id": "aotenjou_konami",
+      "label": "KONAMI规",
+      "sub_rule": "riichi/aotenjou",
+      "source": "KONAMI《麻雀格斗俱乐部》青天井标准：12万点起步、开启击飞、役满13番可复合",
+      "room": {
+        "game_round": 2,
+        "starting_score": 120000,
+        "red_dora": true,
+        "allow_kuikae": false,
+        "open_xiru": true,
+        "open_tobi": true,
+        "hepai_way": "multi_ron",
+        "hepai_limit": 1,
+        "open_cuohe": false
+      },
+      "values": {
+        "open_tanyao": true,
+        "ippatsu": true,
+        "ura_dora": true,
+        "kan_dora": true,
+        "kan_ura_dora": true,
+        "double_yakuman": false,
+        "multiple_yakuman": true,
+        "kiriage_mangan": false,
+        "kazoe_limit": "yakuman",
+        "yakuman_limit": 6,
+        "double_wind_pair_fu": 4,
+        "kan_dora_timing": "after_discard",
+        "kokushi_ankan_ron": false,
+        "riichi_kan_rule": "wait",
+        "riichi_min_live_tiles": 4,
+        "furiten_clear": "discard",
+        "kyuushu_abort": true,
+        "four_winds_abort": true,
+        "four_riichi_abort": true,
+        "four_kan_abort": true,
+        "nagashi_mangan": true,
+        "nagashi_allow_calls": true,
+        "noten_penalty": 3000,
+        "tenpai_renchan": true,
+        "agari_yame": true,
+        "tenpai_yame": true,
+        "target_score": 0,
+        "extension_rounds": 4,
+        "return_score": 0,
+        "rank_points": "none",
+        "tie_break": "initial",
+        "end_deposits": "winner",
+        "pao": true,
+        "pao_suukantsu": false,
+        "pao_scope": "all",
+        "pao_honba": "liable",
+        "chombo_penalty": "fixed_9000",
+        "sanma_tsumo": "loss",
+        "nuki_ron": "all",
+        "nuki_rinshan": true,
+        "minimum_win_score": 0,
+        "tenpai_owned_tiles": "concealed",
+        "show_teammate_hand": false,
+        "honba_enabled": true,
+        "local_riichi_discard_ron": false,
+        "local_post_kan_discard_ron": false,
+        "local_four_open_melds": false,
+        "local_three_consecutive_triplets": false,
+        "local_five_tile_groups": false,
+        "local_three_identical_sequences": false,
+        "local_daisharin": false,
+        "pao_daiminkan_rinshan": false,
+        "aotenjou_yakuman_mode": "compound",
+        "aotenjou_kokushi_fu": "standard"
+      }
+    },
+    {
+      "id": "aotenjou_touhou",
+      "label": "东方幻想麻雀规",
+      "sub_rule": "riichi/aotenjou",
+      "source": "《东方幻想麻雀》天界青天井标准：500万点起步、关闭击飞、役满13番可复合且支持双倍役满",
+      "room": {
+        "game_round": 2,
+        "starting_score": 5000000,
+        "red_dora": true,
+        "allow_kuikae": false,
+        "open_xiru": false,
+        "open_tobi": false,
+        "hepai_way": "multi_ron",
+        "hepai_limit": 1,
+        "open_cuohe": false
+      },
+      "values": {
+        "open_tanyao": true,
+        "ippatsu": true,
+        "ura_dora": true,
+        "kan_dora": true,
+        "kan_ura_dora": true,
+        "double_yakuman": true,
+        "multiple_yakuman": true,
+        "kiriage_mangan": false,
+        "kazoe_limit": "yakuman",
+        "yakuman_limit": 6,
+        "double_wind_pair_fu": 4,
+        "kan_dora_timing": "after_discard",
+        "kokushi_ankan_ron": false,
+        "riichi_kan_rule": "wait",
+        "riichi_min_live_tiles": 4,
+        "furiten_clear": "discard",
+        "kyuushu_abort": true,
+        "four_winds_abort": true,
+        "four_riichi_abort": true,
+        "four_kan_abort": true,
+        "nagashi_mangan": true,
+        "nagashi_allow_calls": true,
+        "noten_penalty": 3000,
+        "tenpai_renchan": true,
+        "agari_yame": true,
+        "tenpai_yame": true,
+        "target_score": 0,
+        "extension_rounds": 4,
+        "return_score": 0,
+        "rank_points": "none",
+        "tie_break": "initial",
+        "end_deposits": "winner",
+        "pao": true,
+        "pao_suukantsu": false,
+        "pao_scope": "all",
+        "pao_honba": "liable",
+        "chombo_penalty": "fixed_9000",
+        "sanma_tsumo": "loss",
+        "nuki_ron": "all",
+        "nuki_rinshan": true,
+        "minimum_win_score": 0,
+        "tenpai_owned_tiles": "concealed",
+        "show_teammate_hand": false,
+        "honba_enabled": true,
+        "local_riichi_discard_ron": false,
+        "local_post_kan_discard_ron": false,
+        "local_four_open_melds": false,
+        "local_three_consecutive_triplets": false,
+        "local_five_tile_groups": false,
+        "local_three_identical_sequences": false,
+        "local_daisharin": false,
+        "pao_daiminkan_rinshan": false,
+        "aotenjou_yakuman_mode": "compound",
+        "aotenjou_kokushi_fu": "standard"
       }
     }
   ]

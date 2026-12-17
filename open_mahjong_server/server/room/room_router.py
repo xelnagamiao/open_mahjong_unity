@@ -30,6 +30,8 @@ CREATE_ROOM_ROUTES = {
     "room/create_Hongzhong_room": (".hongzhong_room", "handle_create_hongzhong_room"),
     "room/create_Hangzhou_room": (".hangzhou_room", "handle_create_hangzhou_room"),
     "room/create_NewChinese_room": (".new_chinese_room", "handle_create_new_chinese_room"),
+    "room/create_Xiangshan_room": (".xiangshan_room", "handle_create_xiangshan_room"),
+    "room/create_Kawuxing_room": (".kawuxing_room", "handle_create_kawuxing_room"),
     "room/create_Beijing_room": (".beijing_room", "handle_create_beijing_room"),
     "room/create_Shangrao_room": (".shangrao_room", "handle_create_shangrao_room"),
     "room/create_Duocai_room": (".duocai_room", "handle_create_duocai_room"),
@@ -164,10 +166,22 @@ async def _dispatch_room_message(game_server, Connect_id: str, message: dict, we
         from .minecraft_table import registry
         await websocket.send_json(registry(game_server).issue(Connect_id, message))
         return
+    if message_type == "room/minecraft_share":
+        from .minecraft_table import registry
+        actor = game_server.players.get(Connect_id)
+        target = message.get("display_id")
+        display = next((v for v in registry(game_server).displays.values() if v.public_id == target), None)
+        nonce = display.volunteer(actor, message.get("gamestate_id")) if display else None
+        await websocket.send_json(dict(type="room/minecraft_share", success=bool(nonce),
+                                       request_id=nonce or "", gamestate_id=message.get("gamestate_id")))
+        return
     if message_type == "room/minecraft_reveal_response":
         from .minecraft_table import registry
         ok = registry(game_server).respond_display(Connect_id, message)
         if not ok:
+            if message.get("live") is True:
+                await websocket.send_json(dict(type="room/minecraft_reveal_end", success=True,
+                                               request_id=message.get("request_id")))
             raise ValueError("手牌公开请求已失效")
         return
     

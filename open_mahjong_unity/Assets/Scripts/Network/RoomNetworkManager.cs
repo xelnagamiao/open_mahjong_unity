@@ -40,12 +40,20 @@ public partial class RoomNetworkManager : MonoBehaviour {
     /// </summary>
     public void HandleRoomMessage(Response response) {
         switch (response.type) {
+            case "room/minecraft_reveal_end":
+                minecraftShares.Remove(response.request_id);
+                RefreshMinecraftSharing();
+                break;
             case "room/minecraft_reveal_prompt":
-                if (!string.IsNullOrEmpty(response.request_id))
+                if (!string.IsNullOrEmpty(response.request_id)) {
+                    bool live = response.allow_live;
                     NotificationManager.Instance?.ShowModal(
-                        "公开当前手牌？", "Minecraft 实体桌旁的所有玩家都能看到你的当前手牌。之后的摸牌不会自动公开。",
-                        new MessageAction("公开", () => RespondMinecraftHandReveal(response.request_id, true)),
+                        live ? "公开本场手牌？" : "公开当前手牌？",
+                        live ? "Minecraft 牌桌旁的所有人都能实时看到你的手牌和后续摸牌。换位、连庄、下一小局均继续公开，直到整场结束或你主动停止。"
+                             : "Minecraft 实体桌旁的所有玩家都能看到你的当前手牌。之后的摸牌不会自动公开。",
+                        new MessageAction("公开", () => RespondMinecraftHandReveal(response.request_id, true, live)),
                         new MessageAction("拒绝", () => RespondMinecraftHandReveal(response.request_id, false)));
+                }
                 break;
             case "room/create_room_done":
                 HandleCreateRoomResponse(response);
@@ -71,11 +79,48 @@ public partial class RoomNetworkManager : MonoBehaviour {
         }
     }
 
-    private async void RespondMinecraftHandReveal(string requestId, bool accept) {
+    private readonly HashSet<string> minecraftShares = new HashSet<string>();
+    private GameObject minecraftStop;
+
+    private void RefreshMinecraftSharing() {
+        if (minecraftShares.Count == 0) {
+            if (minecraftStop) Destroy(minecraftStop);
+            minecraftStop = null;
+            return;
+        }
+        if (minecraftStop || !NotificationManager.Instance) return;
+        minecraftStop = new GameObject("MinecraftStopSharing", typeof(RectTransform),
+            typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button));
+        var rect = (RectTransform)minecraftStop.transform;
+        rect.SetParent(NotificationManager.Instance.ModalRoot, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, 1);
+        rect.anchoredPosition = new Vector2(0, -8);
+        rect.sizeDelta = new Vector2(228, 40);
+        minecraftStop.GetComponent<UnityEngine.UI.Image>().color = new Color(.12f, .16f, .18f, .95f);
+        var label = new GameObject("Label", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI))
+            .GetComponent<TMPro.TextMeshProUGUI>();
+        label.transform.SetParent(rect, false);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.sizeDelta = Vector2.zero;
+        label.alignment = TMPro.TextAlignmentOptions.Center;
+        label.fontSize = 20;
+        label.raycastTarget = false;
+        label.text = "停止公开 MC 手牌";
+        minecraftStop.GetComponent<UnityEngine.UI.Button>().onClick.AddListener(() => {
+            foreach (string id in new List<string>(minecraftShares))
+                RespondMinecraftHandReveal(id, false, false, true);
+        });
+    }
+
+    private async void RespondMinecraftHandReveal(string requestId, bool accept, bool live = false, bool revoke = false) {
         try {
             await GetWebSocket().SendText(JsonConvert.SerializeObject(new {
-                type = "room/minecraft_reveal_response", request_id = requestId, accept
+                type = "room/minecraft_reveal_response", request_id = requestId, accept, live, revoke
             }));
+            if (revoke) minecraftShares.Remove(requestId);
+            else if (live && accept) minecraftShares.Add(requestId);
+            RefreshMinecraftSharing();
         } catch (Exception error) {
             Debug.LogWarning("手牌公开响应发送失败: " + error.Message);
         }
@@ -287,6 +332,8 @@ public partial class RoomNetworkManager : MonoBehaviour {
 
     /// <summary>登出/重登：清掉待进入房间与大厅房间号缓存，不切窗口、不发退房请求。</summary>
     public void ResetForSessionEnd() {
+        minecraftShares.Clear();
+        RefreshMinecraftSharing();
         _leavingRoomId = null;
         ClearPendingRoomEntry();
         ClearStaleLobbyState();

@@ -6,7 +6,7 @@ from ...database.subrule_fans import collect_subrule_fans
 from ...database.shared_record_metrics import analyze_shared_record_for_player
 from ...room.nanchang_room import NanchangRoomValidator
 from .NanchangGameState import NanchangGameState
-from .actions import declaration_actions
+from .actions import claim_actions, declaration_actions
 from .bot import choose_action
 from .state_machine import Phase
 from .test_state import NORMAL
@@ -38,6 +38,30 @@ def test_book_payments(winner,payer,hand,indicator,options,expected):
                         **options)
     assert q["changes"] == expected
     assert "正精" not in q["fan_names"] and "副精" not in q["fan_names"]
+    if q["fan"] == 0:
+        assert q["fan_values"] == {"平和": 0}
+
+
+@pytest.mark.parametrize("hand,standard,fan,points", [
+    ([11,12,13,21,22,23,31,32,33,41,42,43,45,47], True, "天和精吊", 40),
+    ([16,23,24,25,31,32,33,35,35,35,42,43,44,45], True, "天和", 20),
+    ([11,14,17,21,24,27,31,34,37,41,42,43,45,47], True, "天和", 20),
+    ([16,23,24,25,31,32,33,35,35,35,42,43,44,45], False, "天和精吊", 40),
+])
+def test_heavenly_jingdiao_opening_settlement(hand, standard, fan, points):
+    room = NanchangGameState._default_room_data()
+    room.update(sub_rule=book.STANDARD_SUB_RULE if standard else book.SUB_RULE, game_round=4)
+    state = NanchangGameState(room_data=room, calculation_service=object())
+    state.initialize_round()
+    state.indicator = 45
+    dealer = state.player_list[0]
+    dealer.hand_tiles = list(hand)
+    window = state.open_action_window(state.opening_window())
+    assert "hu_self" in window["actions"][0]
+    state.apply_action_results(window, {0: {"action_type": "hu_self"}})
+    panel = state.build_final_settlement_payload(0)["show_result_info"]
+    assert panel["hu_fan"] == [f"NC|{points}|分|{fan}"]
+    assert state.round_settlement["win_changes"] == [3*points, -points, -points, -points]
 
 
 def test_single_declaration_takes_higher_of_two_eligible_shapes():
@@ -180,3 +204,64 @@ def test_mixed_robots_finish_a_four_wind_match():
         s.machine.transition(Phase.READY)
         s.advance_round_after_ready()
     pytest.fail("四圈对局没有结束")
+
+
+def test_new_subrule_options_are_rejected_and_buried_indicator_reveals_at_hand_end():
+    config = book.normalize_config({"upper_lower_jing": True, "buried_mine": True}, book.SUB_RULE)
+    room = NanchangGameState._default_room_data()
+    room.update(sub_rule=book.SUB_RULE, detailed_config=config, game_round=1)
+    state = NanchangGameState(room_data=room, calculation_service=object())
+    state.initialize_round(jing_dice=[1, 1])
+    assert state.lower_indicator is not None
+    assert state.nanchang_info()["lower_indicator"] is None
+    state.machine.transition(Phase.TURN)
+    state.end_draw()
+    assert state.nanchang_info()["lower_indicator"] == state.lower_indicator
+    with pytest.raises(ValueError):
+        book.normalize_config({"upper_lower_jing": True}, book.NEW_SUB_RULE)
+
+
+def test_new_subrule_inherits_mil_round_selection_without_fan_limit():
+    room = NanchangRoomValidator(room_name="南昌新建测试", sub_rule=book.NEW_SUB_RULE, game_round=2)
+    assert room.game_round == 2
+    data = NanchangGameState._default_room_data()
+    data.update(sub_rule=book.NEW_SUB_RULE, game_round=2)
+    state = NanchangGameState(room_data=data, calculation_service=object())
+    assert state.max_round == 2
+    assert not state.fixed_four_rounds
+    assert state.hepai_limit == 0
+    state.initialize_round()
+    assert state.indicator is None
+
+
+def test_new_no_chow_scoring_record_and_statistics():
+    data = NanchangGameState._default_room_data()
+    data.update(sub_rule=book.NEW_SUB_RULE)
+    state = NanchangGameState(room_data=data, calculation_service=object())
+    state.initialize_round()
+    state.machine.transition(Phase.TURN)
+    state.domain_events = [{"action": "test"}]
+    p = state.player_list[1]
+    p.hand_tiles = NORMAL[:-1]
+    assert declaration_actions(state, p) == []
+    assert "chi_left" not in claim_actions(state, 0, 13)[1]
+    assert "hu" in claim_actions(state, 0, 41)[1]
+    p.missed_fan = 8
+    assert state.win_status(1, "discard", 41, payer=0, preview=True)[0] == "self_draw_only"
+    p.missed_fan = -1
+    p.hand_tiles = list(NORMAL)
+    p.has_draw_slot = True
+    state.current_player_index = 1
+    p.user_id = 0
+    assert choose_action(state, 1, ["hu_self", "cut"])["action_type"] == "cut"
+    p.user_id = 1
+    assert choose_action(state, 1, ["hu_self", "cut"])["action_type"] == "hu_self"
+    state.start_game_recording()
+    state.start_round_recording()
+    state.settle_win(1, "self_draw", 41)
+    state.finalize_round_recording()
+    assert state.round_settlement["win_changes"] == [-16, 32, -8, -8]
+    assert state.round_settlement["jing_changes"] == [0] * 4
+    assert state.game_record["game_title"]["sub_rule"] == book.NEW_SUB_RULE
+    assert collect_subrule_fans(state.game_record, 1, book.NEW_SUB_RULE) == {"平和": 1, "自摸": 1}
+    assert analyze_shared_record_for_player(state.game_record, 1)["total_fan_score"] == 32

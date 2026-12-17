@@ -1830,7 +1830,7 @@ for (const [language, target] of Object.entries({ en, ja })) {
     if (target[source] == null) target[source] = translated
   }
 }
-export const messages = { 'zh-CN': {}, 'zh-TW': zhTW, 'zh-HK': zhHK, en, ja, fr, de: extendedMessages.de, ru: extendedMessages.ru, es: extendedMessages.es }
+export const messages = { 'zh-CN': {}, 'zh-TW': zhTW, 'zh-HK': zhHK, en, ja, fr, de: { ...extendedMessages.de }, ru: { ...extendedMessages.ru }, es: { ...extendedMessages.es } }
 
 // 侧栏“图书馆”是独立短标签；各语言包原先只有“麻雀图书馆”长标签。
 const libraryLabels = {

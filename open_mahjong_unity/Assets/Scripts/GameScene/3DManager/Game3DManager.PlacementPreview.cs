@@ -28,7 +28,7 @@ public partial class Game3DManager {
             left = Mathf.Min(left, -firstWidth * 0.5f);
             right = Mathf.Max(right, rowWidth - firstWidth * 0.5f);
         }
-        Vector3 origin = flower ? target.position : DiscardRowOrigin(target, RightDirection);
+        Vector3 origin = flower ? FlowerRowOrigin(target) : DiscardRowOrigin(target, RightDirection);
         Vector3 center = origin + RightDirection.normalized * ((left + right) * 0.5f)
             + BackDirection.normalized * ((rows - 1) * heightSpacing * 0.5f);
         GetTileSurface(out Vector3 planePoint, out Vector3 normal);

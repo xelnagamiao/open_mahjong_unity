@@ -38,6 +38,20 @@ public static class ScoreHistoryPresentationValidation {
         Check(RoundTextDictionary.ToTotalHands("guobiao/sanma", 2) == 6
             && RoundTextDictionary.ToTotalHands("riichi/sanma", 2) == 6, "both sanma schedules use three hands per wind");
 
+        var liveSnapshots = new List<RoundSettlementSnapshot>();
+        var players = new[] { new PlayerInfoClass { score_history = new List<string> { "+8", "-8" } } };
+        NormalGameStateManager.AlignSettlementSnapshots(liveSnapshots, players);
+        var firstWinAfterReconnect = new RoundSettlementSnapshot();
+        liveSnapshots.Add(firstWinAfterReconnect);
+        Check(ScoreHistorySettlementHelper.ResolveSettlementForRow(0, 3, liveSnapshots) == null
+            && ScoreHistorySettlementHelper.ResolveSettlementForRow(1, 3, liveSnapshots) == null
+            && ScoreHistorySettlementHelper.ResolveSettlementForRow(2, 3, liveSnapshots) == firstWinAfterReconnect,
+            "fresh reconnect keeps the first live win on its actual score row");
+        players[0].score_history.Add("+16");
+        NormalGameStateManager.AlignSettlementSnapshots(liveSnapshots, players);
+        Check(liveSnapshots.Count == 3 && liveSnapshots[2] == firstWinAfterReconnect,
+            "the next hand snapshot preserves the live win on the same row");
+
         // Inactive fixture: no singleton registration, scene changes, or real replay navigation.
         var root = new GameObject("ScoreHistoryValidation", typeof(RectTransform));
         root.SetActive(false);

@@ -737,6 +737,47 @@
   z-index: 10;
 }
 
+.game-exchange-selection {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(20, 36, 35, 0.9);
+  color: #fff;
+  transform: translateX(-50%);
+}
+
+.game-exchange-selection button {
+  min-height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font: inherit;
+}
+
+.game-exchange-selection button:disabled { opacity: 0.45; }
+
+.end-result-additional-winners {
+  margin-top: 8px;
+  color: #41534c;
+  font-size: 13px;
+  text-align: center;
+}
+
+.end-result-additional-winners > div {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Anchored to stage-shell (fig.1 center box); no fullscreen dim. */
 .end-result-layer {
   position: absolute;

@@ -8,7 +8,9 @@ RULE_VERSION = "mil-nanchang-2026"
 SUB_RULE = "nanchang/mil2026"
 STANDARD_SUB_RULE = "nanchang/standard"
 STANDARD_VERSION = "nanchang-standard"
-VERSIONS = {SUB_RULE: RULE_VERSION, STANDARD_SUB_RULE: STANDARD_VERSION}
+NEW_SUB_RULE = "nanchang/new"
+NEW_VERSION = "nanchang-new"
+VERSIONS = {SUB_RULE: RULE_VERSION, STANDARD_SUB_RULE: STANDARD_VERSION, NEW_SUB_RULE: NEW_VERSION}
 NUMBERS = tuple(s * 10 + n for s in (1, 2, 3) for n in range(1, 10))
 HONORS = tuple(range(41, 48))
 TILES = NUMBERS + HONORS
@@ -21,10 +23,20 @@ def normalize_config(config=None, sub_rule=SUB_RULE):
     if sub_rule not in VERSIONS:
         raise ValueError("不支持的南昌麻将子规则")
     version = VERSIONS[sub_rule]
-    if config is not None and (not isinstance(config, dict) or set(config) - {"rule_version"}
+    allowed = {"rule_version", "upper_lower_jing", "buried_mine", "same_song"}
+    if config is not None and (not isinstance(config, dict) or set(config) - allowed
                                or config.get("rule_version", version) != version):
         raise ValueError("南昌规则版本与子规则不符或包含未知选项")
-    return {"rule_version": version}
+    options = {key: config.get(key, False) for key in allowed - {"rule_version"}} if config else {}
+    if any(type(value) is not bool for value in options.values()):
+        raise ValueError("南昌精牌选项须为布尔值")
+    if options.get("buried_mine") and not options.get("upper_lower_jing"):
+        raise ValueError("埋地雷须先开启上下翻精")
+    if sub_rule == NEW_SUB_RULE and any(options.values()):
+        raise ValueError("南昌麻将（新建）不使用精牌选项")
+    result = {"rule_version": version}
+    result.update({key: True for key, value in options.items() if value})
+    return result
 
 
 def secondary_jing(indicator):
@@ -185,17 +197,18 @@ def jingdiao_shapes(hand, melds=(), *, indicator):
 
 
 @lru_cache(maxsize=4096)
-def _waits(hand, melds, indicator):
+def _waits(hand, melds, indicator, natural):
     counts = Counter(hand)
     for m in melds:
         counts.update(meld_tiles(m))
-    return tuple(t for t in TILES if counts[t] < 4 and is_complete(hand+(t,), melds, indicator=indicator))
+    return tuple(t for t in TILES if counts[t] < 4 and
+                 is_complete(hand+(t,), melds, indicator=indicator, natural=natural))
 
 
-def waiting_tiles(hand, melds=(), *, indicator):
+def waiting_tiles(hand, melds=(), *, indicator=None, natural=False):
     if not valid_hand(hand, melds, complete=False):
         return set()
-    return set(_waits(tuple(sorted(hand)), tuple(melds), indicator))
+    return set(_waits(tuple(sorted(hand)), tuple(melds), indicator, natural))
 
 
 def capped_fan(fan, standard):
@@ -217,10 +230,89 @@ def win_payments(winner, fan, *, dealer=0, payer=None, german=0, jingdiao=False,
     return changes, rows
 
 
+def new_win_payments(winner, base, *, dealer=0, source="discard", after_kong=False, fixed=0, cap=None):
+    """新建县牌规则付款。天和／地和按每家固定子数结算。"""
+    changes, rows = [0]*4, []
+    shared_doublings = int(source in ("self_draw", "rob_kong")) + int(after_kong and source == "self_draw")
+    for index in range(4):
+        if index == winner:
+            continue
+        if fixed:
+            amount = fixed
+        else:
+            doublings = shared_doublings + int(winner == dealer or index == dealer)
+            amount = base * 2**doublings
+            if cap is not None:
+                amount = min(cap, amount)
+        changes[index] -= amount
+        changes[winner] += amount
+        rows.append(dict(payer=index, receiver=winner, fan=0 if fixed else doublings, extra=0, points=amount))
+    return changes, rows
+
+
+def score_new_hand(hand, melds=(), *, winning_tile, source, after_kong=False,
+                   heavenly=False, earthly=False, winner=1, dealer=0, payer=None):
+    """新建县规则牌型及逐家算子。此子规则不含精牌、德国和吃牌。"""
+    if not valid_hand(hand, melds) or any(len(set(meld_tiles(meld))) != 1 for meld in melds):
+        return None
+    natural_shapes = shapes(hand, melds, indicator=None, winning_tile=winning_tile,
+                            self_draw=source == "self_draw", natural=True)
+    if not natural_shapes:
+        return None
+    if heavenly or earthly:
+        name = "天和" if heavenly else "地和"
+        changes, rows = new_win_payments(winner, 0, fixed=20)
+        return dict(fan=0, qualifying_fan=0, fan_names=[name], fan_values={name: 20},
+                    points=changes[winner], payments=rows, changes=changes, fixed=20,
+                    german=0, jingdiao=False, effective_fan=20, shape=name,
+                    score_unit="子", multipliers={})
+
+    after_kong = after_kong and source == "self_draw"
+    patterns = {
+        "standard": ("平和", 1, 2),
+        "all_triplets": ("大七对", 2, 4),
+        "seven_pairs": ("小七对", 2, 4),
+        "thirteen_lan": ("十三烂", 2, 2),
+    }
+    seven_stars = all(tile in hand for tile in HONORS)
+    choices = []
+    for shape in natural_shapes:
+        name, base, multiplier = patterns[shape]
+        if shape == "thirteen_lan" and seven_stars:
+            name, base, multiplier = "七星烂", 4, 4
+        pattern_base = 2 * base * multiplier
+        changes, rows = new_win_payments(winner, pattern_base, dealer=dealer, source=source,
+                                         after_kong=after_kong, cap=16 if shape == "standard" else None)
+        effective_fan = -changes[payer] if payer is not None else max(row["points"] for row in rows)
+        multipliers = {}
+        if winner == dealer or payer == dealer:
+            multipliers["庄家"] = 2
+        if source == "self_draw":
+            multipliers["自摸"] = 2
+        elif source == "rob_kong":
+            multipliers["抢杠"] = 2
+        if after_kong:
+            multipliers["杠开"] = 2
+        values = {name: pattern_base}
+        values.update(multipliers)
+        choices.append(dict(fan=0, qualifying_fan=0,
+                            fan_names=[name, *multipliers], fan_values=values,
+                            points=changes[winner], payments=rows, changes=changes, fixed=0,
+                            german=0, jingdiao=False, effective_fan=effective_fan, shape=shape,
+                            score_unit="子", multipliers=multipliers, pattern_base=pattern_base))
+    return max(choices, key=lambda item: (item["points"], item["pattern_base"], item["shape"]))
+
+
 def score_hand(hand, melds=(), *, indicator, winning_tile=None, self_draw=True,
                discarded=(), other_has_jing=True, declared_jingdiao=False, after_kong=False,
-               heavenly=False, earthly=False, winner=1, dealer=0, payer=None, standard=False):
+               heavenly=False, earthly=False, winner=1, dealer=0, payer=None, standard=False,
+               new_rule=False, source=None):
     winning_tile = hand[-1] if winning_tile is None and hand else winning_tile
+    if new_rule:
+        return score_new_hand(hand, melds, winning_tile=winning_tile,
+                              source=source or ("self_draw" if self_draw else "discard"),
+                              after_kong=after_kong, heavenly=heavenly, earthly=earthly,
+                              winner=winner, dealer=dealer, payer=payer)
     wild_shapes = shapes(hand, melds, indicator=indicator, self_draw=self_draw, winning_tile=winning_tile)
     if not wild_shapes:
         return None
@@ -229,8 +321,10 @@ def score_hand(hand, melds=(), *, indicator, winning_tile=None, self_draw=True,
     before.remove(winning_tile)
     fixed_name, fixed_points = None, 0
     if heavenly:
+        # Standard removes a jing tile. MIL still removes a non-jing tile.
+        removable = jing if standard else set(hand).difference(jing)
         special = any(is_jingdiao(hand[:i]+hand[i+1:], melds, indicator=indicator)
-                      for i, t in enumerate(hand) if t not in jing)
+                      for i, tile in enumerate(hand) if tile in removable)
         fixed_name, fixed_points = ("天和精吊", 40) if special else ("天和", 20)
     elif earthly:
         special = is_jingdiao(before, melds, indicator=indicator)
@@ -268,7 +362,7 @@ def score_hand(hand, melds=(), *, indicator, winning_tile=None, self_draw=True,
             seven = all(t in hand for t in HONORS)
             fans["七星十三烂" if seven else "十三烂"] = 2 if seven else 1
         if standard and not fans:
-            fans["平胡"] = 0
+            fans["平和"] = 0
         fan = sum(fans.values())
         changes, rows = win_payments(winner, fan, dealer=dealer, payer=None if self_draw else payer,
                                      german=german, jingdiao=jingdiao, standard=standard)
@@ -283,40 +377,62 @@ def jing_value(tile, indicator):
     return 2 if tile == indicator else 1 if tile == secondary_jing(indicator) else 0
 
 
+def _jing_scoring_groups(indicator, lower_indicator, same_song):
+    if same_song and indicator in NUMBERS:
+        for suit, door in ((10, "万门"), (20, "筒门"), (30, "条门")):
+            primary = suit + indicator % 10
+            yield "上精·" + door, {primary: 2, secondary_jing(primary): 1}
+    else:
+        yield "上精", {indicator: 2, secondary_jing(indicator): 1}
+    if lower_indicator is not None:
+        yield "下精", {lower_indicator: 2, secondary_jing(lower_indicator): 1}
+
+
+def jing_value_with_options(tile, indicator, *, lower_indicator=None, same_song=False):
+    return sum(values.get(tile, 0) for _, values in _jing_scoring_groups(indicator, lower_indicator, same_song))
+
+
 def chongguan(base):
     return base * (base-3) if base >= 5 else base
 
 
-def jing_payments(owned, *, indicator, transfers=(), disabled=()):
-    bases = [sum(jing_value(t, indicator) for t in tiles) for tiles in owned]
+def _jing_payments_for_values(owned, values, transfers=(), disabled=(), door=None):
+    value = lambda tile: values.get(tile, 0)
+    bases = [sum(value(t) for t in tiles) for tiles in owned]
     sole = next((i for i,b in enumerate(bases) if b), None) if sum(bool(b) for b in bases) == 1 else None
     charges, ledger = [[0]*4 for _ in range(4)], []
     for receiver, base in enumerate(bases):
         if receiver in disabled:
             continue
-        relevant = [x for x in transfers if x["receiver"] == receiver]
-        current = base-sum(jing_value(x["tile"], indicator) for x in relevant)
+        relevant = [x for x in transfers if x["receiver"] == receiver and value(x["tile"])]
+        current = base-sum(value(x["tile"]) for x in relevant)
         if current < 0:
             raise ValueError("精牌责任记录与实体归属不一致")
         for payer in range(4):
             if payer != receiver:
                 charges[receiver][payer] = chongguan(base)
         for event in relevant:
-            donor, value = event["payer"], jing_value(event["tile"], indicator)
-            extra = chongguan(current+value)-chongguan(current)-value
-            current += value
+            donor, transfer_value = event["payer"], value(event["tile"])
+            extra = chongguan(current+transfer_value)-chongguan(current)-transfer_value
+            current += transfer_value
             for payer in range(4):
                 if payer not in (receiver, donor):
                     charges[receiver][payer] -= extra
                     charges[receiver][donor] += extra
-            ledger.append(dict(kind="冲关承包",receiver=receiver,payer=donor,extra=extra))
+            event = dict(kind="冲关承包",receiver=receiver,payer=donor,extra=extra)
+            if door is not None:
+                event["门"] = door
+            ledger.append(event)
         if receiver == sole:
             extra = chongguan(base)
             donor = relevant[-1]["payer"] if relevant else None
             for payer in range(4):
                 if payer != receiver:
                     charges[receiver][donor if donor is not None else payer] += extra
-            ledger.append(dict(kind="霸王精",receiver=receiver,payer=donor,extra=extra))
+            event = dict(kind="霸王精",receiver=receiver,payer=donor,extra=extra)
+            if door is not None:
+                event["门"] = door
+            ledger.append(event)
     changes = [0]*4
     for receiver in range(4):
         for payer, amount in enumerate(charges[receiver]):
@@ -325,8 +441,26 @@ def jing_payments(owned, *, indicator, transfers=(), disabled=()):
     return dict(bases=bases, sole=sole, charges=charges, changes=changes, liability=ledger)
 
 
+def jing_payments(owned, *, indicator, transfers=(), disabled=(), lower_indicator=None, same_song=False):
+    if lower_indicator is None and not same_song:
+        return _jing_payments_for_values(owned, {indicator: 2, secondary_jing(indicator): 1}, transfers, disabled)
+    groups = [dict(name=name, **_jing_payments_for_values(owned, values, transfers, disabled, door=name))
+              for name, values in _jing_scoring_groups(indicator, lower_indicator, same_song)]
+
+    changes, charges, bases, ledger = [0]*4, [[0]*4 for _ in range(4)], [0]*4, []
+    for result in groups:
+        changes = [a+b for a,b in zip(changes,result["changes"])]
+        bases = [a+b for a,b in zip(bases,result["bases"])]
+        for receiver in range(4):
+            charges[receiver] = [a+b for a,b in zip(charges[receiver],result["charges"][receiver])]
+        ledger.extend(result["liability"])
+    soles = [group["sole"] for group in groups if group["sole"] is not None]
+    sole = soles[0] if soles and len(set(soles)) == 1 else None
+    return dict(bases=bases,sole=sole,charges=charges,changes=changes,liability=ledger,groups=groups)
+
+
 def kong_payments(actor, kind, tile, *, indicator):
-    unit = 10 if tile in jing_tiles(indicator) else 2 if kind == "angang" else 1
+    unit = 10 if indicator is not None and tile in jing_tiles(indicator) else 2 if kind == "angang" else 1
     return [unit*3 if i == actor else -unit for i in range(4)]
 
 

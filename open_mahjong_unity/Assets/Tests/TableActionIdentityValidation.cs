@@ -6,6 +6,28 @@ using System.Linq;
 public static class TableActionIdentityValidation {
     public static string Run() {
         var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var rule in RuleRegistry.All) {
+            foreach (string word in new[] { "chi_left", "chi_mid", "chi_right", "peng", "gang", "angang", "jiagang",
+                    "hu_first", "hu_second", "hu_third", "hu_self", "buhua" }) {
+                var caption = StandardActionCaptions.Announcement(rule, word);
+                var action = TableActionCatalog.Resolve(word, rule.RuleId, caption);
+                Check(!string.IsNullOrEmpty(action?.Announcement), rule.RuleId + " missing call " + word);
+            }
+        }
+        foreach (var word in new[] { "kawuxing_liangdao", "four_seas_buried", "xiangshan_visible_kong", "baoqing" })
+            Check(TableActionCatalog.Resolve(word, null)?.Announcement != null, "missing call " + word);
+        Check(TableActionCatalog.Find("four_seas_pass")?.Button == "不传" &&
+            TableActionCatalog.Find("four_seas_pass").Announcement == null, "private pass");
+        var visibleKong = new[] { 2,11,0,11,0,11,2,11 };
+        Check(TableActionCatalog.MeldAnnouncement("angang", "xiangshan", visibleKong) == "xiangshan_visible_kong" &&
+            TableActionCatalog.MeldAnnouncement("angang", "riichi", visibleKong) == "angang" &&
+            TableActionCatalog.MeldAnnouncement("angang", "xiangshan", new[] { 2,11,2,11,2,11,2,11 }) == "angang",
+            "visible kong must respect the rule and actual mask");
+        var classic = new RuleManifest { RuleId = NewChineseGameState.RuleId, DefaultSubRule = NewChineseGameState.SubRule };
+        Check(StandardActionCaptions.Resolve(classic, "hu_self") == "自摸" &&
+            StandardActionCaptions.Announcement(classic, "hu_self") == "和", "new Chinese win button and announcement");
+        classic.DefaultSubRule = SanhuaGameState.SubRule;
+        Check(StandardActionCaptions.Announcement(classic, "hu_self") == "自摸", "unrelated subrule");
         foreach (var action in TableActionCatalog.All) {
             Check(ids.Add(action.Id) && TableActionCatalog.Find(action.Id) == action, "duplicate or unreachable " + action.Id);
             Check(action.Forms.Count > 0 && !string.IsNullOrWhiteSpace(action.Description), "missing guide or forms for " + action.Id);

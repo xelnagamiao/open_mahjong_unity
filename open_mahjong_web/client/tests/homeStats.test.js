@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { STATISTICS_RULES } from '../src/utils/statisticsCatalog.js';
 import { HOME_RULE_DEFS, homeRuleOptions, homeSceneOptions, homeDefaultScene, selectHomeStats, buildHomeStatsRows } from '../src/utils/homeStats.js';
 
-test('shortcut rules end with Changsha and keep other variants in the complete rule selector', () => {
-  assert.deepEqual(HOME_RULE_DEFS.map(rule => rule.label), ['国标','立直','青雀','古典','川麻(血战)','长沙']);
+test('shortcut rules include Kawuxing after Changsha and keep other variants in the complete rule selector', () => {
+  assert.deepEqual(HOME_RULE_DEFS.map(rule => rule.label), ['国标','立直','青雀','古典','川麻(血战)','长沙','卡五星麻将']);
   const options = homeRuleOptions([{ rule: 'custom_future', rule_label: '后续规则' }]);
   assert.ok(options.some(rule => rule.value === 'hongque'));
   assert.ok(options.some(rule => rule.value === 'yixing'));

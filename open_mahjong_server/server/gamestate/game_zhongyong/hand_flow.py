@@ -591,7 +591,7 @@ class HandFlow(UpperFirstTail):
 
     def _select_discard_claim(self, discarder_index: int, responses: Dict[int, str]) -> Optional[tuple[int, str]]:
         candidates: list[tuple[int, int, int, str]] = []
-        fixed_next_player = (discarder_index + 1) % 4
+        fixed_next_player = (discarder_index + 1) % self.seat_count
         priority = {
             "gang": 2,
             "peng": 2,
@@ -606,7 +606,7 @@ class HandFlow(UpperFirstTail):
                 continue
             if action.startswith("chi") and player_index != fixed_next_player:
                 continue
-            distance = (player_index - discarder_index) % 4
+            distance = (player_index - discarder_index) % self.seat_count
             candidates.append((-priority[action], distance, player_index, action))
         if not candidates:
             return None
@@ -614,9 +614,8 @@ class HandFlow(UpperFirstTail):
         return player_index, action
 
 
-    @staticmethod
-    def _response_order_after(from_index: int, responses: Dict[int, str]) -> list[int]:
-        return sorted(responses, key=lambda player_index: (player_index - from_index) % 4)
+    def _response_order_after(self, from_index: int, responses: Dict[int, str]) -> list[int]:
+        return sorted(responses, key=lambda player_index: (player_index - from_index) % self.seat_count)
 
 
     def _apply_discard_claim(self, player: ZhongyongPlayer, tile: int, action: str) -> tuple[str, list[int]]:

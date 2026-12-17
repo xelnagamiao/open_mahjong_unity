@@ -3,11 +3,18 @@
     <div class="rulebook">
       <header class="page-banner">
         <h1>规则书</h1>
-        <p>选择主规则，查阅对应玩法的规则书和牌例。</p>
+        <p>按建房顺序选择主规则和子规则，查阅对应规则书。</p>
       </header>
 
       <div class="panel">
-        <nav class="tab-bar" aria-label="主规则">
+        <h2 class="group-title">主规则</h2>
+        <select class="room-picker" aria-label="主规则" :value="activeGroup.rule"
+          @change="$router.push({ name: 'Rulebook', params: { rule: $event.target.value } })">
+          <option v-for="group in rulebookGroups" :key="group.rule" :value="group.rule">
+            {{ group.label }}
+          </option>
+        </select>
+        <nav class="tab-bar main-bar" aria-label="主规则">
           <RouterLink
             v-for="group in rulebookGroups"
             :key="group.rule"
@@ -18,9 +25,9 @@
           >{{ group.label }}</RouterLink>
         </nav>
 
-        <section v-if="activeGroup" class="rule-section">
-          <h2>{{ activeGroup.label }}</h2>
-          <nav v-if="activeGroup.subRules.length > 1" class="tab-bar subrule-bar" aria-label="子规则">
+        <section class="rule-section">
+          <h2 class="group-title">子规则</h2>
+          <nav class="tab-bar subrule-bar" aria-label="子规则">
             <RouterLink
               v-for="sub in activeGroup.subRules"
               :key="sub.sub_rule"
@@ -31,63 +38,71 @@
             >{{ sub.label }}</RouterLink>
           </nav>
 
-          <p v-if="content.description && activeGroup.rule !== 'shangrao'" class="rule-description">
-            {{ content.description }}
-          </p>
-          <div v-if="content.inlineText" class="inline-rule-text">
-            <p v-for="line in content.inlineText" :key="line">{{ line }}</p>
-          </div>
-          <iframe v-else-if="activeGroup.rule === 'shangrao'" class="rulebook-reader"
-            :src="content.docs[0].url" title="上饶麻将规则书"></iframe>
-          <div v-else-if="content.docs?.length" class="docs-grid">
-            <article v-for="doc in content.docs" :key="doc.url" class="doc-card">
-              <h3>{{ doc.title }}</h3>
-              <p v-if="doc.desc && doc.desc !== content.description" class="doc-desc">{{ doc.desc }}</p>
-              <p v-if="doc.readHint" class="doc-hint">{{ doc.readHint }}</p>
-              <div class="doc-actions">
-                <el-button tag="a" type="primary" size="small" :href="doc.url" target="_blank" rel="noopener noreferrer">
-                  {{ doc.readLabel || (doc.filename?.endsWith('.docx') ? '获取规则文档' : '在新标签页阅读') }}
-                </el-button>
-                <el-button v-if="doc.filename" tag="a" size="small" :href="doc.url"
-                  :download="doc.filename" target="_blank" rel="noopener noreferrer">
-                  {{ /\.docx?$/.test(doc.filename) ? '下载 Word' : doc.filename.endsWith('.html') ? '下载规则' : '下载 PDF' }}
-                </el-button>
-              </div>
-            </article>
+          <h2 class="selection">{{ activeGroup.label }} - {{ activeSubRule.label }}</h2>
+          <div v-for="group in documentGroups" :key="group.label" class="book-group">
+            <h3 v-if="group.label">{{ group.label }}</h3>
+            <div v-if="group.files.length" class="docs-grid">
+              <article v-for="doc in group.files" :key="doc.url" class="doc-card">
+                <h4>{{ doc.title }}</h4>
+                <div class="doc-actions">
+                  <el-button v-if="isWord(doc)" type="primary" size="small" @click="preview = doc">
+                    直接阅览
+                  </el-button>
+                  <el-button v-else tag="a" type="primary" size="small"
+                    :href="doc.url" target="_blank" rel="noopener noreferrer">
+                    阅读 PDF
+                  </el-button>
+                  <el-button v-if="doc.filename" tag="a" size="small"
+                    :href="doc.url" :download="doc.filename">
+                    {{ isWord(doc) ? '下载 Word' : '下载 PDF' }}
+                  </el-button>
+                </div>
+              </article>
+            </div>
+            <p v-for="note in group.notes" :key="note">{{ note }}</p>
           </div>
         </section>
+        <RulebookWordReader v-if="preview" :key="preview.url" :doc="preview" @close="preview = null" />
       </div>
     </div>
   </PageShell>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PageShell from '@/components/layout/PageShell.vue'
+import RulebookWordReader from '@/components/RulebookWordReader.vue'
 import { rulebookGroups } from '../constants/rulebookCatalog.js'
 import { getRulebookContent } from '../constants/rulebookContent.js'
 import { displayHongKongProfile } from '../utils/hongKongRoomConfig.js'
 
 const route = useRoute()
-const activeGroup = computed(() => rulebookGroups.find(group => group.rule === route.params.rule))
+const preview = ref(null)
+watch(() => route.fullPath, () => { preview.value = null })
+const activeGroup = computed(() => rulebookGroups.find(group => group.rule === route.params.rule) ?? rulebookGroups[0])
 const activeSubRule = computed(() => {
-  if (!activeGroup.value) return
   const requested = activeGroup.value.rule === 'hongkong'
     ? displayHongKongProfile({ sub_rule: route.query.sub_rule, hk_new13_version: route.query.new13_version })
     : route.query.sub_rule
   const profiles = activeGroup.value.subRules
   return profiles.find(sub => sub.sub_rule === requested) ?? profiles[0]
 })
-const content = computed(() => getRulebookContent(activeGroup.value.rule, activeSubRule.value.sub_rule))
+const isWord = doc => /\.docx?$/i.test(doc.filename)
+const documentGroups = computed(() => {
+  const { docs, notes, supplements } = getRulebookContent(activeGroup.value.rule, activeSubRule.value.sub_rule)
+  const groups = [{ label: '', files: docs }]
+  if (notes.length || supplements.length) groups.push({ label: '补则', files: supplements, notes })
+  return groups
+})
 </script>
 
 <style lang="scss" scoped>
 @use '../styles/breakpoints' as bp;
 
 .rulebook {
-  --accent: #a78bfa;
-  --accent-deep: #7c5fd4;
+  --accent: #7652c5;
+  --accent-deep: #603ba8;
   min-width: 0;
   color: #333;
 }
@@ -121,7 +136,10 @@ const content = computed(() => getRulebookContent(activeGroup.value.rule, active
   padding: clamp(12px, 3vw, 16px);
 }
 
-/* 主规则 / 子规则：flex 换行即可，无需断点 */
+.room-picker {
+  display: none;
+}
+
 .tab-bar {
   display: flex;
   flex-wrap: wrap;
@@ -132,14 +150,19 @@ const content = computed(() => getRulebookContent(activeGroup.value.rule, active
   border-bottom: 1px solid #eee;
 }
 
-.tab-bar:only-child,
 .subrule-bar {
   margin-bottom: 0;
 }
 
-.tab-bar:only-child {
-  padding-bottom: 0;
-  border-bottom: 0;
+.group-title {
+  margin: 0 0 10px;
+  color: #655b74;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.rule-section .group-title {
+  margin-bottom: -4px;
 }
 
 .tab-pill {
@@ -178,6 +201,23 @@ const content = computed(() => getRulebookContent(activeGroup.value.rule, active
 
 /* phone 是触控档：点击目标 ≥ 44px；tablet+ 保持原有紧凑外观 */
 @include bp.down(tablet) {
+  .main-bar {
+    display: none;
+  }
+
+  .room-picker {
+    display: block;
+    width: 100%;
+    min-height: var(--tap-min);
+    margin-bottom: 16px;
+    padding: 0 10px;
+    background: #fff;
+    border: 1px solid #cfc4ea;
+    color: var(--accent-deep);
+    font: inherit;
+    font-weight: 400;
+  }
+
   .tab-pill {
     min-height: var(--tap-min);
     padding: 10px 14px;
@@ -191,7 +231,7 @@ const content = computed(() => getRulebookContent(activeGroup.value.rule, active
   min-width: 0;
 }
 
-.rule-section h2 {
+.selection {
   margin: 0 0 6px;
   font-size: 1.15rem;
   font-weight: 400;
@@ -199,46 +239,24 @@ const content = computed(() => getRulebookContent(activeGroup.value.rule, active
   overflow-wrap: anywhere;
 }
 
-.rule-description {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #666;
-  overflow-wrap: break-word;
+.book-group h3 {
+  font-size: 1rem;
+  font-weight: 400;
+  margin: 4px 0 8px;
 }
 
-.inline-rule-text {
-  min-width: 0;
-  font-size: 16px;
-  line-height: 1.9;
-  overflow-wrap: break-word;
+.book-group p {
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
 }
 
-.inline-rule-text p {
-  margin: 0 0 20px;
-}
-
-/*
- * 阅读器：宽度吃满容器，高度随视口流式变化；
- * dvh 让移动端地址栏收放时不跳，vh 作为旧浏览器回退。
- */
-.rulebook-reader {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  height: clamp(320px, 70vh, 760px);
-  height: clamp(320px, 70dvh, 760px);
-  border: 0;
-  border-radius: 12px;
-  background: #fafbf8;
-}
-
-/* auto-fit：列数由内容宽度决定，手机自然 1 列 */
+/* 保留空列，只有一本规则书时也占一格。 */
 .docs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: clamp(10px, 2vw, 12px);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
   min-width: 0;
 }
 
@@ -257,29 +275,12 @@ const content = computed(() => getRulebookContent(activeGroup.value.rule, active
   background: #f8f5ff;
 }
 
-.doc-card h3 {
+.doc-card h4 {
   margin: 0;
   font-size: 0.95rem;
   font-weight: 400;
   color: #222;
   overflow-wrap: anywhere;
-}
-
-.doc-desc {
-  flex: 1;
-  margin: 0;
-  color: #666;
-  font-size: 13px;
-  line-height: 1.55;
-  overflow-wrap: break-word;
-}
-
-.doc-hint {
-  margin: 0;
-  color: #666;
-  font-size: 13px;
-  line-height: 1.55;
-  overflow-wrap: break-word;
 }
 
 /* 按钮组换行；按钮文案本身也允许换行，不 nowrap */
@@ -297,6 +298,7 @@ const content = computed(() => getRulebookContent(activeGroup.value.rule, active
   min-height: 32px;
   max-width: 100%;
   margin-left: 0;
+  text-decoration: none;
   padding-block: 5px;
   font-weight: 400;
   line-height: 1.4;

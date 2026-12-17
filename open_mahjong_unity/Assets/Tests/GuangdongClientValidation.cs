@@ -15,7 +15,7 @@ public static class GuangdongClientValidation {
         var passed=new List<string>();
         void Check(string name,bool valid) { if(!valid)throw new InvalidOperationException(name); passed.Add(name); }
         var manifest=RuleRegistry.Resolve("guangdong");
-        Check("三个子规则入口及旧默认",manifest.LobbySubRules.Length==3&&manifest.DefaultSubRule==TuidaoRuleBootstrap.SubRule);
+        Check("四个子规则入口及旧默认",manifest.LobbySubRules.Length==4&&manifest.DefaultSubRule==TuidaoRuleBootstrap.SubRule);
         Check("独立状态机",RuleRegistry.CreateGameState(manifest,GuangdongMilRules.SubRule) is GuangdongMilGameState && RuleRegistry.CreateGameState(manifest,TuidaoRuleBootstrap.SubRule) is TuidaoGameState);
         Check("无自动补花且专用通道",!manifest.HasFlowerReplacement&&manifest.OutboundChannel=="guangdong");
         foreach(bool minimum in new[]{false,true}) {

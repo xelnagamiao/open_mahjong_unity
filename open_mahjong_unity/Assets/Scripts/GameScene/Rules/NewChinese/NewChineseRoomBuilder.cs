@@ -2,6 +2,7 @@ using UnityEngine;
 
 internal static class NewChineseRoomBuilder {
     public static RoomCreationRequest Build(RoomCreationInput input) {
+        if (input.SubRule == RegionalTurnGameState.FourSeas) return RegionalTurnGameState.BuildRoom(input);
         bool sanhua = input.SubRule == SanhuaGameState.SubRule;
         bool exchange = !sanhua && NewChinese_Create_RoomConfig.UsesExchange(input.DetailedConfig);
         int limit = exchange ? NewChineseHand.ExchangeMinimumFan : 0;

@@ -48,6 +48,14 @@ internal static class RiichiRoomBuilder {
             EventId = input.EventId,
         };
 
+        if (config.SubRule == "riichi/kansai") {
+            config.GameRound = 2;
+            config.StartingScore = 35000;
+            config.HepaiLimit = 1;
+            config.CuoHe = config.AllowKuikae = false;
+            config.OpenXiru = config.OpenTobi = config.RedDora = true;
+            config.HepaiWay = "multi_ron";
+        }
         WashizuDoubles.Apply(config);
         if (!config.Validate(out string error, input.PasswordEnabled, input.RandomSeedEnabled)) {
             return RoomCreationRequest.Invalid($"创建房间失败: {error}");

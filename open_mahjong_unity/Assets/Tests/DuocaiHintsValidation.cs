@@ -59,6 +59,9 @@ public static class DuocaiHintsValidation {
         Check(display.FanText=="3番"&&display.FuText=="40符"&&extras.UraDoraIndicators.SequenceEqual(new[]{27}),"shared result exposes han fu and actual ura tile");
         display=DuocaiResultPresentation.Total(new SettlementTotalQuery{HuScore=32000,HuFan=new[]{"纯赖子明杠×1（13番）"},Extras=new RiichiEndResultExtras{Han=13,Fu=25}});
         Check(display.FuText==null&&display.LimitText=="役满","yakuman result never presents placeholder fu as real scoring");
+        var ron = new SettlementTotalQuery { Rule = "duocai/guobiao", HuScore = 9, WinnerPointDelta = 33 };
+        display = DuocaiResultPresentation.Total(ron);
+        Check(display.FanText=="9番"&&display.ScoreText=="33点"&&DuocaiResultPresentation.Scoreboard(ron)=="9番","Guobiao separates fan and points in both result views");
         var eightFan = new DuocaiScoring.Quote { Variant = "guobiao", Fan = 8, Minimum = true, Conditions = true };
         Check(DuocaiLocal.Points(eightFan, false, false, 0) == 32, "8-fan Guobiao ron collects 16, 8 and 8");
         Check(DuocaiLocal.Points(eightFan, true, false, 0) == 48, "8-fan Guobiao self-draw collects 16 from each opponent");

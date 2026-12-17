@@ -5,6 +5,21 @@
         <el-option v-for="mode in riichiModes" :key="mode.value" :label="mode.label" :value="mode.value" />
       </el-select>
     </el-form-item>
+    <template v-if="form.sub_rule === 'riichi/kansai'">
+      <p class="riichi-setting-help">关西三人麻将以日本大阪一带的雀庄打法为基础，融合了关西各地的三人立直麻将规则。使用 108 张麻将牌，以彩色宝牌和祝仪制为特色。牌局波动较大，更考验玩家对场况的细致判断和对攻守时机的把握。</p>
+      <el-form-item label="彩牌颜色">
+        <el-select v-model="form.riichi_detailed_config.kansai_color">
+          <el-option label="蓝色" value="blue" />
+          <el-option label="金色" value="gold" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="彩牌牌张">
+        <el-select v-model="form.riichi_detailed_config.kansai_tile">
+          <el-option v-for="(name, tile) in kansaiTiles" :key="tile" :label="name" :value="Number(tile)" />
+        </el-select>
+      </el-form-item>
+    </template>
+    <template v-else>
     <p v-if="isCaptain" class="riichi-setting-help" role="note">鹫巢麻将规则变体，四位玩家分为A、B两队，助手坐上家，主将坐下家，副将无击飞，最终两队只比对主将的分数判断胜负，鹫巢双打没有连庄。</p>
     <el-form-item v-if="!isCaptain" label="规则预设">
       <el-select :model-value="selectedRiichiPreset(form)?.id || ''" placeholder="自定义规则" aria-label="日麻规则预设" @change="applyRiichiPreset(form, $event)">
@@ -18,7 +33,7 @@
       </el-select>
     </el-form-item>
     <el-form-item label="起始点数">
-      <el-input-number v-model="form.starting_score" :min="1000" :max="1000000" :step="100" step-strictly :precision="0" />
+      <el-input-number v-model="form.starting_score" :min="1000" :max="maxStartingScore(form.sub_rule)" :step="100" step-strictly :precision="0" />
     </el-form-item>
     <el-form-item label="起和番">
       <el-input-number v-model="form.riichi_hepai_limit" :min="1" :max="64" :step="1" :precision="0" aria-label="起和番" />
@@ -56,6 +71,7 @@
         </div>
       </el-collapse-item>
     </el-collapse>
+    </template>
     <div class="riichi-options riichi-common">
       <el-form-item label="局时（秒）"><el-input-number v-model="form.round_timer" :min="0" :max="1000" :precision="0" /></el-form-item>
       <el-form-item label="步时（秒）"><el-input-number v-model="form.step_timer" :min="0" :max="100" :precision="0" /></el-form-item>
@@ -69,6 +85,7 @@
 </template>
 
 <script setup>
+import { kansaiTiles, maxStartingScore } from '../utils/riichiRoomConfig.js'
 import { riichiWinLines, riichiWinLineHelp } from '@/utils/riichiWinRequirements.js'
 import { computed } from 'vue'
 import { riichiPresets, riichiOptions, applyRiichiPreset, selectedRiichiPreset, riichiModes, changeRiichiMode, isWashizu, isWashizuCaptain, captainFixedKeys } from '@/utils/riichiRoomConfig.js'
@@ -79,6 +96,7 @@ const washizuMode = computed(() => isWashizu(props.form))
 const sections = computed(() => {
   const groups = new Map()
   for (const option of riichiOptions) {
+    if (option.key.startsWith('aotenjou_') && props.form.sub_rule !== 'riichi/aotenjou') continue
     if (option.key === 'show_teammate_hand' && !isCaptain.value) continue
     if (isCaptain.value && captainFixedKeys.includes(option.key)) continue
     if (option.key === 'minimum_win_score' || (option.section === '三人麻将' && props.form.sub_rule !== 'riichi/sanma')) continue

@@ -9,6 +9,7 @@ public sealed class NanchangSettlementDisplay {
     public int[] JingChanges { get; private set; }
     public int[] KongChanges { get; private set; }
     public int[] Changes { get; private set; }
+    public bool NewRule { get; private set; }
 
     public static NanchangSettlementDisplay Build(NanchangInfo info) {
         JObject ledger = info?.ledger;
@@ -17,6 +18,7 @@ public sealed class NanchangSettlementDisplay {
         if (win == null || jing == null || kong == null || total == null) return null;
         return new NanchangSettlementDisplay {
             WinChanges = win, JingChanges = jing, KongChanges = kong, Changes = total,
+            NewRule = info.new_rule,
         };
     }
 
@@ -26,12 +28,17 @@ public sealed class NanchangSettlementDisplay {
         return values.ToObject<int[]>();
     }
 
-    public SettlementTotalDisplay TotalDisplay(int seat) => new SettlementTotalDisplay {
-        Layout = SettlementTotalDisplay.LayoutKind.Breakdown,
-        FanText = $"和牌 {WinChanges[seat]:+#;-#;0}分",
-        FuText = $"精分 {JingChanges[seat]:+#;-#;0}分  杠分 {KongChanges[seat]:+#;-#;0}分",
-        ScoreText = $"本副合计 {Changes[seat]:+#;-#;0}分",
-    };
+    public SettlementTotalDisplay TotalDisplay(int seat) {
+        string unit = NewRule ? "子" : "分";
+        string extra = NewRule ? $"杠分 {KongChanges[seat]:+#;-#;0}子"
+            : $"精分 {JingChanges[seat]:+#;-#;0}分  杠分 {KongChanges[seat]:+#;-#;0}分";
+        return new SettlementTotalDisplay {
+            Layout = SettlementTotalDisplay.LayoutKind.Breakdown,
+            FanText = $"和牌 {WinChanges[seat]:+#;-#;0}{unit}",
+            FuText = extra,
+            ScoreText = $"本副合计 {Changes[seat]:+#;-#;0}{unit}",
+        };
+    }
 
     /// <summary>
     /// Old records put only the hand payment in hu_*. The preceding win_source already

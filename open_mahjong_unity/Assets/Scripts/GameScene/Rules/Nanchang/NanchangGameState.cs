@@ -9,6 +9,8 @@ public sealed class NanchangGameState : TurnBasedGameState {
     public const string SubRule = "nanchang/mil2026";
     public const string StandardSubRule = "nanchang/standard";
     public const string StandardVersion = "nanchang-standard";
+    public const string NewSubRule = "nanchang/new";
+    public const string NewVersion = "nanchang-new";
     public const string RuleVersion = "mil-nanchang-2026";
     public static NanchangGameState Active => RuleRegistry.ActiveGameState as NanchangGameState;
     public NanchangInfo Info { get; private set; }
@@ -238,7 +240,8 @@ public sealed class NanchangGameState : TurnBasedGameState {
         var values=hint.ron_points?.Values.Where(p=>p>0).Distinct().OrderBy(p=>p).ToArray();
         int low=hint.points_min>0?hint.points_min:values?.FirstOrDefault()??hint.points;
         int high=hint.points_max>0?hint.points_max:values?.LastOrDefault()??hint.points;
-        string label=high>low?$"{low}～{high}分":$"{hint.points}分";
+        string unit=string.IsNullOrEmpty(hint.unit)?"分":hint.unit;
+        string label=high>low?$"{low}～{high}{unit}":$"{hint.points}{unit}";
         return WaitTileHint.Ron(label);
     }
     public override bool IsSelfLocked => Info?.declared_jingdiao?.Length==4 && Mirror.IndexToPosition.Any(p=>p.Value=="self" && p.Key>=0 && p.Key<4 && Info.declared_jingdiao[p.Key]);

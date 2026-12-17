@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -70,7 +71,11 @@ public partial class RoomNetworkManager {
 
     internal static object BuildNanchangRequest(Qingque_Create_RoomConfig config, string seed) =>
         BuildTacticalDetailedRuleRequest("room/create_Nanchang_room", NanchangGameState.RuleId, config.SubRule,
-            config, seed, new { rule_version = config.SubRule == NanchangGameState.StandardSubRule ? NanchangGameState.StandardVersion : NanchangGameState.RuleVersion });
+            config, seed, config.NanchangDetailedConfig ?? new Dictionary<string, object> {
+                { "rule_version", config.SubRule == NanchangGameState.NewSubRule ? NanchangGameState.NewVersion
+                    : config.SubRule == NanchangGameState.StandardSubRule ? NanchangGameState.StandardVersion
+                    : NanchangGameState.RuleVersion }
+            });
 
     internal static object BuildNewChineseRequest(NewChinese_Create_RoomConfig config, string seed) => new {
         type = "room/create_NewChinese_room", rule = NewChineseGameState.RuleId,
@@ -99,6 +104,16 @@ public partial class RoomNetworkManager {
     public void Create_Beijing_Room(Beijing_Create_RoomConfig config) =>
         SendCreateRoomRequest(config.RandomSeed, "北京麻将", seed => BuildBeijingRequest(config, seed));
 
+    internal void CreateKawuxingRoom(Qingque_Create_RoomConfig config) =>
+        SendCreateRoomRequest(config.RandomSeed, "卡五星麻将", seed => BuildDetailedRuleRequest("room/create_Kawuxing_room", "kawuxing", config.SubRule, config, seed, new { rule_version = "platform-composite-2026", suits = config.SubRule == "kawuxing/three_player" ? "筒条" : "筒条万" }));
+
+    internal void CreateRegionalTurnRoom(Qingque_Create_RoomConfig config, bool highMinimum) =>
+        SendCreateRoomRequest(config.RandomSeed, config.Rule == "xiangshan" ? "象山麻将" : "四海麻将",
+            seed => config.Rule == "xiangshan"
+                ? BuildSimpleRuleRequest("room/create_Xiangshan_room", config.Rule, config.SubRule, config, seed)
+                : BuildDetailedRuleRequest("room/create_NewChinese_room", config.Rule, config.SubRule, config, seed,
+                    new { high_minimum = highMinimum }));
+
     public void Create_Changchun_Room(Qingque_Create_RoomConfig config) =>
         SendCreateRoomRequest(config.RandomSeed, "长春", seed => new CreateGBRoomRequest {
             type = "room/create_Changchun_room", rule = "changchun", sub_rule = "changchun/mil2024",
@@ -121,17 +136,16 @@ public partial class RoomNetworkManager {
             detailed_config = new { rule_version = FuzhouGameState.RuleVersion, base_score = config.BaseScore },
         });
 
-    public void Create_Guangdong_Room(Qingque_Create_RoomConfig config, bool minimumScore, bool pingjiZimoNoChow = false) =>
+    public void Create_Guangdong_Room(Qingque_Create_RoomConfig config, Dictionary<string, object> detail) =>
         SendCreateRoomRequest(config.RandomSeed, "广东麻将", seed => new {
             type = "room/create_Guangdong_room", rule = "guangdong", sub_rule = config.SubRule,
             roomname = config.RoomName, gameround = config.GameRound, roundTimerValue = config.RoundTimer, stepTimerValue = config.StepTimer,
             tips = config.Tips, count_tips = config.CountTips, pointer_tips = config.PointerTips, password = config.Password, random_seed = seed,
             open_cuohe = false, hepai_limit = GuangdongMilRules.IsMil(config.SubRule) ? 2 : 0, use_flowers = false, claim_protection = false,
-            tactical_call = config.TacticalCall, tourist_limit = config.TouristLimit, allow_spectator = config.AllowSpectator,
+            tactical_call = config.SubRule != GuangdongStandardHints.SubRule && config.TacticalCall,
+            tourist_limit = config.TouristLimit, allow_spectator = config.AllowSpectator,
             event_id = OptionalEventId(config.EventId),
-            detailed_config = GuangdongMilRules.IsMil(config.SubRule)
-                ? GuangdongMilRules.Detail(minimumScore, config.SubRule == GuangdongMilRules.Doubles)
-                : TuidaoRuleBootstrap.Detail(pingjiZimoNoChow),
+            detailed_config = detail,
         });
 
     public void Create_Guizhou_Room(Qingque_Create_RoomConfig config) =>

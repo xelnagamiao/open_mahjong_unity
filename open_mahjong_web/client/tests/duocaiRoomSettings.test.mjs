@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { buildDuocaiRoomPayload, changeDuocaiProfile, DUOCAI_PROFILES } from '../src/utils/duocaiRoomConfig.js'
-import { createEventRoomForm, buildEventRoomSettings, changeEventRoomRule, eventRoomSettingsRows } from '../src/utils/eventRoomSettings.js'
+import { createEventRoomForm, buildEventRoomSettings, changeEventRoomRule, eventRoomSettingsRows, eventRoomSettingsSummary } from '../src/utils/eventRoomSettings.js'
 
 const require = createRequire(import.meta.url)
 const { readRoomSettings, applyRoomSettingsChange, resolveRoomSelection } = require('../../server/utils/eventRoomSettings.js')
@@ -36,7 +36,11 @@ for (const profile of DUOCAI_PROFILES) {
     const rows = Object.fromEntries(eventRoomSettingsRows(selected).map(row => [row.label, row.value]))
     assert.equal(rows['局时储备'], '0 秒')
     assert.equal(rows['子规则'], `夺彩·${profile.label}`)
-    assert.equal(rows['起始 / 返点'], '40000 / 40000 点')
+    const start = profile.value === 'duocai/guobiao' ? 0 : 40000
+    assert.equal(selected.room_config.starting_score, start)
+    assert.equal(rows['起始 / 返点'], `${start} / ${start} 点`)
+    assert.ok(eventRoomSettingsSummary(selected).endsWith(`起始${start}点`))
+    assert.throws(() => normalizeDuocaiRoomConfig({ ...selected.room_config, starting_score: 40000 - start }, SettingsError))
   })
 }
 

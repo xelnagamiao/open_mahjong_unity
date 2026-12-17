@@ -46,10 +46,33 @@ public static class GameSessionGuard {
     public static bool BlocksRandomTable => HasExclusiveSession || IsRecordViewing;
 
     /// <summary>
+    /// 是否处于已进入的互斥会话（不含尚未进入牌桌画面的待加入延时观战/等待中的比赛观战）。
+    /// 用于延时观战切桌：允许新的观战点击直接覆盖尚未进入的旧请求。
+    /// </summary>
+    public static bool HasActiveExclusiveSession {
+        get {
+            var gsm = NormalGameStateManager.Instance;
+            if (gsm != null && (gsm.IsGameActive || gsm.IsRealtimeSpectator)) return true;
+            if (NetworkManager.HasActiveMatchSpectatorSession) return true;
+            var grm = GameRecordManager.Instance;
+            return grm != null && grm.IsSpectating;
+        }
+    }
+
+    /// <summary>
     /// 若当前处于互斥会话则弹出提示并返回 true（表示应中止后续进入逻辑）。
     /// </summary>
     public static bool BlockIfExclusiveSession(string actionDescription) {
         if (!HasExclusiveSession) return false;
+        ShowBlockedTip(actionDescription);
+        return true;
+    }
+
+    /// <summary>
+    /// 延时观战/比赛观战入口专用：仅阻止已进行中的对局或观战，允许直接覆盖尚未进入画面的待加入观战请求。
+    /// </summary>
+    public static bool BlockIfExclusiveSessionForDelayedSpectate(string actionDescription) {
+        if (!HasActiveExclusiveSession) return false;
         ShowBlockedTip(actionDescription);
         return true;
     }

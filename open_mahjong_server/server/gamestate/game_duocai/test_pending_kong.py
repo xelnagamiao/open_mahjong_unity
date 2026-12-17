@@ -28,6 +28,7 @@ def test_pending_added_kong_snapshot_and_record_preserve_physical_source_until_r
     declarations = [packet for packet in g.outbound_payloads
                     if packet.get('do_action_info',{}).get('action_list')==['declare_kan']]
     assert len(declarations)==4
+    assert all(not packet['do_action_info'].get('silent') for packet in declarations)
     for packet in declarations:
         assert packet['do_action_info']['cut_tile']==38
         assert packet['do_action_info']['is_mo_gang'] is drawn
@@ -59,4 +60,9 @@ def test_pending_added_kong_snapshot_and_record_preserve_physical_source_until_r
     resolved_packets = [packet for packet in g.outbound_payloads
         if packet.get('do_action_info',{}).get('action_list')==[resolved_action]]
     assert len(resolved_packets)==4
+    if outcome == 'pass':
+        assert all(packet['do_action_info']['silent'] for packet in resolved_packets)
+    announcements = [tick[2]['action'] for tick in ticks if tick[:2] == ['duocai', 'action']
+                     and tick[2]['action'] in ('declare_kan', 'jiagang') and not tick[2].get('silent')]
+    assert announcements == ['declare_kan']
     assert all(packet['game_info']['duocai_info']['pending_kong'] is None for packet in resolved_packets)

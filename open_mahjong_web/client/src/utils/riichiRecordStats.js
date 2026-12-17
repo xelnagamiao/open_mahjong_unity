@@ -3,13 +3,15 @@ import { RIICHI_FAN_NAMES } from '../constants/riichiFanDict.js';
 const CALLS = new Set(['cl', 'cm', 'cr', 'p', 'g']);
 const HU = new Set(['hu_self', 'hu_first', 'hu_second', 'hu_third']);
 const YAKU_KEYS = Object.fromEntries(Object.entries(RIICHI_FAN_NAMES).map(([key, name]) => [name, key]));
+Object.assign(YAKU_KEYS, { 蓝宝牌: 'blue_dora', 金宝牌: 'gold_dora', 北宝牌: 'north_dora',
+  大竹林: 'daichikurin', 流局役满: 'nagashi_yakuman', 人和: 'renhou' });
 const DETAIL_KEYS = ['riichi_round_count', 'total_riichi_turn', 'riichi_win_count', 'riichi_deal_in_count',
   'fulu_win_count', 'damaten_win_count', 'draw_round_count', 'exhaustive_draw_count', 'tenpai_draw_count',
   'tsumo_loss_count', 'total_win_points', 'total_deal_in_points', 'final_score_total', 'final_score_count', 'busted_count', 'net_score_count'];
 const BASE_KEYS = ['total_games', 'total_rounds', 'win_count', 'self_draw_count', 'deal_in_count',
   'total_fan_score', 'total_win_turn', 'total_fangchong_score', 'fulu_round_count', 'cuohe_count',
   'total_round_score', 'first_place_count', 'second_place_count', 'third_place_count', 'fourth_place_count'];
-const playerCount = (title) => title.sub_rule === 'riichi/sanma' ? 3 : 4;
+const playerCount = (title) => ['riichi/sanma', 'riichi/kansai'].includes(title.sub_rule) ? 3 : 4;
 
 /** 本地牌谱分析与 Python 日麻摘要使用同一统计口径。 */
 export function analyzeRiichiRecord(record, originalIndex, finalScore = null, rank = null) {
@@ -53,6 +55,17 @@ export function analyzeRiichiRecord(record, originalIndex, finalScore = null, ra
         }
       } else if (code === 'ryuukyoku' && tick.length >= 3) {
         if (Array.isArray(tick[2]) && tick[2].length === count) net += Number(tick[2][seat]);
+        if (tick[3] === 'nagashi_yakuman') {
+          if (tick[4].includes(seat)) {
+            won = true;
+            out.win_count++; out.self_draw_count++; out.total_fan_score += 13;
+            out.total_win_turn += cuts[seat] + 1;
+            d.total_win_points += (seat === 0 ? 34000 : 26000) + 2000 * (rd.riichi?.honba ?? 0);
+            out.fan_stats.nagashi_yakuman = (out.fan_stats.nagashi_yakuman || 0) + 1;
+          }
+          tsumoLost = tick[4].some(w => w !== seat);
+          continue;
+        }
         if (!drawn) {
           d.draw_round_count += 1;
           if (tick.length < 4 || tick[3] === 'exhaustive') {
@@ -65,6 +78,7 @@ export function analyzeRiichiRecord(record, originalIndex, finalScore = null, ra
         const winner = tick[1], hu = tick[2], han = tick[3], yaku = tick[5], sc = tick[6];
         if (!Array.isArray(sc) || sc.length !== count) continue;
         net += Number(sc[seat]);
+        if (tick[16] && hu !== 'hu_self') current = (winner - ['hu_self', 'hu_first', 'hu_second'].indexOf(hu) + count) % count;
         if (yaku.some(y => String(y).includes('错和'))) {
           if (winner === seat) out.cuohe_count += 1;
           if (declarations.has(seat)) net += 1000;
@@ -81,7 +95,7 @@ export function analyzeRiichiRecord(record, originalIndex, finalScore = null, ra
           for (const label of yaku) {
             const [name, count] = String(label).split('*');
             const field = YAKU_KEYS[name.trim()];
-            if (field && (count === undefined || ['宝牌', '里宝牌', '赤宝牌'].includes(name.trim()))) {
+            if (field && (count === undefined || ['宝牌', '里宝牌', '赤宝牌', '蓝宝牌', '金宝牌', '北宝牌'].includes(name.trim()))) {
               out.fan_stats[field] = (out.fan_stats[field] || 0) + (count === undefined ? 1 : Number(count) || 0);
             }
           }
@@ -97,7 +111,9 @@ export function analyzeRiichiRecord(record, originalIndex, finalScore = null, ra
   const starts = title.starting_scores;
   const start = Array.isArray(starts) && starts.length === count ? starts[originalIndex] : title.starting_score;
   if (finalScore != null) {
-    d.final_score_total = finalScore; d.final_score_count = 1; d.busted_count = Number(finalScore < 0);
+    d.final_score_total = finalScore; d.final_score_count = 1;
+    d.busted_count = Number(title.sub_rule === 'riichi/kansai'
+      ? finalScore <= 0 || Boolean(title.kansai_busted?.[originalIndex]) : finalScore < 0);
     if (start != null) { out.total_round_score = finalScore - start; d.net_score_count = 1; }
   }
   if (Number.isInteger(rank) && rank >= 1 && rank <= count) out[['first', 'second', 'third', 'fourth'][rank - 1] + '_place_count'] = 1;
@@ -115,7 +131,7 @@ export function analyzeRiichiRecords(items, userId) {
     const summaries = indices.map(i => analyzeRiichiRecord(record, i));
     if (summaries.some(s => !s)) continue;
     const scores = summaries.map((s, i) => {
-      const saved = title.riichi_points?.[String(i)];
+      const saved = title.sub_rule === 'riichi/kansai' ? title.riichi_final_scores?.[i] : title.riichi_points?.[String(i)];
       const start = title.starting_scores?.[i] ?? title.starting_score;
       return saved ?? (start == null ? null : Number(start) + s.total_round_score);
     });

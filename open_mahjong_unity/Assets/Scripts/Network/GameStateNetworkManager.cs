@@ -436,9 +436,12 @@ public class GameStateNetworkManager : MonoBehaviour {
     /// </summary>
     public async void AddSpectator(string gamestate_id) {
         if (LobbyStateGuard.BlockIfInMatchQueueForSpectator()) return;
-        if (GameSessionGuard.BlockIfExclusiveSession("进入延时观战")) return;
+        if (GameSessionGuard.BlockIfExclusiveSessionForDelayedSpectate("进入延时观战")) return;
 
         try {
+            if (NetworkManager.HasPendingMatchSpectatorSession) {
+                NetworkManager.Instance?.LeaveMatchSpectator();
+            }
             GameRecordManager.PrepareDelayedSpectatorSession(gamestate_id);
             var request = new AddSpectatorRequest {
                 type = "gamestate/GB/add_spectator",
@@ -447,6 +450,7 @@ public class GameStateNetworkManager : MonoBehaviour {
             Debug.Log($"发送添加观战消息: {request.type}, gamestate_id: {gamestate_id}");
             await GetWebSocket().SendText(JsonConvert.SerializeObject(request));
         } catch (Exception e) {
+            GameRecordManager.ClearDelayedSpectatorSessionIfMatching(gamestate_id);
             Debug.LogError($"添加观战失败: {e.Message}");
             NotificationManager.Instance.ShowTip("观战", false, $"添加观战失败: {e.Message}");
         }

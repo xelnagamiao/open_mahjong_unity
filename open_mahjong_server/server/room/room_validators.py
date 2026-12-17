@@ -1,7 +1,7 @@
 from dataclasses import asdict
 from typing import Any, Dict, Optional, Union
 
-from pydantic import BaseModel, Field, StrictBool, StrictInt, ValidationInfo, field_validator
+from pydantic import BaseModel, Field, StrictBool, StrictInt, ValidationInfo, field_validator, model_validator
 
 from ..game_calculation.riichi.rule_config import normalize_riichi_config, validate_riichi_sub_rule
 from ..game_calculation.riichi.washizu_tiles import SUB_RULES as WASHIZU_SUB_RULES
@@ -134,6 +134,14 @@ class ShanghaiRoomValidator(GBRoomValidator):
 
 
 class RiichiRoomValidator(BaseModel):
+    @model_validator(mode='before')
+    @classmethod
+    def kansai_settings(cls, data):
+        if isinstance(data, dict) and data.get('sub_rule') == 'riichi/kansai':
+            from ..game_calculation.riichi.kansai import ROOM
+            return {**data, **ROOM}
+        return data
+
     claim_protection: StrictBool = False
     sub_rule: str = 'riichi/standard'
     detailed_config: Dict[str, object] = Field(default_factory=dict, validate_default=True)
@@ -163,11 +171,13 @@ class RiichiRoomValidator(BaseModel):
     @field_validator('starting_score', mode="before")
     @classmethod
     def validate_starting_score(cls, v, info: ValidationInfo):
+        sub_rule = info.data.get('sub_rule')
         if v is None:
             from ..game_calculation.riichi.sanma import starting_score
-            v = starting_score(info.data.get('sub_rule'))
-        if type(v) is not int or not 1000 <= v <= 1000000 or v % 100:
-            raise ValueError('起始点数必须为 1000–1000000 之间的整数，且为 100 的倍数')
+            v = starting_score(sub_rule)
+        max_score = 500000000 if sub_rule == 'riichi/aotenjou' else 1000000
+        if type(v) is not int or not 1000 <= v <= max_score or v % 100:
+            raise ValueError(f'起始点数必须为 1000–{max_score} 之间的整数，且为 100 的倍数')
         return v
 
     room_name: str

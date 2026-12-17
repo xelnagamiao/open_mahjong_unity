@@ -4,7 +4,46 @@ from unittest.mock import AsyncMock
 import pytest
 
 from .test_doubles import CHICKEN, presentation, state
-from .test_state import HAND, hand
+from .test_state import HAND, hand, ticks
+
+
+@pytest.mark.parametrize("action,tick", [("peng", "p"), ("gang", "g")])
+@pytest.mark.parametrize("tactical,reply", [(False, "pass"), (True, "pass"), (True, "hu_first"), (True, "hu_second")])
+def test_meld_announcement_and_recheck(action, tick, tactical, reply):
+    async def run():
+        gs = state(tactical_call=tactical)
+        gs.current_player_index = 0
+        gs.player_list[0].discard_tiles = [11]
+        hand(gs, 1, [11,11,11,12,13,14,15,16,22,23,24,35,35])
+        hand(gs, 2, [12,13,14,15,16,22,23,24,36,37,38,41,41])
+        hand(gs, 3, [13,13,15,15,17,17,19,21,23,25,27,29,31])
+        allowed = gs.check_discard_actions(11)
+        assert action in allowed[1] and "hu_first" in allowed[1] and "hu_second" in allowed[2]
+        revised = {1: {"action_type": "pass"}, 2: {"action_type": "pass"}}
+        responder = 1 if reply == "hu_first" else 2
+        revised[responder]["action_type"] = reply
+        gs.broadcast_tactical_recheck = AsyncMock()
+        gs.collect_action_responses = AsyncMock(return_value=(revised, {}))
+        await gs.resolve_discard_responses({1: {"action_type": action}, 2: {"action_type": "pass"}}, allowed)
+        assert gs.collect_action_responses.await_count == int(tactical)
+        assert not getattr(gs, "_tactical_silent_action", False)
+        expected = [(True, False)] if tactical else []
+        if reply == "pass":
+            expected.append((False, tactical))
+        else:
+            assert [winner["index"] for winner in gs.pending_winners] == [responder]
+            await gs.confirm_wins()
+        for conn in gs.game_server.user_id_to_connection.values():
+            infos = [p["do_action_info"] for p in conn.websocket.messages
+                     if p.get("do_action_info", {}).get("action_list") == [action]]
+            assert [(bool(i.get("is_claim")), bool(i.get("silent"))) for i in infos] == expected
+            if reply != "pass":
+                wins = [p["show_result_info"] for p in conn.websocket.messages if p.get("show_result_info")]
+                assert [(w["hepai_player_index"], bool(w.get("silent"))) for w in wins] == [(responder, False)]
+        assert [t[0] for t in ticks(gs) if t[0] in ("ca", "p", "g")] == ([tick] if reply == "pass" else ["ca"])
+        charges = [{0: -2, 1: 2, 2: 0, 3: 0}] if action == "gang" and reply == "pass" else []
+        assert [item["changes"] for item in gs.kong_ledger] == charges
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize("second,expected", [("pass",[1,2]), ("force_pass",[1])])

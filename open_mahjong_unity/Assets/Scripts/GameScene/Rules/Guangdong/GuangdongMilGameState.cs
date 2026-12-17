@@ -77,6 +77,10 @@ public sealed class GuangdongMilGameState : TurnBasedGameState {
     protected override void OnAskClaim(Response response) {
         var info = response.ask_other_action_info;
         if (info?.action_list == null || info.action_list.Length == 0 || askClock.IsClosed(info.action_tick)) return;
+        if (info.guangdong_tips != null) {
+            Accept(null, info.guangdong_tips);
+            RefreshStableTips();
+        }
         int bank = info.remaining_time;
         int? step = info.step_remaining;
         askClock.ApplyClaim(response, Session.RoomStepTime);

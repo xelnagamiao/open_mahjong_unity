@@ -146,6 +146,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
     /// 荣和 tick 推演：正确和牌写入和牌张；局中错和续局不写入手牌（展示由 BuildDisplayHand 拼）。
     /// </summary>
     private void ApplyRecordRonHuToHandState(List<string> tick, string action) {
+        if (tick.Count > 16 && tick[0] == "hu_riichi" && tick[16] == "1") return;
         int winnerIndex = ParseTickInt(tick, 1);
         if (RecordReplay?.TryApplyRecordRonHuHand != null
             && indexToPosition.TryGetValue(winnerIndex, out string winnerSeat)
@@ -1031,7 +1032,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             bool isMoGang = GameRecordJsonDecoder.ParseKanMoGangFlag(tick);
             List<int> removedTiles = GameRecordMeldCodec.ResolveAngangRemovedTiles(
                 tick, currentRecordPlayer.tileList, angangTile, isMoGang);
-            int[] combinationMask = GameRecordMeldCodec.BuildAngangMaskFromRemoved(removedTiles, ResolveRecordHepaiRuleKey());
+            int[] combinationMask = GameRecordMeldCodec.BuildAngangMaskFromRemoved(removedTiles, ResolveRecordHepaiRuleKey(), tick);
             currentRecordPlayer.combinationTiles.Add($"G{angangTile}");
             currentRecordPlayer.combinationMasks.Add(combinationMask);
             if (currentPlayerPosition == "self") {
@@ -1041,7 +1042,8 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             if (isMoGang || RecordReplay.ClearDrawSlotOnAnyKong) {
                 currentRecordPlayer.showHandDrawSlotActive = false;
             }
-            GameCanvas.Instance.ShowActionDisplay(currentPlayerPosition, "angang");
+            GameCanvas.Instance.ShowActionDisplay(currentPlayerPosition,
+                TableActionCatalog.MeldAnnouncement("angang", RecordRuleManifest?.RuleId, combinationMask));
             PlayRecordGangScoreChanges(tick);
             nextPlayerIndex = actingPlayerIndex;
         }
@@ -1246,6 +1248,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
                 "suurichi" => "四家立直",
                 "sanchahou" => "三家和流局",
                 "nagashi_mangan" => "流局满贯",
+                "nagashi_yakuman" => "流局役满",
                 _ => "流局",
             };
             int[] changes = ParseTickScoreChanges(tick, 2);
@@ -1549,7 +1552,10 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
             sb.AppendLine($"局制: {ReadGameTitleInt(gt, "exchange_round_count", 0)}局");
         else if (maxRound > 0) sb.AppendLine(ruleKey == "sichuan"
             ? $"局制: {ReadGameTitleInt(gt, "duplicate_round_count", maxRound * 4)} 副"
-            : "局制: " + RoundTextDictionary.GetMaxRoundText(ReadGameTitleString(gt,"sub_rule","") == NanchangGameState.StandardSubRule ? NanchangGameState.StandardSubRule : ruleKey, maxRound));
+            : "局制: " + RoundTextDictionary.GetMaxRoundText(
+                ReadGameTitleString(gt, "sub_rule", "") is string profile
+                    && (profile == NanchangGameState.StandardSubRule || profile == RegionalTurnGameState.KawuxingThree)
+                    ? profile : ruleKey, maxRound));
         if (gt.ContainsKey("hepai_limit")) {
             sb.AppendLine($"起和番: {ReadGameTitleInt(gt, "hepai_limit", 0)}{(ruleKey == "riichi" ? "（不含宝牌）" : "")}");
         }
@@ -1988,12 +1994,19 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
         // 「xx点」只显示番型收分；本场/场供仍留在下方玩家增减（score_changes）里
         bool isTsumo = huClass == "hu_self";
         bool isDealer = hepaiPlayerIndex == 0;
-        var scoreContext = new Riichi.RiichiHandContext(); scoreContext.ApplyRuleOptions(GetDetailedConfigSnapshot());
+        string recordSubRule = ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "").ToLowerInvariant();
+        var scoreContext = new Riichi.RiichiHandContext { IsAotenjou = recordSubRule == "riichi/aotenjou" };
+        scoreContext.ApplyRuleOptions(GetDetailedConfigSnapshot());
         int huScore = tick.Count > 12 && !string.IsNullOrEmpty(tick[12]) && tick[12] != "null" ? ParseTickInt(tick, 12)
-            : Riichi.RiichiScoreCalc.ResolveDisplayPoints(han, fu, isDealer, isTsumo, winnerDelta, honba, riichiSticksCollected, yaku, scoreContext.KiriageMangan, scoreContext.KazoeLimit, RecordPlayerCount, scoreContext.SanmaTsumo);
+            : scoreContext.IsAotenjou
+                ? Riichi.RiichiScoreCalc.CalculateAotenjouTotalScore(han, fu, isDealer, isTsumo,
+                    yaku != null && Array.Exists(yaku, y => RiichiFanText.FanValue(recordSubRule, y).Contains("役满")),
+                    scoreContext.AotenjouYakumanMode)
+                : Riichi.RiichiScoreCalc.ResolveDisplayPoints(han, fu, isDealer, isTsumo, winnerDelta, honba, riichiSticksCollected, yaku, scoreContext.KiriageMangan, scoreContext.KazoeLimit, RecordPlayerCount, scoreContext.SanmaTsumo);
         ApplyScoreDeltas(deltas, out Dictionary<int, int> playerToScoreBefore, out Dictionary<int, int> playerToScoreAfter);
 
         var extras = new RiichiEndResultExtras {
+            KansaiChips = tick.Count > 15 ? ParseTickScoreChanges(tick, 15) : null,
             Han = han,
             Fu = fu,
             AkaCount = akaCount,

@@ -31,7 +31,8 @@ internal static class ChangshaExchangeSixActions {
         string key = Key(word);
         if (key == "chi" || key.StartsWith("chi_")) return ActionWordKind.Chi;
         if (key == "peng") return ActionWordKind.Peng;
-        if (key == "gang") return ActionWordKind.MingGang;
+        // 他家打出的牌可用于明补，和明杠共用鸣牌过滤。
+        if (key == "gang" || key == "buzhang") return ActionWordKind.MingGang;
         if (key == "pass") return ActionWordKind.Pass;
         if (key == "hu_self") return ActionWordKind.Tsumo;
         if (key.StartsWith("hu_")) return ActionWordKind.Ron;

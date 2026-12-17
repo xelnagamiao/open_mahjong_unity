@@ -134,7 +134,8 @@ def _base_score(hand, melds, way, tile, multi_wait, allow_single_wait):
         return 0, ()
     if FLOWER_KONG not in melds:
         score, fans = shared.hepai_check(normalize(hand), melds, way,
-            shared.JOKER if tile in JOKERS else tile, multi_wait, allow_single_wait)
+            shared.JOKER if tile in JOKERS else tile, multi_wait, allow_single_wait,
+            exclude_joker_pair_last_copy=True)
         return score, tuple(fans)
     ordinary = tuple(m for m in melds if m != FLOWER_KONG)
     before = list(hand); before.remove(tile)

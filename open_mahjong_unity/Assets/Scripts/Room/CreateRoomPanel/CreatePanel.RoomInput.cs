@@ -5,6 +5,12 @@ public partial class CreatePanel {
     private static bool ReadRoomToggle(Toggle toggle, bool fallback = false) => toggle != null ? toggle.isOn : fallback;
 
     internal RoomCreationInput CaptureRoomCreationInput() {
+        var detailedConfig = BuildDetailedConfigValues(_ruleState);
+        if (_ruleState == NanchangGameState.RuleId) {
+            detailedConfig["upper_lower_jing"] = NanchangUpperLowerJingToggle && NanchangUpperLowerJingToggle.isOn;
+            detailedConfig["buried_mine"] = NanchangBuriedMineToggle && NanchangBuriedMineToggle.isOn;
+            detailedConfig["same_song"] = NanchangSameSongToggle && NanchangSameSongToggle.isOn;
+        }
         return new RoomCreationInput {
             Rule = _ruleState, SubRule = GetSelectedSubRule(), RoomName = roomNameInput.text.Trim(),
             Password = passwordInput.text.Trim(), RandomSeed = IsSichuanTraining ? SichuanTrainingSeedInput.text.Trim() : randomSeedInput.text.Trim(), EventId = _venueEventId,
@@ -21,7 +27,7 @@ public partial class CreatePanel {
             CuoheType = GetSelectedCuoheType(), HepaiWayIndex = HepaiWayDropdown.value,
             HepaiLimitText = HepaiLimitInput.text.Trim(), HepaiLimitVisible = InputHepaiLimitToggle.gameObject.activeSelf,
             StartingScoreText = RiichiStartingScoreInput != null ? RiichiStartingScoreInput.text.Trim() : "",
-            DetailedConfig = BuildDetailedConfigValues(_ruleState),
+            DetailedConfig = detailedConfig,
             AllowKuikae = KuikaeToggle != null && !KuikaeToggle.isOn,
             OpenXiru = ReadRoomToggle(XiruToggle, DefaultsOf(_ruleState).TryGetValue(CreateRoomKeys.OpenXiru, out var xiru) && (bool)xiru),
             OpenTobi = ReadRoomToggle(TobiToggle, DefaultsOf(_ruleState).TryGetValue(CreateRoomKeys.OpenTobi, out var tobi) && (bool)tobi),
@@ -55,7 +61,13 @@ public partial class CreatePanel {
             NoJokerBonus = HuahunRules.BonusValue(HuahunBonusDropdown ? HuahunBonusDropdown.value : 0),
             BlackFlowerProgressive = ReadRoomToggle(BlackFlowerProgressiveToggle, true),
             GuangdongMinimumScore = ReadRoomToggle(GuangdongMinimumScoreToggle, true),
+            GuangdongHorseCount = guangdongHorseCount ? guangdongHorseCount.value : 0,
+            GuangdongDiscardMultiplier = guangdongDiscardMultiplier ? guangdongDiscardMultiplier.value + 1 : 1,
+            GuangdongChickenDiscard = ReadRoomToggle(guangdongChickenDiscard),
+            GuangdongChow = ReadRoomToggle(guangdongChow, true),
             TuidaoPingjiZimoNoChow = ReadRoomToggle(TuidaoPingjiZimoNoChowToggle),
+            GuangdongDisableDiscardWin = ReadRoomToggle(guangdongDisableDiscardWin),
+            TuidaoDisableReady = ReadRoomToggle(tuidaoDisableReady),
             ShanghaiQing3Hun2Peng2 = ReadRoomToggle(ShanghaiQing3Hun2Peng2Toggle),
             ShanghaiTianQiao = ReadRoomToggle(ShanghaiTianQiaoToggle),
             ShanghaiLajiheDadiao = IsShanghaiQiaoma && ReadRoomToggle(InputHepaiLimitToggle) && ReadRoomToggle(ShanghaiLajiheDadiaoToggle),

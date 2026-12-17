@@ -5,6 +5,7 @@ import {
   IS_MOBILE_ANY,
 } from './constants'
 import type { WaitDisplay } from './WaitDisplay'
+import { Tile } from './Tile'
 import { getGameFontFamily } from '../fontLoader'
 import { locale, roundLabelKey, tr } from '../../../i18n'
 import { translateFanName, translateRuleText } from '../../../i18n/fanNames'
@@ -49,6 +50,8 @@ export class Display extends Container {
   private readonly textEntries = new Map<string, MyText | Graphics>()
   private indicatorList: Graphics[] = []
   private onPanelClick: (() => void) | null = null
+  private readonly doraLayer = new Container()
+  private doraTileIds: number[] = []
 
   constructor(parent: Container) {
     super()
@@ -58,6 +61,8 @@ export class Display extends Container {
     bg.fill({ color: FRONT_COLOR })
     bg.stroke({ color: BORDER_COLOR, width: LINE_WIDTH })
     this.addChild(bg)
+    this.doraLayer.y = -TILE_WIDTH * 1.5
+    this.addChild(this.doraLayer)
 
     parent.addChild(this)
   }
@@ -117,6 +122,32 @@ export class Display extends Container {
     for (const key of this.textEntries.keys()) {
       this.removeText(key)
     }
+    this.setDoraIndicators([])
+  }
+
+  setDoraIndicators(tileIds: number[]): void {
+    if (this.doraTileIds.length === tileIds.length
+      && this.doraTileIds.every((tileId, index) => tileId === tileIds[index])) return
+    this.doraTileIds = [...tileIds]
+    for (const tile of this.doraLayer.removeChildren()) {
+      tile.destroy({ children: true })
+    }
+    this.removeText('doraLabel')
+    if (tileIds.length === 0) return
+
+    this.addText('doraLabel', tr('宝牌指示牌'), 0, -0.78, 0, 130, false, 0x000000, true)
+    const scale = 0.34
+    const tileWidth = TILE_WIDTH * scale
+    const gap = TILE_WIDTH * 0.06
+    const totalWidth = tileIds.length * tileWidth + Math.max(0, tileIds.length - 1) * gap
+    tileIds.forEach((tileId, index) => {
+      const tile = Tile.newInvisible(tileId)
+      tile.show()
+      tile.setInputEnabled(false)
+      tile.scale.set(scale)
+      tile.x = -totalWidth / 2 + tileWidth / 2 + index * (tileWidth + gap)
+      this.doraLayer.addChild(tile)
+    })
   }
 
   // ── Score & round ────────────────────────────────────────────────

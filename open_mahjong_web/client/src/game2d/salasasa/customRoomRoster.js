@@ -1,5 +1,5 @@
 export function roomCapacity(room) {
-  return room.max_player || (room.sub_rule === 'riichi/sanma' ? 3 : 4)
+  return room.max_player || (['riichi/sanma', 'riichi/kansai'].includes(room.sub_rule) ? 3 : 4)
 }
 
 export function canStartCustomRoom(room, userId) {

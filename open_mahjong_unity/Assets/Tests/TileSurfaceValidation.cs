@@ -99,11 +99,49 @@ public static class TileSurfaceValidation {
 
         var settings = Resources.FindObjectsOfTypeAll<Salasasa.Home.SettingsStyleCollection>().Single(s=>s.gameObject.scene.IsValid());
         foreach(var page in settings.AuthoredPages.Where(p=>p.category==2)) {
-            var row=page.controls.Single(f=>f.key=="DoraHintsRow"); var neighbor=page.controls.Single(f=>f.key=="TileCornerLabelsRow");
-            Check(row.options.All(b=>b.transform.IsChildOf(row.root)) && row.dropdown.transform.IsChildOf(row.root),"theme " + page.variant + " dora controls own references");
-            Check(row.UseSegments,"theme " + page.variant + " dora setting paints its segmented selection");
-            Check(row.root.anchoredPosition.x>=neighbor.root.anchoredPosition.x+neighbor.root.rect.width && Mathf.Abs(row.root.anchoredPosition.y-neighbor.root.anchoredPosition.y)<.01f,"theme " + page.variant + " settings do not overlap");
+            Check(page.controls.All(f=>f.key!="DoraHintsRow"),"theme " + page.variant + " follows room dora tips without a local override");
         }
+        var displayPrefab=Resources.Load<GameObject>(Salasasa.Home.SettingsStyleCollection.PageResource(0,2));
+        var displayPage=UnityEngine.Object.Instantiate(displayPrefab).GetComponent<Salasasa.Home.SettingsBakedPage>();
+        try {
+            var originalControls=displayPage.controls;
+            var meldSpacing=originalControls.Single(f=>f.key=="MeldSpacingRow").root;
+            var tileCorner=originalControls.Single(f=>f.key=="TileCornerLabelsRow").root;
+            Salasasa.Home.SettingsStyleCollection.LayoutPageFields(displayPage);
+            Check(Mathf.Abs(meldSpacing.anchoredPosition.y+96)<.01f&&Mathf.Abs(meldSpacing.anchoredPosition.x-538)<.01f,
+                "副露间距自动移入已删除宝牌提示留下的位置");
+            Check(Mathf.Abs(displayPage.sections[1].root.rect.height-150)<.01f,
+                "显示设置按实际行数自动收缩");
+
+            displayPage.controls=originalControls.Where(f=>f.key!="TileCornerLabelsRow").ToArray();
+            Salasasa.Home.SettingsStyleCollection.LayoutPageFields(displayPage);
+            Check(Mathf.Abs(meldSpacing.anchoredPosition.y+96)<.01f&&Mathf.Abs(meldSpacing.anchoredPosition.x)<.01f,
+                "移除设置项后，剩余字段自动填补空位");
+            Check(!tileCorner.gameObject.activeSelf&&Mathf.Abs(displayPage.sections[1].root.rect.height-150)<.01f,
+                "移除字段后隐藏旧控件并重排剩余字段");
+
+            displayPage.controls=originalControls.Where(f=>f.key!="TileCornerLabelsRow"&&f.key!="MeldSpacingRow").ToArray();
+            Salasasa.Home.SettingsStyleCollection.LayoutPageFields(displayPage);
+            Check(Mathf.Abs(displayPage.sections[1].root.rect.height-92)<.01f,
+                "删除整行设置后分组自动收缩");
+
+            displayPage.controls=originalControls;
+            Salasasa.Home.SettingsStyleCollection.LayoutPageFields(displayPage);
+            Check(Mathf.Abs(meldSpacing.anchoredPosition.y+96)<.01f&&Mathf.Abs(meldSpacing.anchoredPosition.x-538)<.01f
+                &&tileCorner.gameObject.activeSelf,"重新添加设置后副露间距回到正确位置");
+            Check(Mathf.Abs(displayPage.sections[1].root.rect.height-150)<.01f
+                &&Mathf.Abs(displayPage.sections[2].root.anchoredPosition.y+444)<.01f
+                &&Mathf.Abs(displayPage.content.rect.height-1416)<.01f,"分组、后续区域和滚动内容尺寸同步恢复");
+        } finally { UnityEngine.Object.DestroyImmediate(displayPage.gameObject); }
+        var audioPrefab=Resources.Load<GameObject>(Salasasa.Home.SettingsStyleCollection.PageResource(0,0));
+        var audioPage=UnityEngine.Object.Instantiate(audioPrefab).GetComponent<Salasasa.Home.SettingsBakedPage>();
+        try {
+            Salasasa.Home.SettingsStyleCollection.LayoutPageFields(audioPage);
+            var presentation=audioPage.GetComponent<Salasasa.Home.SettingsPagePresentation>();
+            Check(audioPage.panel.rect.height<540,"short settings categories shrink the panel to their content");
+            Check(Mathf.Abs(presentation.scroll.viewport.rect.height
+                -(audioPage.panel.rect.height-178))<.01f,"scroll viewport follows the resized panel frame");
+        } finally { UnityEngine.Object.DestroyImmediate(audioPage.gameObject); }
         var canvas=Resources.FindObjectsOfTypeAll<GameCanvas>().Single(s=>s.gameObject.scene.IsValid());
         var control=(RectTransform)canvas.transform.Find("GamePanel/GameSceneUI/SelfControl");
         var hand=(RectTransform)control.Find("HandCardsContainer");

@@ -34,7 +34,9 @@ public partial class CreatePanel {
         GuobiaoFlowersToggle, TianDiRenHeToggle, JinluoModeToggle, JokerMultiWaitToggle, BlackFlowerProgressiveToggle, pointerTipsToggle, doraTipsToggle, showMoqieHintToggle, BloodBattleToggle, ChangshaInitialSiXiToggle,
         ChangshaInitialBanBanHuToggle, ChangshaInitialQueYiSeToggle, ChangshaInitialLiuLiuShunToggle,
         ChangshaInitialSanTongToggle, ChangshaDealerBirdToggle, ChangshaBaseScoreNoDealerToggle,
-        WallWanToggle, WallTongToggle, WallSuoToggle, WallWindsToggle, WallDragonsToggle, WallFlowersToggle, YixingSevenPairsToggle, GuangdongMinimumScoreToggle, TuidaoPingjiZimoNoChowToggle
+        WallWanToggle, WallTongToggle, WallSuoToggle, WallWindsToggle, WallDragonsToggle, WallFlowersToggle, YixingSevenPairsToggle, GuangdongMinimumScoreToggle, TuidaoPingjiZimoNoChowToggle,
+        guangdongDisableDiscardWin, tuidaoDisableReady,
+        NanchangUpperLowerJingToggle, NanchangBuriedMineToggle, NanchangSameSongToggle
     };
     private Toggle[] RoomRoundToggles => new[] { gameTime1Button, gameTime2Button, gameTime3Button, gameTime4Button, unlimitedRoundsToggle };
 
@@ -130,6 +132,9 @@ public partial class CreatePanel {
             }
         }
         Bind(tipsToggle ? tipsToggle.transform : null);
+        Bind(NanchangUpperLowerJingToggle ? NanchangUpperLowerJingToggle.transform : null);
+        Bind(NanchangBuriedMineToggle ? NanchangBuriedMineToggle.transform : null);
+        Bind(NanchangSameSongToggle ? NanchangSameSongToggle.transform : null);
         Bind(InputHepaiLimitToggle ? InputHepaiLimitToggle.transform : null);
         Bind(InputHepaiLimitPlane ? InputHepaiLimitPlane.transform : null);
     }

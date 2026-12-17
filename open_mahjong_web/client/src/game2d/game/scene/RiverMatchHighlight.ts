@@ -2,6 +2,16 @@ import type { River } from './River'
 import type { Hand } from './Hand'
 import type { Tile } from './Tile'
 
+// Keep physical tile IDs for play, but compare red fives by face on hover.
+export function matchFace(tid: number): number {
+  switch (tid) {
+    case 0x10000 + 105: return 0x45
+    case 0x10000 + 205: return 0x65
+    case 0x10000 + 305: return 0xc5
+    default: return tid
+  }
+}
+
 /**
  * Unity Card3DHoverManager 的 2D 对应：悬停手牌时，高亮四家牌河和副露中的同类牌。
  */
@@ -21,7 +31,7 @@ export class RiverMatchHighlight {
   }
 
   highlight(tid: number): void {
-    const key = tid > 0 ? tid : 0
+    const key = tid > 0 ? matchFace(tid) : 0
     if (this.currentTid === key) {
       this.apply()
       return
@@ -41,7 +51,7 @@ export class RiverMatchHighlight {
 
   syncTile(tile: Tile): void {
     if (tile.destroyed) return
-    tile.setMatchHighlight(this.currentTid > 0 && tile.tid === this.currentTid)
+    tile.setMatchHighlight(this.currentTid > 0 && matchFace(tile.tid) === this.currentTid)
   }
 
   private apply(): void {

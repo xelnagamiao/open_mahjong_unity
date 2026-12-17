@@ -1,21 +1,31 @@
-import eventRoomCatalog from '../../../shared/eventRoomCatalog.json' with { type: 'json' }
 import displayCatalog from '../../../shared/ruleDisplayCatalog.json' with { type: 'json' }
 
-// The event room selector follows the Unity lobby order but only offers a subset.
-// Insert the remaining lobby families before their next event room option.
-const additionalRulesBefore = {
-  hongque: ['shanghai'],
-  guizhou: ['zhongyong', 'free'],
-  new_chinese: ['vietnamese', 'filipino'],
-}
-const eventRules = eventRoomCatalog.rules.map(option => option.value)
-const roomOrder = eventRules.flatMap(rule => [
-  ...(additionalRulesBefore[rule] ?? []).filter(id => !eventRules.includes(id)),
-  rule,
-])
-const positions = new Map(roomOrder.map((rule, index) => [rule, index]))
-const positionOf = group => positions.get(group.rule) ?? roomOrder.length
+// Unity CreateRoomRuleTextConfigCatalog includes rules unavailable in event rooms.
+const roomOrder = [
+  'guobiao', 'riichi', 'qingque', 'sichuan', 'changsha', 'taiwan',
+  'classical', 'hongkong', 'shanghai', 'hongque', 'zhongyong', 'guizhou',
+  'yixing', 'shanxi', 'hangzhou', 'hongzhong', 'guangdong', 'changchun',
+  'jiujiang', 'nanjing', 'malaysia', 'shenyang', 'wenzhou', 'wuhan',
+  'nanchang', 'shangrao', 'duocai', 'beijing', 'fuzhou', 'singapore',
+  'vietnamese', 'filipino', 'xiangshan', 'kawuxing', 'free', 'new_chinese',
+]
 
-export const rulebookGroups = displayCatalog.rules
-  .map(group => group.rule === 'beijing' ? { ...group, label: '北京麻将' } : group)
-  .sort((left, right) => positionOf(left) - positionOf(right))
+const roomLabels = {
+  'shangrao/standard': '飞宝麻将',
+  'fuzhou/standard': '福州十六张',
+  'kawuxing/standard': '四人制',
+  'kawuxing/three_player': '三人制',
+}
+
+const groups = new Map(displayCatalog.rules.map(group => [group.rule, group]))
+export const rulebookGroups = roomOrder.map(rule => {
+  const group = groups.get(rule)
+  return {
+    rule,
+    label: rule === 'beijing' ? '北京麻将' : group.label,
+    subRules: group.subRules.map(sub => ({
+      ...sub,
+      label: roomLabels[sub.sub_rule] ?? sub.label,
+    })),
+  }
+})

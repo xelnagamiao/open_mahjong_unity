@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { kansaiTilesPlugin } from './scripts/kansai-tiles.mjs'
 import vue from '@vitejs/plugin-vue'
 import send from 'send'
 import { mcrSeoPlugin } from './scripts/vite-mcr-seo.mjs'
@@ -108,7 +109,7 @@ function skipManualGamePackages() {
 }
 
 export default defineConfig({
-  plugins: [vue(), localWebGLPreview(), skipManualGamePackages(), rulePublicationPlugin(), mcrSeoPlugin(), cloudflareAnalyticsPlugin()],
+  plugins: [vue(), kansaiTilesPlugin(), localWebGLPreview(), skipManualGamePackages(), rulePublicationPlugin(), mcrSeoPlugin(), cloudflareAnalyticsPlugin()],
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src')

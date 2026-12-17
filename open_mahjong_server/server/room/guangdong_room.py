@@ -8,6 +8,7 @@ from pydantic import Field, StrictBool, StrictInt, field_validator, ValidationIn
 from .room_validators import GBRoomValidator
 from .tuidao_room import TuidaoRoomValidator, create_tuidao_room
 from ..game_calculation.guangdong.config import SUB_RULE, DOUBLES_SUB_RULE, normalize_config
+from ..game_calculation.guangdong import standard
 from ..game_calculation.tuidao.rules import SUB_RULE as TUIDAO_SUB_RULE
 from ..response import Response
 
@@ -15,6 +16,7 @@ from ..response import Response
 FIXED_OPTIONS = (
     "use_flowers", "claim_protection", "open_cuohe", "tian_di_ren_he",
 )
+GUANGDONG_PROFILES = (SUB_RULE, DOUBLES_SUB_RULE, standard.SUB_RULE)
 
 
 def enforce_guangdong_tactical(room):
@@ -70,11 +72,44 @@ class GuangdongMilRoomValidator(GBRoomValidator):
         return value
 
 
+class GuangdongStandardRoomValidator(GBRoomValidator):
+    sub_rule: str = standard.SUB_RULE
+    game_round: StrictInt = 2
+    round_timer: StrictInt
+    step_timer: StrictInt
+    tips: StrictBool = True
+    tourist_limit: StrictBool = False
+    allow_spectator: StrictBool = True
+    count_tips: StrictBool = False
+    pointer_tips: StrictBool = True
+    use_flowers: StrictBool = False
+    claim_protection: StrictBool = False
+    open_cuohe: StrictBool = False
+    tactical_call: StrictBool = False
+    tian_di_ren_he: StrictBool = False
+    hepai_limit: StrictInt = 0
+    detailed_config: dict[str, Any] = Field(default_factory=dict, validate_default=True)
+
+    @field_validator("detailed_config", mode="before")
+    @classmethod
+    def valid_config(cls, value):
+        return standard.normalize_config(value)
+
+    @field_validator(*FIXED_OPTIONS, "tactical_call", "hepai_limit")
+    @classmethod
+    def fixed_off(cls, value):
+        if value:
+            raise ValueError("广东麻将（标准）不支持此通用选项")
+        return value
+
+
 def GuangdongRoomValidator(**config):
     """Select before validating so a Tuidao config cannot become a joker room."""
     sub_rule = config.get("sub_rule", TUIDAO_SUB_RULE)
     if sub_rule == TUIDAO_SUB_RULE:
         return TuidaoRoomValidator(**config)
+    if sub_rule == standard.SUB_RULE:
+        return GuangdongStandardRoomValidator(**config)
     if sub_rule in (SUB_RULE, DOUBLES_SUB_RULE):
         if config.get("game_round", 2) not in (1, 2, 3, 4):
             raise ValueError("广东花鬼牌局长度必须为4、8、12或16局")
@@ -90,7 +125,7 @@ async def create_guangdong_room(
     **fixed_options,
 ):
     if gameround is None:
-        gameround = 2 if sub_rule in (SUB_RULE, DOUBLES_SUB_RULE) else 4
+        gameround = 2 if sub_rule in GUANGDONG_PROFILES else 4
     # Keep old calls without a sub-rule on the existing, unchanged Tuidao path.
     if sub_rule == TUIDAO_SUB_RULE:
         try:
@@ -156,7 +191,7 @@ async def create_guangdong_room(
 async def handle_create_guangdong_room(server, connection_id, message, websocket):
     response = await create_guangdong_room(
         server.room_manager, connection_id, room_name=message.get("roomname", ""),
-        gameround=message.get("gameround", 2 if message.get("sub_rule") in (SUB_RULE, DOUBLES_SUB_RULE) else 1),
+        gameround=message.get("gameround", 2 if message.get("sub_rule") in GUANGDONG_PROFILES else 1),
         password=message.get("password", ""),
         roundTimerValue=message.get("roundTimerValue", 20), stepTimerValue=message.get("stepTimerValue", 5),
         tips=message.get("tips", True), random_seed=message.get("random_seed", 0),

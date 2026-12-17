@@ -6,7 +6,7 @@ from pydantic import Field, StrictBool, StrictInt, field_validator, model_valida
 from .room_validators import GBRoomValidator
 from ..response import Response
 
-from ..game_calculation.duocai.config import SUB_RULES, RULE_VERSION as EDITION, normalize_config as normalize_duocai_config
+from ..game_calculation.duocai.config import STARTING_SCORES, SUB_RULES, RULE_VERSION as EDITION, normalize_config as normalize_duocai_config
 
 SUB_RULE = SUB_RULES[0]
 
@@ -14,7 +14,7 @@ SUB_RULE = SUB_RULES[0]
 class DuocaiRoomValidator(GBRoomValidator):
     sub_rule: str = SUB_RULE
     game_round: StrictInt = 4
-    starting_score: StrictInt = 40000
+    starting_score: StrictInt = STARTING_SCORES[SUB_RULE]
     round_timer: StrictInt = 20
     step_timer: StrictInt = 5
     tips: StrictBool = True
@@ -38,18 +38,15 @@ class DuocaiRoomValidator(GBRoomValidator):
         return value
 
     @model_validator(mode="after")
-    def fixed_rounds(self):
+    def fixed_profile(self):
         expected = 2 if self.sub_rule == "duocai/riichi" else 4
         if self.game_round != expected:
             raise ValueError("夺彩国标采用全庄，立直采用东南战")
+        score = STARTING_SCORES[self.sub_rule]
+        if 'starting_score' in self.model_fields_set and self.starting_score != score:
+            raise ValueError(f"当前夺彩子规则起始点数固定为{score}点")
+        self.starting_score = score
         return self
-
-    @field_validator("starting_score")
-    @classmethod
-    def fixed_points(cls, value):
-        if value != 40000:
-            raise ValueError("夺彩始点固定40000")
-        return value
 
     @field_validator("detailed_config", mode="before")
     @classmethod

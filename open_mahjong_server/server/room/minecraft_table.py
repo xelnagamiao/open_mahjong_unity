@@ -63,24 +63,42 @@ class TableRegistry:
                                     challenge=challenge, end=time.monotonic() + 60)
         return dict(type="room/minecraft_bind", success=True, table=table, challenge=challenge, ticket=ticket)
 
+    def _end_seat_display(self, *, actor=None, lease=None):
+        for key, view in list(self.displays.items()):
+            if not view.personal or not ((actor is not None and view.actor is actor)
+                                         or (lease is not None and view.lease == lease)):
+                continue
+            view.closed = True
+            view.pending.clear()
+            # The stream notifies live sharers during finalization.
+            view.call_ready.set()
+            del self.displays[key]
+
     def bind(self, body):
         ticket = body.get("ticket")
         entry = self.tickets.get(ticket) if _valid(_secret, ticket) else None
         if not entry or (entry["table"], entry["challenge"]) != (body.get("table"), body.get("challenge")):
             raise ValueError("座位验证已过期")
         del self.tickets[ticket]
+        self._end_seat_display(actor=entry["actor"])
         for key in [k for k, v in self.bindings.items() if v["actor"] is entry["actor"]]:
             del self.bindings[key]
         lease = secrets.token_urlsafe(32)
         entry["end"] = time.monotonic() + 1800
         self.bindings[lease] = entry
-        return dict(lease=lease, uid=entry["uid"], name=entry["actor"].username,
-                    capabilities=self.capabilities())
+        reply = dict(lease=lease, uid=entry["uid"], name=entry["actor"].username,
+                     capabilities=self.capabilities())
+        if body.get("seat_display") is True:
+            from .minecraft_display import SeatDisplay
+            key = secrets.token_hex(16)
+            display = self.displays[key] = SeatDisplay(self, lease)
+            reply.update(seat_display=dict(table=key, token=display.token))
+        return reply
 
     def capabilities(self):
         from .room_router import supported_create_room_types
         return dict(
-            protocol=2,
+            protocol=2, table_status=1, public_board=1,
             create_types=supported_create_room_types(),
             blocked_sub_rules=sorted(_blocked_sub_rules),
             seat_counts=[2, 3, 4],
@@ -216,6 +234,7 @@ class TableRegistry:
             for lease in body["seats"]:
                 if isinstance(lease, str):
                     self.bindings.pop(lease, None)
+                    self._end_seat_display(lease=lease)
         # Save the receipt before sending state. Retries never create a second room.
         await self.server.room_manager._broadcast_room_info(room["room_id"])
         return result
@@ -225,8 +244,18 @@ class TableRegistry:
         actor = self.server.players.get(connection_id)
         if not isinstance(nonce, str) or len(nonce) != 32 or actor is None:
             return False
-        return any(display.open and display.respond(actor, nonce, message.get("accept"))
+        if message.get("revoke") is True:
+            for display in self.displays.values():
+                display.revoke(actor, nonce)
+            return True
+        return any(display.open and display.respond(actor, nonce, message.get("accept"), message.get("live") is True)
                    for display in self.displays.values())
+
+    def offer_calls(self, state, packet):
+        for display in self.displays.values():
+            if display.open and ((display.personal and display.board and display.current() is state)
+                                 or (not display.personal and display.room.get("active_gamestate_id") == state.gamestate_id)):
+                display.offer_calls(state, packet)
 
 def registry(server):
     if not hasattr(server, "minecraft_table_registry"):

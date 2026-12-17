@@ -16,7 +16,7 @@
         <slot name="after-sub-rule" />
         <div v-if="isHuahun" class="huahun-description">
           <p>{{ HUAHUN_DESCRIPTION }}</p>
-          <el-button @click="showHuahunRules = true">规则书</el-button>
+          <el-button tag="a" :href="HUAHUN_RULEBOOK.url" target="_blank" rel="noopener">规则书</el-button>
         </div>
       </div>
       <div v-else-if="section === 'main'" class="gb-room-config-main">
@@ -136,21 +136,17 @@
         </el-form-item>
       </div>
     </template>
-    <el-dialog v-model="showHuahunRules" title="国标（花混癞子）规则书" width="min(760px, 92vw)" append-to-body>
-      <p v-for="line in HUAHUN_RULE_TEXT" :key="line" class="huahun-rule-line">{{ line }}</p>
-    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { locale, tr } from '@/i18n'
 import { translateRuleText } from '@/i18n/fanNames'
 import DuplicateRoomField from '@/components/DuplicateRoomField.vue'
-import { HUAHUN_DESCRIPTION, HUAHUN_RULE_TEXT } from '@/utils/guobiaoHuahun.js'
+import { HUAHUN_DESCRIPTION, HUAHUN_RULEBOOK } from '@/utils/guobiaoHuahun.js'
 import { supportsGuobiaoOpeningWins, updateGuobiaoRoomConfig } from '@/utils/guobiaoRoomConfig.js'
 
-const showHuahunRules = ref(false)
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
@@ -214,7 +210,6 @@ function patch(key, value) {
   margin-bottom: 12px;
 }
 .huahun-description p { margin: 0 0 10px; }
-.huahun-rule-line { line-height: 1.8; margin: 0 0 16px; }
 .gb-room-config {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

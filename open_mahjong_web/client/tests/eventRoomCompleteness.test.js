@@ -27,7 +27,7 @@ test('creation selectors follow Unity lobby order by rule id, retaining supporte
     'wenzhou', 'wuhan', 'nanchang', 'shangrao', 'duocai', 'beijing', 'fuzhou', 'singapore', 'new_chinese',
   ])
   assert.deepEqual(riichiModes.map(option => option.value), [
-    'riichi/standard', 'riichi/langyong', 'riichi/sanma', 'riichi/washizu',
+    'riichi/standard', 'riichi/langyong', 'riichi/aotenjou', 'riichi/sanma', 'riichi/kansai', 'riichi/washizu',
     'riichi/washizu_realtime', 'riichi/washizu_doubles',
   ])
   const guobiaoOrder = ['standard', 'xiaolin', 'kshen', 'lanshi', 'blood_battle', 'sanma',

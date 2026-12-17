@@ -6,7 +6,8 @@ class Recording:
     def _update_record_counter_for_settlement(self, settlement, fan_ids):
         winner = self.player_list[settlement['winner']]
         winner.record_counter.win_turn += len(winner.discard_origin_tiles) + 1
-        winner.record_counter.win_score += settlement['points']
+        winner.record_counter.win_score += (settlement['score_changes'][settlement['winner']]
+                                            if self.variant == 'guobiao' else settlement['points'])
         if settlement['source'] == 'self_draw':
             winner.record_counter.zimo_times += 1
         else:
@@ -18,7 +19,7 @@ class Recording:
     def start_game_recording(self):
         record.init_game_record(self)
         self.game_record['game_title'].update(sub_rule=self.sub_rule, rule_version=self.rule_version,
-            detailed_config=dict(self.detailed_config), starting_score=40000, return_score=40000)
+            detailed_config=dict(self.detailed_config), starting_score=self.starting_score, return_score=self.starting_score)
         self.spectator_manager.record_game_title()
 
     def build_record_round_fields(self):
@@ -62,7 +63,8 @@ class Recording:
         for p in self.player_list:
             rank = order.index(p.player_index) + 1
             p.record_counter.rank_result = rank
-            results.append(dict(rank=rank, score=p.score, points=(p.score - 40000) / 1000))
+            points = p.score if self.variant == 'guobiao' else (p.score - self.starting_score) / 1000
+            results.append(dict(rank=rank, score=p.score, points=points))
         if self.game_record.get('game_title') is not None:
             self.game_record['game_title']['duocai_final_result'] = {p.original_player_index:r for p, r in zip(self.player_list, results)}
         return results

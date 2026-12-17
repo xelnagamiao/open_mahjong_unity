@@ -7,8 +7,8 @@ public static class DuocaiTileVisual {
     private static readonly Dictionary<int,Sprite> sprites=new Dictionary<int,Sprite>();
     private static readonly Dictionary<string,Sprite> colored=new Dictionary<string,Sprite>();
     private static readonly Dictionary<string,Sprite> bodies=new Dictionary<string,Sprite>();
-    public static bool IsCurrent(int tile)=>RuleRegistry.Current?.RuleId=="duocai"&&tile>=1000&&tile<5040;
-    public static bool IsColoredStandard(int tile)=>IsCurrent(tile)&&tile<4000;
+    public static bool IsCurrent(int tile)=>Riichi.RiichiTileUtil.IsKansaiColor(tile)||RuleRegistry.Current?.RuleId=="duocai"&&tile>=1000&&tile<5040;
+    public static bool IsColoredStandard(int tile)=>IsCurrent(tile)&&(tile<4000||Riichi.RiichiTileUtil.IsKansaiColor(tile));
     public static int ArtworkFace(int tile)=>IsColoredStandard(tile)?tile%1000:tile;
     public static string Badge(int tile)=>tile>=1000&&tile<2000?"金":tile>=2000&&tile<3000?"银":tile>=3000&&tile<4000?"赤":null;
     public static Texture2D Texture(int tile)=>DuocaiTiles.Joker(tile)?Resources.Load<Texture2D>("Duocai/Tiles/"+tile):Sprite(tile,true)?.texture;
@@ -27,7 +27,7 @@ public static class DuocaiTileVisual {
         var material=new Material(shader);var rect=source.rect;
         var mapping=Tile3D.ComputeSpriteTiling(source);
         material.SetVector("_Bounds",UnityEngine.Sprites.DataUtility.GetOuterUV(source));
-        material.SetColor("_Ink",tile<2000?new Color(.72f,.48f,.06f):tile<3000?new Color(.42f,.48f,.55f):new Color(.82f,.06f,.1f));
+        material.SetColor("_Ink",tile/1000==7?new Color(.04f,.32f,.90f):tile/1000==8||tile<2000?new Color(.72f,.48f,.06f):tile<3000?new Color(.42f,.48f,.55f):new Color(.82f,.06f,.1f));
         material.SetVector("_Rect",new Vector4(mapping.z,mapping.w,mapping.x,mapping.y));
         var target=RenderTexture.GetTemporary((int)rect.width,(int)rect.height,0,RenderTextureFormat.ARGB32);
         var previous=RenderTexture.active;

@@ -2,6 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAdminAuthStore } from '@/stores/adminAuth'
 import { useEventAdminAuthStore } from '@/stores/eventAdminAuth'
 import { usePlayerAuthStore } from '@/stores/playerAuth'
+import playerApi from '@/api/playerClient'
+import { ElMessage } from 'element-plus'
 import { watch } from 'vue'
 import { locale, tr, setLocale, restorePersistentLocale } from '@/i18n'
 import { requestedGameLocale } from '@/i18n/locale-utils.js'
@@ -77,10 +79,27 @@ const legacyRulebookSubRules = {
   'guobiao-huahun': 'guobiao/huahun',
   'guobiao-four-jokers': 'guobiao/four_jokers',
   'guobiao-transparent': 'guobiao/transparent',
+  kansai: 'riichi/kansai',
   washizu: 'riichi/washizu',
 }
 
+const minecraftHost = window.location.hostname === 'mc.salasasa.cn'
+const minecraftAdmin = () => import('@/views/MinecraftAdmin.vue')
 const routes = [
+  {
+    path: '/minecraft-admin', name: 'MinecraftAdmin', component: minecraftAdmin,
+    meta: { title: 'Minecraft 管理后台', noindex: true },
+  },
+  {
+    path: minecraftHost ? '/' : '/minecraft-download',
+    name: 'MinecraftDownload',
+    component: () => import('@/views/MinecraftDownload.vue'),
+    meta: {
+      title: 'Salasasa for Minecraft · 官方服务器',
+      description: '下载麻将、棋类和转播模组，加入 Salasasa Minecraft 官服，绑定 QQ 和正版 Java 版账号。',
+      canonical: 'https://mc.salasasa.cn/',
+    },
+  },
   ...STATIC_PAGES.map((page) => ({
     path: page.path,
     name: `Content-${page.family}-${page.locale}`,
@@ -94,10 +113,10 @@ const routes = [
     children: [
       { path: 'community', name: 'Community', component: () => import('@/views/Community.vue'), meta: { title: '社群', responsiveShell: true } },
       {
-        path: '',
+        path: minecraftHost ? 'platform' : '',
         name: 'Home',
         component: Home,
-        meta: { title: '欢迎访问 salasasa.cn', responsiveShell: true }
+        meta: { title: '欢迎访问 salasasa.cn' }
       },
       {
         path: 'login',
@@ -222,12 +241,6 @@ const routes = [
         meta: { title: 'iOS下载 - salasasa.cn', responsiveShell: true }
       },
       {
-        path: 'minecraft-download',
-        name: 'MinecraftDownload',
-        component: () => import('@/views/MinecraftDownload.vue'),
-        meta: { title: 'Salasasa for Minecraft - salasasa.cn' }
-      },
-      {
         path: 'guide',
         name: 'UsageGuide',
         component: UsageGuide,
@@ -289,7 +302,6 @@ const routes = [
   {
     path: '/library',
     component: LibraryLayout,
-    meta: { responsiveShell: true },
     children: [
       {
         path: '',
@@ -320,7 +332,6 @@ const routes = [
   {
     path: '/rule-research',
     component: LibraryLayout,
-    meta: { responsiveShell: true },
     children: [
       {
         path: '',
@@ -390,12 +401,12 @@ const routes = [
     component: () => import('@/views/lab/UnitySimLab.vue'),
     meta: { title: '国标 Unity 组件测试台（本地）', noindex: true }
   },
-  {
+  ...(import.meta.env.DEV ? [{
     path: '/lab/responsive-shell',
     name: 'ResponsiveShellLab',
     component: () => import('@/views/lab/ResponsiveShellLab.vue'),
     meta: { title: '响应式骨架验证台（本地）', noindex: true }
-  },
+  }] : []),
   {
     path: '/player-data',
     component: PlayerDataLayout,
@@ -465,6 +476,8 @@ const routes = [
       { path: 'users', name: 'AdminUsers', component: AdminUsers, meta: { title: '用户管理' } },
       { path: 'sponsors', name: 'AdminSponsors', component: AdminSponsors, meta: { title: '赞助玩家和特殊设定' } },
       { path: 'account-bans', name: 'AdminAccountBans', component: AdminAccountBans, meta: { title: '账号封禁名单' } },
+      { path: 'minecraft', name: 'AdminMinecraft', component: () => import('@/views/admin/MinecraftManagers.vue'), meta: { title: 'Minecraft 管理', noindex: true } },
+      { path: 'minecraft-bindings', name: 'AdminMinecraftBindings', component: minecraftAdmin, props: { siteAdmin: true }, meta: { title: 'Minecraft 管理后台', noindex: true } },
       { path: 'disconnect-scores', name: 'AdminDisconnectScores', component: AdminDisconnectScores, meta: { title: '掉线异常名单' } },
       { path: 'chat-history', name: 'AdminChatHistory', component: AdminChatHistory, meta: { title: '聊天记录' } },
       { path: 'titles', name: 'AdminTitles', component: AdminTitles, meta: { title: '头衔管理' } },
@@ -552,6 +565,7 @@ const routes = [
 function applySeoRoutes(routes, parentPath = '') {
   for (const route of routes) {
     const fullPath = (parentPath + (route.path || '')).replace(/\/+/g, '/').replace(/\/$/, '') || '/'
+    if (route.name === 'MinecraftDownload') continue
     const seo = seoEntryFor(fullPath)
     const noindex = noindexEntryFor(fullPath)
     if (seo || noindex) {
@@ -581,6 +595,28 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to, from, next) => {
+  const legacyMcPath = to.path.replace(/\/$/, '') === '/minecraft-download'
+  if (legacyMcPath && minecraftHost) {
+    return next({ path: '/', query: to.query, hash: to.hash, replace: true })
+  }
+  if (legacyMcPath && window.location.hostname === 'salasasa.cn') {
+    window.location.replace('https://mc.salasasa.cn/' + to.fullPath.slice(to.path.length))
+    return next(false)
+  }
+  if (to.name === 'MinecraftAdmin') {
+    const auth = usePlayerAuthStore()
+    if (!auth.loaded) await auth.fetchMe()
+    const login = { name: 'MinecraftDownload', query: { manage: '1' }, hash: '#account', replace: true }
+    if (!auth.isLoggedIn) return next(login)
+    try {
+      await playerApi.get('/minecraft-bindings/manage/access')
+      return next()
+    } catch (error) {
+      if (error.response?.status === 401) return next(login)
+      ElMessage.error(error.response?.data?.message || '无法核实 Minecraft 管理权限，请稍后重试。')
+      return next({ name: 'MinecraftDownload', replace: true })
+    }
+  }
   // A global guard also handles removing an explicit Android query on this route.
   const downloadRedirect = mobileDownloadRedirect(to, globalThis.navigator)
   if (downloadRedirect) return next(downloadRedirect)
@@ -588,7 +624,7 @@ router.beforeEach(async (to, from, next) => {
     typeof to.query.lang === 'string' ? { lang: to.query.lang } : {}
   ).toString())
   if (gameLocale) setLocale(gameLocale, { persist: false })
-  else if (!/^\/2d(?:\/|$)/.test(to.path)) restorePersistentLocale()
+  else if (to.name !== 'MinecraftDownload' && !/^\/2d(?:\/|$)/.test(to.path)) restorePersistentLocale()
   if (to.path.startsWith('/admin')) {
     const auth = useAdminAuthStore()
     if (to.meta.publicAdmin) {

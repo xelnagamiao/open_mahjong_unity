@@ -227,7 +227,7 @@ public partial class GameCanvas {
     private IEnumerator AnimateTableExchange(IReadOnlyDictionary<int, string> positions, int[] senders, int[] recipients,
             string subtitle, float remaining, float duration, int localPlayer = -1, int[] localOutgoing = null,
             int tileCount = 3, bool cardsFaceDown = false, bool parkedAtDeparture = false,
-            bool localAlreadyDown = false, AskHandActionGBInfo teamInfo = null) {
+            bool localAlreadyDown = false, AskHandActionGBInfo teamInfo = null, int[] publicFaces = null) {
         var routes = GetTableExchangeRoutes(positions, senders, recipients);
         if (routes.Length == 0 || !exchangePresentationRoot || duration <= 0 || tileCount < 1) yield break;
         bool straight = IsStraightExchange(routes);
@@ -236,7 +236,8 @@ public partial class GameCanvas {
             ? Vector2.SignedAngle(Vector2.up, SeatFront(routes[0].to) - SeatFront(routes[0].from)) : 0f;
         var direction = CreateSbrDirection(straight, clockwise, subtitle, arrowAngle);
         var group = direction.GetComponent<CanvasGroup>();
-        var packets = CreateTablePackets(routes, positions, direction, tileCount, localPlayer, localOutgoing);
+        var packets = CreateTablePackets(routes, positions, direction, tileCount, localPlayer, localOutgoing,
+            publicFaces: publicFaces);
         if (packets == null) yield break;
         AttachTeamExchangeBadges(packets, teamInfo, positions);
         packets.inFrontOfReceipt = parkedAtDeparture;
@@ -246,17 +247,17 @@ public partial class GameCanvas {
         do {
             float t = Mathf.Lerp(start, SbrExchangeSeconds, elapsed / duration);
             group.alpha = Mathf.InverseLerp(start, start + .14f, t);
-            packets.Place(SbrRollToBack(t), Mathf.InverseLerp(1.10f, 2.00f, t));
+            packets.Place(publicFaces == null ? SbrRollToBack(t) : 0, Mathf.InverseLerp(1.10f, 2.00f, t));
             yield return null;
             elapsed += Time.unscaledDeltaTime;
         } while (elapsed < duration);
-        packets.Place(1, 1);
+        packets.Place(publicFaces == null ? 1 : 0, 1);
         if (teamInfo != null) packets.owner.FollowBoard();
     }
 
     private SbrPacketLayout CreateTablePackets(TableExchangeRoute[] routes, IReadOnlyDictionary<int, string> positions,
             RectTransform reference, int tileCount, int localPlayer, int[] localOutgoing,
-            bool handsAlreadyReduced = false, bool parked = false) {
+            bool handsAlreadyReduced = false, bool parked = false, int[] publicFaces = null) {
         var table = Game3DManager.Instance;
         var pool = MahjongObjectPool.Instance;
         if (!table || !pool || positions == null || routes.Length == 0) return null;
@@ -276,7 +277,8 @@ public partial class GameCanvas {
             bool known = !GameSession.Current.IsRealtimeSpectator && from == "self" &&
                 route.sender == localPlayer && localOutgoing?.Length == tileCount;
             for (int i = 0; i < tileCount; i++) {
-                int id = known ? localOutgoing[i] : ConfigManager.BlankFaceImageId;
+                int id = publicFaces != null ? publicFaces[route.sender]
+                    : known ? localOutgoing[i] : ConfigManager.BlankFaceImageId;
                 GameObject tile = pool.CreatePresentationTile(id);
                 if (!tile) continue;
                 tile.name = $"Tile_{i}";

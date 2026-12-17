@@ -1,5 +1,6 @@
 RULE_VERSION = 'duocai-v1'
-SUB_RULES = ('duocai/guobiao', 'duocai/riichi')
+STARTING_SCORES = {'duocai/guobiao': 0, 'duocai/riichi': 40000}
+SUB_RULES = tuple(STARTING_SCORES)
 
 
 def normalize_config(value=None):

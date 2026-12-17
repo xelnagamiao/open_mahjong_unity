@@ -29,7 +29,7 @@ public static class SpectatorRoomPresentation {
         if (rule == "guobiao" || rule.StartsWith("guobiao/", StringComparison.Ordinal))
             rule = rule == "guobiao/sanma" ? rule : "guobiao/standard";
         else if (rule == "riichi" || rule.StartsWith("riichi/", StringComparison.Ordinal))
-            rule = rule == "riichi/sanma" ? rule : "riichi/standard";
+            rule = (rule == "riichi/sanma" || rule == "riichi/kansai") ? rule : "riichi/standard";
         string round = RoundTextDictionary.GetRoundName(rule, info.current_round.Value);
         if (round.StartsWith("第", StringComparison.Ordinal))
             return $"第{info.current_round.Value}/{total}{round[round.Length - 1]}";

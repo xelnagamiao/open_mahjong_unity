@@ -5,6 +5,8 @@ CHOWS = ("chi_left", "chi_mid", "chi_right")
 
 
 def declaration_actions(state, player):
+    if state.new_rule:
+        return []
     eligible = book.is_jingdiao(player.hand_tiles, player.combination_tiles, indicator=state.indicator)
     return ["nc_jingdiao"] if eligible else []
 
@@ -30,7 +32,7 @@ def legal_cuts(state, index):
     if p.declared_jingdiao:
         return set()
     tiles = set(p.hand_tiles)
-    if "peida" in p.tag_list:
+    if "peida" in p.tag_list and not state.new_rule:
         return tiles-set(book.jing_tiles(state.indicator)) or tiles
     return tiles
 
@@ -73,7 +75,7 @@ def claim_actions(state, actor, tile):
                 result[index].append("peng")
             if count == 3 and (not p.declared_jingdiao or state.jingdiao_after_kong(index,tile,"gang")):
                 result[index].append("gang")
-            if index == (actor+1)%4 and not p.declared_jingdiao:
+            if not state.new_rule and index == (actor+1)%4 and not p.declared_jingdiao:
                 for action in CHOWS:
                     needed = claim_tiles(action,tile)
                     if len(needed) == 2 and tuple(sorted(needed+[tile])) in book.SEQUENCES and all(t in p.hand_tiles for t in needed):
@@ -94,6 +96,6 @@ class ActionPolicy:
             "nanchang",
             hand,
             p.combination_tiles,
-            lambda: book.waiting_tiles(hand,p.combination_tiles,indicator=state.indicator),
-            extra=state.indicator,
+            lambda: book.waiting_tiles(hand,p.combination_tiles,indicator=state.indicator,natural=state.new_rule),
+            extra=None if state.new_rule else state.indicator,
         )

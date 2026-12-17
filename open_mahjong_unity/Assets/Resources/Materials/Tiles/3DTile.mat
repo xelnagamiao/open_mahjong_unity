@@ -151,7 +151,7 @@ Material:
     - _Surface: 0
     - _TableBgCoverFace: 0
     - _TableFaceAspect: 0.7518797
-    - _TableFaceBlend: 1
+    - _TableFaceBlend: 0
     - _TableFaceFallbackEnabled: 1
     - _TableFaceImageScale: 0.86
     - _TileLightDirectionBlend: 1
@@ -177,7 +177,7 @@ Material:
     - _FrontColor: {r: 1, g: 1, b: 1, a: 1}
     - _FrontEdgeColor: {r: 1, g: 1, b: 1, a: 1}
     - _FrontTilingOffset: {r: 1, g: 1, b: 0, a: 0}
-    - _SideColor: {r: 0.9019608, g: 0.9019608, b: 0.89411765, a: 1}
+    - _SideColor: {r: 1, g: 1, b: 1, a: 1}
     - _SideTilingOffset: {r: 1, g: 1, b: 0, a: 0}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _TableFaceColor: {r: 0.9607843, g: 0.9647059, b: 0.96862745, a: 1}

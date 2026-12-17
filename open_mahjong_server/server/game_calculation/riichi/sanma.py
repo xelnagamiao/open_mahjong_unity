@@ -5,11 +5,17 @@ REMOVED_TILES = frozenset(range(12, 19)) | {105}
 
 
 def starting_score(sub_rule):
-    return 35000 if sub_rule == SANMA else 50000 if sub_rule == 'riichi/langyong' else 25000
+    if sub_rule in (SANMA, 'riichi/kansai'):
+        return 35000
+    if sub_rule == 'riichi/langyong':
+        return 50000
+    if sub_rule == 'riichi/aotenjou':
+        return 120000
+    return 25000
 
 
 def player_count(sub_rule):
-    return 3 if sub_rule == SANMA else 4
+    return 3 if sub_rule in (SANMA, 'riichi/kansai') else 4
 
 
 def honba_total(count):

@@ -51,6 +51,21 @@ def _hongkong_sixteen_names():
 def fan_names(sub_rule):
     """返回字段 -> 显示名。未配置的规则不能冒用主规则番表。"""
     family = sub_rule.split("/")[0]
+    if sub_rule in ("kawuxing/standard", "kawuxing/three_player"):
+        from ..game_calculation.kawuxing import FANS
+        return _names(FANS)
+    if sub_rule == "xiangshan/standard":
+        from ..game_calculation.xiangshan import FANS
+        return _names(FANS)
+    if sub_rule == "new_chinese/four_seas":
+        from ..game_calculation.four_seas import FANS
+        return _names(FANS)
+    if sub_rule == "riichi/kansai":
+        from .riichi.store_riichi import FAN_NAME_TO_FIELD, KANSAI_FANS
+        omitted = {'自风·北', '场风·北', '三色同顺', '三色同顺（门清）', '三色同顺（食下）', '四暗刻单骑',
+                   '国士无双十三面', '纯正九莲宝灯', '开立直', '双倍开立直', '流局满贯', '大七星', '八连庄',
+                   '包牌', '一气通贯', '混全带幺九', '纯全带幺九', '混一色', '清一色'}
+        return {field: name for name, field in {**FAN_NAME_TO_FIELD, **KANSAI_FANS}.items() if name not in omitted}
     if family in ("guobiao", "riichi", "qingque", "classical"):
         from importlib import import_module
         mapping = import_module(f".{family}.store_{family}", __package__).FAN_NAME_TO_FIELD
@@ -69,6 +84,9 @@ def fan_names(sub_rule):
         if sub_rule == "changsha/exchange_six":
             names += ["十三将", "无对十三将", "全幺九", "报听", "明牌", "闷杠"]
         return _names(names)
+    if sub_rule == "guangdong/standard":
+        from ..game_calculation.guangdong.standard import FANS
+        return _names(name for name, _ in FANS.values())
     if sub_rule == "guangdong/mil2023-doubles":
         from ..game_calculation.guangdong.scoring import FANS
         return _names([*(value[0] for value in FANS.values()), "鸡和"])
@@ -85,7 +103,10 @@ def fan_names(sub_rule):
         from ..game_calculation.taiwan.fan import FAN_DEFINITIONS
         return _names(definition[0] for definition in FAN_DEFINITIONS.values())
     if sub_rule == "nanchang/standard":
-        return _names("平胡 精吊 德国 德中德 杠开 小七对 德国七对 大七对 十三烂 七星十三烂 天和 天和精吊 地和 地和精吊".split())
+        # Keep the existing stored count field while displaying the rulebook name.
+        return {"平胡": "平和", **_names("精吊 德国 德中德 杠开 小七对 德国七对 大七对 十三烂 七星十三烂 天和 天和精吊 地和 地和精吊".split())}
+    if sub_rule == "nanchang/new":
+        return _names("平和 小七对 大七对 十三烂 七星烂 天和 地和 庄家 自摸 抢杠 杠开".split())
     if sub_rule == "shanghai/qiaoma":
         return _names(QIAOMA_NAMES)
     if sub_rule == "hongkong/qingzhang":

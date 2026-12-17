@@ -4,6 +4,7 @@ using Newtonsoft.Json;
 
 public partial class GameRecordManager {
     internal RuleReplayModule CreateGuangdongMilReplayModule() => new RuleReplayModule("guangdong") {
+        ReservedWallTiles = IsGuangdongStandardRecord() ? 2 : 0,
         Reset = ResetGuangdongRecordState,
         Clear = () => {
             GuangdongLocalTips.Clear(true);
@@ -41,12 +42,14 @@ public partial class GameRecordManager {
     private GuangdongPublicState recordGuangdongState;
     private GuangdongResult recordGuangdongResult;
     private GuangdongHorses recordGuangdongHorses;
-    private bool IsGuangdongMilRecord() => GuangdongMilRules.IsMil(ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", ""));
+    private bool IsGuangdongMilRecord() => GuangdongMilRules.UsesGuangdongProtocol(ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", ""));
+    private bool IsGuangdongStandardRecord() => ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "") == GuangdongStandardHints.SubRule;
     private void ResetGuangdongRecordState() {
         GuangdongLocalTips.Clear(true);
         var subRule = ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "");
-        recordGuangdongState = GuangdongMilRules.IsMil(subRule) ? new GuangdongPublicState {
-            edition = subRule == GuangdongMilRules.Doubles ? GuangdongMilRules.DoublesVersion : GuangdongMilRules.Version,
+        recordGuangdongState = GuangdongMilRules.UsesGuangdongProtocol(subRule) ? new GuangdongPublicState {
+            edition = subRule == GuangdongStandardHints.SubRule ? GuangdongStandardHints.Edition
+                : subRule == GuangdongMilRules.Doubles ? GuangdongMilRules.DoublesVersion : GuangdongMilRules.Version,
             ghost_discard_counts = new int[4], kong_ledger = new List<GuangdongKongEntry>()
         } : null;
         recordGuangdongResult = null; recordGuangdongHorses = null;
@@ -62,7 +65,7 @@ public partial class GameRecordManager {
     private bool ApplyGuangdongRecordAction(IReadOnlyList<string> tick) {
         if (!IsGuangdongMilRecord() || tick == null || tick.Count == 0) return false;
         if (tick[0] == "liuju") RefreshGuangdongRecordTeamScores();
-        if (ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "") == GuangdongMilRules.SubRule)
+        if (IsGuangdongStandardRecord() || ReadGameTitleString(gameRecord?.gameTitle, "sub_rule", "") == GuangdongMilRules.SubRule)
             RemoveRecordedRonDiscardIfRequested(tick);
         if (tick.Count < 2 || tick[0] != "guangdong") return false;
         switch (tick[1]) {

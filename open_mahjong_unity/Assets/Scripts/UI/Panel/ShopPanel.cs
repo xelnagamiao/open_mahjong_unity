@@ -8,6 +8,7 @@ using UnityEngine;
 
 /// <summary>Authored shop; balances and ownership always come from the server.</summary>
 public sealed class ShopPanel : MonoBehaviour {
+    public const float DescriptionScrollSensitivity = 56f;
     public const string RewardRuleText = "在匹配对局中每完成一小局，获得0.05个萨拉币，例如国标麻将全庄战一共16小局，对局结束后获得0.8萨拉币。";
     public UnityEngine.UI.Button backdrop, closeButton, goodsTab, historyTab;
     public UnityEngine.UI.Button buyButton, decreaseButton, increaseButton, moreButton;
@@ -37,6 +38,7 @@ public sealed class ShopPanel : MonoBehaviour {
     private int? pendingHistoryPage;
     private ShopOffer[] offers = Array.Empty<ShopOffer>();
     private string selectedId;
+    private string renderedOfferId;
     private ShopCommand pending;
     private int openedUserId;
     private bool busy, showingHistory, hasMore, hasCatalog, hasHistory;
@@ -49,6 +51,7 @@ public sealed class ShopPanel : MonoBehaviour {
 
     private void Awake() {
         fade = GetComponent<Salasasa.Home.BakedModalFade>();
+        descriptionScroll.scrollSensitivity = DescriptionScrollSensitivity;
         backdrop.onClick.AddListener(Close); closeButton.onClick.AddListener(Close);
         goodsTab.onClick.AddListener(() => SetTab(false)); historyTab.onClick.AddListener(() => SetTab(true));
         buyButton.onClick.AddListener(Buy); moreButton.onClick.AddListener(More);
@@ -93,7 +96,7 @@ public sealed class ShopPanel : MonoBehaviour {
         quantityInput.SetTextWithoutNotify(IsPurchase ? pending.quantity.ToString() : "1");
         // The language can change while this panel is closed and unsubscribed.
         SyncRows(true);
-        RenderDetail(); UpdateControls();
+        RenderDetail(resetScroll: true); UpdateControls();
         if (IsPurchase) Status("上次购买结果未确认，请重试原购买");
         else Refresh();
     }
@@ -253,16 +256,21 @@ public sealed class ShopPanel : MonoBehaviour {
         RenderDetail(); UpdateControls();
     }
 
-    private void RenderDetail() {
+    private void RenderDetail(bool resetScroll = false) {
         var selected = Selected; detailRoot.SetActive(selected != null && !showingHistory);
-        if (selected == null) return;
+        if (selected == null) { renderedOfferId = null; return; }
         var item = selected.item;
         SetLabelText(detailName, PlatformText.Get(item.name));
         SetLabelText(detailKind, PlatformText.Get(Kind(item)));
-        SetLabelText(detailDescription, PlatformText.Get(item.description ?? ""));
-        descriptionScroll.StopMovement();
-        var content = descriptionScroll.content;
-        content.anchoredPosition = new Vector2(content.anchoredPosition.x, 0);
+        var description = PlatformText.Get(item.description ?? "");
+        bool descriptionChanged = detailDescription.text != description;
+        SetLabelText(detailDescription, description);
+        if (resetScroll || descriptionChanged || renderedOfferId != selected.offer_id) {
+            descriptionScroll.StopMovement();
+            var content = descriptionScroll.content;
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, 0);
+        }
+        renderedOfferId = selected.offer_id;
         ConfigManager.SetInventoryIcon(detailIcon, item); detailIcon.enabled = detailIcon.sprite != null;
         AvatarFrameGraphic.Apply(detailIcon, item.slot == "avatar_frame" ? item.item_id : -1);
         detailArtwork.gameObject.SetActive(!detailIcon.enabled); detailArtwork.SetKind(string.IsNullOrEmpty(item.slot) ? 2 : 3);

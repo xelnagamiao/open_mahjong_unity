@@ -21,15 +21,28 @@ public partial class GameRecordManager {
     /// static：冷启动时 GamePanel 被关掉，GameRecordManager.Awake 可能尚未执行，Instance 为空时仍需能登记会话。
     /// </summary>
     private static string _delayedSpectatorGamestateId = "";
+    private static double _delayedSpectatorPreparedAt = 0;
+    private const double PendingDelayedSpectatorTimeoutSeconds = 12.0;
     public static int DelayedSpectatorSessionVersion { get; private set; }
 
     /// <summary>已请求加入延时观战但尚未收到 record_init（或尚未进入 IsSpectating）。</summary>
-    public bool HasPendingDelayedSpectatorSession =>
-        !string.IsNullOrEmpty(_delayedSpectatorGamestateId) && !IsSpectating;
+    public bool HasPendingDelayedSpectatorSession => HasPendingDelayedSpectatorSessionStatic;
 
-    /// <summary>供 Instance 尚未就绪时判断是否有待加入的延时观战。</summary>
-    public static bool HasPendingDelayedSpectatorSessionStatic =>
-        !string.IsNullOrEmpty(_delayedSpectatorGamestateId);
+    /// <summary>供 Instance 尚未就绪时判断是否有待加入的延时观战（超时自动失效，防止网络异常永久锁死）。</summary>
+    public static bool HasPendingDelayedSpectatorSessionStatic {
+        get {
+            if (string.IsNullOrEmpty(_delayedSpectatorGamestateId)) return false;
+            if (Instance != null && Instance.IsSpectating) return false;
+            if (_delayedSpectatorPreparedAt > 0
+                && Time.realtimeSinceStartupAsDouble - _delayedSpectatorPreparedAt > PendingDelayedSpectatorTimeoutSeconds) {
+                _delayedSpectatorGamestateId = "";
+                _delayedSpectatorPreparedAt = 0;
+                DelayedSpectatorSessionVersion++;
+                return false;
+            }
+            return true;
+        }
+    }
 
     private Coroutine autoPlayCoroutine;
     private float autoPlaySpeed = 1.0f;
@@ -50,13 +63,21 @@ public partial class GameRecordManager {
     public static void PrepareDelayedSpectatorSession(string gamestateId) {
         if (string.IsNullOrEmpty(gamestateId)) return;
         _delayedSpectatorGamestateId = gamestateId;
+        _delayedSpectatorPreparedAt = Time.realtimeSinceStartupAsDouble;
         DelayedSpectatorSessionVersion++;
     }
 
     public static void ClearDelayedSpectatorSession() {
         NetworkManager.Instance?.ClearMatchSpectatorSession();
         _delayedSpectatorGamestateId = "";
+        _delayedSpectatorPreparedAt = 0;
         DelayedSpectatorSessionVersion++;
+    }
+
+    /// <summary>仅当当前待加入目标与给定 gamestateId 一致（或未指定）时清理，避免旧请求的延迟失败回包误清新请求。</summary>
+    public static void ClearDelayedSpectatorSessionIfMatching(string gamestateId) {
+        if (!string.IsNullOrEmpty(gamestateId) && _delayedSpectatorGamestateId != gamestateId) return;
+        ClearDelayedSpectatorSession();
     }
 
     /// <summary>延时观战推送是否属于当前会话（message_info.title = gamestate_id）。</summary>

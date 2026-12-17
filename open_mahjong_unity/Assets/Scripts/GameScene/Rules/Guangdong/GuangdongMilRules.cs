@@ -11,6 +11,7 @@ internal static class GuangdongMilRules {
     internal const string MinimumScoreKey = "guangdong_require_minimum_score";
     internal const string Description = "MIL《广东麻将（推广）竞赛规则（试行2023版）》：140张，梅兰竹菊为鬼牌，留手不补花；不吃、不报听，头跳。至少2番，默认同时满足4分起和；自摸翻剩余牌墙前4马，不足不补，流局退杠分。平台补则：无鬼×2与每张出鬼×2连续相乘，出2鬼且无鬼为×8。";
     internal static bool IsMil(string subRule) => subRule == SubRule || subRule == Doubles;
+    internal static bool UsesGuangdongProtocol(string subRule) => IsMil(subRule) || subRule == GuangdongStandardHints.SubRule;
     internal static bool IsGhost(int tile) => tile >= 55 && tile <= 58;
     internal static Dictionary<string, object> Detail(bool minimum = true, bool doubles = false) => new Dictionary<string, object> {
         {"edition",doubles ? DoublesVersion : Version},{"wildcards",true},{"minimum_fan",2},{"minimum_score",4},{"horse_count",doubles ? 0 : 4},{"require_minimum_score",doubles || minimum}

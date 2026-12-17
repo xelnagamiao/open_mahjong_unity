@@ -102,15 +102,8 @@ class HandFlow:
         elif phase == P.BAO_REVEAL:
             if window.get("broadcast_complete") is False or self._timing_now() < window["deadline"]:
                 raise ValueError("宝牌展示尚未结束")
-            if self.supplements and self.bao_discarded_three_times():
-                result = self.reveal_bao()
-            elif getattr(self, "_bao_resume_turn", None) is not None:
-                index, after_call = self._bao_resume_turn
-                self._bao_resume_turn = None
-                result = self.turn(index, after_call=after_call)
-            else:
-                self.bao_offers = [i for i in self.ready_order if self.quote(i, self.bao, "seen")]
-                result = self.next_bao_offer()
+            self.bao_offers = [i for i in self.ready_order if self.quote(i, self.bao, "seen")]
+            result = self.next_bao_offer()
         elif phase == P.BAO:
             index = window["player"]
             if responses[index]["action_type"] == "hu_self":
@@ -194,18 +187,13 @@ class HandFlow:
         return self.next_bao_offer()
 
     def bao_discarded_three_times(self):
-        return bool(
-            self.bao
-            and self.visible_counts()[self.bao] >= 3
-            and self.visible_counts()[self.bao] > getattr(self, "_bao_visible_count_at_reveal", 0)
-        )
+        return bool(self.bao and self.visible_counts()[self.bao] >= 3)
 
     def reveal_bao(self):
         initial = not self.bao
         self.changed_bao = not initial
         self.bao = self.supplements.pop(self.rng.randrange(len(self.supplements)))
         self.bao_revision += 1
-        self._bao_visible_count_at_reveal = self.visible_counts()[self.bao]
         for p in self.player_list:
             if p.level == 4:
                 p.level = 3
@@ -219,6 +207,12 @@ class HandFlow:
         if self.bao_offers:
             index = self.bao_offers.pop(0)
             return self.window(P.BAO, index, actions={index: ["hu_self", "pass"]})
+        if self.supplements and self.bao_discarded_three_times():
+            return self.reveal_bao()
+        if getattr(self, "_bao_resume_turn", None) is not None:
+            index, after_call = self._bao_resume_turn
+            self._bao_resume_turn = None
+            return self.turn(index, after_call=after_call)
         index, tile = self.after_bao
         choices = empty_actions() if self.published_bao_cut else claim_actions(self, index, tile)
         if getattr(self, "discard_hu_checked", False):

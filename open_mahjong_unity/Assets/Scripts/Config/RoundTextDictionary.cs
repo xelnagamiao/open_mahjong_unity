@@ -41,7 +41,7 @@ public static class RoundTextDictionary {
     public static string GetRoundName(string rule, int currentRound) {
         if (rule == "guobiao/sanma") return ThreePlayerWindSeatRoundName(currentRound);
         if (rule == "guobiao/standard") return WindSeatRoundName(currentRound);
-        if (rule == "riichi/sanma") return RiichiRoundText.SanmaName(currentRound);
+        if ((rule == "riichi/sanma" || rule == "riichi/kansai")) return RiichiRoundText.SanmaName(currentRound);
         if (rule == "riichi/standard") return WindNumberRoundName(currentRound);
         var hook = RuleRegistry.Resolve(rule, rule)?.RoundName;
         return hook != null ? hook(currentRound) : $"第{currentRound}局";
@@ -89,6 +89,7 @@ public static class RoundTextDictionary {
         if (!int.TryParse(prefix, out int rounds)) {
             return "";
         }
+        if (rule == "kawuxing" && normalized.Substring(slash + 1) == "3") rule = "kawuxing/three_player";
         return GetMaxRoundText(rule, rounds);
     }
 }

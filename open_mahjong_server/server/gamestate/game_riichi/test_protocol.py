@@ -53,7 +53,7 @@ def test_reconnect_rob_kan_restores_claim_context_with_empty_river(kind):
         calls=sockets[101].websocket.send_json.call_args_list
         assert len(calls)==2
         claim=calls[0].args[0]['do_action_info'];ask=calls[1].args[0]['ask_other_action_info']
-        assert claim['is_claim'] and claim['action_list']==[kind]
+        assert claim['is_claim'] and claim['silent'] and claim['action_list']==[kind]
         assert ask['cut_tile']==g.jiagang_tile==claim['cut_tile']
         assert ask['action_tick']==g.server_action_tick
     asyncio.run(run())

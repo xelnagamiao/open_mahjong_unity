@@ -24,6 +24,12 @@ internal static class TuidaoRoomBuilder {
         if (!config.Validate(out string error, input.PasswordEnabled, input.RandomSeedEnabled)) {
             return RoomCreationRequest.Invalid($"创建房间失败: {error}");
         }
-        return RoomCreationRequest.Valid(config, network => network.Create_Guangdong_Room(config, input.GuangdongMinimumScore, input.TuidaoPingjiZimoNoChow));
+        var detail = input.SubRule == GuangdongStandardHints.SubRule
+            ? GuangdongStandardHints.Detail(input.GuangdongHorseCount, input.GuangdongDiscardMultiplier,
+                input.GuangdongChickenDiscard, input.GuangdongChow, input.GuangdongDisableDiscardWin)
+            : input.SubRule == TuidaoRuleBootstrap.SubRule
+                ? TuidaoRuleBootstrap.Detail(input.TuidaoPingjiZimoNoChow, input.GuangdongDisableDiscardWin, input.TuidaoDisableReady)
+                : GuangdongMilRules.Detail(input.GuangdongMinimumScore, input.SubRule == GuangdongMilRules.Doubles);
+        return RoomCreationRequest.Valid(config, network => network.Create_Guangdong_Room(config, detail));
     }
 }

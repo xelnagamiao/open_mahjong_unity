@@ -15,6 +15,8 @@ from .wenzhou_room import WenzhouRoomValidator, create_wenzhou_room
 from .nanchang_room import NanchangRoomValidator, create_nanchang_room
 from .shangrao_room import ShangraoRoomValidator, create_shangrao_room
 from .new_chinese_room import NewChineseRoomValidator, create_new_chinese_room
+from .xiangshan_room import XiangshanRoomValidator, create_xiangshan_room
+from .kawuxing_room import KawuxingRoomValidator, create_kawuxing_room
 from .beijing_room import BeijingRoomValidator, create_beijing_room
 from .duocai_room import DuocaiRoomValidator, create_duocai_room
 from .changchun_room import ChangchunRoomValidator
@@ -81,6 +83,8 @@ class RoomManager:
             "nanchang": NanchangRoomValidator,
             "shangrao": ShangraoRoomValidator,
             "new_chinese": NewChineseRoomValidator,
+            "xiangshan": XiangshanRoomValidator,
+            "kawuxing": KawuxingRoomValidator,
             "beijing": BeijingRoomValidator,
             "duocai": DuocaiRoomValidator,
             "hangzhou": HangzhouRoomValidator,
@@ -348,6 +352,12 @@ class RoomManager:
 
     async def create_NewChinese_room(self, player_id, **config):
         return await create_new_chinese_room(self, player_id, **config)
+
+    async def create_Xiangshan_room(self, player_id, **config):
+        return await create_xiangshan_room(self, player_id, **config)
+
+    async def create_Kawuxing_room(self, player_id, **config):
+        return await create_kawuxing_room(self, player_id, **config)
 
     async def create_Beijing_room(self, player_id, **config):
         return await create_beijing_room(self, player_id, **config)
@@ -1329,7 +1339,7 @@ class RoomManager:
                     hepai_limit=max(1, min(64, int(room_config.get("hepai_limit", 1)))),
                     red_dora=bool(room_config.get("red_dora", True)),
                     dora_tips=bool(room_config.get("dora_tips", True)),
-                    starting_score=room_config.get("starting_score", 35000 if sub_rule == "riichi/sanma" else 50000 if sub_rule == "riichi/langyong" else 25000),
+                    starting_score=room_config.get("starting_score", 35000 if sub_rule in ("riichi/sanma", "riichi/kansai") else 50000 if sub_rule == "riichi/langyong" else 120000 if sub_rule == "riichi/aotenjou" else 25000),
                     allow_kuikae=bool(room_config.get("allow_kuikae", False)),
                     open_xiru=bool(room_config.get("open_xiru", True)),
                     open_tobi=bool(room_config.get("open_tobi", True)),
@@ -1383,7 +1393,7 @@ class RoomManager:
                     **({"starting_score": room_config["starting_score"]} if rule in ("beijing", "new_chinese") and "starting_score" in room_config else {}),
                     **{key: room_config[key] for key in ("use_flowers", "open_cuohe", "tactical_call", "claim_protection", "tian_di_ren_he", "allow_spectator", "tourist_limit", "count_tips", "pointer_tips") if key in room_config},
                 )
-                hepai_limit = 5 if rule == "malaysia" else 1 if sub_rule != "nanchang/standard" and rule in ("jiujiang", "nanchang", "shangrao", "singapore") else 0
+                hepai_limit = 5 if rule == "malaysia" else 1 if sub_rule not in ("nanchang/standard", "nanchang/new") and rule in ("jiujiang", "nanchang", "shangrao", "singapore") else 0
             elif rule == "hongkong":
                 validated = self.room_validators["hongkong"](
                     **base_config, sub_rule=sub_rule, tips=tips,

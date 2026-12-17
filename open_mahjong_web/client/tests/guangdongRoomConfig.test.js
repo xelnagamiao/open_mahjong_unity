@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { existsSync } from 'node:fs'
 import { milRulebook } from '../src/constants/milRulebooks.js'
 import { createEventRoomForm, buildEventRoomSettings, eventRoomSettingsRows, eventRoomSettingsSummary } from '../src/utils/eventRoomSettings.js'
-import { GUANGDONG_DOUBLES, GUANGDONG_MIL_SUB_RULE, TUIDAO_SUB_RULE, guangdongDetail, guangdongProfiles } from '../src/utils/guangdongRoomConfig.js'
+import { GUANGDONG_DOUBLES, GUANGDONG_MIL_SUB_RULE, GUANGDONG_STANDARD, TUIDAO_SUB_RULE, guangdongDetail, guangdongProfiles } from '../src/utils/guangdongRoomConfig.js'
 const require = createRequire(import.meta.url)
 const { readRoomSettings, applyRoomSettingsChange } = require('../../server/utils/eventRoomSettings.js')
 const save = payload => {
@@ -34,7 +34,46 @@ test('旧广东默认仍为无癞推倒和，MIL2023默认启用4分门槛', () 
   assert.equal(eventRoomSettingsRows(payload).find(row => row.label === '起和条件').value, '至少2番，同时至少4分')
   form.require_minimum_score = false
   assert.equal(eventRoomSettingsRows(buildEventRoomSettings(form)).find(row => row.label === '起和条件').value, '至少2番')
-  assert.deepEqual(guangdongProfiles.map(p => p.value), [TUIDAO_SUB_RULE, GUANGDONG_MIL_SUB_RULE, GUANGDONG_DOUBLES])
+  assert.deepEqual(guangdongProfiles.map(p => p.value), [TUIDAO_SUB_RULE, GUANGDONG_MIL_SUB_RULE, GUANGDONG_DOUBLES, GUANGDONG_STANDARD])
+})
+
+test('广东标准建房默认、全部选项和规则书', () => {
+  const form = createEventRoomForm({ room_rule: 'guangdong', room_config: { sub_rule: GUANGDONG_STANDARD } })
+  assert.deepEqual(guangdongDetail(form), { edition: 'guangdong-standard', horse_count: 0, discard_multiplier: 1,
+    allow_chicken_discard: false, allow_chow: true, disable_discard_win: false })
+  for (const horse_count of [0, 1, 2]) for (const discard_multiplier of [1, 2]) {
+    Object.assign(form, { horse_count, discard_multiplier, allow_chicken_discard: true, allow_chow: false })
+    const payload = buildEventRoomSettings(form)
+    assert.equal(payload.room_config.tactical_call, false)
+    assert.deepEqual(buildEventRoomSettings(createEventRoomForm(save(payload))).room_config, payload.room_config)
+  }
+  assert.equal(guangdongProfiles.find(profile => profile.value === GUANGDONG_STANDARD).description, '')
+  assert.ok(existsSync(new URL('../public' + milRulebook('guangdong', GUANGDONG_STANDARD).url, import.meta.url)))
+})
+
+test('禁止点炮和牌与禁止报听分别保存，只进入适用的子规则', () => {
+  for (const sub_rule of [TUIDAO_SUB_RULE, GUANGDONG_STANDARD, GUANGDONG_MIL_SUB_RULE, GUANGDONG_DOUBLES]) {
+    const form = createEventRoomForm({ room_rule: 'guangdong', room_config: { sub_rule } })
+    assert.equal(form.disable_discard_win, false)
+    assert.equal(form.disable_ready, false)
+    for (const disable_discard_win of [false, true]) for (const disable_ready of [false, true]) {
+      Object.assign(form, { disable_discard_win, disable_ready, game_round: 2 })
+      const payload = buildEventRoomSettings(form)
+      const saved = save(payload)
+      const detail = saved.room_config.detailed_config
+      const hasDiscard = [TUIDAO_SUB_RULE, GUANGDONG_STANDARD].includes(sub_rule)
+      assert.equal(detail.disable_discard_win, hasDiscard ? disable_discard_win : undefined)
+      assert.equal(detail.disable_ready, sub_rule === TUIDAO_SUB_RULE ? disable_ready : undefined)
+      assert.deepEqual(buildEventRoomSettings(createEventRoomForm(saved)).room_config, payload.room_config)
+      assert.equal(eventRoomSettingsRows(saved).some(r => r.label === '禁止点炮和牌'), hasDiscard)
+    }
+    for (const key of ['disable_discard_win', 'disable_ready']) {
+      const supported = sub_rule === TUIDAO_SUB_RULE || (sub_rule === GUANGDONG_STANDARD && key === 'disable_discard_win')
+      for (const value of supported ? [null, 'true', 0] : [true]) {
+        assert.throws(() => save({ room_rule: 'guangdong', room_config: { sub_rule, detailed_config: { [key]: value } } }))
+      }
+    }
+  }
 })
 
 test('双打开房按八副分盘，锁定无马，规则书链接底本与补充细则', () => {

@@ -15,16 +15,36 @@ from ...room.guangdong_room import create_guangdong_room, GuangdongRoomValidator
 CHICKEN = [14, 15, 16, 21, 22, 23, 34, 35, 36, 41]
 
 
+@pytest.mark.parametrize("disable_discard_win", [False, True])
+@pytest.mark.parametrize("disable_ready", [False, True])
+def test_discard_and_ready_are_independent(disable_discard_win, disable_ready):
+    options = dict(disable_discard_win=disable_discard_win, disable_ready=disable_ready)
+    state = make_state(detailed_config=options)
+    assert options.items() <= state.build_record_round_fields()["detailed_config"].items()
+    player = hand(state, 1, HAND)
+    assert ("hu_first" in state.check_discard_actions(28)[1]) is not disable_discard_win
+    assert state.score_candidate(1, "robbing_kong", 28)
+    draw(player, 28)
+    assert "hu_self" in state.check_hand_actions(1)[1]
+    draw(hand(state, 0, HAND), 19)
+    assert bool(state.ready_candidate_cuts(0)) is not disable_ready
+    assert ("riichi_cut" in state.check_hand_actions(0)[0]) is not disable_ready
+    state.tiles_list = [19] * 13
+    hand(state, 1, HAND)
+    assert bool(state.score_candidate(1, "discard", 28)) is not disable_discard_win
+
+
 def test_default_and_legacy_configs_keep_option_off():
     for config in (None, {}, {"edition": "mil-tuidao-2024-om1", "fan_cap": 32, "wildcards": False}):
         assert normalize_tuidao_config(config)[KEY] is False
     assert make_state().pingji_zimo_no_chow is False
 
 
+@pytest.mark.parametrize("key", [KEY, "disable_discard_win", "disable_ready"])
 @pytest.mark.parametrize("value", [None, 0, 1, "false", "true", [], {}])
-def test_option_rejects_non_boolean_values(value):
+def test_option_rejects_non_boolean_values(key, value):
     with pytest.raises(ValueError, match="必须是布尔值"):
-        normalize_tuidao_config({KEY: value})
+        normalize_tuidao_config({key: value})
 
 
 @pytest.mark.parametrize("enabled", [False, True])

@@ -123,6 +123,7 @@ class ZhongyongGameState(HandFlow, RoundRecording):
         self.db_manager = db_manager
         self.gamestate_id = gamestate_id
         self.room_id = room_data["room_id"]
+        self.seat_count = len(room_data.get("player_list", ())) or 4
         self.tips = room_data.get("tips", False)
         self.count_tips = bool(room_data.get("count_tips", False))
         self.pointer_tips = bool(room_data.get("pointer_tips", True))
@@ -135,7 +136,7 @@ class ZhongyongGameState(HandFlow, RoundRecording):
         self.is_nanque = self.sub_rule == "zhongyong/nanque"
         self.winner_limit = 3 if self.is_nanque else 1
         self.discard_log = []
-        self.last_discard_offsets = [-1] * 4
+        self.last_discard_offsets = [-1] * self.seat_count
         self._final_result_pending = False
         self.action_policy = ZhongyongActionPolicy()
         self.settlement_policy = ZhongyongSettlementPolicy()
@@ -233,12 +234,12 @@ class ZhongyongGameState(HandFlow, RoundRecording):
         """
         try:
             self.start_game_recording()
-            while self.current_round <= self.max_round * 4:
+            while self.current_round <= self.max_round * self.seat_count:
                 self.initialize_round()
                 self.start_round_recording()
                 self.emit_game_start_payloads()
                 await self.flush_outbound_payloads()
-                self.open_action_window(self.begin_hand_action(self.current_player_index))
+                self.open_action_window(self.begin_round_play())
                 await self.flush_outbound_payloads()
                 while self.game_status != "END":
                     await vote_checkpoint(self)
@@ -246,7 +247,7 @@ class ZhongyongGameState(HandFlow, RoundRecording):
                     await self.flush_outbound_payloads()
                 self.finalize_round_recording()
                 await self.run_round_ready_phase(timeout=self.estimated_round_result_ready_timeout())
-                if self.current_round >= self.max_round * 4:
+                if self.is_match_finished():
                     break
                 self.advance_round_after_ready()
                 await self.flush_outbound_payloads()
@@ -258,6 +259,12 @@ class ZhongyongGameState(HandFlow, RoundRecording):
         except Exception as exc:
             logger.error("Nanque game loop failed, room_id=%s: %s", self.room_id, exc, exc_info=True)
             raise
+
+    def begin_round_play(self):
+        return self.begin_hand_action(self.current_player_index)
+
+    def is_match_finished(self):
+        return self.current_round >= self.max_round * self.seat_count
 
     async def cleanup_game_state(self) -> None:
         """Cancel the live loop task and outstanding bot work."""
@@ -1191,7 +1198,7 @@ class ZhongyongGameState(HandFlow, RoundRecording):
         self.opening_flow_interrupted = False
         self.bot_action_ticks = {}
         self.discard_log = []
-        self.last_discard_offsets = [-1] * 4
+        self.last_discard_offsets = [-1] * self.seat_count
         self._final_result_pending = False
         self.round_random_seed = self._derive_round_seed()
 
@@ -1200,35 +1207,3 @@ class ZhongyongGameState(HandFlow, RoundRecording):
         init_zhongyong_tiles(self)
         self.current_player_index = self.dealer_index
         self.game_status = "waiting_hand_action"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

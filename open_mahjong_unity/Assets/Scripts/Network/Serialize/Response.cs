@@ -4,6 +4,21 @@ using System.Collections.Generic;
 using Newtonsoft.Json;
 
 [System.Serializable]
+public sealed class RegionalTurnInfo {
+    public bool self_has_draw_slot;
+    public bool opening_action_taken;
+    public int[][] dealings, buried, revealed, first_waits_by_player, kong_reveals;
+    public int[] transfer, passed, sent_kong, natural_draws, first_waits, declared_ready;
+    public int[] ready_discards, passed_fan_by_player;
+    public Dictionary<int, int[]> ready_hands;
+    public int[][] passed_by_player;
+    public bool[] after_kong;
+    public bool discard_after_kong;
+    public string phase;
+    public int? payer, claim_tile, dealer;
+}
+
+[System.Serializable]
 public sealed class FourJokersHintSnapshot {
     public string sub_rule = "guobiao/four_jokers";
     public int[] hand, waits;
@@ -350,6 +365,7 @@ public class ShowResultInfo {
     // 立直责任支付说明：大明杠岭上包付时为责任者座位及原因。
     public int? pao_liable_player_index;
     public string pao_type;
+    public int[] kansai_chips;
     // 四川麻将：定缺完成广播携带的各家定缺花色 {player_index: suit(1万/2饼/3条)}
     public Dictionary<int, int> player_to_dingque;
     // 四川麻将·血战到底：本盘是否继续（多家和牌逐次结算）、本次和牌玩家、是否自摸
@@ -472,6 +488,7 @@ public class AskHandActionGBInfo {
 
 public class AskOtherActionGBInfo {
     public SbrExchangeWindow sbr_window;
+    public GuangdongTips guangdong_tips;
     public DuocaiChoice[] duocai_choices;
     public Dictionary<string,int[]> fuzhou_declaration_candidates; // 询问切牌后操作
     public string[] action_list; // 操作列表
@@ -617,6 +634,7 @@ public class WashizuDoublesInfo {
 }
 
 public class GameInfo {
+    public RegionalTurnInfo regional_turn;
     public NewChineseInfo new_chinese;
     public SanhuaInfo sanhua;
     public bool real_time;
@@ -1349,6 +1367,7 @@ public class Response {
     public LoginInfo login_info; // 返回登录信息
     public UserSettings user_settings; // 返回用户设置信息
     public string request_id;
+    public bool allow_live;
     public TitleState title_state;
     public RewardReceipt reward_receipt;
     public bool reward_retryable;

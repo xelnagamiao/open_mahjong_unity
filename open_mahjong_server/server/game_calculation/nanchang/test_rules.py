@@ -179,6 +179,64 @@ def test_bawang_jing_and_disabled_do_not_create_false_bawang():
     assert result["charges"][1] == [0]*4
 
 
+def test_optional_jing_settlements_are_separate_and_same_song_is_upper_only():
+    assert r.jing_value_with_options(36, 16, lower_indicator=15, same_song=True) == 2
+    assert r.jing_value_with_options(37, 16, lower_indicator=15, same_song=True) == 1
+    assert r.jing_value_with_options(25, 16, lower_indicator=15, same_song=True) == 0
+    result = r.jing_payments([[16], [26], [37], [45]], indicator=16,
+                             lower_indicator=45, same_song=True)
+    assert [group["name"] for group in result["groups"]] == ["上精·万门", "上精·筒门", "上精·条门", "下精"]
+    assert [group["bases"] for group in result["groups"]] == [[2,0,0,0], [0,2,0,0], [0,0,1,0], [0,0,0,2]]
+    assert result["changes"] == [2, 2, -6, 2]
+    assert sum(result["changes"]) == 0
+
+
+def test_same_song_uses_mil_payments_for_the_supplement_example_tiles():
+    # Keep only the tiles relevant to the upper six-character indicator.
+    owned = [[36,37,26,27], [16,16,36], [36,27], [36,27]]
+    result = r.jing_payments(owned, indicator=16, same_song=True)
+    assert result["changes"] == [2,18,-10,-10]
+
+
+@pytest.mark.parametrize("source,payer,after_kong,expected", [
+    ("discard", 2, False, [-8, 16, -4, -4]),
+    ("discard", 0, False, [-8, 16, -4, -4]),
+    ("self_draw", None, True, [-16, 48, -16, -16]),
+])
+def test_new_rule_base_multipliers_and_plain_shape_cap(source,payer,after_kong,expected):
+    score = r.score_new_hand(NORMAL, winning_tile=41, source=source,
+                             after_kong=after_kong, winner=1, dealer=0, payer=payer)
+    assert score["shape"] == "standard"
+    assert score["score_unit"] == "子"
+    assert score["changes"] == expected
+
+
+def test_new_rule_does_not_apply_plain_shape_cap_to_seven_pairs():
+    hand = [11,11,12,12,14,14,22,22,24,24,31,31,41,41]
+    score = r.score_new_hand(hand, winning_tile=41, source="discard",
+                             winner=1, dealer=0, payer=2)
+    assert score["shape"] == "seven_pairs"
+    assert score["changes"] == [-32, 64, -16, -16]
+
+
+@pytest.mark.parametrize("hand,fan,base", [
+    ([11]*3+[21]*3+[31]*3+[41]*3+[45]*2, "大七对", 16),
+    ([11,14,17,21,24,27,31,34,37,41,42,43,45,47], "十三烂", 8),
+    ([11,14,17,21,24,31,34,*range(41,48)], "七星烂", 32),
+])
+def test_new_rule_rob_kong_scores_other_natural_patterns(hand, fan, base):
+    quote = r.score_new_hand(hand, winning_tile=hand[-1], source="rob_kong", winner=0, payer=1)
+    assert quote["fan_values"] == {fan: base, "庄家": 2, "抢杠": 2}
+    assert quote["changes"] == [12 * base, -4 * base, -4 * base, -4 * base]
+
+
+def test_new_rule_fixed_heavenly_and_earthly_are_twenty_each():
+    heavenly = r.score_new_hand(NORMAL, winning_tile=41, source="self_draw", heavenly=True)
+    earthly = r.score_new_hand(NORMAL, winning_tile=41, source="discard", earthly=True, payer=0)
+    assert heavenly["fixed"] == earthly["fixed"] == 20
+    assert heavenly["changes"] == earthly["changes"] == [-20, 60, -20, -20]
+
+
 @pytest.mark.parametrize("kind,unit",[("angang",2),("jiagang",1),("gang",1)])
 def test_kongs_and_jing_kongs(kind,unit):
     assert r.kong_payments(1,kind,21,indicator=11) == [-unit,unit*3,-unit,-unit]

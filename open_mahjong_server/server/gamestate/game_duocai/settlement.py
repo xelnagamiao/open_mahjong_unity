@@ -35,7 +35,7 @@ class EndOfHand:
         detail = asdict(quote)
         detail['ura_revealed'] = self.variant == 'riichi' and bool(p.riichi)
         entry = dict(winner=winner, source=source, tile=tile, discarder=payer,
-                     points=changes[winner] - (1000 * self.riichi_sticks if self.variant == 'riichi' else 0),
+                     points=quote.fan if self.variant == 'guobiao' else changes[winner] - 1000 * self.riichi_sticks,
                      fan_ids=list(quote.entries), fan_names=list(quote.entries), fan_details=detail,
                      score_changes=changes, rule_version=self.rule_version, multi_ron=False,
                      recycle_discard=False, hu_order=1)
@@ -63,7 +63,8 @@ class EndOfHand:
         replacement = self.decks.replace_revealed(self.wall.revealed_jokers())
         continued = self.variant == 'riichi' and (winner == 0 or reason not in ('win', 'wall') or reason == 'wall' and 0 in tenpai)
         self.next_dealer = 0 if continued else 1
-        self.match_finishing = replacement['exhausted'] or any(p.score < 0 for p in self.player_list) or not continued and self.current_round >= self.max_round * 4
+        bankruptcy = self.variant == 'riichi' and any(p.score < 0 for p in self.player_list)
+        self.match_finishing = replacement['exhausted'] or bankruptcy or (not continued and self.current_round >= self.max_round * 4)
         if self.variant == 'riichi':
             self.honba = self.honba + 1 if continued or reason != 'win' else 0
             if self.match_finishing and self.riichi_sticks:

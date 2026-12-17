@@ -31,4 +31,5 @@ public class RiichiEndResultExtras {
     public int? PaoLiablePlayerIndex;
     /// <summary>责任支付原因，例如“大明杠岭上包付”。</summary>
     public string PaoType;
+    public int[] KansaiChips;
 }

@@ -1,7 +1,8 @@
 import {localHintRows} from './localHintSnapshots.js'
 export function parseNanchangFan(label) {
   const fields=String(label || '').split('|')
-  return fields.length>=4 && fields[0]==='NC' ? {name:fields[3],value:fields[1]+fields[2]} : null
+  if (fields.length < 4 || fields[0] !== 'NC') return null
+  return {name: fields[3] === '平胡' ? '平和' : fields[3], value: fields[1] + fields[2]}
 }
 const object=value=>{if(typeof value==='string'){try{return JSON.parse(value)}catch{return null}}return value && typeof value==='object' && !Array.isArray(value)?value:null}
 export function nanchangInfoAt(round,node) {
@@ -31,7 +32,8 @@ export function nanchangHint(wait) {
   const values=[...new Set(Object.values(wait.ron_points || {}).filter(p=>p>0))].sort((a,b)=>a-b)
   const low=wait.points_min>0?wait.points_min:values[0]??wait.points
   const high=wait.points_max>0?wait.points_max:values.at(-1)??wait.points
-  return {label:high>low?`${low}～${high}分`:`${wait.points}分`,kind:'dianhe'}
+  const unit=wait.unit || '分'
+  return {label:high>low?`${low}～${high}${unit}`:`${wait.points}${unit}`,kind:'dianhe'}
 }
 export function nanchangWaitData(round,node,seat,hand,snapshot,toTile) {
   const counts=new Map(),add=t=>counts.set(t,(counts.get(t)||0)+1)
@@ -40,7 +42,7 @@ export function nanchangWaitData(round,node,seat,hand,snapshot,toTile) {
     player.discard_pile.forEach(t=>add(toTile(t)))
     for(const meld of player.melds)(meld.physical_mask || []).forEach((t,i)=>{if(i%2)add(toTile(t))})
   }
-  const details=tiles=>nanchangWaitsAt(round,node,seat,tiles).map(wait=>({...nanchangHint(wait),tile:wait.tile,base_f:wait.status==='allowed'?wait.points:0,selfdrawn_f:wait.self_draw?wait.self_draw_points:0,unit:'分',remaining_count:Math.max(0,4-(counts.get(wait.tile)||0))}))
+  const details=tiles=>nanchangWaitsAt(round,node,seat,tiles).map(wait=>({...nanchangHint(wait),tile:wait.tile,base_f:wait.status==='allowed'?wait.points:0,selfdrawn_f:wait.self_draw?wait.self_draw_points:0,unit:wait.unit||'分',remaining_count:Math.max(0,4-(counts.get(wait.tile)||0))}))
   if(hand.length%3===1){const waits=details(hand);return waits.length?{type:'waits',details:waits}:null}
   if(hand.length%3!==2)return null
   const cuts=[...new Set(hand)].map(tile=>{const rest=[...hand];rest.splice(rest.indexOf(tile),1);return {discard_tile:tile,adds:details(rest)}}).filter(row=>row.adds.length)

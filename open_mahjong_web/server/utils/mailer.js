@@ -2,12 +2,14 @@ const nodemailer = require('nodemailer');
 const config = require('../config/config');
 
 let transporter = null;
+const timeouts = { connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000 };
 
 function getTransporter() {
   if (transporter) return transporter;
   const smtp = config.smtp;
   if (!smtp?.enabled) return null;
   transporter = nodemailer.createTransport({
+    ...timeouts,
     host: smtp.host,
     port: smtp.port,
     secure: smtp.secure,
@@ -67,4 +69,30 @@ async function sendPasswordResetCode({ to, code }) {
   });
 }
 
-module.exports = { sendMail, sendEmailBindCode, sendPasswordResetCode };
+async function verifySmtp() {
+  const tx = getTransporter();
+  if (!tx) throw new Error('SMTP_DISABLED');
+  await tx.verify();
+}
+
+function hasAlertBackup() {
+  const e = process.env;
+  return !!(e.ALERT_SMTP_HOST && e.ALERT_SMTP_USER && e.ALERT_SMTP_PASS && e.ALERT_SMTP_FROM);
+}
+
+async function sendAlert(message) {
+  try {
+    await sendMail(message);
+  } catch (error) {
+    if (!hasAlertBackup()) throw error;
+    const e = process.env;
+    const port = Number(e.ALERT_SMTP_PORT || 465);
+    const tx = nodemailer.createTransport({
+      ...timeouts, host: e.ALERT_SMTP_HOST, port, secure: port === 465, requireTLS: port !== 465,
+      auth: { user: e.ALERT_SMTP_USER, pass: e.ALERT_SMTP_PASS },
+    });
+    await tx.sendMail({ ...message, from: e.ALERT_SMTP_FROM });
+  }
+}
+
+module.exports = { sendMail, sendEmailBindCode, sendPasswordResetCode, verifySmtp, sendAlert, hasAlertBackup };

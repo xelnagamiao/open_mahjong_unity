@@ -256,7 +256,7 @@ def test_ledger_is_balanced_for_each_payment_grade(src):
                 detail=dict(source=src,base=grade,fan=5)
                 changes=rules.payments(detail,win,payer)
                 if src=="black":
-                    assert -changes[payer]==(high if 0 in (win,payer) else low)+(15 if win==0 else 10)
+                    assert -changes[payer] == (high + 15 if win == 0 else low + 10)
                     assert sum(v!=0 for v in changes)==2
                 else:
                     assert [-changes[i] for i in range(4) if i!=win]==[(high if 0 in (win,i) else low)+5 for i in range(4) if i!=win]
@@ -418,7 +418,7 @@ def test_consecutive_passes_are_by_face_and_new_bao_unlocks():
 
 
 @pytest.mark.parametrize("initial", [True, False])
-def test_bao_pauses_every_seat_and_existing_bao_does_not_retrigger(initial, monkeypatch):
+def test_each_bao_reveal_pauses_every_seat_before_continuing(initial, monkeypatch):
     async def run():
         s = table()
         hand = [11,11,14,14,22,22,25,25,33,33,36,36,41]
@@ -446,7 +446,7 @@ def test_bao_pauses_every_seat_and_existing_bao_does_not_retrigger(initial, monk
         showing = move(s, turn, {actor: dict(action_type="riichi_cut" if initial else "cut", TileId=18, cutClass=True)})
         wall = list(s.tiles_list)
         banks = [p.remaining_time for p in s.player_list]
-        for n, face in enumerate((19,)):
+        for n, face in enumerate((19, 41)):
             assert showing["status"] == P.BAO_REVEAL and s.bao == face
             assert s.waiting_players_list == [] and s._action_clocks == {}
             name = "new_chinese_bao_reveal" if initial and n == 0 else "new_chinese_bao_change"
@@ -475,10 +475,44 @@ def test_bao_pauses_every_seat_and_existing_bao_does_not_retrigger(initial, monk
             monkeypatch.setattr(asyncio, "sleep", finish_caption)
             s.outbound_payloads.clear()
             showing = await s.resolve_action_window(timeout=0)
-        assert showing["status"] == P.RESPONSE
-        assert s.bao_revision == (1 if initial else 2)
-        assert s.supplements == [41]
+        assert showing["status"] == P.BAO and showing["player"] == 3
+        assert s.bao_revision == (2 if initial else 3)
+        assert s.supplements == []
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("accept_first", [False, True])
+def test_exhausted_bao_offers_tongbao_before_revealing_again(accept_first, monkeypatch):
+    s = table()
+    s.bao, s.bao_revision, s.supplements = 15, 1, [19, 16]
+    prior_discards(s, 0, 15, 15, 19, 19, 19)
+    s.player_list[2].hand_tiles[-1] = 15
+    s.player_list[2].has_draw_slot = True
+    s.player_list[3].hand_tiles = [17, 18, 21, 21, 21, 31, 32, 33, 41, 41, 41, 46, 46]
+    s.player_list[1].hand_tiles = [17, 18, 22, 22, 22, 35, 36, 37, 42, 42, 42, 47, 47]
+    for seat in (3, 1):
+        s.player_list[seat].declared = True
+    s.ready_order = [3, 1]
+    monkeypatch.setattr(s.rng, "randrange", lambda size: 0)
+    w = start(s, s.turn(2))
+    w = move(s, w, {2: dict(action_type="cut", TileId=15, cutClass=True)})
+    assert w["status"] == P.BAO_REVEAL and s.bao == 19
+    w["deadline"] = s._timing_now() - 1
+    w = move(s, w, {})
+    assert w["status"] == P.BAO and w["player"] == 3
+    w = move(s, w, {3: "hu_self" if accept_first else "pass"})
+    if accept_first:
+        assert w["status"] == P.END
+        assert s.supplements == [16]
+        return
+    assert w["status"] == P.BAO and w["player"] == 1 and s.bao == 19
+    w = move(s, w, {1: "pass"})
+    assert w["status"] == P.BAO_REVEAL and s.bao == 16
+    w["deadline"] = s._timing_now() - 1
+    w = move(s, w, {})
+    assert w["status"] == P.BAO and w["player"] == 3
+    assert move(s, w, {3: "hu_self"})["status"] == P.END
+    assert s.deferred_hu_settlements[0]["fan_details"]["source"] == "bao_seen"
 
 
 def test_slow_bao_broadcast_reserves_full_caption_before_next_draw(monkeypatch):
@@ -561,7 +595,7 @@ def test_chow_ready_precedes_pung_and_forces_ready_cut(pung_first):
 
 
 @pytest.mark.parametrize(("bao", "earlier_discards"), [(11, 2), (12, 2), (11, 1)])
-def test_chow_ready_counts_the_claimed_discard_but_not_tiles_from_hand(bao, earlier_discards, monkeypatch):
+def test_chow_ready_counts_all_public_tiles_from_the_meld(bao, earlier_discards, monkeypatch):
     s = table()
     prior_discards(s, 1, *([bao] * earlier_discards))
     s.player_list[0].hand_tiles[-1] = 11
@@ -583,14 +617,6 @@ def test_chow_ready_counts_the_claimed_discard_but_not_tiles_from_hand(bao, earl
     assert s.visible_counts()[bao] == earlier_discards + 1
     now = w["deadline"]
     w = move(s, w, {})
-    if bao == 12:
-        assert w["status"] == P.RESPONSE and s.bao_revision == 1
-        assert s.bao == 12 and s.supplements == [45]
-        return
-    if earlier_discards == 2:
-        assert w["status"] == P.RESPONSE and s.bao_revision == 1
-        assert s.bao == 11 and s.supplements == [45]
-        return
     if earlier_discards == 1:
         assert w["status"] == P.RESPONSE and s.bao_revision == 1
         w = move(s, w, {})
@@ -601,13 +627,16 @@ def test_chow_ready_counts_the_claimed_discard_but_not_tiles_from_hand(bao, earl
     assert s.bao_revision == 2 and s.supplements == []
 
 
-def test_exposed_old_bao_meld_triggers_change_before_post_meld_cut(monkeypatch):
+def test_exposed_old_bao_meld_offers_tongbao_before_post_meld_cut(monkeypatch):
     s = table()
     s.bao, s.bao_revision = 14, 1
     s.supplements = [45, 46]
     prior_discards(s, 0, 14, 14)
     s.player_list[0].hand_tiles[-1] = 12
     s.player_list[1].hand_tiles = [13, 14, 11, 15, 16, 17, 18, 25, 26, 27, 28, 29, 31]
+    s.player_list[3].hand_tiles = [11, 11, 14, 14, 22, 22, 25, 25, 33, 33, 36, 36, 45]
+    s.player_list[3].declared = True
+    s.ready_order = [3]
     monkeypatch.setattr(s.rng, "randrange", lambda size: 0)
 
     w = start(s, s.opening_window())
@@ -621,6 +650,8 @@ def test_exposed_old_bao_meld_triggers_change_before_post_meld_cut(monkeypatch):
 
     w["deadline"] = s._timing_now() - 1
     w = move(s, w, {})
+    assert w["status"] == P.BAO and w["player"] == 3
+    w = move(s, w, {3: "pass"})
     assert w["status"] == P.AFTER_MELD and w["player"] == 1
     assert s._bao_resume_turn is None
 
@@ -712,18 +743,101 @@ def test_moqie_and_efficiency_bot():
 
 
 @pytest.mark.parametrize(("source", "winner", "payer", "expected"), [
+    ("discard", 1, 0, [-12, 34, -11, -11]),
     ("discard", 1, 3, [-12, 34, -11, -11]),
     ("discard", 0, 2, [36, -12, -12, -12]),
     ("self_draw", 1, None, [-14, 38, -12, -12]),
     ("self_draw", 0, None, [42, -14, -14, -14]),
     ("bao_draw", 1, None, [-18, 46, -14, -14]),
     ("bao_seen", 1, None, [-18, 46, -14, -14]),
-    ("black", 1, 0, [-29, 29, 0, 0]),
+    ("black", 1, 0, [-26, 26, 0, 0]),
     ("black", 1, 2, [0, 26, -26, 0]),
     ("black", 0, 2, [39, 0, -39, 0]),
 ])
 def test_published_payout_examples_with_ten_fan(source, winner, payer, expected):
     assert rules.payments(dict(source=source, base=0, fan=10), winner, payer) == expected
+
+
+@pytest.mark.parametrize("mode", ["discard", "rob"])
+@pytest.mark.parametrize(("dealer", "expected"), [(0, 46), (1, 69), (2, 46)])
+def test_black_quote_and_settlement_follow_winner_only(mode, dealer, expected):
+    s = table()
+    s.dealer_index = dealer
+    winner, payer = s.player_list[1], s.player_list[0]
+    winner.hand_tiles = [21, 22, 23, 27, 28, 29, 46]
+    winner.combination_tiles = ["k42", "s32"]
+    winner.combination_mask = [[1,42,0,42,0,42], [1,33,0,31,0,32]]
+    winner.declared = True
+    s.machine.transition(P.TURN)
+    if mode == "discard":
+        prior_discards(s, 0, 46)
+        s.machine.transition(P.RESPONSE)
+    else:
+        payer.declared = True
+        s.machine.transition(P.ROB_KONG)
+    quote = s.quote(1, 46, mode, 0)
+    assert (quote["source"], quote["fan"], quote["points"]) == ("black", 20, expected)
+    s.settle(1, 46, mode, 0)
+    entry, = s.deferred_hu_settlements
+    assert entry["points"] == expected
+    assert entry["score_changes"] == [-expected, expected, 0, 0]
+
+
+@pytest.mark.parametrize("tile", [19, *rules.HONORS])
+def test_seen_bao_pair_wait_uses_edge_grade(tile):
+    wind = "k43" if tile == 42 else "k42"
+    detail = rules.score([21,22,23,27,28,29,tile], [wind, "s32"], tile, "bao_seen", dealer=True)
+    assert detail["base"] == 0
+    assert rules.settlement_labels(detail)[0] == "通宝边和（8/4）"
+    if tile == 46:
+        assert detail["fans"] == {"全带幺": 20}
+        assert detail["points"] == 84
+        assert rules.payments(detail, 0) == [84, -28, -28, -28]
+
+
+@pytest.mark.parametrize("source", ["bao_seen", "bao_draw", "self_draw", "discard", "black"])
+def test_pair_wait_and_middle_wait_grades(source):
+    def grade(hand, melds, tile=46):
+        return rules.score(hand, melds, tile, source)["base"]
+
+    assert grade([46], ["k42","s32","s22","s28"]) == 1
+    assert grade([46], ["G42","s32","s22","s28"]) == 0
+    assert grade([46], ["k42","k21","k31","k29"]) == 2
+    assert grade([21,23,27,28,29,46,46], ["k42","s32"], 22) == 1
+    assert grade([11,11,14,14,22,22,25,25,33,33,36,36,46], []) == 3
+
+
+@pytest.mark.parametrize(("action", "tick"), [("jiagang", "jg"), ("gang", "g"), ("angang", "ag")])
+def test_kong_announces_once_and_records_one_meld(action, tick):
+    s = table()
+    p0, p1 = s.player_list[:2]
+    if action == "gang":
+        p0.hand_tiles[-1] = 11
+        p1.hand_tiles = [11,11,11,16,17,18,23,24,25,35,37,38,39]
+    else:
+        p0.hand_tiles = [15,16,17,18,23,24,25,35,37,38,11]
+        if action == "jiagang":
+            p0.combination_tiles, p0.combination_mask = ["k11"], [[1,11,0,11,0,11]]
+        else:
+            p0.hand_tiles.extend([11] * 3)
+    s.start_game_recording()
+    s.start_round_recording()
+    w = start(s, s.opening_window())
+    if action == "gang":
+        w = move(s, w, {0: dict(action_type="cut", TileId=11, cutClass=True)})
+        w = move(s, w, {1: action})
+    else:
+        w = move(s, w, {0: dict(action_type=action, target_tile=11)})
+    if action != "angang":
+        assert w["status"] == P.ROB_KONG
+        move(s, w, {})
+    calls = [(info["action_list"][0], bool(info.get("silent")))
+             for packet in s.outbound_payloads if (info := packet.get("do_action_info"))
+             and info.get("action_list") in (["declare_kan"], [action])]
+    expected = [] if action == "angang" else [("declare_kan", False)] * 4
+    assert calls == expected + [(action, action != "angang")] * 4
+    ticks = s.game_record["game_round"]["round_index_1"]["action_ticks"]
+    assert [t[0] for t in ticks if t[0] in ("g", "jg", "ag")] == [tick]
 
 
 def test_robbed_added_kong_chow_then_ordinary_ron_recycles_its_own_discard():

@@ -43,9 +43,22 @@ public static class NanchangClientValidation {
         var standardQuote = locked.Describe(pairs,45);
         Check((int)standardQuote["self_draw_points"]==143 && (string)standardQuote["status"]=="self_draw_only","locked natural pairs and single payment bonus");
         NanchangRuleBootstrap.Register();
+        Check(NanchangRuleBootstrap.StandardDescription.Contains(
+            "天和，且手牌中存在一张精牌，在去除该牌后手牌符合精吊牌型的要求"),
+            "standard heavenly jingdiao definition");
         var flat = new List<int> {11,12,13,14,15,16,22,23,24,31,32,47,41,41};
         Check((int)locked.Describe(flat,41)["self_draw_points"]==0,"locked pairs cannot switch to a flat hand");
         var manifest=RuleRegistry.Resolve("nanchang","nanchang/mil2026");
+        var newManifest = RuleRegistry.Resolve(NanchangGameState.RuleId, NanchangGameState.NewSubRule);
+        Check(newManifest.DefaultHepaiLimit == 0 && newManifest.MaxRoundText(2) == "8副", "new variant room rounds and minimum");
+        var newContext = new JObject {["index"]=1,["rule_version"]=NanchangGameState.NewVersion};
+        var newHand = new List<int> {11,12,13,14,15,16,22,23,24,31,32,33,41,41};
+        var newQuote = new NanchangLocal(new List<string>(), newContext).Describe(newHand,41);
+        Check((int)newQuote["self_draw_points"]==32 && (int)newQuote["points"]==16 && (string)newQuote["unit"]=="子", "new variant natural win and points hint");
+        newContext["missed_fan"] = 8;
+        Check((string)new NanchangLocal(new List<string>(), newContext).Describe(newHand,41)["status"]=="self_draw_only", "new variant missed win");
+        Check(NanchangTableIndicators.FieldState(new NanchangInfo {new_rule=true}).Tiles.Count==0, "new variant has no jing indicators");
+        Check(NanchangTableIndicators.FieldState(new NanchangInfo {indicator=16,secondary=17,lower_indicator=21}).Tiles.Last().TileId==21, "revealed lower jing indicator");
         Check(manifest?.OutboundChannel=="nanchang","registered rule and network channel");
         Check(manifest.GameStateFactory() is NanchangGameState,"independent state projection");
         Check(manifest.DefaultHepaiLimit==1 && !manifest.HasFlowerReplacement,"one fan and 136 physical tiles");
@@ -66,7 +79,12 @@ public static class NanchangClientValidation {
         Check(manifest.VisibleMeldTiles("G11",false).Length==0,"concealed kong privacy");
         Check(GameRecordMeldCodec.BuildAngangMaskFromRemoved(new[]{11,11,11,11},"nanchang/mil2026").SequenceEqual(new[]{2,11,2,11,2,11,2,11}),"concealed replay masks");
         Check(NanchangText.FanName("NC|2|番|德国七对")=="德国七对" && NanchangText.FanValue("NC|2|番|德国七对")=="2番","fan labels in settlement");
-        Check(NanchangText.FanValue("NC|40|分|天和精吊")=="40分","fixed hand label");
+        Check(NanchangText.FanName("NC|40|分|天和精吊")=="天和精吊"
+            && NanchangText.FanValue("NC|40|分|天和精吊")=="40分"
+            && NanchangText.FanName("NC|20|分|天和")=="天和"
+            && NanchangText.FanValue("NC|20|分|天和")=="20分","opening settlement labels from the server");
+        Check(NanchangText.FanName("NC|0|番|平和")=="平和"
+            && NanchangText.FanName("NC|0|番|平胡")=="平和","current and archived zero-fan labels");
         foreach(var entry in new[]{("unmet","未满足",WaitTileHint.KindNone),("below_minimum","未起和",WaitTileHint.KindNone),("self_draw_only","仅自摸",WaitTileHint.KindTsumoOnly),("allowed","12分",WaitTileHint.KindRon)}) {
             var hint=NanchangGameState.DescribeRow(new NanchangWait {status=entry.Item1,points=12,self_draw=true,self_draw_points=24});
             Check(hint.Label==entry.Item2 && hint.Kind==entry.Item3,"hint priority "+entry.Item1);
@@ -87,7 +105,7 @@ public static class NanchangClientValidation {
         Check(room.IsValid,"room builder accepts singles defaults");
         var packet=JObject.FromObject(RoomNetworkManager.BuildNanchangRequest((Qingque_Create_RoomConfig)room.Configuration,"1"));
         Check((string)packet["sub_rule"]=="nanchang/mil2026" && (string)packet["detailed_config"]["rule_version"]=="mil-nanchang-2026","create request version contract");
-        foreach (string subRule in new[]{NanchangGameState.SubRule,NanchangGameState.StandardSubRule}) {
+        foreach (string subRule in new[]{NanchangGameState.SubRule,NanchangGameState.StandardSubRule,NanchangGameState.NewSubRule}) {
             var profile = RuleRegistry.Resolve(NanchangGameState.RuleId,subRule);
             Check((bool)profile.CreateRoomDefaults[CreateRoomKeys.TacticalCall],subRule+" defaults to tactical claims");
             foreach (bool tactical in new[]{true,false}) {

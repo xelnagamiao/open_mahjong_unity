@@ -88,7 +88,7 @@ export function buildHomeStatsRows(stats) {
   }
   // 日麻局均点用玩家参赛样本数；首页总对局显示去重后的实际桌数。
   const personal = { ...stats, rule: 'riichi', total_games: stats.player_game_count };
-  return buildPlayerStatsRows(personal).filter(row => stats.rule !== 'riichi_sanma' || row.label !== '四位率').map(row => {
+  return buildPlayerStatsRows(personal).filter(row => !['riichi_sanma', 'riichi_kansai'].includes(stats.rule) || row.label !== '四位率').map(row => {
     if (row.label === '总对局') return { ...row, value: String(stats.total_games || 0), tip: '按已保存牌谱去重后的实际对局数。' };
     return row;
   });

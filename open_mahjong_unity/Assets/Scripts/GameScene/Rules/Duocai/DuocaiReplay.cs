@@ -111,6 +111,7 @@ public partial class GameRecordManager {
         if (tick.Count < 3 || tick[0] != "duocai" || tick[1] != "action") return;
         RefreshDuocaiRecordMelds();
         var record = JObject.Parse(tick[2]);
+        if ((bool?)record["silent"] == true) return;
         string word = (string)record["action"];
         if (TableActionCatalog.Resolve(word, "duocai")?.Announcement == null) return;
         if (!indexToPosition.TryGetValue((int)record["player"], out string seat)

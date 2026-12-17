@@ -12,7 +12,8 @@ namespace Riichi {
         public struct YakuEntry {
             public string Name;
             public int Han;
-            public bool IsBonus => Name == "宝牌" || Name == "赤宝牌" || Name == "里宝牌" || Name == "拔北宝牌";
+            public bool IsBonus => Name == "宝牌" || Name == "赤宝牌" || Name == "里宝牌" || Name == "拔北宝牌"
+                || Name == "北宝牌" || Name == "蓝宝牌" || Name == "金宝牌";
             public bool IsYakuman;
             public int YakumanMultiplier;
         }
@@ -37,6 +38,10 @@ namespace Riichi {
 
             if (shape == HandShape.Kokushi) {
                 DetectKokushi(sets, winTile, result);
+                if (_ctx.IsAotenjou && _ctx.AotenjouYakumanMode == "compound") {
+                    DetectContextYaku(result);
+                    DetectDora(sets, result);
+                }
                 Finalize(result);
                 return result;
             }
@@ -49,7 +54,7 @@ namespace Riichi {
             result.WaitType = DetermineWait(sets, winTile);
 
             DetectYakuman(sets, winTile, result);
-            if (result.YakumanMultiplier > 0) {
+            if (result.YakumanMultiplier > 0 && !(_ctx.IsAotenjou && _ctx.AotenjouYakumanMode == "compound")) {
                 Finalize(result);
                 return result;
             }
@@ -67,9 +72,20 @@ namespace Riichi {
             if (_ctx.IsChiihou && !result.Yaku.Any(y => y.Name == "地和")) result.Yaku.Add(new YakuEntry { Name = "地和", IsYakuman = true, YakumanMultiplier = 1 });
             var yakuman = result.Yaku.Where(y => y.IsYakuman).ToList();
             if (yakuman.Count > 0) {
-                result.Yaku = yakuman;
                 int total = _ctx.MultipleYakuman ? yakuman.Sum(y => y.YakumanMultiplier) : yakuman.Max(y => y.YakumanMultiplier);
                 result.YakumanMultiplier = System.Math.Min(total, _ctx.YakumanLimit);
+                if (_ctx.IsAotenjou && _ctx.AotenjouYakumanMode == "compound") {
+                    for (int i = 0; i < result.Yaku.Count; i++) {
+                        if (result.Yaku[i].IsYakuman) {
+                            var entry = result.Yaku[i];
+                            entry.Han = entry.YakumanMultiplier * 13;
+                            result.Yaku[i] = entry;
+                        }
+                    }
+                    FilterAotenjouPrecursors(result.Yaku);
+                } else {
+                    result.Yaku = yakuman;
+                }
             }
             if (result.YakumanMultiplier > 0) {
                 result.HasYaku = true;
@@ -84,6 +100,20 @@ namespace Riichi {
             result.HasYaku = nonBonusHan > 0;
         }
 
+        private static void FilterAotenjouPrecursors(List<YakuEntry> yaku) {
+            bool Has(string name) => yaku.Any(y => y.Name == name);
+            void Remove(params string[] names) => yaku.RemoveAll(y => names.Contains(y.Name));
+            if (Has("四暗刻") || Has("四暗刻单骑")) Remove("对对和", "三暗刻");
+            if (Has("九莲宝灯") || Has("纯正九莲宝灯")) Remove("清一色");
+            if (Has("大三元")) Remove("役牌·白", "役牌·发", "役牌·中");
+            if (Has("大四喜")) Remove("自风", "场风", "对对和");
+            if (Has("小四喜")) Remove("自风", "场风");
+            if (Has("字一色")) Remove("混老头", "对对和");
+            if (Has("清老头")) Remove("混老头", "对对和");
+            if (Has("四杠子")) Remove("三杠子", "对对和");
+            if (Has("大车轮")) Remove("清一色", "断幺九", "二杯口", "平和", "七对子");
+        }
+
         // ---------- 国士 / 七对 ----------
 
         private void DetectKokushi(List<RiichiSet> sets, int winTile, DetectResult result) {
@@ -96,6 +126,14 @@ namespace Riichi {
         }
 
         private void DetectChiitoitsu(List<RiichiSet> sets, int winTile, DetectResult result) {
+            if (_ctx.IsKansai) {
+                var tiles = CollectAllTiles(sets);
+                void Limit(string name) => result.Yaku.Add(new YakuEntry { Name = name, IsYakuman = true, YakumanMultiplier = 1 });
+                if (tiles.All(t => t >= 22 && t <= 28)) Limit("大车轮");
+                if (tiles.All(t => t >= 32 && t <= 38)) Limit("大竹林");
+                if (tiles.All(RiichiTileUtil.IsGreen)) Limit("绿一色");
+                if (tiles.All(t => t < 40 && RiichiTileUtil.IsYaojiu(t))) Limit("清老头");
+            }
             if (_ctx.LocalDaisharin && IsDaisharin(sets)) {
                 result.Yaku.Add(new YakuEntry { Name = "大车轮", IsYakuman = true, YakumanMultiplier = 1 });
                 result.YakumanMultiplier = 1;
@@ -103,6 +141,10 @@ namespace Riichi {
             }
             if (CollectAllTiles(sets).All(RiichiTileUtil.IsHonor)) {
                 result.Yaku.Add(new YakuEntry { Name = "字一色", IsYakuman = true, YakumanMultiplier = 1 });
+                if (_ctx.IsAotenjou && _ctx.AotenjouYakumanMode == "compound") {
+                    DetectContextYaku(result);
+                    DetectDora(sets, result);
+                }
                 return;
             }
             result.Yaku.Add(new YakuEntry { Name = "七对子", Han = 2 });
@@ -309,7 +351,8 @@ namespace Riichi {
             } else if (_ctx.IsRiichi) {
                 result.Yaku.Add(new YakuEntry { Name = "立直", Han = 1 });
             }
-            if (_ctx.IsTsumo && result.IsClosed) result.Yaku.Add(new YakuEntry { Name = "门前清自摸", Han = 1 });
+            if (_ctx.IsKansai && _ctx.IsRenhou && !_ctx.IsTsumo) result.Yaku.Add(new YakuEntry { Name = "人和", Han = 8 });
+            if (_ctx.IsTsumo && result.IsClosed && !(_ctx.IsKansai && result.Yaku.Any(y => y.Name == "平和"))) result.Yaku.Add(new YakuEntry { Name = "门前清自摸", Han = 1 });
             if (_ctx.IsHaitei) result.Yaku.Add(new YakuEntry { Name = "海底摸月", Han = 1 });
             if (_ctx.IsHoutei) result.Yaku.Add(new YakuEntry { Name = "河底捞鱼", Han = 1 });
             if (_ctx.IsRinshan) result.Yaku.Add(new YakuEntry { Name = "岭上开花", Han = 1 });
@@ -399,7 +442,7 @@ namespace Riichi {
             var allTiles = CollectAllTilesForDora(sets);
             int dora = 0;
             foreach (int ind in _ctx.DoraIndicators) {
-                int target = _ctx.IsSanma && ind == 11 ? 19 : RiichiTileUtil.DoraFromIndicator(ind);
+                int target = _ctx.IsSanma && RiichiTileUtil.Normalize(ind) == 11 ? 19 : RiichiTileUtil.DoraFromIndicator(ind);
                 if (_ctx.IsSanma && target == 44) dora += _ctx.NukiCount;
                 foreach (int t in allTiles) {
                     if (RiichiTileUtil.Normalize(t) == target) dora++;
@@ -418,7 +461,7 @@ namespace Riichi {
             if (_ctx.UraDoraEnabled && (_ctx.IsRiichi || _ctx.IsDaburuRiichi)) {
                 int ura = 0;
                 foreach (int ind in _ctx.UraDoraIndicators) {
-                    int target = _ctx.IsSanma && ind == 11 ? 19 : RiichiTileUtil.DoraFromIndicator(ind);
+                    int target = _ctx.IsSanma && RiichiTileUtil.Normalize(ind) == 11 ? 19 : RiichiTileUtil.DoraFromIndicator(ind);
                     if (_ctx.IsSanma && target == 44) ura += _ctx.NukiCount;
                     foreach (int t in allTiles) {
                         if (RiichiTileUtil.Normalize(t) == target) ura++;
@@ -426,7 +469,15 @@ namespace Riichi {
                 }
                 if (ura > 0) result.Yaku.Add(new YakuEntry { Name = "里宝牌", Han = ura });
             }
-            if (_ctx.IsSanma && _ctx.NukiCount > 0) result.Yaku.Add(new YakuEntry { Name = "拔北宝牌", Han = _ctx.NukiCount });
+            if (_ctx.IsKansai) {
+                int north = allTiles.Count(t => RiichiTileUtil.Normalize(t) == 44) + _ctx.NukiCount;
+                if (_ctx.ExtractedNorth != null) allTiles.AddRange(_ctx.ExtractedNorth);
+                int blue = allTiles.Count(t => t / 1000 == 7);
+                int gold = allTiles.Count(t => t / 1000 == 8);
+                if (north > 0) result.Yaku.Add(new YakuEntry { Name = "北宝牌", Han = north });
+                if (blue > 0) result.Yaku.Add(new YakuEntry { Name = "蓝宝牌", Han = blue });
+                if (gold > 0) result.Yaku.Add(new YakuEntry { Name = "金宝牌", Han = gold });
+            } else if (_ctx.IsSanma && _ctx.NukiCount > 0) result.Yaku.Add(new YakuEntry { Name = "拔北宝牌", Han = _ctx.NukiCount });
         }
 
         // ---------- 工具 ----------

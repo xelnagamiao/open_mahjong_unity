@@ -96,6 +96,8 @@ public static class RuleModuleValidation {
             var name = (TMPro.TMP_InputField)typeof(CreatePanel).GetField("roomNameInput", Hidden).GetValue(panel);
             var dropdown = (TMPro.TMP_Dropdown)typeof(CreatePanel).GetField("SubRuleDropdown", Hidden).GetValue(panel);
             var catalog = CreateRoomRuleTextConfigCatalog.Rules;
+            if (catalog[catalog.Count-2].Rule != "free" || catalog[catalog.Count-1].Rule != "new_chinese")
+                throw new Exception("建房菜单最后两项应依次为自由模式、自定义规则");
             for (int ruleIndex = 0; ruleIndex < catalog.Count; ruleIndex++) {
                 Call(panel, "OnRuleDropdownChanged", ruleIndex);
                 for (int sub = 0; sub < dropdown.options.Count; sub++) {

@@ -72,8 +72,8 @@ internal sealed partial class RiichiReviewOverlay {
         if (!Input.mousePresent) return -1;
         int hover = HitFace(mouse);
         if (mode == DisplayMode.B) return hover;
-        if (Input.GetMouseButtonDown(0)) pressStartedOnHand = hover >= 0;
-        if (!Input.GetMouseButton(0)) pressStartedOnHand = false;
+        if (WindowFocusClickProtection.MouseBlocked || !Input.GetMouseButton(0)) pressStartedOnHand = false;
+        else if (Input.GetMouseButtonDown(0)) pressStartedOnHand = hover >= 0;
         return pressStartedOnHand ? hover : -1;
     }
 

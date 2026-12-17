@@ -7,7 +7,7 @@ import { Tile } from './Tile'
 import { getGameFontFamily } from '../fontLoader'
 import { locale, tr } from '../../../i18n'
 
-export type MeldButtonType = 'chow' | 'pung' | 'ckong' | 'hkong' | 'rkong' | 'hwin' | 'rkwin' | 'flower' | 'pass' | 'final_pass' | 'force_pass'
+export type MeldButtonType = 'chow' | 'pung' | 'ckong' | 'hkong' | 'rkong' | 'hwin' | 'rkwin' | 'flower' | 'pass' | 'final_pass' | 'force_pass' | 'rule_action'
 
 const MELD_LABELS: Partial<Record<MeldButtonType, string>> = {
   chow: '吃', pung: '碰', ckong: '杠', hkong: '杠', rkong: '杠', hwin: '和', rkwin: '和',
@@ -36,11 +36,13 @@ export class MeldButton extends Container {
     chowMode: number,
     onPress: () => void,
     small: number = 0,
+    labelOverride?: string,
+    previewTiles: number[] = [],
   ) {
     super()
     
     const isPass = meldType === 'pass' || meldType === 'final_pass' || meldType === 'force_pass'
-    const isSimple = isPass || meldType === 'flower'
+    const isSimple = isPass || meldType === 'flower' || meldType === 'rule_action'
 
     this.bg = new Graphics()
     if (small === -1) {
@@ -57,7 +59,7 @@ export class MeldButton extends Container {
 
     // Label
     const label = new Text({
-      text: tr(meldType === 'flower' ? '花' : (MELD_LABELS[meldType] ?? '?')),
+      text: tr(labelOverride || (meldType === 'flower' ? '花' : (MELD_LABELS[meldType] ?? '?'))),
       style: {
         fontFamily: getGameFontFamily(),
         fontSize: 200,
@@ -77,7 +79,18 @@ export class MeldButton extends Container {
     label.y = 0
     this.addChild(label)
 
-    if (!isSimple) {
+    if (meldType === 'rule_action' && previewTiles.length) {
+      previewTiles.slice(0, 3).forEach((previewTid, index) => {
+        const preview = Tile.newInvisible(previewTid)
+        preview.x = TILE_WIDTH * (0.55 + index * 0.48)
+        preview.scale.set(0.42)
+        preview.visible = true
+        preview.eventMode = 'passive'
+        preview.cursor = 'default'
+        preview.off('pointerover'); preview.off('pointerout'); preview.off('pointerdown')
+        this.addChild(preview)
+      })
+    } else if (!isSimple) {
       if (meldType === 'chow') {
         // Two tiles: tid+offset based on chowMode
         const t1 = Tile.newInvisible(tid + [2, 1, -1][chowMode])
@@ -110,7 +123,7 @@ export class MeldButton extends Container {
       } else if (small === 1) {
         label.x = TILE_WIDTH * 0.7
       } else {
-        label.x = 0
+        label.x = meldType === 'rule_action' && previewTiles.length ? -TILE_WIDTH * 0.48 : 0
       }
     }
 

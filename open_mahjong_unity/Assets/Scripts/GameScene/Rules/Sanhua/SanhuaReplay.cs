@@ -12,6 +12,7 @@ public partial class GameRecordManager {
             Game3DManager.Instance?.ClearSanhuaWall();
         },
         RefreshPlayerTags=RefreshSanhua,
+        AnnounceAfterSilentAction=tick=>ShowRecordedSeatEvent(tick,"sanhua","baoqing","baoqing"),
         RefreshAfterAction=RefreshSanhua,RefreshAfterSeek=RefreshSanhua,AfterSilentMutation=_=>RefreshSanhua(),
         ApplyBeforeMutation=ApplySanhua
     };

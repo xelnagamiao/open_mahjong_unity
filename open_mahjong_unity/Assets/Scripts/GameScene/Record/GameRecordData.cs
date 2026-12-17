@@ -62,6 +62,7 @@ public class Round {
     public NanchangInfo nanchang;
     public ShangraoInfo shangrao;
     public NewChineseInfo newChinese;
+    public RegionalTurnInfo regionalTurn;
     public SanhuaInfo sanhua;
     public BeijingInfo beijing;
     public Dictionary<int,BeijingHints> beijingHints;

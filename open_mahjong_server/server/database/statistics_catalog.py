@@ -17,7 +17,7 @@ def normalize_match_type(mode, sub_rule=None):
     match = re.fullmatch(r"(\d+)/(3|4)(?:_sanma)?(_rank)?", mode or "")
     if not match:
         return mode
-    sanma = sub_rule in ('riichi/sanma', 'guobiao/sanma', 'malaysia/traditional84') or '_sanma' in mode or match[2] == '3'
+    sanma = sub_rule in ('riichi/sanma', 'riichi/kansai', 'guobiao/sanma', 'malaysia/traditional84') or '_sanma' in mode or match[2] == '3'
     return f"{match[1]}/{3 if sanma else 4}" + (match[3] or '')
 
 

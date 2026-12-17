@@ -47,6 +47,18 @@ public class FixedAspectRatio : MonoBehaviour {
 
     private const int GWL_WNDPROC = -4;
     private const uint WM_SIZING = 0x0214;
+    private const uint WM_MOUSEACTIVATE = 0x0021;
+    private const int HTCLIENT = 1;
+    private const int MA_ACTIVATEANDEAT = 2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT { public int x, y; }
+
+    [DllImport("user32.dll")]
+    private static extern int GetMessagePos();
+
+    [DllImport("user32.dll")]
+    private static extern bool ScreenToClient(IntPtr window, ref POINT point);
     private const int WMSZ_LEFT = 1;
     private const int WMSZ_RIGHT = 2;
     private const int WMSZ_TOP = 3;
@@ -62,6 +74,16 @@ public class FixedAspectRatio : MonoBehaviour {
     private IntPtr hwnd;
     private IntPtr originalWndProc;
 #endif
+    internal static bool HasNativeFocusClickProtection {
+        get {
+#if USE_WINAPI
+            return activeInstance && activeInstance.originalWndProc != IntPtr.Zero;
+#else
+            return false;
+#endif
+        }
+    }
+
     private RectTransform[] blackBars;
     private Rect lastBarRect = new Rect(-1f, -1f, 0f, 0f);
     private Camera[] cameraBuffer = Array.Empty<Camera>();
@@ -125,7 +147,32 @@ public class FixedAspectRatio : MonoBehaviour {
             return new IntPtr(1);
         }
 
+        if (msg == WM_MOUSEACTIVATE && WindowFocusClickProtection.Enabled &&
+            TrySuppressActivationClick(hWnd, lParam)) return new IntPtr(MA_ACTIVATEANDEAT);
+
         return CallWindowProc(instance.originalWndProc, hWnd, msg, wParam, lParam);
+    }
+
+    private static bool TrySuppressActivationClick(IntPtr window, IntPtr message) {
+        int hit = (int)message.ToInt64();
+        if ((hit & 0xffff) != HTCLIENT) return false;
+        int button = (hit >> 16) switch {
+            0x0201 or 0x0203 => 0,
+            0x0204 or 0x0206 => 1,
+            0x0207 or 0x0209 => 2,
+            _ => -1
+        };
+        if (button < 0) return false;
+
+        int position = GetMessagePos();
+        var point = new POINT { x = (short)position, y = (short)(position >> 16) };
+        if (ScreenToClient(window, ref point) && GetClientRect(window, out var rect) &&
+            rect.right > rect.left && rect.bottom > rect.top) {
+            var normalized = new Vector2((float)(point.x - rect.left) / (rect.right - rect.left),
+                1f - (float)(point.y - rect.top) / (rect.bottom - rect.top));
+            WindowFocusClickProtection.OnWindowsActivationClick(button, normalized);
+        }
+        return true;
     }
 
     private void ApplyAspectRatioToSizingRect(int sizingEdge, IntPtr rectPointer) {

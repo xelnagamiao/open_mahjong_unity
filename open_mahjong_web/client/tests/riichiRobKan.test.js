@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mjaiToSalasasaRecord, salasasaToMjaiRecord } from '../src/utils/recordConvert/mjaiRiichi.js'
 import { RecordReplay } from '../src/game2d/replay/recordReplay.ts'
-import { SalasasaGameAdapter, salasasaTileToMmcr } from '../src/game2d/salasasa/gameAdapter.ts'
+import { SalasasaGameAdapter, salasasaTileToMmcr, mmcrTileToSalasasa } from '../src/game2d/salasasa/gameAdapter.ts'
 
 const initial = [11,12,13,21,22,23,31,32,33,35,35,45,45]
 test('立直成立前后回放点数守恒，MJAI 不改变下一摸牌的玩家', () => {
@@ -44,8 +44,12 @@ function detail() {
   } }
 }
 
-test('赤五在三门都归一到对应的五，不产生无效牌号', () => {
-  for (const [red,plain] of [[105,15],[205,25],[305,35]]) assert.equal(salasasaTileToMmcr(red),salasasaTileToMmcr(plain))
+test('实牌转换保留赤五与关西彩牌的牌面和颜色', () => {
+  for (const [color,plain] of [[105,15],[205,25],[305,35],[7033,33],[8025,25],[8044,44]]) {
+    const display = salasasaTileToMmcr(color)
+    assert.notEqual(display, salasasaTileToMmcr(plain))
+    assert.equal(mmcrTileToSalasasa(display), color)
+  }
 })
 
 test('MJAI 抢加杠往返保留赤牌和来源，未生成成功的加杠', () => {
@@ -77,7 +81,7 @@ test('共享动作适配器 rob_kan 保留实际抢杠牌', () => {
   }))}})
   const accepted=adapter.accept({type:'gamestate/guobiao/do_action',do_action_info:{action_tick:2,action_list:['rob_kan'],action_player:1,cut_tile:305,is_mo_gang:true,silent:true}})
   assert.equal(accepted.events[0].event.kind,'rob_kong_tile')
-  assert.equal(accepted.events[0].event.tile,salasasaTileToMmcr(35))
+  assert.equal(accepted.events[0].event.tile,salasasaTileToMmcr(305))
 })
 
 test('抢杠回放跳转前后只减少一张，不改碰为杠或添加弃牌', () => {
@@ -103,7 +107,7 @@ test('日麻荣和与抢杠跳转会追加和牌张，错和不会补牌', () =>
     const replay=new RecordReplay(source)
     const after=replay.build(0,ticks.length,2,true).snapshot.seats.find(p=>p.seat_index===2)
     assert.equal(after.hand_tile_count,13)
-    assert.equal(after.drawn_tile,cuohe?null:salasasaTileToMmcr(35))
+    assert.equal(after.drawn_tile,cuohe?null:salasasaTileToMmcr(305))
     const event=replay.eventForStep(0,ticks.length-1,2,true).event
     assert.equal(event.revealed_hand_tiles.length,cuohe?13:14)
   }
@@ -165,4 +169,27 @@ test('终局供托分配只在最后 end 生效，MJAI 终局保留实点', () =
   const events=salasasaToMjaiRecord(source.record).events
   assert.deepEqual(events.at(-1).scores,[25000,25000,25000,25000])
   assert.deepEqual(mjaiToSalasasaRecord(events).game_title.riichi_final_scores,[25000,25000,25000,25000])
+})
+
+test('关西三人回放保留彩牌，拔北补摸不减少可摸牌数，跳转恢复点数', () => {
+  const source = detail()
+  Object.assign(source.record.game_title, { sub_rule: 'riichi/kansai', starting_score: 35000 })
+  const round = source.record.game_round.round_index_1
+  Object.assign(round, {
+    seats: [0, 1, 2], tiles_list: Array(69).fill(11),
+    p0_tiles: [21,22,23,24,205,26,32,7033,34,36,37,43,43],
+    action_ticks: [['d',44], ['nuki',0,44,'T'], ['nd',38],
+      ['hu_riichi',0,'hu_self',5,30,['平和','蓝宝牌*1'],[10000,-5000,-5000]]],
+  })
+  delete round.p3_tiles
+  const replay = new RecordReplay(source)
+  const at = step => replay.build(0,step,0,true).snapshot
+  assert.deepEqual(at(4).seats.map(s => s.score), [45000,30000,30000])
+  assert.deepEqual(at(3).seats[0].flower_tiles, [salasasaTileToMmcr(44)])
+  assert.ok(at(3).seats[0].hand_tiles.includes(salasasaTileToMmcr(7033)))
+  assert.equal(at(3).seats[0].drawn_tile, salasasaTileToMmcr(38))
+  assert.equal(at(3).state.remaining_tile_count, 58)
+  assert.equal(at(1).state.remaining_tile_count, 58)
+  assert.equal(at(1).seats[0].score, 35000)
+  assert.deepEqual(at(1).seats[0].flower_tiles, [])
 })

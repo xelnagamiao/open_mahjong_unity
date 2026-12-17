@@ -1,21 +1,12 @@
 <template>
-  <SiteShell>
-    <div class="library-surface">
-      <PageShell>
-        <router-view />
-      </PageShell>
-    </div>
-  </SiteShell>
+  <div class="library-shell">
+    <router-view />
+  </div>
 </template>
 
-<script setup>
-import SiteShell from '@/components/SiteShell.vue'
-import PageShell from '@/components/layout/PageShell.vue'
-</script>
-
 <style scoped>
-.library-surface {
-  min-height: calc(100dvh - var(--app-nav-height));
-  background: #dfeae4;
+.library-shell {
+  min-height: 100vh;
+  isolation: isolate;
 }
 </style>

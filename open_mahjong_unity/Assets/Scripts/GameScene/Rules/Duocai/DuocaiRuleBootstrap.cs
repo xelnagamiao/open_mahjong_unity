@@ -36,6 +36,7 @@ internal static class DuocaiRuleBootstrap {
             RecordVisibleMeldTiles=masks=>masks?.Where(mask=>mask!=null).SelectMany(mask=>mask.Where((tile,index)=>index%2==1&&tile>0))??Enumerable.Empty<int>(),
             LiveVisibleIndicators=()=>DuocaiTableIndicators.DisplayedInfo?.indicators??Array.Empty<int>(),
             FanNameText=(_,label)=>FanName(label),FanValueText=FanValue,
+            ActionVoice=word=>word=="declare_kan"?"gang":null,
             SettlementTotal=DuocaiResultPresentation.Total,
             ScoreboardFanText=DuocaiResultPresentation.Scoreboard,
             RoundName=RoundTextDictionary.WindNumberRoundName,RoundStatusText=info=>RoundTextDictionary.WindNumberRoundName(info.current_round),

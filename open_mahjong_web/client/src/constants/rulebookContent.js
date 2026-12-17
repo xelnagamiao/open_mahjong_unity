@@ -1,157 +1,122 @@
+import { HUAHUN_RULEBOOK } from '../utils/guobiaoHuahun.js'
 import { getLibraryRule } from './libraryRules.js'
 import { hongKongRulebooks } from './hongKongRulebooks.js'
 import { hongqueRulebooks } from './hongqueRulebooks.js'
-import { milRulebooks } from './milRulebooks.js'
+import { milRulebooks, nanchangOptionsRulebook } from './milRulebooks.js'
 import { customRulebooks } from './newChineseRulebooks.js'
-import { duocaiRulebooks, DUOCAI_DESCRIPTION } from './duocaiRulebooks.js'
-import { HUAHUN_RULE_TEXT } from '../utils/guobiaoHuahun.js'
 
+function book(filename, url = '/rulebooks/' + filename) {
+  return {
+    title: filename.replace(/\.(docx?|pdf)$/, ''),
+    url,
+    filename,
+  }
+}
+
+const firstBook = rule => getLibraryRule(rule).resources[0]
 const [mcr, sixteen] = getLibraryRule('guobiao').resources
 const [sbr, exchangeThree] = getLibraryRule('sichuan').resources
-const [riichi] = getLibraryRule('riichi').resources
-const [duocaiHtml, duocaiWord, duocaiRiichiManual] = duocaiRulebooks
+const [riichi, kansai] = getLibraryRule('riichi').resources
+const transparent = book('透明国标麻将规则.pdf')
+const washizu = book('鹫巢麻将规则.pdf')
+const xueliu = book('血流成河规则.pdf')
+const duocai = firstBook('duocai')
 
-const transparent = {
-  title: '透明国标：本站规则与牌例',
-  desc: '三透一暗、吃碰选牌、暗杠、八番起和与普通牌墙。',
-  url: '/rulebooks/透明国标麻将规则.html',
-}
-const washizu = {
-  title: '鹫巢麻将：本站规则与牌例',
-  desc: '含透明牌、70次摸牌、实时手牌、双打主将制和回放说明。',
-  url: '/rulebooks/鹫巢麻将规则.html',
-}
-const washizuReferences = [
-  { title: '雀魂2021年明镜之战攻略（日文）', desc: '非官方活动说明，可参考透明牌和选牌方式；与本站的可配置日麻细则并非完全相同。', url: 'https://mahjongsoul.info/2021-10event/' },
-  { title: '原作式鹫巢麻将规则（日文）', desc: '用于对照无牌山玩法；其70次弃牌计数与本站70次摸牌不同。', url: 'https://ketto.com/zw/wasirule.shtml' },
-]
-const xueliu = {
-  title: '血流成河：弃三张与换三张',
-  desc: '开局选牌、连续和牌、花区展示、当前番表与局终查叫。',
-  url: '/rulebooks/血流成河规则.html',
-  filename: '血流成河规则.html',
-}
 const xuezhanDoubles = '队友对家入座，不定缺，和牌须缺一门。同队两人均和牌时结束本副，按两队总分计算盘分。'
 const xueliuDoubles = '队友依次换三张，再定缺。和牌只向对手收分，首次和牌后对手点炮必胡，队友点炮可过。'
 const duplicate = '八人分坐开、闭两室，使用同一副牌山。'
-const duplicateGuide = { title: '川麻双打复式牌墙说明', url: '/duplicate' }
+const duocaiScope = '两副牌组交替使用，每副 144 张，包含 8 张不同赖子。血战、血河章节保留在原文资料中，暂未开放。'
 
-// A full sub_rule key selects its own text and documents. A main key holds material shared by its variants.
+// Every entry selects one primary file. Only separately documented additions are shown below it.
+function page(primary, notes = [], supplements = []) {
+  return { docs: [primary], notes, supplements }
+}
+
 const pages = {
-  free: {
-    description: '自由模式提供一张供 1–4 人使用的空牌桌。玩家自行约定行牌顺序和计分方式，可随时摸牌、弃牌、创建或收回副露，也可通过工具箱改分和转移牌张。全体在座玩家选择同一项操作后，即可结束本局、重开本局或返回房间。',
-    docs: [],
-  },
-  filipino: {
-    description: '经典十六张以五组面子和一对将牌和牌，字牌作花。和牌者掷骰决定下一局的庄家，默认自摸双付。',
-    docs: [{
-      title: 'How to Play Filipino Mahjong',
-      desc: 'Ging 于 2010 年发布的英文玩法说明，是平台经典十六张规则的底本。',
-      url: 'https://gingsbrain.blogspot.com/2010/10/how-to-play-filipino-mahjong.html',
-    }],
-  },
-  vietnamese: {
-    description: 'Classic 160 张采用四人经典规则，包含鬼牌、弹鬼、包付与累进计分。',
-    docs: [{
-      title: 'How to Play Vietnamese Mahjong',
-      desc: 'Bridget Young 编写的英文规则书，平台采用 2026 年修订扩展版中的 Classic 160 玩法。',
-      url: 'https://drive.google.com/file/d/1ETjCEPo-fVDKkcQwZ_mK3qCsop5fhagD/view',
-    }],
-  },
-  malaysia: {
-    description: '传统84张：筒、字、16花与4飞，东南西三席，5番起和；依据 Cheah / Sloper 定型文及平台补充条款。',
-    docs: [
-      { title: '马来西亚三人麻将平台规则书', url: '/rulebooks/马来西亚三人麻将规则.html' },
-      { title: 'Cheah / Sloper 英文定型文', url: 'https://www.sloperama.com/mahjongg/malaysian.html' },
-    ],
-  },
-  'guobiao/standard': { docs: [mcr] },
-  'guobiao/xiaolin': {
-    docs: [{ title: '国标麻将（小林改）', desc: '小林改版国标麻将（2026）：取消 8 番起胡和底分，点和×2，自摸番三。', url: '/rulebooks/中国麻将（小林改版）规则书.pdf', filename: '中国麻将（小林改版）规则书.pdf' }],
-  },
-  'guobiao/kshen': {
-    docs: [{ title: 'K神麻将', desc: '国标K神改。', url: '/rulebooks/K神麻雀规则说明书.pdf', filename: 'K神麻雀规则_v2.63版_规范说明书.pdf' }],
-  },
-  'guobiao/lanshi': {
-    description: '采用《蓝十魔改规则第4版》的四人赛制：136张无花，5分起和、100分封顶，半全铳半分付。PDF中的三人赛制仅供阅读，本平台当前只提供四人房。',
-    docs: [{ title: '蓝十魔改规则第4版', desc: '四人规则与番种牌例；线下赛事编排、裁判与纪律条款供参考。', url: '/rulebooks/蓝十魔改规则第4版.pdf', filename: '蓝十魔改规则第4版.pdf' }],
-  },
-  'guobiao/blood_battle': { description: '8番起和。和牌后其余玩家继续对局，三家和牌或牌墙耗尽时结束本局。基础计番见《新编 MCR》。', docs: [mcr] },
-  'guobiao/sanma': { description: '三人国标对局，万子只保留一万和九万。基础计番见《新编 MCR》。', docs: [mcr] },
-  'guobiao/transparent': { docs: [transparent] },
-  'guobiao/transparent_realtime': { description: '在透明国标的基础上，手牌排列实时同步。', docs: [{ ...transparent, url: transparent.url + '#realtime' }] },
-  'guobiao/huahun': { inlineText: HUAHUN_RULE_TEXT },
-  'guobiao/four_jokers': {
-    description: '新增四张红花癞子，按合法替代的最高国标番计分。',
-    docs: [{ title: '国标四癞子：本站规则', desc: '红花留手、替代限制、八番起和、计分与牌例。', url: '/rulebooks/国标麻将四癞子规则.html' }],
-  },
-  'guobiao/sixteen': {
-    description: '依据《新编 MCR》推定的本站十六张扩展：十七张和牌、五组一对，八番起和。',
-    docs: [sixteen, { ...mcr, title: '底本：新编 MCR' }],
-  },
-  'riichi/langyong': {
-    description: '每吃、碰或杠一次，自己的浪涌点数加一。每点浪涌使结算输赢倍数加一。全场累计四点时进入浪潮模式，结算倍数再加一。允许食替。',
-    docs: [riichi],
-  },
-  'riichi/sanma': {
-    description: '三人立直麻将，默认采用雀魂规，也可选择天凤规。',
-    docs: [{ ...riichi, title: '基础规则参考：GGHK 四人立直麻将规则书' }],
-  },
-  'riichi/washizu': { docs: [washizu, ...washizuReferences] },
-  'riichi/washizu_realtime': { docs: [{ ...washizu, url: washizu.url + '#realtime' }, ...washizuReferences] },
-  'riichi/washizu_doubles': { docs: [{ ...washizu, url: washizu.url + '#captain' }, ...washizuReferences] },
-  'sichuan/standard': { docs: [sbr] },
-  'sichuan/xuezhan_exchange': {
-    description: '使用万、饼、条共108张牌。四家先换三张同花色牌，再定缺。和牌者退出本副，三家和牌或牌墙摸完时结算。平和1分，自摸加一番，五番封顶32分。',
-    docs: [exchangeThree, sbr],
-  },
-  'sichuan/xueliu': { description: '开局弃三张，以十张手牌进行对局。', docs: [xueliu] },
-  'sichuan/xueliu_exchange': { description: '开局换三张同花色牌，保留十三张手牌，换牌后定缺。', docs: [xueliu] },
-  'sichuan/doubles': { description: xuezhanDoubles },
-  'sichuan/xueliu_doubles': { description: xueliuDoubles },
-  'sichuan/doubles_duplicate': { description: duplicate + xuezhanDoubles, docs: [duplicateGuide] },
-  'sichuan/xueliu_doubles_duplicate': { description: duplicate + xueliuDoubles, docs: [duplicateGuide] },
-  'changsha/exchange_six': {
-    description: '每轮选六张、最多两种花色，最多换两轮。固定开杠四张、双鸟，小胡2分，大胡8分起，不封顶。',
-  },
-  'zhongyong/nanque': {
-    description: '南雀采用1、3、8、20番计分，最高20番，允许0番和牌。默认血战到底，三家和牌或牌墙耗尽时结束本局。',
-    docs: getLibraryRule('zhongyong').resources,
-  },
-  'shanghai/qiaoma': {
-    docs: [{ title: 'MIL 上海麻将（推广）竞赛规则（试行2024版）', desc: '上海敲麻：上海特色麻将规则，使用144张麻将牌，有着中发白当花、可以垃圾和、听牌后要敲牌报听、番种简单等特点，节奏快且易上手。', url: '/rulebooks/mil/上海麻将（推广）竞赛规则（试行2024版）.pdf', filename: '上海麻将（推广）竞赛规则（试行2024版）.pdf' }],
-  },
-  'shanghai/qinghunpeng': {
-    docs: [{ title: '上海清混碰规则', desc: '上海清混碰：上海传统麻将规则，使用144张麻将牌，以必须做出清、混一色或碰碰和才能和牌为特色，与快节奏的上海敲麻有着鲜明对比，独具特色。', url: '/rulebooks/上海清混碰规则.docx', filename: '上海清混碰规则.docx' }],
-  },
-  'shanghai/lajihe': {
-    docs: [{ title: '上海垃圾和规则（2026-10-17 修订）', desc: '上海垃圾和是上海本地的一款特色麻将规则，使用144张麻将牌，允许垃圾和的同时对点和做了花数上的限制，并有七对子、自摸加底等特色内容，节奏适中。', url: '/rulebooks/上海垃圾和规则.docx?v=20261017', filename: '上海垃圾和规则.docx' }],
-  },
-  'duocai/guobiao': {
-    description: DUOCAI_DESCRIPTION,
-    docs: [{ ...duocaiHtml, url: duocaiHtml.url + '#source-184' }, duocaiWord],
-  },
-  'duocai/riichi': {
-    description: DUOCAI_DESCRIPTION,
-    docs: [{ ...duocaiHtml, url: duocaiHtml.url + '#source-150' }, duocaiWord, duocaiRiichiManual],
-  },
+  'guobiao/standard': page(mcr),
+  'guobiao/xiaolin': page(book('中国麻将（小林改版）规则书.pdf')),
+  'guobiao/kshen': page(book('K神麻雀规则说明书.pdf')),
+  'guobiao/lanshi': page(book('蓝十魔改规则第4版.pdf'), ['平台仅开放规则书中的四人赛制。']),
+  'guobiao/blood_battle': page(mcr, ['8番起和。和牌后其余玩家继续对局，三家和牌或牌墙耗尽时结束本局。基础计番见《新编 MCR》。']),
+  'guobiao/sanma': page(mcr, ['三人国标对局，万子只保留一万和九万。基础计番见《新编 MCR》。']),
+  'guobiao/transparent': page(transparent),
+  'guobiao/transparent_realtime': page(transparent),
+  'guobiao/huahun': page(HUAHUN_RULEBOOK),
+  'guobiao/four_jokers': page(book('国标麻将四癞子规则.pdf')),
+  'guobiao/sixteen': page(sixteen),
+  'riichi/standard': page(riichi),
+  'riichi/langyong': page(riichi, ['每吃、碰或杠一次，自己的浪涌点数加一。每点浪涌使结算输赢倍数加一。全场累计四点时进入浪潮模式，结算倍数再加一。允许食替。']),
+  'riichi/aotenjou': page(riichi, ['青天井默认从 120000 点开始。基本点按符数乘以 2 的（番数加 2）次方计算，取消满贯至役满的常规封顶。役满计分方式和国士无双符数可在建房时设置。']),
+  'riichi/sanma': page(riichi, ['三人立直麻将，默认采用雀魂规，也可选择天凤规。']),
+  'riichi/kansai': page(kansai),
+  'riichi/washizu': page(washizu),
+  'riichi/washizu_realtime': page(washizu),
+  'riichi/washizu_doubles': page(washizu),
+  'qingque/standard': page(book('青雀规则书（14.1版）.pdf')),
+  'sichuan/standard': page(sbr),
+  'sichuan/xuezhan_exchange': page(exchangeThree),
+  'sichuan/xueliu': page(xueliu),
+  'sichuan/xueliu_exchange': page(xueliu),
+  'sichuan/doubles': page(sbr, [xuezhanDoubles]),
+  'sichuan/xueliu_doubles': page(xueliu, [xueliuDoubles]),
+  'sichuan/doubles_duplicate': page(sbr, [duplicate + xuezhanDoubles]),
+  'sichuan/xueliu_doubles_duplicate': page(xueliu, [duplicate + xueliuDoubles]),
+  'changsha/classic_double_bird': page(firstBook('changsha')),
+  'changsha/exchange_six': page(firstBook('changsha'), ['每轮选六张、最多两种花色，最多换两轮。固定开杠四张、双鸟，小胡2分，大胡8分起，不封顶。']),
+  'taiwan/standard': page(firstBook('taiwan')),
+  'classical/standard': page(firstBook('classical')),
+  'hongkong/qingzhang': page(book('香港麻雀总例.pdf', '/rule-research/hongkong/files/hkma-hk-zh-doc.pdf')),
+  'hongkong/new13_gametower': page(book('香港新章十三张计分规则.pdf')),
+  'hongkong/new16': page(book('港式十六张新章麻雀总例.pdf', '/rule-research/hongkong/files/hkma-16tile-zh-doc.pdf')),
+  'shanghai/qiaoma': page(book('上海麻将（推广）竞赛规则（试行2024版）.pdf', '/rulebooks/mil/上海麻将（推广）竞赛规则（试行2024版）.pdf')),
+  'shanghai/qinghunpeng': page(book('上海清混碰规则.docx')),
+  'shanghai/lajihe': page(book('上海垃圾和规则.docx')),
+  'zhongyong/standard': page(firstBook('zhongyong')),
+  'zhongyong/nanque': page(firstBook('zhongyong')),
+  'yixing/standard': page(firstBook('yixing')),
+  'jiujiang/standard': page(firstBook('jiujiang')),
+  'malaysia/traditional84': page(book('马来西亚三人麻将规则.pdf')),
+  'shangrao/standard': page(firstBook('shangrao')),
+  'duocai/guobiao': page(duocai, [duocaiScope, '夺彩·国标四家从 0 点开始，允许负分，无击飞，按标准国标结算。例如点和 9 番，放铳家付 17 点，另两家各付 8 点，和牌者共得 33 点。']),
+  'duocai/riichi': page(duocai, [duocaiScope, '夺彩·立直从 40000 点开始，保留击飞，纯赖子杠奖励按通常役满规则合并结算。立直基础规则参考《全国雀庄公式战手册 v1.0》，夺彩规则书的特别规定优先适用。']),
+  'beijing/chipengti': page(firstBook('beijing'), [
+    '基础玩法采用上滚混儿，规则变体默认关闭。可在建房时选择混儿方式并开启相应变体；房间详情会显示本桌完整设置。对局起始分为0，庄家和牌连庄，其他和牌或流局轮庄。',
+    '混儿减半按本平台补充约定：每张不作为本体使用的混儿减1翻，最低保留1翻；原本0翻的和牌仍按0翻计算。基础玩法仍为0翻可和。',
+    '捉五魁的严格独听按候选和牌张的本来牌面判断，手中已有混儿仍可替代；判断时计入已用尽或已开杠的牌。实际和牌张必须是作为五万使用的五万牌。',
+    '连庄变体按连庄次数加翻：初次坐庄不加，第一次连庄加1翻，第二次连庄加2翻，以此类推；非庄家和牌也计入本桌的连庄次数。',
+  ]),
+  'fuzhou/standard': page(firstBook('fuzhou'), [
+    '普通多人点和由距放铳者最近者优先。锁手后即使同种牌也不能手切替换；抢杠虽按自摸支付，仍受不能点和的资格限制。未宣言者不额外设置过水限制。强制和牌选择超时默认花和；其他窗口超时采用合法补花、摸切或过；出牌、吃碰杠及抢杠询问沿用房间的局时与步时，默认20秒局时＋5秒步时；每次询问先使用步时，超出部分扣除本人本局剩余局时，不单独限制为3秒。重连不重新开始计时。旧版牌谱按其记载版本保留原来的开金方向、留牌及局数显示，不用新版规则改写历史结果。',
+  ]),
+  'singapore/spgg2024': page(firstBook('singapore')),
+  'vietnamese/classic160': page({
+    title: 'How to Play Vietnamese Mahjong · Classic 160',
+    url: 'https://drive.google.com/file/d/1ETjCEPo-fVDKkcQwZ_mK3qCsop5fhagD/view',
+  }),
+  'filipino/classic16': page(book('菲律宾麻将经典十六张规则.pdf')),
+  'xiangshan/standard': page(book('象山麻将规则书.docx')),
+  'kawuxing/standard': page(firstBook('kawuxing')),
+  'kawuxing/three_player': page(firstBook('kawuxing')),
+  'free/standard': page(book('自由模式操作说明.pdf')),
 }
 
-for (const book of [...hongKongRulebooks, ...hongqueRulebooks]) {
-  pages[book.subRule] = { description: book.description, docs: [book] }
+for (const doc of [...hongKongRulebooks, ...hongqueRulebooks]) {
+  pages[doc.subRule] ??= page(doc)
 }
-for (const profile of customRulebooks) pages[profile.subRule] = profile
-for (const books of Object.values(milRulebooks)) {
-  for (const book of books) {
-    const baseKey = book.subRule === 'nanchang/standard' ? 'nanchang/mil2026' : book.base
-    const base = books.find(other => other.subRule === baseKey)
-    pages[book.subRule] = { description: book.desc, docs: base ? [book, base] : [book] }
+for (const profile of customRulebooks) pages[profile.subRule] = page(profile.docs[0])
+const mil = new Map(Object.values(milRulebooks).flat().map(doc => [doc.subRule, doc]))
+for (const [subRule, doc] of mil) {
+  if (subRule === 'nanchang/standard') {
+    pages[subRule] = page(mil.get('nanchang/mil2026'), [], [doc, nanchangOptionsRulebook])
+  } else if (subRule === 'nanchang/mil2026') {
+    pages[subRule] = page(doc, [], [nanchangOptionsRulebook])
+  } else if (subRule === 'guangdong/mil2023-doubles') {
+    pages[subRule] = page(mil.get(doc.base), [], [doc])
+  } else {
+    pages[subRule] = page(doc)
   }
 }
 
 export function getRulebookContent(rule, subRule) {
-  const page = pages[subRule] ?? pages[rule]
-  if (page) return page
-  const library = getLibraryRule(rule)
-  return { description: library?.description, docs: library?.resources }
+  if (subRule?.startsWith(rule + '/')) return pages[subRule]
 }

@@ -23,11 +23,11 @@ namespace Riichi {
         public static int Calculate(List<RiichiSet> sets, int winTile, RiichiWaitType wait,
                                      RiichiHandContext ctx, RiichiYakuDetector.DetectResult detect,
                                      HandShape shape) {
-            if (shape == HandShape.Chiitoitsu) return 25;
+            if (shape == HandShape.Chiitoitsu) return ctx.IsKansai ? 30 : 25;
             if (shape == HandShape.Kokushi) return 25;
 
             bool hasPinfu = detect.Yaku.Any(y => y.Name == "平和");
-            if (hasPinfu) return ctx.IsTsumo ? 20 : 30;
+            if (hasPinfu) return ctx.IsTsumo && !ctx.IsKansai ? 20 : 30;
 
             int fu = 20;
             bool isClosed = sets.All(s => !s.Opened);

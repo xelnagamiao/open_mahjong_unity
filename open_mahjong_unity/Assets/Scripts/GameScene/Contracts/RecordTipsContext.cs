@@ -35,6 +35,8 @@ public class RecordTipsContext {
     public bool? GuangdongChickenAvailable;
     public Dictionary<string, object> DetailedConfig;
     public Dictionary<string, RecordTipsPlayerVisible> PlayersByPosition;
+    public RegionalTurnInfo RegionalTurn;
+    public int RegionalLastDrawTile;
 }
 
 public class RecordTipsPlayerVisible {

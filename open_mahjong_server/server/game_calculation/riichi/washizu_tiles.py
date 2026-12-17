@@ -18,6 +18,8 @@ def face(tile):
     return tile - OFFSET if is_transparent(tile) else tile
 
 def normalize(tile):
+    if isinstance(tile, int) and tile // 1000 in (7, 8) and tile % 1000 in FACES:
+        return tile % 1000
     tile = face(tile)
     return {105: 15, 205: 25, 305: 35}.get(tile, tile)
 

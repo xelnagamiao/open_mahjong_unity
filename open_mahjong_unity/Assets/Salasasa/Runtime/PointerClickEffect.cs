@@ -9,6 +9,7 @@ namespace Salasasa.Home
     {
         const float Lifetime = 0.5f;
         const float Intensity = 0.8f;
+        static readonly Color ProtectedClickColor = new Color32(255, 104, 169, 255);
         public const float SizeScale = 1.25f;
 
         struct Pulse
@@ -17,6 +18,7 @@ namespace Salasasa.Home
             public float started;
             public uint seed;
             public bool active;
+            public bool suppressed;
         }
 
         readonly Pulse[] pulses = new Pulse[32];
@@ -47,13 +49,21 @@ namespace Salasasa.Home
                     }
                 }
                 var mouse = Mouse.current;
-                if (!touchPressed && mouse != null && mouse.leftButton.wasPressedThisFrame)
+                if (!touchPressed && !WindowFocusClickProtection.MouseBlocked && mouse != null && mouse.leftButton.wasPressedThisFrame)
                     Emit(mouse.position.ReadValue());
             }
             if (hasPulses) SetVerticesDirty();
         }
 
-        void Emit(Vector2 screenPoint)
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            WindowFocusClickProtection.ClickSuppressed += EmitSuppressed;
+        }
+
+        void EmitSuppressed(Vector2 position) => Emit(position, suppressed: true);
+
+        void Emit(Vector2 screenPoint, bool suppressed = false)
         {
             if (screenPoint.x < 0 || screenPoint.y < 0 || screenPoint.x >= Screen.width || screenPoint.y >= Screen.height)
                 return;
@@ -69,7 +79,8 @@ namespace Salasasa.Home
                 point = localPoint,
                 started = Time.unscaledTime,
                 seed = NextSeed(),
-                active = true
+                active = true,
+                suppressed = suppressed
             };
             nextPulse = (nextPulse + 1) % pulses.Length;
             hasPulses = true;
@@ -78,6 +89,7 @@ namespace Salasasa.Home
 
         protected override void OnDisable()
         {
+            WindowFocusClickProtection.ClickSuppressed -= EmitSuppressed;
             System.Array.Clear(pulses, 0, pulses.Length);
             hasPulses = false;
             base.OnDisable();
@@ -105,7 +117,7 @@ namespace Salasasa.Home
         void Draw(UnityEngine.UI.VertexHelper mesh, Pulse pulse, float age)
         {
             float rotation = RandomValue(pulse.seed, 0) * 360f;
-            var tint = color;
+            var tint = pulse.suppressed ? ProtectedClickColor : color;
             Glow(mesh, pulse.point, 8f*SizeScale, Alpha(tint, Mathf.Max(0, 1f-age*5f)*Intensity*0.38f));
             int count = 4 + Mathf.FloorToInt(RandomValue(pulse.seed, 1)*5f);
             for (int i = 0; i < count; i++)

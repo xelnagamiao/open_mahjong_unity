@@ -147,6 +147,9 @@ class Protocol:
                 action["is_riichi_horizontal"] = event.get("declared", False)
             if event["action"] == "jiagang":
                 action["combination_target"] = f"k{event['tile']}"
+            # 明杠和加杠在抢杠窗口前已宣告，暗杠直接落桌。
+            if self.machine.phase == P.ROB_KONG and event["action"] in ("gang", "jiagang"):
+                action["silent"] = True
             if event["action"] in ("declare_kan", "rob_kan"):
                 action["cut_tile"] = event["tile"]
             payloads.append(self.adapt(payload, viewer))

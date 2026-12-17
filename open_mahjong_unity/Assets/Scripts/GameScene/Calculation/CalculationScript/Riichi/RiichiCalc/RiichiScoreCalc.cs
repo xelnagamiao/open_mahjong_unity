@@ -8,6 +8,45 @@ namespace Riichi {
     /// 返回和牌者从三家收到的总分（不含本场/供托）。
     /// </summary>
     public static class RiichiScoreCalc {
+        public const int AotenjouMaxTsumoChildPay = 100000000;
+        public const int AotenjouMaxTsumoDealerPay = 200000000;
+        public const int AotenjouMaxChildRonScore = 400000000;
+        public const int AotenjouMaxDealerRonScore = 600000000;
+        public const int AotenjouFixedYakumanBase = 2500000;
+
+        public static int CalculateAotenjouTotalScore(int han, int fu, bool isDealer, bool isTsumo, bool isYakuman, string yakumanMode = "compound") {
+            if (han <= 0) return 0;
+            long basePoints;
+            if (isYakuman && yakumanMode == "fixed_limit") {
+                int mult = Math.Max(1, han / 13);
+                basePoints = Math.Min((long)AotenjouMaxTsumoChildPay, (long)AotenjouFixedYakumanBase * mult);
+            } else {
+                if (fu <= 0) return 0;
+                basePoints = han >= 28
+                    ? AotenjouMaxTsumoChildPay
+                    : Math.Min((long)AotenjouMaxTsumoChildPay, (long)fu << (han + 2));
+            }
+            if (isDealer) {
+                if (isTsumo) {
+                    int each = (int)Math.Min((long)AotenjouMaxTsumoDealerPay, CeilTo100Long(basePoints * 2));
+                    return each * 3;
+                }
+                return (int)Math.Min((long)AotenjouMaxDealerRonScore, CeilTo100Long(basePoints * 6));
+            }
+            if (isTsumo) {
+                int dealerPay = (int)Math.Min((long)AotenjouMaxTsumoDealerPay, CeilTo100Long(basePoints * 2));
+                int childPay = (int)Math.Min((long)AotenjouMaxTsumoChildPay, CeilTo100Long(basePoints));
+                return dealerPay + childPay * 2;
+            }
+            return (int)Math.Min((long)AotenjouMaxChildRonScore, CeilTo100Long(basePoints * 4));
+        }
+
+        private static long CeilTo100Long(long value) {
+            if (value <= 0) return 0;
+            long r = value % 100;
+            return r == 0 ? value : value + (100 - r);
+        }
+
         public static int CalculateTotalScore(int han, int fu, bool isDealer, bool isTsumo, int yakumanMultiplier, bool kiriage = false, string kazoe = "yakuman", int playerCount = 4, string sanmaTsumo = "loss") {
             int basePoints = yakumanMultiplier > 0
                 ? 8000 * yakumanMultiplier

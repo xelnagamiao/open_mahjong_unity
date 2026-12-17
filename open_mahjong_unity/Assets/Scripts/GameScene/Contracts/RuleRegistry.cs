@@ -9,6 +9,9 @@ using UnityEngine;
 /// 核心不 import 任何族。未注册的规则回退到 <see cref="DefaultGameStateFactory"/>（回合制标准族）。
 /// </summary>
 public static class RuleRegistry {
+    // 建房菜单末两位保留给自由模式和自定义规则。
+    public const int FreeLobbyOrder = int.MaxValue - 1;
+    public const int CustomLobbyOrder = int.MaxValue;
     private static readonly Dictionary<string, RuleManifest> ManifestsByRule =
         new Dictionary<string, RuleManifest>(StringComparer.Ordinal);
 

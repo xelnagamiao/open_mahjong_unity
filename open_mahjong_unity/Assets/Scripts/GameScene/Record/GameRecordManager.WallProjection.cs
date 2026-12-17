@@ -72,7 +72,7 @@ public partial class GameRecordManager {
             if (recordShangraoIndicatorSlot >= 0) result.Add(recordShangraoIndicatorSlot);
             return result;
         }
-        int initial = IsSanmaRecord() ? 18 : initialRecordReservedWallCount;
+        int initial = IsKansaiRecord() ? 10 : IsSanmaRecord() ? 18 : initialRecordReservedWallCount;
         if (IsWashizuRecord() && gameRecord.gameRound.rounds.TryGetValue(currentRoundIndex, out Round round))
             initial = round.washizu?.dead_wall_count ?? 13;
         for (int i = System.Math.Max(0, originalTilesList.Count - initial); i < originalTilesList.Count; i++) result.Add(i);

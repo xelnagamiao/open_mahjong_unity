@@ -11,7 +11,7 @@ import { salasasaTileToMmcr, duocaiTileToMmcr, mmcrTileToSalasasa } from '../sal
 import { hongzhongHintsAt as selectHongzhongHints } from '../../utils/hongzhongReplay.js'
 import { duplicateReplayWall } from '../../utils/duplicateReplayWall.js'
 import { isExternalRecord } from '../../utils/recordConvert/externalPlayers.js'
-import { guangdongScoreChanges, isGuangdongDoublesRecord, isGuangdongMilRecord } from '../../utils/guangdongReplay.js'
+import { guangdongScoreChanges, isGuangdongDoublesRecord, isGuangdongMilRecord, isGuangdongStandardRecord, usesGuangdongLedger } from '../../utils/guangdongReplay.js'
 import { hangzhouActionLabel } from '../../utils/hangzhouReplay.js'
 import { specialDrawCaption } from '../../utils/specialDrawCaptions.js'
 import { fuzhouInfoAt, applyFuzhouPhysical, fuzhouReserve, fuzhouActionLabel, isFuzhouV2 } from '../../utils/fuzhouReplay.js'
@@ -128,6 +128,7 @@ function bool(value: unknown): boolean {
 }
 
 function normalizedTile(tile: number): number {
+  if (tile >= 7011 && tile <= 8047) return tile % 1000
   return tile === 105 ? 15 : tile === 205 ? 25 : tile === 305 ? 35 : tile
 }
 
@@ -166,6 +167,7 @@ function scoreChangeFromTick(tick: RecordTick): number[] | null {
   else if (action === 'ryuukyoku') value = tick[2]
   else if (['shangrao', 'beijing'].includes(String(action)) && tick[1] === 'payment') value = (tick[2] as any)?.changes
   else if (action === 'malaysia' && tick[1] === 'payment') value = tick[2]
+  else if (action === 'kawuxing' && (tick[1] === 'kong' || tick[1] === 'ready_payment')) value = tick.at(-1)
   else if (action === 'tuidao' && tick[1] === 'kong_score') value = tick[2]
   else if (action === 'hongzhong' && ['kong_score', 'kong_refund'].includes(String(tick[1]))) value = tick[2]
   else if (action === 'guangdong') value = guangdongScoreChanges(tick)
@@ -193,7 +195,7 @@ function actionName(tick: RecordTick | undefined, rule: string): string {
     d: '摸牌', gd: '杠后摸牌', bd: '补花摸牌', c: '出牌', bh: '补花', reset: '跳转',
     cl: '吃', cm: '吃', cr: '吃', p: '碰', g: '明杠', ag: '暗杠', jg: '加杠', rk: '抢杠',
     hu_self: '自摸', hu_first: '和牌', hu_second: '和牌', hu_third: '和牌',
-    hu_riichi: tick[2] === 'hu_self' ? '自摸' : '荣和', riichi: '立直', dora: '翻宝牌',
+    nuki: '拔北', nd: '补摸', hu_riichi: tick[2] === 'hu_self' ? '自摸' : '荣和', riichi: '立直', dora: '翻宝牌',
     liuju: '流局', ryuukyoku: '流局', end: '本局结束',
   }
   return names[String(tick[0])] || String(tick[0])
@@ -210,7 +212,7 @@ function sceneKindForAction(action: string): string {
   return kinds[action] || action
 }
 
-export const RECORD_SILENT_ACTIONS = new Set(['wuhan', 'sanhua', 'new_chinese', 'beijing', 'duocai', 'fuzhou', 'malaysia', 'reset', 'ask_hand', 'ask_other', 'ca', 'tuidao', 'state', 'guizhou', 'yixing', 'wenzhou', 'nanchang', 'shangrao', 'hangzhou', 'hongzhong', 'guangdong', 'jiujiang'])
+export const RECORD_SILENT_ACTIONS = new Set(['wuhan', 'sanhua', 'new_chinese', 'kawuxing', 'beijing', 'duocai', 'fuzhou', 'malaysia', 'reset', 'ask_hand', 'ask_other', 'ca', 'tuidao', 'state', 'guizhou', 'yixing', 'wenzhou', 'nanchang', 'shangrao', 'hangzhou', 'hongzhong', 'guangdong', 'jiujiang'])
 
 export function isRecordSilentTick(tick?: RecordTick, rule?: string): boolean {
   const action = String(tick?.[0] ?? '')
@@ -237,7 +239,8 @@ export class RecordReplay {
 
   constructor(detail: PublicGameRecord) {
     this.detail = detail
-    this.playerCount = detail.rule === 'malaysia' || detail.record.game_title?.rule === 'malaysia' ? 3 : 4
+    this.playerCount = detail.rule === 'malaysia' || detail.record.game_title?.rule === 'malaysia'
+      || ['kawuxing/three_player','riichi/kansai'].includes(detail.record.game_title?.sub_rule ?? '') ? 3 : 4
     const entries = Object.entries(detail.record.game_round || {})
       .sort((left, right) => {
         const li = int(left[1].round_index, int(left[0].match(/\d+$/)?.[0]))
@@ -478,7 +481,7 @@ export class RecordReplay {
       ? int(tick[2], before.snapshot.state.current_player ?? 0)
       : int(before.snapshot.state.current_player, 0)
     if (changsha && isChangshaPublicDraw(tick)) actorSeat = int(tick[2], actorSeat)
-    if (['hu_self', 'hu_first', 'hu_second', 'hu_third', 'hu_riichi', 'riichi', 'rk'].includes(action)) {
+    if (['hu_self', 'hu_first', 'hu_second', 'hu_third', 'hu_riichi', 'riichi', 'rk', 'nuki'].includes(action)) {
       actorSeat = int(tick[1], actorSeat)
     }
     if (actorSeat < 0 || actorSeat > 3) actorSeat = 0
@@ -494,7 +497,7 @@ export class RecordReplay {
       silent: false,
     }
     if (action === 'rk') { event.tile = this.tileToMmcr(int(tick[2])); event.use_drawn_tile = int(tick[3]) !== 0; event.silent = true }
-    if (tick.length > 1 && ['d', 'gd', 'bd', 'c', 'bh', 'cl', 'cm', 'cr', 'p', 'g', 'ag', 'jg'].includes(action)) {
+    if (tick.length > 1 && ['d', 'gd', 'nd', 'bd', 'c', 'bh', 'cl', 'cm', 'cr', 'p', 'g', 'ag', 'jg'].includes(action)) {
       event.tile = this.tileToMmcr(int(tick[1]))
     }
     // chowFromRiver receives the sequence's central tile, while a stored
@@ -616,7 +619,8 @@ export class RecordReplay {
     const guizhou = this.detail.record.game_title?.rule === 'guizhou' || this.detail.rule === 'guizhou'
     const fuzhou = this.detail.rule === 'fuzhou' || this.detail.record.game_title?.rule === 'fuzhou'
     const qingque = this.detail.rule === 'qingque' || this.detail.record.game_title?.rule === 'qingque'
-    const malaysia = this.playerCount === 3
+    const malaysia = this.detail.rule === 'malaysia' || this.detail.record.game_title?.rule === 'malaysia'
+    const kawuxing = this.detail.rule === 'kawuxing' || this.detail.record.game_title?.rule === 'kawuxing'
     const yixing = this.detail.record.game_title?.rule === 'yixing' || this.detail.rule === 'yixing'
     const wenzhou = this.detail.record.game_title?.rule === 'wenzhou' || this.detail.rule === 'wenzhou'
     const sanhua = this.detail.record.game_title?.sub_rule === 'new_chinese/sanhua'
@@ -644,13 +648,17 @@ export class RecordReplay {
     let shanxiTailSingle = false
     let seenReset = false
     const guangdongMil = isGuangdongMilRecord(this.detail)
+    const guangdongStandard = isGuangdongStandardRecord(this.detail)
+    const guangdongLedger = guangdongMil || guangdongStandard
     const isGuangdong = this.detail.rule === 'guangdong' || this.detail.record.game_title?.rule === 'guangdong'
-    const isTuidao = isGuangdong && !guangdongMil
+    const isTuidao = isGuangdong && !guangdongLedger
     if (isTuidao) remaining = Math.max(0, remaining - 13)
+    if (guangdongStandard) remaining = Math.max(0, remaining - 2)
     const title = this.detail.record.game_title
     const ruleId = title?.rule || this.detail.rule
     const taiwanConfig = ruleId === 'taiwan' ? title?.detailed_config : undefined
-    let regionalReserve = ruleId === 'taiwan' ? int(taiwanConfig?.dead_wall_count, 16)
+    const kansai = title?.sub_rule === 'riichi/kansai'
+    let regionalReserve = kansai ? 10 : ruleId === 'taiwan' ? int(taiwanConfig?.dead_wall_count, 16)
       : ruleId === 'singapore' ? 15 : ruleId === 'vietnamese' ? 26 : 0
     let pendingTaiwanAddedKong = false
     let addedKongSeat = -1
@@ -707,7 +715,7 @@ export class RecordReplay {
         continue
       }
       if (action === 'guangdong') {
-        if (guangdongMil && tick[1] === 'horses') {
+        if (guangdongLedger && tick[1] === 'horses') {
           const horses = tick[2] as { tiles?: unknown[] } | null
           remaining = Math.max(0, remaining - (Array.isArray(horses?.tiles) ? horses.tiles.length : 0))
         }
@@ -754,6 +762,17 @@ export class RecordReplay {
             if (player.drawn != null) player.hand.push(player.drawn)
           }
           player.drawn = null
+          addedKongSeat = owner
+          lastWinnableTile = tile
+          currentPlayer = lastActor = owner
+        }
+        continue
+      }
+      if (action === 'kawuxing') {
+        if (tick[1] === 'rob_kan') {
+          const owner = int(tick[2]), tile = int(tick[3]), player = states[owner]
+          if (player.drawn === tile) player.drawn = null
+          else removeExactOrNormalized(player.hand, tile)
           addedKongSeat = owner
           lastWinnableTile = tile
           currentPlayer = lastActor = owner
@@ -910,12 +929,14 @@ export class RecordReplay {
         }
         continue
       }
+      if (kansai && action === 'dora') regionalReserve += 2
+      if (kansai && (action === 'gd' || action === 'nd')) regionalReserve--
       const explicitActorActions = ['bh', 'bd', 'cl', 'cm', 'cr', 'p', 'g']
       let actor = explicitActorActions.includes(action) && tick.length >= 3
         ? int(tick[2], currentPlayer)
         : currentPlayer
       if (changsha && isChangshaPublicDraw(tick)) actor = int(tick[2], currentPlayer)
-      if (['hu_self', 'hu_first', 'hu_second', 'hu_third', 'hu_riichi', 'riichi', 'rk'].includes(action)) actor = int(tick[1], currentPlayer)
+      if (['hu_self', 'hu_first', 'hu_second', 'hu_third', 'hu_riichi', 'riichi', 'rk', 'nuki'].includes(action)) actor = int(tick[1], currentPlayer)
       if (actor < 0 || actor > 3) actor = currentPlayer
       const state = states[actor]
       lastActor = actor
@@ -928,7 +949,7 @@ export class RecordReplay {
         remaining = Math.max(0, remaining - 1)
         currentPlayer = actor
         addedKongSeat = -1
-      } else if (['d', 'gd', 'bd'].includes(action)) {
+      } else if (['d', 'gd', 'nd', 'bd'].includes(action)) {
         addedKongSeat = -1
         if (state.drawn != null) state.hand.push(state.drawn)
         const drawnTile = int(tick[1])
@@ -972,8 +993,8 @@ export class RecordReplay {
         lastDiscardPlayer = actor
         currentPlayer = publicCut && (state.publicKong.length || ['ag', 'jg'].includes(ticks[tickIndex + 1]?.[0])) ? actor
           : sichuan || guangdongDoubles ? nextSichuanPlayer(actor, retired) : (actor + 1) % this.playerCount
-      } else if (action === 'bh') {
-        const tile = int(tick[1])
+      } else if (action === 'bh' || action === 'nuki') {
+        const tile = int(tick[action === 'nuki' ? 2 : 1])
         const fromDraw = tick.length >= 4 && bool(tick[3])
         const drawnMatches = state.drawn != null
           && normalizedTile(state.drawn) === normalizedTile(tile)
@@ -1037,7 +1058,7 @@ export class RecordReplay {
         }
         // A kong made from the old hand ends the current draw slot too. Keep
         // that unrelated physical draw in the hand until the supplement arrives.
-        if ((newChinese || beijing || shangrao || fuzhou || hongzhong || jiujiang || malaysia || changsha || this.detail.record.game_title?.sub_rule === 'guobiao/huahun') && state.drawn != null) {
+        if ((kawuxing || newChinese || beijing || shangrao || fuzhou || hongzhong || jiujiang || malaysia || changsha || this.detail.record.game_title?.sub_rule === 'guobiao/huahun') && state.drawn != null) {
           state.hand.push(state.drawn)
           state.drawn = null
         }
@@ -1046,7 +1067,7 @@ export class RecordReplay {
           type: 'kong',
           concealed: true,
           ...(tile === 51 && removed.length === 4 && [51,52,53,54].every(t=>removed.includes(t)) ? { physical_mask: removed.flatMap(t=>[0,this.tileToMmcr(t)]), concealed_face_down: [false,false,false,false] } : {}),
-          ...(shangrao ? {concealed_face_down:[false,false,false,false]} : fuzhou || qingque ? { concealed_face_down: [true,false,false,true] } : guizhou ? { concealed_face_down: [true, hiddenOpening, hiddenOpening, true] } : (beijing || changchun || wenzhou || nanchang || jiujiang || malaysia) ? { concealed_face_down: [true, true, true, true] } : yixing ? { concealed_face_down: [true, false, true, true] } : (hangzhou || hongzhong || guangdongMil) ? { concealed_face_down: [true, false, false, true] } : {}),
+          ...(shangrao ? {concealed_face_down:[false,false,false,false]} : fuzhou || qingque ? { concealed_face_down: [true,false,false,true] } : guizhou ? { concealed_face_down: [true, hiddenOpening, hiddenOpening, true] } : (beijing || changchun || wenzhou || nanchang || jiujiang || malaysia || guangdongStandard) ? { concealed_face_down: [true, true, true, true] } : yixing ? { concealed_face_down: [true, false, true, true] } : (hangzhou || hongzhong || guangdongMil) ? { concealed_face_down: [true, false, false, true] } : {}),
           chow_mode: 0,
           meld_from_rel: 0,
         })
@@ -1067,7 +1088,7 @@ export class RecordReplay {
           if (state.drawn != null && normalizedTile(state.drawn) === normalizedTile(physical)) state.drawn = null
           else removeExactOrNormalized(state.hand, physical)
         }
-        if ((newChinese || beijing || shangrao || fuzhou || hongzhong || jiujiang || malaysia || changsha || this.detail.record.game_title?.sub_rule === 'guobiao/huahun') && state.drawn != null) {
+        if ((kawuxing || newChinese || beijing || shangrao || fuzhou || hongzhong || jiujiang || malaysia || changsha || this.detail.record.game_title?.sub_rule === 'guobiao/huahun') && state.drawn != null) {
           state.hand.push(state.drawn)
           state.drawn = null
         }
@@ -1157,10 +1178,10 @@ export class RecordReplay {
           if(index>=0){source.river.splice(index,1);source.riverDrawn.splice(index,1)}
           lastDiscardPlayer=-1
         }
-      } else if ((duocai || isGuangdong || shanxi || yixing || wenzhou || nanchang || changchun || jiujiang || malaysia) && ['hu_first', 'hu_second', 'hu_third'].includes(action)) {
+      } else if ((kawuxing || duocai || isGuangdong || shanxi || yixing || wenzhou || nanchang || changchun || jiujiang || malaysia) && ['hu_first', 'hu_second', 'hu_third'].includes(action)) {
         const tile = int(tick[5], lastWinnableTile ?? 0)
         if (tile > 0 && state.drawn == null) state.drawn = tile
-        if (addedKongSeat >= 0 && (guangdongMil || yixing || wenzhou || malaysia || (Array.isArray(tick[3]) && tick[3].some(fan => String(fan).startsWith('抢杠'))))) {
+        if (addedKongSeat >= 0 && (guangdongLedger || yixing || wenzhou || malaysia || (Array.isArray(tick[3]) && tick[3].some(fan => String(fan).startsWith('抢杠'))))) {
           const meld = states[addedKongSeat].melds.find(item => item.type === 'kong'
             && item.meld_from_rel >= 4 && item.tile === this.tileToMmcr(normalizedTile(tile)))
           if (meld) { meld.type = 'triplet'; meld.meld_from_rel -= 4 }
@@ -1172,7 +1193,7 @@ export class RecordReplay {
         // Source metadata can precede the visible win by one replay node.
         // Add the display tile when that winner's hu tick is consumed.
         if (lastWinnableTile != null && state.drawn == null) state.drawn = lastWinnableTile
-      } else if (action === 'hu_riichi' && ['hu_first', 'hu_second', 'hu_third'].includes(String(tick[2]))) {
+      } else if (action === 'hu_riichi' && !tick[16] && ['hu_first', 'hu_second', 'hu_third'].includes(String(tick[2]))) {
         const yaku = Array.isArray(tick[5]) ? tick[5] : []
         if (!yaku.includes('错和') && lastWinnableTile != null && state.hand.length % 3 === 1 && state.drawn == null) {
           state.drawn = lastWinnableTile
@@ -1298,7 +1319,7 @@ export class RecordReplay {
       const frontDraw = action === 'd' || (action === 'wuhan' && tick[1] === 'indicator')
       if (frontDraw && remainingIndices.length) {
         consumed.add(remainingIndices.shift()!)
-      } else if (action === 'guangdong' && tick[1] === 'horses' && isGuangdongMilRecord(this.detail)) {
+      } else if (action === 'guangdong' && tick[1] === 'horses' && usesGuangdongLedger(this.detail)) {
         const horses = tick[2] as { tiles?: unknown[] } | null
         if (Array.isArray(horses?.tiles)) for (const index of remainingIndices.splice(0, horses.tiles.length)) consumed.add(index)
       } else if (action === 'hongzhong' && tick[1] === 'birds' && (this.detail.rule === 'hongzhong' || this.detail.record.game_title?.rule === 'hongzhong')) {
@@ -1309,6 +1330,8 @@ export class RecordReplay {
       } else if (action === 'fuzhou' && ['kaijin','kaijin_flower'].includes(String(tick[1])) && remainingIndices.length) {
         consumed.add(isFuzhouV2(tick[4]?.rule_version ?? round.fuzhou?.rule_version ?? this.detail.record.game_title?.rule_version)
           ? remainingIndices.shift()! : remainingIndices.pop()!)
+      } else if ((action === 'gd' || action === 'nd') && this.detail.record.game_title?.sub_rule === 'riichi/kansai' && remainingIndices.length) {
+        consumed.add(remainingIndices.pop()!)
       } else if ((action === 'gd' || action === 'bd') && remainingIndices.length) {
         if (action === 'gd' && this.detail.rule === 'new_chinese' && this.detail.record.game_title?.sub_rule !== 'new_chinese/sanhua') continue
         const index = action === 'gd' && sichuan ? 0

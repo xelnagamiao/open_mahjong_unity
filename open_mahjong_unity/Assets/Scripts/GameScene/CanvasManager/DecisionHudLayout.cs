@@ -6,7 +6,7 @@ public sealed class DecisionHudLayout : MonoBehaviour {
     const float NormalScale = 1.12f;
     const float RowTop = 150.5f;
     const float EntranceDuration = .20f;
-    const float TimerShiftInButtonWidths = .2f;
+    const float TimerShiftInButtonWidths = .05f;
     CanvasGroup entranceGroup;
     float entranceStart;
 

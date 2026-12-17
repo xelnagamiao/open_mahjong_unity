@@ -85,9 +85,24 @@ public class ChangshaGameState : TurnBasedGameState {
         view.restoring = false;
     }
 
-    private void SyncExchangeSixClockAndUi(ChangshaExchangeSixState view, double receivedAt) {
+    private void SyncExchangeSixClockAndUi(ChangshaExchangeSixState view, double receivedAt,
+        string dealTileType = null, bool robKong = false) {
+        var auto = AutoActionPolicy.Current;
+        auto.Cancel("换六张询问更新");
+        bool claim = view.phase == "claims" || view.phase == "claims_recheck";
+        bool hand = view.phase == "hand" || view.phase == "sea_self_win";
+        var tiles = view.public_state.claim_tiles;
+        Clock.IsQiangGangAsk = claim && robKong;
+        // 同批多张不能仅因第一张在跳过列表里就放弃整批。
+        Clock.CurrentAskCutTileId = claim && tiles?.Length == 1 ? tiles[0] : 0;
         Clock.LastAskActionTick = view.action_tick;
         Clock.AllowActionList = new List<string>(view.private_state.action_list ?? new string[0]);
+        if (claim || hand) {
+            // 保留服务器原始列表供候选校验，自动决策与手动按钮使用同一套带目标牌的动作词。
+            bool canCut = Clock.AllowActionList.Contains("cut");
+            Clock.AllowActionList = ChangshaExchangeSixActions.DisplayWords(view);
+            if (canCut) Clock.AllowActionList.Add("cut");
+        }
         Clock.IsSelfActionRequired = Clock.AllowActionList.Count > 0 && !Session.IsRealtimeSpectator;
         Clock.ForbiddenCutTiles.Clear();
         Clock.ForcedCutTiles.Clear();
@@ -106,6 +121,18 @@ public class ChangshaGameState : TurnBasedGameState {
         }
         GameCanvas.Instance?.ShowExchangeSixState(view, false);
         Game3DManager.Instance?.SyncChangshaExchangeClaims(view);
+        if (!Clock.IsSelfActionRequired || (!claim && !hand)) return;
+        string word;
+        float delay;
+        bool resolved = claim ? auto.TryResolveClaim(out word, out delay)
+                              : auto.TryResolveHand(dealTileType, out word, out delay);
+        if (resolved && Clock.AllowActionList.Contains(word)) {
+            auto.StartDelayedAutoChoose(word, delay);
+        } else if (hand && Clock.AllowActionList.Count == 1 && auto.ShouldStartAutoCut(dealTileType)) {
+            // 吃碰后没有摸牌，不能让通用摸切回退到手牌最右侧。
+            var draw = GameCanvas.Instance?.GetDrawTile();
+            if (draw != null && CanCutTile(draw.tileId)) auto.StartWaitAutoCut();
+        }
     }
 
     protected override void OnAskHandAction(Response response) {
@@ -134,7 +161,7 @@ public class ChangshaGameState : TurnBasedGameState {
             view.private_state.local_hint_context = extra["local_hint_context"] as Newtonsoft.Json.Linq.JObject;
         if (extra["open_hand_pass_hint"] != null)
             view.private_state.open_hand_pass_hint = (bool)extra["open_hand_pass_hint"];
-        SyncExchangeSixClockAndUi(view, response.received_monotonic ?? 0);
+        SyncExchangeSixClockAndUi(view, response.received_monotonic ?? 0, info.deal_tile_type);
     }
 
     protected override void OnAskClaim(Response response) {
@@ -166,7 +193,7 @@ public class ChangshaGameState : TurnBasedGameState {
             view.private_state.local_hint_context = extra["local_hint_context"] as Newtonsoft.Json.Linq.JObject;
         if (extra["open_hand_pass_hint"] != null)
             view.private_state.open_hand_pass_hint = (bool)extra["open_hand_pass_hint"];
-        SyncExchangeSixClockAndUi(view, response.received_monotonic ?? 0);
+        SyncExchangeSixClockAndUi(view, response.received_monotonic ?? 0, robKong: (bool?)extra["is_rob_kong"] == true);
     }
 
     protected override bool HandleExtraMessage(string suffix, Response response) {
@@ -331,6 +358,7 @@ public class ChangshaGameState : TurnBasedGameState {
     protected override void PresentSettlement(SettlementEnvelope env) {
         if (env.HuClass != "initial_hu") {
             if (Session.SubRule == ExchangeSixSubRule) {
+                AutoActionPolicy.Current.Cancel("换六张结算");
                 Clock.AllowActionList.Clear();
                 Clock.IsSelfActionRequired = false;
                 GameSceneMouseInputController.Instance?.SetActionInputPhase(GameSceneMouseInputController.InputPhaseNone);

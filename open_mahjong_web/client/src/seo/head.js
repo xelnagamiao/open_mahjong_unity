@@ -17,14 +17,16 @@ function setMeta(attribute, name, content) {
 /** Keep social metadata in sync during SPA navigation, including cleanup on exit. */
 export function applyRouteHead(route, locale, translate) {
   const page = staticPageForPath(route.path)
-  const copy = localizedRouteCopy(route.path, locale)
+  const isMinecraft = route.name === 'MinecraftDownload' || route.name === 'MinecraftAdmin'
+  const copy = isMinecraft ? null : localizedRouteCopy(route.path, locale)
   const isAdmin = route.meta.publicAdmin || route.meta.requiresAdmin
   const title = page?.title || copy?.title || (isAdmin ? route.meta.title : translate(route.meta.title || SITE.name))
   const description = page?.description || copy?.description || translate(route.meta.description || '')
-  const canonicalUrl = SITE.domain + (page?.path || route.path)
+  const canonicalUrl = route.meta.canonical || SITE.domain + (page?.path || route.path)
   document.title = title
   document.documentElement.lang = page?.locale || locale
-  document.head.querySelector('link[rel="icon"]')?.setAttribute('href', isAdmin ? '/admin-logo.svg' : '/logo.svg')
+  const icon = isMinecraft ? '/mc-home/favicon.svg' : isAdmin ? '/admin-logo.svg' : '/logo.svg'
+  document.head.querySelector('link[rel="icon"]')?.setAttribute('href', icon)
   setMeta('name', 'description', description)
   setMeta('name', 'keywords', page ? null : translate(route.meta.keywords || ''))
   setMeta('name', 'robots', route.meta.noindex ? 'noindex,nofollow' : 'index,follow')

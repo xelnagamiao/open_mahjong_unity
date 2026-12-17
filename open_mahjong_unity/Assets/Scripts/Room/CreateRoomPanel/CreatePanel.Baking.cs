@@ -143,17 +143,6 @@ public partial class CreatePanel {
         TobiToggle = EnsureClonedToggle(tobiTemplate, TobiToggle, "UseTobi", "击飞", true);
     }
 
-    private static Toggle EnsureClonedToggle(Toggle template, Toggle existing, string goName, string labelText, bool defaultOn) {
-        if (existing != null) return existing;
-        if (template == null) return null;
-        var clone = Instantiate(template, template.transform.parent);
-        clone.name = goName;
-        clone.isOn = defaultOn;
-        var label = clone.GetComponentInChildren<TMP_Text>();
-        if (label != null) label.text = labelText;
-        return clone;
-    }
-
     private void InitCuoheTypeDropdown() {
         if (CuoheTypeDropdown == null) return;
         CuoheTypeDropdown.ClearOptions();

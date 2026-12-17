@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { readFileSync } from 'node:fs'
+import { readRulebookWord } from './rulebookWord.mjs'
 import { createEventRoomForm, buildEventRoomSettings, changeEventRoomRule, eventRoomSettingsRows, eventRoomSettingsSummary } from '../src/utils/eventRoomSettings.js'
 import { customRulebooks, newChineseRulebooks, NEW_CHINESE_DESCRIPTION } from '../src/constants/newChineseRulebooks.js'
 
@@ -91,12 +91,13 @@ test('自定义起和番接受非负整数且可保存高番门槛', () => {
   }
 })
 
-test('规则书网页、原件、牌型与支付示例随项目提供', () => {
+test('规则书 Word、牌型与支付示例随项目提供', () => {
   assert.match(NEW_CHINESE_DESCRIPTION,/微信15513635592$/)
-  const contents = newChineseRulebooks.map(x=>readFileSync(new URL('../public'+x.url,import.meta.url)))
-  assert.equal(contents[1].readUInt16LE(),0x4b50)
-  const html=contents[0].toString()
-  for(const name of ['一色四同顺','准听九','和家收 34 分','自摸结算','点黑全包']) assert.ok(html.includes(name),name)
+  assert.equal(newChineseRulebooks.length, 1)
+  const { text } = readRulebookWord(newChineseRulebooks[0])
+  for (const clause of ['一色四同顺','准听九','和家收 34 分','自摸结算','点黑全包','全部听口合计只剩一张','小三元不计双箭刻']) {
+    assert.ok(text.includes(clause), clause)
+  }
 })
 
 test('散花建房与赛事使用副数、固定起和番，说明书保留红字裁定', () => {
@@ -110,9 +111,28 @@ test('散花建房与赛事使用副数、固定起和番，说明书保留红�
     assert.equal(eventRoomSettingsRows(payload).find(row=>row.label==='副数').value, rounds+'副')
   }
   const docs = customRulebooks.find(entry=>entry.subRule==='new_chinese/sanhua').docs
-  const [web,word] = docs.map(doc=>readFileSync(new URL('../public'+doc.url, import.meta.url)))
-  assert.equal(word.readUInt16LE(), 0x4b50)
+  assert.equal(docs.length, 1)
+  const { xml } = readRulebookWord(docs[0])
+  const additions = xml.match(/<w:r[ >][\s\S]*?<\/w:r>/g)
+    .filter(run => run.includes('w:val="C00000"')).join('').replace(/<[^>]*>/g, '')
   for (const clause of ['单张特殊杠不算开口','若先由他家供牌完成第三次开口，则锁定该供牌者','该家共付三份','每家开口番累计最多 0.5 番']) {
-    assert.ok(web.toString().split('<p class="addition">').some(p=>p.split('</p>')[0].includes(clause)), clause)
+    assert.ok(additions.includes(clause), clause)
   }
+})
+
+test('四海标准版赛事房支持半庄全庄及两种起和线', () => {
+  for (const [game_round, high_minimum, hepai_limit] of [[2, false, 20], [4, false, 20], [2, true, 40], [4, true, 40]]) {
+    const form = createEventRoomForm({ room_rule:'new_chinese', room_config:{
+      sub_rule:'new_chinese/four_seas', game_round, detailed_config:{ high_minimum },
+    } })
+    const payload = buildEventRoomSettings(form)
+    const normalized = normalizeNewChineseRoomConfig(payload.room_config, SettingsError)
+    assert.equal(payload.room_config.starting_score, 1000)
+    assert.equal(normalized.hepai_limit, hepai_limit)
+    assert.deepEqual(normalized.detailed_config, { rule_version:'four-seas-3.3', high_minimum })
+    assert.match(eventRoomSettingsSummary(payload), high_minimum ? /高起和/ : /标准起和/)
+  }
+  const base = { sub_rule: 'new_chinese/four_seas', game_round: 2 }
+  assert.equal(normalizeNewChineseRoomConfig(base, SettingsError).starting_score, 1000)
+  assert.throws(() => normalizeNewChineseRoomConfig({ ...base, starting_score: 0 }, SettingsError), SettingsError)
 })

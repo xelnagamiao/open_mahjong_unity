@@ -2,8 +2,8 @@ export { DUOCAI_DESCRIPTION } from '../constants/duocaiRulebooks.js'
 
 export const DUOCAI_VERSION = 'duocai-v1'
 export const DUOCAI_PROFILES = [
-  { value: 'duocai/guobiao', label: '国标', game_round: 4, roundLabel: '全庄战（轮庄制）', description: '8番起和。其余三家各付8分。自摸时三家各加付和牌番数，点和时由放铳家加付。金银赤宝牌及纯赖子杠奖励不计入起和番。' },
-  { value: 'duocai/riichi', label: '立直', game_round: 2, roundLabel: '东南战', description: '有食断、后付和食替，头跳、切上满贯；无听牌终局、无和牌终局。' },
+  { value: 'duocai/guobiao', label: '国标', game_round: 4, starting_score: 0, roundLabel: '全庄战（轮庄制）', description: '8番起和。其余三家各付8分。自摸时三家各加付和牌番数，点和时由放铳家加付。金银赤宝牌及纯赖子杠奖励不计入起和番。' },
+  { value: 'duocai/riichi', label: '立直', game_round: 2, starting_score: 40000, roundLabel: '东南战', description: '有食断、后付和食替，头跳、切上满贯；无听牌终局、无和牌终局。' },
 ]
 
 const defaults = {
@@ -20,13 +20,14 @@ export function changeDuocaiProfile(form, subRule) {
   if (!profile) throw new Error('请选择夺彩麻将的国标或立直子规则')
   form.sub_rule = profile.value
   form.game_round = profile.game_round
-  form.starting_score = 40000
+  form.starting_score = profile.starting_score
 }
 
 export function loadDuocaiForm(form, config = {}) {
   form.sub_rule = config.sub_rule || DUOCAI_PROFILES[0].value
-  form.game_round = config.game_round ?? duocaiProfile(form.sub_rule)?.game_round ?? 4
-  form.starting_score = 40000
+  const profile = duocaiProfile(form.sub_rule)
+  form.game_round = config.game_round ?? profile?.game_round ?? 4
+  form.starting_score = profile?.starting_score
   for (const [key, value] of Object.entries(defaults)) form[key] = config[key] ?? value
   return form
 }
@@ -50,7 +51,7 @@ export function buildDuocaiRoomPayload(form) {
     room_rule: 'duocai', password: String(form.password || '').trim(),
     room_config: {
       ...(roomName ? { room_name: roomName } : {}), sub_rule: profile.value,
-      game_round: profile.game_round, starting_score: 40000,
+      game_round: profile.game_round, starting_score: profile.starting_score,
       round_timer: integer('round_timer', 0, 1000, '局时储备'), step_timer: integer('step_timer', 0, 100, '步时'),
       tips: boolean('tips'), count_tips: boolean('count_tips'), pointer_tips: boolean('pointer_tips'),
       tourist_limit: boolean('tourist_limit'), allow_spectator: boolean('allow_spectator'),

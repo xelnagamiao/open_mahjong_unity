@@ -11,11 +11,20 @@ public partial class NetworkManager {
     private string matchSpectatorSubscription;
     private bool enteringMatchSpectator;
     private bool restoringMatchSpectator;
+    private bool matchSpectatorWaitingTipShown;
     public static bool HasMatchSpectatorSession => Instance != null && Instance.matchSpectatorSession != null;
+    public static bool HasActiveMatchSpectatorSession =>
+        HasMatchSpectatorSession && GameRecordManager.Instance?.MatchSession == Instance.matchSpectatorSession;
+    public static bool HasPendingMatchSpectatorSession =>
+        HasMatchSpectatorSession && !HasActiveMatchSpectatorSession;
 
     public async void BeginMatchSpectating(string matchId, string selectedTable = "open") {
-        if (LobbyStateGuard.BlockIfInMatchQueueForSpectator() || GameSessionGuard.BlockIfExclusiveSession("进入比赛观战")) return;
+        if (LobbyStateGuard.BlockIfInMatchQueueForSpectator()
+            || GameSessionGuard.BlockIfExclusiveSessionForDelayedSpectate("进入比赛观战")) return;
+        if (HasPendingMatchSpectatorSession) LeaveMatchSpectator();
+        if (GameRecordManager.HasPendingDelayedSpectatorSessionStatic) GameRecordManager.ClearDelayedSpectatorSession();
         matchSpectatorSession = new MatchRecordSession(matchId, true, selectedTable);
+        matchSpectatorWaitingTipShown = false;
         try { await SubscribeMatchSpectator(); }
         catch (Exception e) {
             ClearMatchSpectatorSession();
@@ -59,6 +68,7 @@ public partial class NetworkManager {
         matchSpectatorSession = null; matchSpectatorRequest = null; matchSpectatorSubscription = null;
         enteringMatchSpectator = false;
         restoringMatchSpectator = false;
+        matchSpectatorWaitingTipShown = false;
     }
 
     public async void LeaveMatchSpectator() {
@@ -103,9 +113,17 @@ public partial class NetworkManager {
         string applied = matchSpectatorSession.ApplyPacket(packet);
         if (applied == "resync") { RequestMatchStreamResync((string)packet["stream_id"]); return true; }
         if (applied == "applied") {
+            string streamId = (string)packet["stream_id"];
             if (GameRecordManager.Instance?.MatchSession == matchSpectatorSession)
-                GameRecordManager.Instance.RefreshMatchStream((string)packet["stream_id"]);
-            else TryEnterMatchSpectator();
+                GameRecordManager.Instance.RefreshMatchStream(streamId);
+            else {
+                TryEnterMatchSpectator();
+                if (type == "spectator/stream_snapshot" && streamId == matchSpectatorSession.ActiveTable
+                    && !matchSpectatorSession.Ready(matchSpectatorSession.ActiveTable) && !matchSpectatorWaitingTipShown) {
+                    matchSpectatorWaitingTipShown = true;
+                    NotificationManager.Instance?.ShowTip("观战", false, "比赛观战延迟中，可稍候或切换其他观战");
+                }
+            }
         }
         AcknowledgeMatchStreams();
         return true;

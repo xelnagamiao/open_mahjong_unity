@@ -169,13 +169,15 @@ public static class GameRecordMeldCodec {
     }
 
     /// <summary>用实际移除的 4 张牌构建暗杠掩码（含赤宝真实 ID）。</summary>
-    public static int[] BuildAngangMaskFromRemoved(IReadOnlyList<int> removedTiles, string rule) {
+    public static int[] BuildAngangMaskFromRemoved(IReadOnlyList<int> removedTiles, string rule, IReadOnlyList<string> tick = null) {
         var custom=RuleRegistry.Resolve(rule,rule)?.ReplayConcealedKongMask;
         if (custom!=null && removedTiles!=null && removedTiles.Count==4) return custom(rule,removedTiles);
         int r0 = removedTiles != null && removedTiles.Count > 0 ? removedTiles[0] : 0;
         int r1 = removedTiles != null && removedTiles.Count > 1 ? removedTiles[1] : r0;
         int r2 = removedTiles != null && removedTiles.Count > 2 ? removedTiles[2] : r0;
         int r3 = removedTiles != null && removedTiles.Count > 3 ? removedTiles[3] : r0;
+        if (tick?.Count > 7 && tick[7] == "visible" && RuleRegistry.Resolve(rule, rule)?.RuleId == "xiangshan")
+            return new[] { 2, r0, 0, r1, 0, r2, 2, r3 };
         if (!string.IsNullOrEmpty(rule) && RuleRegistry.Resolve(rule, rule)?.FaceDownAnkan == true) {
             return new[] { 0, r0, 0, r1, 0, r2, 0, r3 };
         }

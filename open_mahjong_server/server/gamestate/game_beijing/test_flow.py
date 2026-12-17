@@ -184,6 +184,7 @@ def test_added_kong_rob_removes_one_held_tile_and_preserves_pung(drawn):
     apply(g,1,'hu')
     before.remove(42)
     assert p.hand_tiles == before and p.combination_tiles == ['k42']
+    assert added_kong_calls(g) == [('declare_kan', False)] * 4
     packets = [v['do_action_info'] for v in g.outbound_payloads
                if v.get('do_action_info', {}).get('action_list') == ['rob_kan']]
     assert len(packets) == 4
@@ -191,6 +192,12 @@ def test_added_kong_rob_removes_one_held_tile_and_preserves_pung(drawn):
     assert not p.has_draw_slot
     assert not g.deferred_hu_settlements[0]['recycle_discard']
     assert any(v.get('do_action_info',{}).get('cut_tile') == 42 and 'rob_kan' in v.get('do_action_info',{}).get('action_list',[]) for v in g.outbound_payloads)
+
+
+def added_kong_calls(g):
+    return [(info['action_list'][0], bool(info.get('silent')))
+            for packet in g.outbound_payloads if (info := packet.get('do_action_info'))
+            and info.get('action_list') in (['declare_kan'], ['jiagang'])]
 
 
 def test_added_kong_commits_after_everyone_passes():
@@ -203,6 +210,20 @@ def test_added_kong_commits_after_everyone_passes():
     apply(g)
     assert p.combination_tiles == ['g42'] and p.hand_tiles[-1] == tail
     assert p.after_kong and p.combination_mask[0][:4] == [3,42,1,42]
+    assert added_kong_calls(g) == [('declare_kan', False)] * 4 + [('jiagang', True)] * 4
+
+
+def test_consecutive_added_kongs_each_announce_once():
+    g = game()
+    p = g.player_list[0]
+    p.combination_tiles = ['k42', 'k41']
+    p.combination_mask = [[1,t,0,t,0,t] for t in (42,41)]
+    turn(g,0,[11,12,13,21,22,23,41,42])
+    for tile in (42,41):
+        apply(g,0,'jiagang',target_tile=tile)
+        apply(g)
+    assert p.combination_tiles == ['g42', 'g41']
+    assert added_kong_calls(g) == ([('declare_kan', False)] * 4 + [('jiagang', True)] * 4) * 2
 
 
 def test_dingzhuang_and_pao_conserve_scores_without_fan_statistics():

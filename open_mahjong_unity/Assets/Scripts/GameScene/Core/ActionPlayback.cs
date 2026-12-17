@@ -63,7 +63,8 @@ public sealed class ActionPlayback {
     /// </summary>
     public void AnnounceClaim(TableAction action) {
         if (action.HasWord("jiagang") || action.HasWord("angang")) Clock.PendingAskFromJiagang = true;
-        if (!TableCatchupMode.IsFastForwarding) {
+        // 重连补发的静音申请仍要恢复抢杠状态和清理按钮。
+        if (!action.Silent && !TableCatchupMode.IsFastForwarding) {
             foreach (string word in action.Words) {
                 SoundManager.Instance?.TraceAudioAction(action.ActionTick, word, action.Seat, action.Silent, action.IsClaim);
                 SoundManager.Instance.PlayActionSound(action.Seat, word);
@@ -122,6 +123,7 @@ public sealed class ActionPlayback {
             SoundManager.Instance.PlayPhysicsSound(soundAction);
         }
         string displayWord = TableActionCatalog.ReplacementWord(word, Session.RoomRule, action.BuhuaTile);
+        displayWord = TableActionCatalog.MeldAnnouncement(displayWord, Session.RoomRule, action.CombinationMask);
         GameCanvas.Instance.ShowActionDisplay(action.Seat, displayWord, Session.RoomRule, action.ReadyQualification);
     }
 

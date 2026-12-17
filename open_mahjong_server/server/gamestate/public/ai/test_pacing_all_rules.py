@@ -23,6 +23,7 @@ ROOM_VARIANTS = [
     ("classical", "classical/standard", "ClassicalGameState"),
     ("riichi", "riichi/standard", "RiichiGameState"),
     ("riichi", "riichi/langyong", "RiichiGameState"),
+    ("riichi", "riichi/aotenjou", "RiichiGameState"),
     ("sichuan", "sichuan/standard", "SichuanGameState"),
     ("sichuan", "sichuan/xueliu", "XueliuGameState"),
     ("sichuan", "sichuan/xueliu_exchange", "XueliuGameState"),

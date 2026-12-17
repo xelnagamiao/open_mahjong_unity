@@ -8,6 +8,11 @@ from .duocai_room import DuocaiRoomValidator
 def test_duocai_round_count_is_validated_after_inherited_fields(sub_rule, rounds):
     room = DuocaiRoomValidator(room_name='夺彩测试', sub_rule=sub_rule, game_round=rounds)
     assert room.sub_rule == sub_rule and room.game_round == rounds
+    score = 0 if sub_rule == 'duocai/guobiao' else 40000
+    assert room.starting_score == score
+    assert DuocaiRoomValidator(room_name='夺彩测试', sub_rule=sub_rule, game_round=rounds, starting_score=score).starting_score == score
+    with pytest.raises(ValidationError, match='起始点数'):
+        DuocaiRoomValidator(room_name='夺彩测试', sub_rule=sub_rule, game_round=rounds, starting_score=40000-score)
 
 
 @pytest.mark.parametrize('sub_rule,rounds', [('duocai/guobiao', 2), ('duocai/riichi', 4)])

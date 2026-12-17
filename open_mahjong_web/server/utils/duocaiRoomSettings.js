@@ -9,8 +9,9 @@ function normalizeDuocaiRoomConfig(raw, SettingsError) {
   if (!object(raw)) invalid('夺彩对局设置必须是对象');
   const subRule = raw.sub_rule ?? 'duocai/guobiao';
   if (!ROUNDS.has(subRule)) invalid('夺彩麻将只支持国标与立直');
+  const startingScore = subRule === 'duocai/guobiao' ? 0 : 40000;
   const config = {
-    room_name: '', sub_rule: subRule, game_round: ROUNDS.get(subRule), starting_score: 40000,
+    room_name: '', sub_rule: subRule, game_round: ROUNDS.get(subRule), starting_score: startingScore,
     round_timer: 20, step_timer: 5, tips: true, count_tips: false, pointer_tips: true,
     tourist_limit: false, allow_spectator: true,
     ...Object.fromEntries(FIXED_FALSE.map(key => [key, false])), detailed_config: { rule_version: VERSION },
@@ -23,7 +24,7 @@ function normalizeDuocaiRoomConfig(raw, SettingsError) {
   if (typeof config.room_name !== 'string' || config.room_name.trim().length > 128) invalid('房间名必须是最多128字的文本');
   config.room_name = config.room_name.trim();
   if (config.game_round !== ROUNDS.get(subRule)) invalid('夺彩国标采用全庄战，夺彩立直采用东南战');
-  if (config.starting_score !== 40000) invalid('夺彩麻将起始点数为40000点');
+  if (config.starting_score !== startingScore) invalid(`当前夺彩子规则起始点数固定为${startingScore}点`);
   for (const [key, low, high] of [['round_timer', 0, 1000], ['step_timer', 0, 100]]) {
     if (!Number.isSafeInteger(config[key]) || config[key] < low || config[key] > high) invalid(`${key}须为 ${low}–${high} 的整数`);
   }

@@ -42,8 +42,8 @@ function replay(ticks,hands,extra={}) {
   const scores=ticks.findLast(t=>t[0]==='nanchang'&&t[1]==='state')?.[3] || [0,0,0,0]
   return new RecordReplay({game_id:'nanchang-fixture',rule:'nanchang',players:[0,1,2,3].map(i=>({user_id:101+i,username:String(i),score:scores[round.seats[i]],rank:1,original_player_index:i})),record:{game_title:{rule:'nanchang'},game_round:{round_index_1:round}}})
 }
-test('both Nanchang subrules default to tactical claims and keep an explicit opt-out',()=>{
-  for(const sub_rule of ['nanchang/mil2026','nanchang/standard']) {
+test('Nanchang subrules default to tactical claims and keep an explicit opt-out',()=>{
+  for(const sub_rule of ['nanchang/mil2026','nanchang/standard','nanchang/new']) {
     for(const config of [{sub_rule},{sub_rule,tactical_call:false}]) {
       const form=loadNanchangForm({room_rule:'nanchang'},config)
       const payload=buildNanchangRoomPayload(form).room_config
@@ -54,6 +54,24 @@ test('both Nanchang subrules default to tactical claims and keep an explicit opt
     assert.equal(roomSettings.normalizeNanchangRoomConfig({sub_rule},Error).tactical_call,true)
   }
 })
+test('new Nanchang rooms inherit MIL round selection and use their own version',()=>{
+  const form=loadNanchangForm({room_rule:'nanchang',game_round:2},{sub_rule:'nanchang/new',game_round:2})
+  const payload=buildNanchangRoomPayload(form).room_config
+  assert.equal(payload.game_round,2)
+  assert.deepEqual(payload.detailed_config,{rule_version:'nanchang-new'})
+  assert.equal(roomSettings.normalizeNanchangRoomConfig(payload,Error).detailed_config.rule_version,'nanchang-new')
+  assert.throws(()=>roomSettings.normalizeNanchangRoomConfig({...payload,detailed_config:{rule_version:'nanchang-new',upper_lower_jing:true}},Error))
+})
+test('existing subrules round-trip the optional jing settings through event presets',()=>{
+  for(const sub_rule of ['nanchang/mil2026','nanchang/standard']) {
+    const options={upper_lower_jing:true,buried_mine:true,same_song:true}
+    const form=loadNanchangForm({}, {sub_rule,detailed_config:options})
+    const payload=buildNanchangRoomPayload(form).room_config
+    const normalized=roomSettings.normalizeNanchangRoomConfig(payload,Error)
+    assert.deepEqual(normalized.detailed_config,{rule_version:payload.detailed_config.rule_version,...options})
+    assert.throws(()=>roomSettings.normalizeNanchangRoomConfig({...payload,detailed_config:{buried_mine:true}},Error))
+  }
+})
 test('singles room contract keeps one supported version',()=>{
   const form=loadNanchangForm({room_rule:'nanchang',room_name:'南昌测试'})
   const payload=buildNanchangRoomPayload(form)
@@ -62,6 +80,8 @@ test('singles room contract keeps one supported version',()=>{
   form.sub_rule='nanchang/doubles';assert.throws(()=>buildNanchangRoomPayload(form))
 })
 test('standard room, declared shape and payment quotes',()=>{
+  for (const label of ['平和', '平胡'])
+    assert.deepEqual(parseNanchangFan(`NC|0|番|${label}`), {name:'平和', value:'0番'})
   const form=loadNanchangForm({room_rule:'nanchang'}, {sub_rule:'nanchang/standard'})
   const config=buildNanchangRoomPayload(form).room_config
   const {normalizeNanchangRoomConfig}=roomSettings
@@ -83,6 +103,18 @@ test('hint labels prioritize restrictions over numeric quotes',()=>{
     assert.deepEqual(nanchangHint({status,points:12,self_draw:true,self_draw_points:24}),{label,kind})
   assert.equal(nanchangHint({status:'allowed',points:16,ron_points:{0:16,1:12,2:0}}).label,'12～16分')
   assert.equal(nanchangHint({status:'allowed',points:15,points_min:15,points_max:46}).label,'15～46分')
+  assert.equal(nanchangHint({status:'allowed',points:16,unit:'子'}).label,'16子')
+})
+test('new Nanchang local hints use child points and return self-draw-only when ron is missed',()=>{
+  const hand=[11,12,13,14,15,16,22,23,24,31,32,33,41,41]
+  const normal=new NanchangLocal([],{rule_version:'nanchang-new',index:1})
+  const row=normal.describe(hand,41)
+  assert.equal(row.status,'allowed')
+  assert.equal(row.unit,'子')
+  assert.equal(row.points,16)
+  assert.equal(row.self_draw_points,32)
+  const passed=new NanchangLocal([],{rule_version:'nanchang-new',index:1,missed_fan:8})
+  assert.equal(passed.describe(hand,41).status,'self_draw_only')
 })
 test('wait cache does not look ahead or count the indicator twice',()=>{
   const hand=[11,12,13,21,22,23,31,32,33,41,41,41,45],key=hand.join(',')
@@ -99,6 +131,14 @@ test('jingdiao replay declaration does not mutate the round header',()=>{
   const round={nanchang:initial,action_ticks:[['nanchang','jingdiao',1]]}
   assert.equal(nanchangInfoAt(round,1).declared_jingdiao[1],true)
   assert.equal(initial.declared_jingdiao[1],false)
+})
+test('buried lower jing is revealed only at the recorded settlement step',()=>{
+  const start={indicator:16,secondary:17,lower_indicator:null,buried_mine:true}
+  const settled={...start,lower_indicator:29,ledger:{changes:[-4,12,-4,-4]}}
+  const round={nanchang:start,action_ticks:[['c',13,'F'],['nanchang','state',settled]]}
+  assert.equal(nanchangInfoAt(round,1).lower_indicator,null)
+  assert.equal(nanchangInfoAt(round,2).lower_indicator,29)
+  assert.equal(nanchangInfoAt(round,0).lower_indicator,null)
 })
 test('tactical chow and pung applications leave the discard live for the original player to win',()=>{
   const ticks=[['c',13,'F'],['ca',1,'cr',13],['ca',2,'p',13],

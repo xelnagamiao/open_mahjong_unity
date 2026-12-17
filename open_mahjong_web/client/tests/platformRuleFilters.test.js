@@ -28,10 +28,10 @@ test('subrule order follows the Unity create-room panel, including variants form
     'transparent', 'transparent_realtime', 'huahun', 'four_jokers', 'sixteen',
   ]);
   assert.deepEqual(platformSubRuleOptions('riichi').map(rule => rule.sub_rule.split('/')[1]), [
-    'standard', 'langyong', 'sanma', 'washizu', 'washizu_realtime', 'washizu_doubles',
+    'standard', 'langyong', 'aotenjou', 'sanma', 'kansai', 'washizu', 'washizu_realtime', 'washizu_doubles',
   ]);
   assert.deepEqual(platformSubRuleOptions('guangdong').map(rule => rule.sub_rule), [
-    'guangdong/tuidao_mil2024', 'guangdong/mil2023', 'guangdong/mil2023-doubles',
+    'guangdong/tuidao_mil2024', 'guangdong/mil2023', 'guangdong/mil2023-doubles', 'guangdong/standard',
   ]);
   assert.deepEqual(platformSubRuleOptions('hongque').map(rule => rule.label), ['虹雀²', '虹雀 W']);
   assert.deepEqual(platformSubRuleOptions('sichuan').slice(1, 3).map(rule => rule.label), [
@@ -41,6 +41,7 @@ test('subrule order follows the Unity create-room panel, including variants form
   assert.deepEqual(platformSubRuleOptions('new_chinese').map(rule => [rule.sub_rule, rule.label]), [
     ['new_chinese/standard', '新中式麻将'],
     ['new_chinese/sanhua', '散花天才麻将'],
+    ['new_chinese/four_seas', '四海麻将'],
   ]);
   assert.equal(platformSubRuleOptions('guobiao')[0].label, '标准规(新编MCR)');
   assert.equal(PLATFORM_RULE_GROUPS.find(rule => rule.value === 'singapore').label, '新加坡四人麻将');

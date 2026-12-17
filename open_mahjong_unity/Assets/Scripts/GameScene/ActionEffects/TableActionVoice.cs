@@ -2,6 +2,8 @@ public static class TableActionVoice {
     public static string Key(TableActionCatalog.Action action,string rule,string caption, string supplementalPrefix = "") {
         string id=action.Id;
         switch(id){
+            case "xiangshan_visible_kong":return "gang";
+            case "four_seas_bury":case "kawuxing_liangdao":return null;
             case "knock_ready":return "ting";
             case "ding":case "ding_initial":return "ding";
             case "baoting_initial":return "tianting";

@@ -150,7 +150,7 @@ public class TileCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         if (HandCardDragController.IsDragging || HandCardDragController.SuppressPointerHover) {
             return;
         }
-        if (Input.touchCount == 0 && Input.GetMouseButtonUp(0)) {
+        if (Input.touchCount == 0 && !WindowFocusClickProtection.MouseBlocked && Input.GetMouseButtonUp(0)) {
             HandleGlobalPointerUp(Input.mousePosition);
         }
 
@@ -191,6 +191,10 @@ public class TileCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         if (pointerDownCard == card) {
             pointerDownCard = null;
         }
+    }
+
+    internal static void ClearPendingMousePress() {
+        if (pointerDownId < 0) ClearPendingPointerState();
     }
 
     public static void ClearPendingPointerState() {
@@ -620,6 +624,7 @@ public class TileCardDragRelay : MonoBehaviour, IPointerDownHandler, IDragHandle
         }
         if (pressPointerId != eventData.pointerId || TileCard.IsOtherPointer(eventData)) return;
         pressPointerId = int.MinValue;
+        if (WindowFocusClickProtection.Blocks(eventData)) return;
         // uGUI sends PointerUp for canceled touches too. Cancellation is not a discard.
         if (TileCard.IsCanceledTouch(eventData)) {
             HandCardDragController.Instance.AbortActivePress("触摸已取消");
@@ -674,6 +679,7 @@ public class TileCardSlotClickRelay : MonoBehaviour, IPointerDownHandler, IPoint
         }
         if (pressPointerId != eventData.pointerId || TileCard.IsOtherPointer(eventData)) return;
         pressPointerId = int.MinValue;
+        if (WindowFocusClickProtection.Blocks(eventData)) return;
         if (TileCard.IsCanceledTouch(eventData)) {
             TileCard.NotifyPointerUp(owner);
             return;

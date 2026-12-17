@@ -265,6 +265,11 @@ internal static class TuidaoHandCalculator {
 
     public static WaitTileHint Describe(WaitHintQuery query) {
         if (query == null) return WaitTileHint.None("未起和");
+        if (query.DetailedConfig?.TryGetValue(TuidaoRuleBootstrap.DisableDiscardWinKey, out var disabled) == true
+            && disabled is true && query.MergedWay?.Contains("抢杠和") != true) {
+            var draw = Score(query.HandWithWin, query.Melds, query.HepaiTile, true);
+            return draw == null ? WaitTileHint.None("未起和") : WaitTileHint.TsumoOnly($"仅自摸\n{draw.Fan}番{draw.Points}分");
+        }
         BaseScore ron = Score(query.HandWithWin, query.Melds, query.HepaiTile, false);
         if (ron == null) return WaitTileHint.None("未起和");
         if (ron.Fan == 0 && query.DetailedConfig != null

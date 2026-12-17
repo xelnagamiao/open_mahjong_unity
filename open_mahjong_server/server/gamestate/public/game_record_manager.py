@@ -86,6 +86,13 @@ def build_game_title_data(gs) -> Dict[str, Any]:
         # is_player_set_random_seed: 是否玩家指定随机种子（场景复现）
         "is_player_set_random_seed": gs.isPlayerSetRandomSeed,
     }
+    # The venue record list indexes the event_id from the persisted replay.
+    if event_id := getattr(gs, "event_id", None):
+        title["event_id"] = event_id
+    if hasattr(gs, "dora_tips"):
+        title["dora_tips"] = bool(gs.dora_tips)
+    if gs.room_rule == "kawuxing":
+        title.update(rule_version=gs.rule_version, tail_draw_order="upper_first")
     from ..game_riichi.realtime_hand import enabled as realtime_hand_enabled
     if realtime_hand_enabled(gs):
         # Older Washizu records assigned physical keys after grouping the initial hand.
@@ -143,6 +150,10 @@ def build_game_title_data(gs) -> Dict[str, Any]:
     from .tail_wall import PREVIOUSLY_LAST_TILE
     if title.get("sub_rule") in PREVIOUSLY_LAST_TILE:
         title["tail_draw_order"] = "upper_first"
+    if title.get("sub_rule") in ("xiangshan/standard", "new_chinese/four_seas"):
+        title.update(rule_version=gs.rule_version, tail_draw_order="upper_first",
+                     detailed_config=dict(gs.detailed_config), use_flowers=getattr(gs, "use_flowers", False))
+        title.update(resolve_riichi_starting_score_fields(gs))
     from .duplicate_wall import duplicate_fields
     title.update(duplicate_fields(gs))
     if getattr(gs, "room_rule", None) == "guobiao":
@@ -227,6 +238,8 @@ def build_round_header_data(gs) -> Dict[str, Any]:
             "honba": gs.honba,
             "riichi_sticks": gs.riichi_sticks,
         }
+        if gs.sub_rule == "riichi/kansai":
+            round_data["riichi"]["dora_marker"] = gs.dora_indicators[0]
     from .duplicate_wall import uses_duplicate_wall
     if uses_duplicate_wall(gs):
         round_data["duplicate_walls"] = [list(part) for part in gs.tiles_list.parts]
@@ -331,11 +344,11 @@ def player_action_record_cut(self, cut_tile: int, is_moqie: bool = False, is_rii
         decorate(entry)
     append_action_tick(self, entry)
 
-def _append_gang_score_changes(entry: list, gang_score_changes=None) -> list:
-    """四川刮风下雨：tick 末尾追加 gs 标记 + 四家分变（全 0 则不追加）。"""
+def _append_gang_score_changes(gs, entry: list, gang_score_changes=None) -> list:
+    """在杠牌记录末尾按实际座位数追加分变，全为零时省略。"""
     if not gang_score_changes:
         return entry
-    deltas = [gang_score_changes.get(i, 0) for i in range(4)]
+    deltas = [gang_score_changes.get(i, 0) for i in range(getattr(gs, "seat_count", 4))]
     if not any(deltas):
         return entry
     entry.append("gs")
@@ -346,11 +359,13 @@ def _append_gang_score_changes(entry: list, gang_score_changes=None) -> list:
 # 牌谱记录暗杠；is_mo_gang True=摸杠 False=手杠
 # combination_mask 存在时追加 4 张手牌侧真实 ID（含赤 5 的 105/205/305），与吃碰杠口径一致
 def player_action_record_angang(self, angang_tile: int, is_mo_gang: bool = False, combination_mask=None,
-                                gang_score_changes=None):
+                                gang_score_changes=None, *, visible=False):
     entry = ["ag", angang_tile, "T" if is_mo_gang else "F"]
     if combination_mask:
         entry.extend(_extract_hand_tiles_from_mingpai_mask(combination_mask, angang_tile))
-    entry = _append_gang_score_changes(entry, gang_score_changes)
+    if visible:
+        entry.append("visible")
+    entry = _append_gang_score_changes(self, entry, gang_score_changes)
     append_action_tick(self, entry)
 
 # 牌谱记录加杠；is_mo_gang True=摸杠 False=手杠
@@ -358,7 +373,7 @@ def player_action_record_jiagang(self, jiagang_tile: int, is_mo_gang: bool = Fal
     entry = ["jg", jiagang_tile, "T" if is_mo_gang else "F"]
     if actual_tile is not None:
         entry.append(actual_tile)
-    entry = _append_gang_score_changes(entry, gang_score_changes)
+    entry = _append_gang_score_changes(self, entry, gang_score_changes)
     append_action_tick(self, entry)
 
 # 游戏逻辑动作名 → 牌谱短码
@@ -483,7 +498,7 @@ def player_action_record_chipenggang(self, action_type: str, mingpai_tile: int, 
     entry = [record_code, mingpai_tile, action_player]
     if combination_mask:
         entry.extend(_extract_hand_tiles_from_mingpai_mask(combination_mask, mingpai_tile))
-    entry = _append_gang_score_changes(entry, gang_score_changes)
+    entry = _append_gang_score_changes(self, entry, gang_score_changes)
     append_action_tick(self, entry)
 
 # 牌谱记录和牌 [hu_class, hepai_player_index, hu_score, hu_fan, score_changes, base_fu?, fu_fan_list?, hepai_tile?, multi_ron?, ron_discarder_index?, recycle_discard?, bird_tiles[]?]
@@ -525,7 +540,7 @@ def player_action_record_hu(self, hu_class: str, hu_score, hu_fan: list,
 
 # 四川血战·杠分即时退税（杠上炮/抢杠）["gr", "gs", d0, d1, d2, d3]
 def player_action_record_gang_refund(self, gang_score_changes):
-    deltas = [gang_score_changes.get(i, 0) for i in range(4)]
+    deltas = [gang_score_changes.get(i, 0) for i in range(getattr(self, "seat_count", 4))]
     append_action_tick(self, ["gr", "gs", *deltas])
 
 # 四川血战·流局/终局分步牌谱 ["liuju", step, ...payload]
@@ -551,10 +566,10 @@ def player_action_record_shuhewei(
     hu_class: str,
     hepai_player_index: int,
 ):
-    fu_list = [player_fu.get(i, 0) for i in range(4)]
-    changes_list = [score_changes.get(i, 0) for i in range(4)]
-    fan_list = [player_fan.get(i, []) for i in range(4)]
-    fu_type_list = [player_fu_types.get(i, []) for i in range(4)]
+    fu_list = [player_fu.get(i, 0) for i in range(getattr(self, "seat_count", 4))]
+    changes_list = [score_changes.get(i, 0) for i in range(getattr(self, "seat_count", 4))]
+    fan_list = [player_fan.get(i, []) for i in range(getattr(self, "seat_count", 4))]
+    fu_type_list = [player_fu_types.get(i, []) for i in range(getattr(self, "seat_count", 4))]
     append_action_tick(self, ["shuhewei", fu_list, changes_list, fan_list, fu_type_list, hu_class, hepai_player_index])
 
 # 立直成立并支付点棒；宣告本身由 c tick 的 H 表示，宣告牌被荣和不记录成立。
@@ -568,7 +583,10 @@ def player_action_record_new_dora(self, tile_id: int):
 # 立直麻将 - 牌谱记录荒牌流局（含听牌/不听结算）
 # ["ryuukyoku", [p0_tenpai..p3_tenpai], [p0Δ..p3Δ], reason]
 def player_action_record_ryuukyoku(self, tenpai_flags: List[int], score_changes: List[int], reason: str = "exhaustive"):
-    append_action_tick(self, ["ryuukyoku", list(tenpai_flags), list(score_changes), reason])
+    tick = ["ryuukyoku", list(tenpai_flags), list(score_changes), reason]
+    if reason == 'nagashi_yakuman':
+        tick.append(list(self.nagashi_mangan_winners))
+    append_action_tick(self, tick)
 
 # 立直麻将 - 记录和牌细节；责任支付存在时在 scored_points 后追加责任者与原因。
 def player_action_record_hu_riichi(
@@ -587,6 +605,7 @@ def player_action_record_hu_riichi(
     scored_points: int | None = None,
     liability_player_index: int | None = None,
     liability_type: str | None = None,
+    kansai_chips=None, instant_kan=False,
 ):
     tick = [
         "hu_riichi",
@@ -605,6 +624,10 @@ def player_action_record_hu_riichi(
     ]
     if liability_player_index is not None:
         tick.extend([liability_player_index, liability_type])
+    if kansai_chips is not None:
+        if liability_player_index is None:
+            tick.extend([None, None])
+        tick.extend([list(kansai_chips), int(instant_kan)])
     append_action_tick(self, tick)
 
 # 牌谱记录回合结束标记 ["end"]
@@ -679,7 +702,7 @@ def build_local_record_detail(gs, game_id: Optional[str] = None, match_type: Opt
     title = record.get("game_title") or {}
     created_at = format_record_created_at(title.get("end_time") or title.get("start_time"))
     if not match_type:
-        match_type = f"{getattr(gs, 'max_round', 1)}/4"
+        match_type = f"{getattr(gs, 'max_round', 1)}/{len(gs.player_list)}"
     from ...records.format import build_match, identity
     from ...records.store import canonical_game_id
     players = build_player_record_infos(gs.player_list)

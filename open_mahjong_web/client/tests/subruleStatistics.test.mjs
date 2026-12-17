@@ -10,7 +10,9 @@ test('observed fan labels are retained when an older display dictionary lacks th
 
 test('catalog exposes exactly the reviewed capabilities and all available modes', () => {
   assert(STATISTICS_RULES.length >= 43);
-  assert.equal(STATISTICS_RULES.filter(r=>r.fan_stats).length, 32);
+  assert.equal(STATISTICS_RULES.filter(r=>r.fan_stats).length, 40);
+  assert.equal(statisticsSelection('riichi_kansai').fan_stats, true);
+  assert.equal(statisticsSelection('riichi_kansai').matchmaking, false);
   assert.equal(statisticsSelection('new_chinese').fan_stats, true);
   assert.equal(statisticsModeLabel('sanhua', '4/4'), '4副');
   assert.equal(statisticsSelection('sichuan').fan_stats, true);
@@ -25,6 +27,7 @@ test('catalog exposes exactly the reviewed capabilities and all available modes'
   assert.equal(statisticsSelection('sichuan_xuezhan_exchange').fan_stats, true);
   assert.equal(statisticsSelection('sichuan_xuezhan_exchange').matchmaking, false);
   assert.ok(STATISTICS_RULES.some(r=>r.key === 'guangdong_doubles' && !r.matchmaking && r.fan_stats));
+  assert.equal(statisticsSelection('guangdong_standard').fan_key, 'guangdong_standard');
   for (const row of STATISTICS_RULES) {
     assert.equal(homeSceneOptions(row.key).length > 2, row.matchmaking, row.key);
     assert.equal(Boolean(row.fan_key), row.fan_stats, row.key);

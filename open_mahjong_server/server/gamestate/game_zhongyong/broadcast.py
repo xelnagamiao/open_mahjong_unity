@@ -99,7 +99,7 @@ def player_info_payload(
         "player_index": player_index,
         "original_player_index": player.original_player_index,
         "score": player.score,
-        "huapai_list": [],
+        "huapai_list": list(getattr(player, "huapai_list", ())),
         "title_used": player.title_used,
         "character_used": player.character_used,
         "profile_used": player.profile_used,
@@ -119,6 +119,7 @@ def player_info_payload(
 
 
 def game_info_payload(game_state: Any, viewer_index: Optional[int], *, reveal_final: bool = False) -> dict:
+    extra = getattr(game_state, "extra_game_info", None)
     return {
         "room_id": _safe_room_id(game_state.room_id),
         "gamestate_id": game_state.gamestate_id,
@@ -153,6 +154,7 @@ def game_info_payload(game_state: Any, viewer_index: Optional[int], *, reveal_fi
         else None,
         "dealer_index": game_state.dealer_index,
         "view_player_index": viewer_index,
+        **(extra(viewer_index, reveal_final=reveal_final) if extra else {}),
     }
 
 
@@ -260,7 +262,7 @@ def visible_action_payload(
         combination_target = "G0"
     # 切牌：弃牌张；吃/碰/明杠：被认走的弃牌张。与其它规则 broadcast_do_action(cut_tile + cut_from_player) 一致。
     claim_actions = {"chi_left", "chi_mid", "chi_right", "peng", "gang"}
-    cut_tile = action_info.get("tile") if action == "cut" or action in claim_actions else None
+    cut_tile = action_info.get("tile") if action in ("cut", "rob_kan") or action in claim_actions else None
     payload = {
         "type": f"gamestate/{game_state.room_rule}/do_action",
         "success": True,
@@ -277,6 +279,8 @@ def visible_action_payload(
             "cut_class": action_info.get("cutClass", False),
             "is_timeout_action": True if action_info.get("is_timeout_action") else None,
             "deal_tile": viewer_deal_tile,
+            "buhua_tile": public_tile if action == "buhua" else None,
+            "is_mo_buhua": action_info.get("is_mo_buhua"),
             "combination_target": combination_target,
             "combination_mask": combination_mask,
             "is_mo_gang": action_info.get("is_mo_gang", action == "angang"),
@@ -311,6 +315,8 @@ def _final_scores(game_state: Any) -> dict[int, int]:
 
 def _total_score_changes(game_state: Any) -> dict[int, int]:
     totals = {player.player_index: 0 for player in game_state.player_list}
+    for index, change in enumerate(getattr(game_state, "kong_score_changes", ())):
+        totals[index] += change
     for settlement in getattr(game_state, "deferred_hu_settlements", []):
         changes = settlement.get("score_changes") or []
         for player_index, change in enumerate(changes):
@@ -335,6 +341,8 @@ def _settlement_score_changes(game_state: Any, settlement: dict) -> dict[int, in
 
 def _score_changes_through(game_state: Any, settlement_index: int) -> dict[int, int]:
     totals = {player.player_index: 0 for player in game_state.player_list}
+    for index, change in enumerate(getattr(game_state, "kong_score_changes", ())):
+        totals[index] += change
     settlements = list(getattr(game_state, "deferred_hu_settlements", []))
     for settlement in settlements[: settlement_index + 1]:
         changes = settlement.get("score_changes") or []
@@ -361,7 +369,7 @@ def _final_show_result_info(game_state: Any, settlement_index: Optional[int] = N
     action_tick = getattr(game_state, "server_action_tick", 0)
     next_status = (
         "match_end"
-        if getattr(game_state, "current_round", 0) >= getattr(game_state, "max_round", 1) * 4
+        if game_state.is_match_finished()
         else "round_end_by_ready"
     )
 
@@ -403,7 +411,7 @@ def _final_show_result_info(game_state: Any, settlement_index: Optional[int] = N
         "hu_fan": list(settlement.get("fan_ids") or settlement.get("fan_names") or []),
         "hu_class": hu_class,
         "hepai_player_hand": hand,
-        "hepai_player_huapai": [],
+        "hepai_player_huapai": list(getattr(winner, "huapai_list", ())),
         "hepai_player_combination_mask": list(winner.combination_mask) if winner is not None else [],
         "action_tick": action_tick,
         "score_changes": score_changes,
@@ -461,6 +469,17 @@ def mid_win_payload(game_state, viewer, winner):
 
 def final_settlement_payloads(game_state, viewer):
     game_state.apply_deferred_score_changes()
+    if not game_state.is_nanque and len(game_state.deferred_hu_settlements) > 1:
+        result = []
+        for index, settlement in enumerate(game_state.deferred_hu_settlements):
+            info = _final_show_result_info(game_state, index)
+            info.update(multi_ron=True, recycle_discard=settlement.get("recycle_discard", False))
+            if index + 1 < len(game_state.deferred_hu_settlements):
+                info["next_status"] = "round_continue"
+            result.append(dict(type=f"gamestate/{game_state.room_rule}/show_result", success=True,
+                               player_index=viewer, game_info=game_info_payload(game_state, viewer, reveal_final=True),
+                               show_result_info=info))
+        return result
     if not game_state.is_nanque:
         return [final_settlement_payload(game_state, viewer)]
     from copy import deepcopy

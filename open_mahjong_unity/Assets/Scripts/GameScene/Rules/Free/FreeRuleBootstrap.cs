@@ -9,7 +9,7 @@ internal static class FreeRuleBootstrap {
             RuleId = FreeGameState.RuleId,
             DefaultSubRule = "free/standard",
             DisplayName = "自由模式",
-            LobbyOrder = 9,
+            LobbyOrder = RuleRegistry.FreeLobbyOrder,
             LobbySubRules = FreeLobby.SubRules,
             CreateRoomDefaults = FreeLobby.Defaults(),
             GameStateFactory = () => new FreeGameState(),

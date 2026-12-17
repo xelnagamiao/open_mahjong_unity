@@ -5,6 +5,18 @@ from . import guobiao_huahun as rule, guobiao_four_jokers as shared
 from .test_guobiao_four_jokers import BASE, SEVEN_FAN_CASES, HONOR_WAIT
 
 
+@pytest.mark.parametrize('season', rule.JOKERS)
+@pytest.mark.parametrize('multi', [False, True])
+def test_single_joker_wait_cannot_use_last_copy_to_reach_minimum(season, multi):
+    hand, melds = [season, 27], ['k26', 'k37', 's28', 's13']
+    way = ['点和', '花牌', '花牌']
+    result = rule.hepai_check(hand, melds, way + ['和绝张'], 27, multi)
+    assert result == rule.hepai_check(hand, melds, way, 27, multi)
+    assert '和绝张' not in result[1]
+    assert rule.qualifying_fan(result) == 7 < rule.minimum(hand)
+    assert result[0] == 15
+
+
 @pytest.mark.parametrize('count', range(5))
 @pytest.mark.parametrize('flowers', range(5))
 @pytest.mark.parametrize('progressive', [False, True])

@@ -70,6 +70,7 @@ const menuItems = [
   { index: '/admin/users', label: '用户' },
   { index: '/admin/sponsors', label: '赞助玩家和特殊设定' },
   { index: '/admin/account-bans', label: '账号封禁名单' },
+  { index: '/admin/minecraft', label: 'Minecraft 管理' },
   { index: '/admin/disconnect-scores', label: '掉线异常名单' },
   { index: '/admin/chat-history', label: '聊天记录' },
   { index: '/admin/titles', label: '头衔' },
@@ -96,6 +97,7 @@ const menuItems = [
 ]
 
 const activeMenu = computed(() => {
+  if (route.path.startsWith('/admin/minecraft')) return '/admin/minecraft'
   if (route.path.startsWith('/admin/users')) return '/admin/users'
   if (route.path.startsWith('/admin/sponsors')) return '/admin/sponsors'
   if (route.path.startsWith('/admin/bases')) return '/admin/bases'

@@ -35,7 +35,6 @@ class NewChineseGameState(HandFlow, Protocol, Runtime, ZhongyongGameState):
         self.candidate_cuts = {}
         self.must_declare = self.pending_kong = self.round_settlement = None
         self._bao_resume_turn = None
-        self._bao_visible_count_at_reveal = 0
         self.round_start_scores = [0] * 4
 
     @property
@@ -133,12 +132,12 @@ class NewChineseGameState(HandFlow, Protocol, Runtime, ZhongyongGameState):
         if mode == "seen" and (not tile or p.level == 3 and not getattr(self, "changed_bao", False)):
             return None
         hand = p.hand_tiles[:-1] if mode == "draw" else p.hand_tiles
-        visible = self.visible_counts()[tile] - int(mode == "discard")
-        if mode == "rob" and self.pending_kong and self.pending_kong[2] == "gang":
-            visible -= 1
+        visible = self.visible_counts()
+        if mode == "discard" or (mode == "rob" and self.pending_kong and self.pending_kong[2] == "gang"):
+            visible[tile] = max(0, visible[tile] - 1)
         return rules.score(hand, p.combination_tiles, tile, source, after_kong=p.after_kong,
                            chain=max(p.chain, p.longest_chain), visible=visible, dealer=index == self.dealer_index,
-                           payer_dealer=payer == self.dealer_index, hepai_limit=self.hepai_limit,
+                           hepai_limit=self.hepai_limit,
                            exchange_three=self.detailed_config["exchange_three"])
 
     def settle(self, index, tile, mode, payer=None):

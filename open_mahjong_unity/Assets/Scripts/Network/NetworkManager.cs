@@ -950,6 +950,7 @@ public partial class NetworkManager : MonoBehaviour {
                 case "room/sync_not_in_room":
                 case "room/join_room_done":
                 case "room/leave_room_done":
+                case "room/minecraft_reveal_end":
                 case "room/minecraft_reveal_prompt":
                     RoomNetworkManager.Instance.HandleRoomMessage(response);
                     break;
@@ -1207,10 +1208,15 @@ public partial class NetworkManager : MonoBehaviour {
     }
 
     private void HandleSpectatorAddResult(Response response) {
+        if (!string.IsNullOrEmpty(response.gamestate_id)
+            && !GameRecordManager.IsCurrentDelayedSpectator(response.gamestate_id)) {
+            Debug.Log($"忽略已过期的延时观战结果: gamestate_id={response.gamestate_id}, success={response.success}");
+            return;
+        }
         if (response.success) {
             NotificationManager.Instance.ShowTip("观战", true, response.message);
         } else {
-            GameRecordManager.ClearDelayedSpectatorSession();
+            GameRecordManager.ClearDelayedSpectatorSessionIfMatching(response.gamestate_id);
             NotificationManager.Instance.ShowTip("观战", false, response.message);
         }
     }

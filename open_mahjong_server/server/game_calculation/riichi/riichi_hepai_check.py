@@ -262,6 +262,9 @@ class Riichi_Hepai_Check:
         combination_masks: Optional[List[List[int]]] = None,
     ) -> dict:
         context = dict(context or {})
+        if context.get('sub_rule') == 'riichi/kansai':
+            from .kansai import score
+            return score(hand_list, tiles_combination, combination_masks, get_tile, context)
         from .sanma import dora_indicator, tsumo_payments, REMOVED_TILES
         is_sanma = bool(context.get('is_sanma', False))
         if is_sanma and any(t in REMOVED_TILES for t in self._collect_all_tile_ids(hand_list, tiles_combination, combination_masks)):
@@ -349,6 +352,13 @@ class Riichi_Hepai_Check:
         extracted = [44] * nuki_count
         nuki_dora = count_dora_in_tiles(extracted, context.get('dora_indicators', []))
         nuki_ura = count_dora_in_tiles(extracted, context.get('ura_dora_indicators', [])) if context.get('is_riichi') else 0
+        is_aotenjou = context.get('sub_rule') == 'riichi/aotenjou'
+        aotenjou_yakuman_mode = str(context.get('aotenjou_yakuman_mode', 'compound'))
+        aotenjou_kokushi_fu = str(context.get('aotenjou_kokushi_fu', 'standard'))
+        scores_factory = ScoresCalculator
+        if is_aotenjou:
+            from .aotenjou import make_scores_calculator_factory
+            scores_factory = make_scores_calculator_factory(aotenjou_yakuman_mode, aotenjou_kokushi_fu)
         result = self._calc.estimate_hand_value(
             tiles=tiles_136_total,
             win_tile=win_136,
@@ -356,6 +366,7 @@ class Riichi_Hepai_Check:
             dora_indicators=dora_indicators if dora_indicators else None,
             ura_dora_indicators=ura_dora_indicators,
             config=config,
+            scores_calculator_factory=scores_factory,
             minimum_yaku_han=int(context.get('hepai_limit', 1)),
             minimum_win_score=int(context.get('minimum_win_score', 0)),
             extra_bonus_han=nuki_count + nuki_dora,
@@ -417,10 +428,11 @@ class Riichi_Hepai_Check:
             yaku_names.append(_localize_yaku_display(y.name, context, is_open))
 
         is_yakuman = any(y.is_yakuman for y in result.yaku)
-        aka_count = 0 if is_yakuman else lib_aka_han
-        dora_count = 0 if is_yakuman else lib_dora_han
-        ura_count = 0 if is_yakuman else lib_ura_han
-        nuki_han = 0 if is_yakuman else nuki_count
+        keep_bonus_on_yakuman = is_aotenjou and aotenjou_yakuman_mode == 'compound'
+        aka_count = 0 if (is_yakuman and not keep_bonus_on_yakuman) else lib_aka_han
+        dora_count = 0 if (is_yakuman and not keep_bonus_on_yakuman) else lib_dora_han
+        ura_count = 0 if (is_yakuman and not keep_bonus_on_yakuman) else lib_ura_han
+        nuki_han = 0 if (is_yakuman and not keep_bonus_on_yakuman) else nuki_count
         if nuki_han:
             dora_count += nuki_dora
             ura_count += nuki_ura
@@ -435,10 +447,14 @@ class Riichi_Hepai_Check:
 
         han = int(result.han) + nuki_han
         fu = int(result.fu)
-        # 库对国士等例外牌型返回 fu=0；展示与七对子一致，役满统一记 25 符（不影响役满固定点数）
-        if is_yakuman:
+        # 普通日麻：库对国士等例外牌型返回 fu=0；展示与七对子一致，役满统一记 25 符（不影响役满固定点数）。
+        # 青天井：符数直接参与公式计算，保留实际符数（国士由 aotenjou_kokushi_fu 决定）。
+        if is_yakuman and not is_aotenjou:
             fu = 25
-        if nuki_han == 0 and not is_yakuman and getattr(result, "cost", None):
+        if is_aotenjou:
+            from .aotenjou import calculate_aotenjou_scores
+            score_info = calculate_aotenjou_scores(han, fu, config, is_yakuman=is_yakuman, yakuman_mode=aotenjou_yakuman_mode)
+        elif nuki_han == 0 and not is_yakuman and getattr(result, "cost", None):
             score_info = result.cost
         else:
             score_info = ScoresCalculator.calculate_scores(han, fu, config, is_yakuman)
@@ -448,20 +464,29 @@ class Riichi_Hepai_Check:
             score = sum(tsumo_payments(score_info, int(context.get('player_wind', 0)),
                         3 if is_sanma else 4, context.get('sanma_tsumo', 'loss')).values())
 
+        yakuman_components = {_localize_yaku(y.name, context):
+            (y.han_open if is_open and y.han_open else y.han_closed) // 13
+            for y in result.yaku if y.is_yakuman}
+        if not is_yakuman:
+            yakuman_multiplier = 0
+        elif is_aotenjou and aotenjou_yakuman_mode == 'compound':
+            raw_mult = sum(yakuman_components.values()) if config_rules.multiple_yakuman else max(yakuman_components.values(), default=0)
+            yakuman_multiplier = min(raw_mult, int(config_rules.yakuman_limit))
+        else:
+            yakuman_multiplier = han // 13
         output = {
             "is_valid": True,
             "han": int(han),
             "yaku_han": int(result.han) - lib_dora_han - lib_aka_han - lib_ura_han,
-            "standard_ron_score": standard_ron_score(han - ura_count, fu, config_rules, is_yakuman),
+            "standard_ron_score": standard_ron_score(han - ura_count, fu, config_rules, is_yakuman,
+                                                     is_aotenjou=is_aotenjou, yakuman_mode=aotenjou_yakuman_mode),
             "fu": int(fu),
             "score": score,
             "yaku": yaku_names,
             "cost": score_info,
             "aka_count": int(aka_count),
-            "yakuman_multiplier": han // 13 if is_yakuman else 0,
-            "yakuman_components": {_localize_yaku(y.name, context):
-                (y.han_open if is_open and y.han_open else y.han_closed) // 13
-                for y in result.yaku if y.is_yakuman},
+            "yakuman_multiplier": yakuman_multiplier,
+            "yakuman_components": yakuman_components,
             "error": None,
         }
         if context.get("daiminkan_pao_liable") is not None:
