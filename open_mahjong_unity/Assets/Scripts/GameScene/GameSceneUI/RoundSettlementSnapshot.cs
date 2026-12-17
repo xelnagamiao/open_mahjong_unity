@@ -24,9 +24,12 @@ public class RoundSettlementSnapshot {
     /// <summary>四川：计分板主番 simplified 类型（three_hu / chajiao / liuju）。</summary>
     public string sichuanRoundLabel;
 
+    public bool IsEarlyBirdFailure => isLiuju && subRule == ChangshaGameState.ExchangeSixSubRule
+        && huFan != null && huFan.Length > 0;
+
     public bool CanShowTooltip =>
         string.IsNullOrEmpty(sichuanRoundLabel)
-        && hasWin
+        && (hasWin || IsEarlyBirdFailure)
         && huFan != null
         && huFan.Length > 0;
 

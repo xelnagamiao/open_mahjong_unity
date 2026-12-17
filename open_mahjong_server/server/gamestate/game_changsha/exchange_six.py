@@ -15,7 +15,7 @@ from ...game_calculation.changsha.exchange_six import (
 from ..public.ask_timing import begin_ask_round, note_ask_delivered, get_ask_elapsed, reconnect_clock
 from ..public.lifecycle import start_owned_task
 from ..public.ai.pacing import bot_delay
-from ..public.vote_manager import vote_checkpoint
+from ..public.vote_manager import get_or_create_vote_manager, vote_checkpoint
 from ..public.game_record_manager import (
     append_action_tick, player_action_record_deal, player_action_record_cut,
     player_action_record_angang, player_action_record_jiagang, player_action_record_chipenggang,
@@ -34,7 +34,7 @@ REPEAT_EXCHANGE_ACTION = "changsha_exchange_again"
 EXCHANGE_CHOICE_PHASES = ("exchange_start_choice", "exchange_repeat_choice")
 HAND_ASK_PHASES = (
     "hand", "before_draw", "four_joy", "kong_self_win", "kong_continue",
-    "sea_bottom", "sea_self_win", "blind_kong_view",
+    "sea_bottom", "sea_self_win", "blind_kong_view", "early_bird_choice",
 )
 MULTI_ASK_PHASES = (
     "claims", "claims_recheck", "exchange_start_choice", "exchange_repeat_choice",
@@ -44,6 +44,10 @@ EXCHANGE_CHOICE_SECONDS = 2
 DEAL_DICE_SECONDS = 1.9
 EXCHANGE_DICE_AND_TRANSFER_SECONDS = 4.25
 INCOMING_TILE_LIFT_SECONDS = .75
+
+
+class RedealApproved(Exception):
+    pass
 
 
 class ExchangeSixFlow:
@@ -59,6 +63,16 @@ class ExchangeSixFlow:
         self.exchange_round = 0
         self.completed_exchange_rounds = 0
         self.exchange_closed = False
+        self.redeal_used = getattr(self, "redeal_round", None) == self.state.current_round
+        self.four_joy_credits = []
+        self.birds_visible = False
+        self.vote_outcome = None
+        self.vote_clocks = {}
+        self.redeal_open = False
+        self.early_birds = None
+        self.early_failure = {}
+        self.early_continuations = 0
+        self.blind_failure_patterns = None
         self.bot_exchange_memory = {}
         self.exchange_choice = None
         self.submissions = {}
@@ -195,8 +209,20 @@ class ExchangeSixFlow:
         allowed = set(sorted(counts, key=lambda suit: (-counts[suit], suit))[:2])
         return [tile for tile in hand if tile // 10 in allowed][:6]
 
+    async def close_redeal(self):
+        if self.redeal_open:
+            self.redeal_open = False
+            await self.broadcast_event("redeal_window", {"available": False})
+
+    def can_redeal(self):
+        return (self.redeal_open and not self.redeal_used and bool(self.state.waiting_players_list)
+                and self.phase in ("four_joy", "declarations", "hand", "before_draw")
+                and all(self.state.action_queues[i].empty() for i in range(4)))
+
     async def submit(self, seat, action, *, action_tick, selected_tiles=None, target_tile=None, tile_id=None):
         state = self.state
+        if self.vote_outcome is not None:
+            return False
         if action_tick != state.server_action_tick or seat not in state.waiting_players_list:
             return False
         if action not in state.action_dict.get(seat, []):
@@ -239,8 +265,10 @@ class ExchangeSixFlow:
     def _stage_clock(self, seat):
         state = self.state
         choice_locked = self.phase in EXCHANGE_CHOICE_PHASES and self.exchange_choice is not None
+        if self.vote_outcome is not None and seat in self.vote_clocks:
+            return self.vote_clocks[seat]
         bank, step = reconnect_clock(state, state.player_list[seat])
-        if self.phase in ("deal_dice", "exchange_dice"):
+        if self.phase in ("deal_dice", "exchange_dice", "early_hands", "early_birds"):
             return 0, 0
         if self.phase == "exchange" or self.phase in EXCHANGE_CHOICE_PHASES:
             budget = self.exchange_choice_seconds() if self.phase in EXCHANGE_CHOICE_PHASES else state.exchange_selection_seconds
@@ -258,6 +286,8 @@ class ExchangeSixFlow:
         if "cut" in state.action_dict.get(seat, []) and seat in state.waiting_players_list:
             cut_tiles = self.legal_cut_tiles(seat)
         return {
+            "deal_id": self.state.round_index,
+            "can_redeal": bool(private_notices and self.can_redeal()),
             "rule_version": RULE_VERSION,
             "phase": self.phase,
             "deal_dice": list(self.deal_dice),
@@ -271,17 +301,22 @@ class ExchangeSixFlow:
             "exchange_choice": dict(self.exchange_choice) if self.exchange_choice is not None else None,
             "submitted_seats": sorted(self.submissions),
             "selected_tiles": list(self.submissions.get(seat, [])) if private_notices else [],
+            **({"received_tiles": list(self.submissions[(seat + self.source_offset) % 4])}
+               if private_notices and self.phase == "exchange_repeat_choice" and not self.exchange_choice
+               and (seat + self.source_offset) % 4 in self.submissions else {}),
             "disqualified_seats": sorted(self.disqualified),
             "reported_ready_seats": sorted(self.reported_ready),
             "open_hand_seats": sorted(self.open_hands),
-            "open_hands": {str(index): self._visible_open_hand(index) for index in self.open_hands},
+            "open_hands": {str(index): self._visible_open_hand(index)
+                           for index in (range(4) if self.early_birds else self.open_hands)},
+            "early_birds": self.early_birds if self.birds_visible else None,
             "four_joy_revealed": {str(index): list(tiles) for index, tiles in self.four_joy_revealed.items()},
             "claim_tiles": list(self.claim_tiles),
             "kong_tiles": list(self.public_kong_tiles),
             "pending_kong": dict(self.pending_kong) if self.pending_kong is not None else None,
             "blind_kong": self.blind_kong,
-            "kong_dice": list(self.kong_dice),
-            "kong_positions": list(self.kong_positions),
+            "kong_dice": list(self.kong_dice) if self.public_kong_tiles else [],
+            "kong_positions": list(self.kong_positions) if self.public_kong_tiles else [],
             "hidden_draw_pending": self.hidden_draw is not None or self.private_reveal_pending is not None,
             "local_hint_context": self.client_context(seat, cut_tiles),
             "open_hand_pass_hint": private_notices and bool(self.greedy_pass_patterns[seat]) and seat in self.open_hands,
@@ -403,7 +438,7 @@ class ExchangeSixFlow:
             await self.state.send_to_realtime_spectators(seat, self.event_packet(event_name, spec_payload))
 
     async def broadcast_open_hand_if_needed(self, seat):
-        if seat in self.open_hands:
+        if seat in self.open_hands or self.early_birds:
             await self.broadcast_event("open_hand_sync", {"seat": seat, "hand_tiles": self._visible_open_hand(seat)})
 
     async def broadcast_phase_idle(self):
@@ -465,6 +500,24 @@ class ExchangeSixFlow:
         answers = {}
         try:
             while state.waiting_players_list:
+                if self.vote_outcome is not None:
+                    passed = await self.vote_outcome
+                    self.vote_outcome = None
+                    if passed:
+                        for player in state.player_list:
+                            player.score = self.round_scores_before[player.original_player_index]
+                        for counter, total in reversed(self.four_joy_credits):
+                            counter.zimo_times -= 1
+                            counter.win_score -= total
+                            counter.recorded_fans.pop()
+                        append_action_tick(state, ["changsha_redeal", self.round_scores_before])
+                        raise RedealApproved
+                    resumed = time.time()
+                    for index in state.waiting_players_list:
+                        state.action_events[index].clear()
+                        sent = state._ask_delivered_at[index]
+                        state._ask_delivered_at[index] = resumed - max(0, self.vote_started - sent)
+                    await self.broadcast_stage()
                 before_pause = time.time()
                 await vote_checkpoint(state)
                 pause_seconds = time.time() - before_pause
@@ -492,6 +545,8 @@ class ExchangeSixFlow:
                         await asyncio.gather(*tasks, return_exceptions=True)
                     continue
                 for seat in list(state.waiting_players_list):
+                    if self.vote_outcome is not None:
+                        break
                     player = state.player_list[seat]
                     elapsed = get_ask_elapsed(state, seat)
                     budget = state.exchange_selection_seconds if phase == "exchange" else max(0, player.remaining_time) + state.step_time
@@ -743,6 +798,7 @@ class ExchangeSixFlow:
             player.record_counter.recorded_fans.append(["四喜"])
             total = sum(detail["payment"] for detail in details)
             player.record_counter.win_score += total
+            self.four_joy_credits.append((player.record_counter, total))
             await broadcast_result(state, hepai_player_index=seat,
                 player_to_score={p.player_index: p.score for p in state.player_list}, hu_score=total,
                 hu_fan=["四喜"], hu_class="initial_hu", hepai_player_hand=[tile] * 4,
@@ -761,6 +817,8 @@ class ExchangeSixFlow:
             if await self.choose_exchange(after_first=True):
                 await self.exchange(dice=self.second_exchange_dice())
         self.exchange_closed = True
+        self.redeal_open = self.state.room_type == "custom"
+        await self.broadcast_event("redeal_window", {"available": self.redeal_open and not self.redeal_used, "deal_id": self.state.round_index})
         for seat, player in enumerate(self.state.player_list):
             await self.four_joy(seat, [tile for tile, count in Counter(player.hand_tiles).items() if count == 4])
         # 四家各选一次，组合声明原子生效，不再选完一项后重新问一轮。
@@ -961,7 +1019,8 @@ class ExchangeSixFlow:
             if priority:
                 melds.append((-priority, (seat - opener) % 4, tiles.index(data["target_tile"]), seat, data))
         self.claim_tiles = []
-        if any(results.values()):
+        if any(results.values()) or any("gang" in choices for choices in actions.values()):
+            # 直杠响应完成后也同步清空其他玩家的旧按钮，避免开杠动画复用上一轮操作。
             # 过胡限制在收齐回应后才成立，立即刷新本人的提示，不能等下一次询问。
             await self.broadcast_phase_idle()
         if melds:
@@ -1106,9 +1165,15 @@ class ExchangeSixFlow:
             state.backward_tiles_list_type = "single"
         for position in sorted(positions, reverse=True):
             state.tiles_list.pop(position)
-        append_action_tick(state, ["changsha_open_kong", state.current_player_index,
-                                  list(self.kong_dice), positions, tiles])
         return tiles
+
+    async def prepare_kong_batch(self, seat):
+        tiles = self.take_open_kong_tiles()
+        if tiles and not self.early_birds:
+            await self.offer_early_birds(seat)
+        append_action_tick(self.state, ["changsha_open_kong", seat, list(self.kong_dice),
+                                       list(self.kong_positions), tiles])
+        self.begin_kong_presentation(tiles)
 
     async def before_draw(self, source):
         state = self.state
@@ -1127,6 +1192,7 @@ class ExchangeSixFlow:
         self.phase = "playing"
         if data["action_type"] == "pass":
             return False
+        await self.close_redeal()
         self.blind_kong = True
         await self.declare_kong(seat, data["target_tile"], formal=True, defer_lock=True)
         if state.game_status == "END":
@@ -1142,7 +1208,7 @@ class ExchangeSixFlow:
         # 声明先公开，隐藏摸牌先从墙移出，再按新牌墙定位四张杠牌。
         self.hidden_draw = state.tiles_list.pop(0) if source == "normal" else self.take_single_replacement()
         append_action_tick(state, ["changsha_hidden_draw", seat, source, self.hidden_draw])
-        self.begin_kong_presentation(self.take_open_kong_tiles())
+        await self.prepare_kong_batch(seat)
         self.phase = "blind_kong_public"
         await self.broadcast_event("kong_public", {
             "phase": "blind_kong_public",
@@ -1156,24 +1222,27 @@ class ExchangeSixFlow:
             "remaining_tiles": len(state.tiles_list),
         })
         player = state.player_list[seat]
+        if self.early_birds:
+            await self.present_opening_sleep(.75)
         player.hand_tiles.append(self.hidden_draw)
         player.has_draw_slot = True
         self.note_actual_draw(seat)
         hidden = self.hidden_draw
         self.hidden_draw = None
+        # 广播本身会让出执行权，先遮住已入手的暗摸牌，再接受重连。
+        self.private_reveal_pending = seat
         await state.broadcast_do_action(action_list=["deal_gang_tile"], action_player=seat, deal_tile=hidden)
-        if seat in self.open_hands:
+        if seat in self.open_hands and not self.early_birds:
             # 明牌者也先私下查看；确认或超时前，公开手牌仍裁掉新摸牌，重连沿同一裁剪。
-            self.private_reveal_pending = seat
             await self.run_stage("blind_kong_view", {seat: ["changsha_blind_reveal"]},
                                  lambda index: {"action_type": "changsha_blind_reveal"})
-            self.private_reveal_pending = None
+        self.private_reveal_pending = None
         self.phase = "blind_kong_revealed"
         append_action_tick(state, ["changsha_hidden_reveal", seat])
         await self.broadcast_event("blind_kong_revealed", {
             "seat": seat,
             "hidden_draw_pending": False,
-            **({"open_hand": self._visible_open_hand(seat)} if seat in self.open_hands else {}),
+            **({"open_hand": self._visible_open_hand(seat)} if seat in self.open_hands or self.early_birds else {}),
         })
         await self.four_joy(seat, [hidden])
         self.lock_patterns(seat)
@@ -1188,6 +1257,51 @@ class ExchangeSixFlow:
         self.state.game_status = "waiting_hand_action"
         self.phase = "playing"
         await self.broadcast_phase_idle()
+
+    async def offer_early_birds(self, seat):
+        state = self.state
+        player = state.player_list[seat]
+        if (self.early_birds is not None or len(state.tiles_list) < 3 or player.is_bot
+                or state.room_type != "custom" or "offline" in player.tag_list or seat in self.disqualified
+                or "peida" in player.tag_list or not (self.blind_kong or self.waits(seat))):
+            return
+        manager = get_or_create_vote_manager(state)
+        if manager.is_busy():
+            return
+        previous = state.game_status
+        self.targets[seat] = {}
+        answers = await self.run_stage("early_bird_choice", {seat: ["changsha_early_birds", "pass"]},
+                                       lambda _: {"action_type": "pass"})
+        state.game_status = previous
+        if answers[seat]["action_type"] != "changsha_early_birds" or manager.is_busy():
+            return
+        vote = await manager.start_exchange_vote(player.user_id, "early_birds")
+        approved = await vote
+        self.vote_outcome = None
+        if not approved:
+            return
+        if self.blind_kong:
+            # 杠已成立，暗摸牌尚未入手。只锁定此时已成的面子，续杠不重算。
+            self.blind_failure_patterns = []
+            melds = player.combination_tiles
+            if len(melds) == 4 and all(m[0] in ("s", "k", "g", "G") for m in melds):
+                self.blind_failure_patterns.append("全求人")
+            counts = Counter(player.hand_tiles)
+            if (len(melds) + len(counts) == 4 and all(n == 3 for n in counts.values())
+                    and all(m[0] in ("k", "K", "g", "G") for m in melds)):
+                self.blind_failure_patterns.append("碰碰胡")
+        self.early_birds = state.tiles_list[:3]
+        del state.tiles_list[:3]
+        hands = {str(i): list(p.hand_tiles) for i, p in enumerate(state.player_list)}
+        self.phase = "early_hands"
+        append_action_tick(state, ["changsha_early_hands", seat])
+        await self.broadcast_event("early_hands", {"open_hands": hands})
+        await self.present_opening_sleep(.6)
+        self.birds_visible = True
+        self.phase = "early_birds"
+        append_action_tick(state, ["changsha_early_birds", seat, self.early_birds])
+        await self.broadcast_event("early_birds", {"birds": self.early_birds, "seat": seat})
+        await self.present_opening_sleep(1.5)
 
     async def draw_after_kong(self):
         state = self.state
@@ -1208,7 +1322,7 @@ class ExchangeSixFlow:
             await state.broadcast_do_action(action_list=["deal_gang_tile"], action_player=seat, deal_tile=tile)
             await self.after_normal_draw(tile)
             return
-        self.begin_kong_presentation(self.take_open_kong_tiles())
+        await self.prepare_kong_batch(seat)
         if self.public_kong_tiles:
             # 一次公开杠牌批次算一次实际取牌，不能让后续续杠仍冒充首摸地胡。
             self.note_actual_draw(seat)
@@ -1263,12 +1377,42 @@ class ExchangeSixFlow:
             if self.state.game_status != "END":
                 await self.broadcast_event("kong_clear", {"remaining_tiles": len(self.state.tiles_list)})
 
+    def fail_early_birds(self, seat):
+        player = self.state.player_list[seat]
+        ways = self.ways(seat, self_draw=True, kong=True)
+        if self.blind_failure_patterns is not None:
+            # 空列表也表示闷杠。赔一份，不虚构胡张，不使用揭晓后的听口。
+            patterns = list(self.blind_failure_patterns)
+            if seat in self.reported_ready:
+                patterns.append("报听")
+            if seat in self.open_hands:
+                patterns.append("明牌")
+            group = {"patterns": patterns, "tiles": [], "fans": patterns + ways + ["闷杠"],
+                     "context": [way for way in ways if way != "杠上开花"]}
+        else:
+            options = []
+            for tile in sorted(self.waits(seat)):
+                score, fans = self.result(seat, tile, ways=ways)
+                if score:
+                    options.append((tile, fans))
+            best = max(options, key=lambda row: big_weight(row[1]))
+            group = group_kong_wins([best], "杠上开花")[0]
+        group["fans"].extend(["杠上开花"] * self.early_continuations)
+        group["hand"] = list(player.hand_tiles)
+        self.early_failure = {seat: [group]}
+        self.payer = None
+        self.state.hu_class = "liuju"
+        self.state.game_status = "END"
+
     async def resolve_pending_kong_batch(self, tiles):
         state = self.state
         seat = state.current_player_index
         player = state.player_list[seat]
         state.pending_gang_replacement_count = 0
         state.pending_gang_forced_discard = False
+        if not tiles and self.early_birds:
+            self.fail_early_birds(seat)
+            return
         if not tiles:
             state.game_status = "deal_card"
             self.phase = "playing"
@@ -1281,15 +1425,21 @@ class ExchangeSixFlow:
         if rows:
             self.targets[seat] = {"hu_self": list(dict.fromkeys(tile for tile, _ in rows))}
             try:
-                answers = await self.run_stage("kong_self_win", {seat: ["hu_self", "pass"]},
-                    lambda index: {"action_type": "hu_self" if player.is_bot else "pass"})
+                if self.early_birds:
+                    await self.wait_for_kong_display()
+                    accept = True
+                else:
+                    answers = await self.run_stage("kong_self_win", {seat: ["hu_self", "pass"]},
+                        lambda index: {"action_type": "hu_self" if player.is_bot else "pass"})
+                    accept = answers[seat]["action_type"] == "hu_self"
             finally:
                 self.targets[seat] = {}
-            if answers[seat]["action_type"] == "hu_self":
+            if accept:
                 groups = group_kong_wins(rows, "杠上开花")
                 for group in groups:
-                    if self.blind_kong:
+                    if self.blind_kong or self.blind_failure_patterns is not None:
                         group["fans"].append("闷杠")
+                    group["fans"].extend(["杠上开花"] * self.early_continuations)
                     group["hand"] = list(player.hand_tiles) + [group["tiles"][0]]
                 self.wins = {seat: groups}
                 self.payer = None
@@ -1298,7 +1448,7 @@ class ExchangeSixFlow:
                 return
         await self.wait_for_kong_display()
         await self.discard_batch(tiles, clear_pass=False)
-        if await self.claims(tiles, kong=True, allow_meld=False):
+        if not self.early_birds and await self.claims(tiles, kong=True, allow_meld=False):
             return
         # 胡窗口全部结束后才提供续杠；每个候选只可使用一张补牌，不能改原手。
         continuation = {}
@@ -1306,8 +1456,8 @@ class ExchangeSixFlow:
             for target, (action, ready) in self.kong_candidates(seat, player.hand_tiles + [tile]).items():
                 if ready:
                     continuation.setdefault(target, (tile, action))
-        if continuation:
-            self.targets[seat] = {"buzhang": sorted(continuation)}
+        if continuation and (not self.early_birds or len(state.tiles_list) > 1):
+            self.targets[seat] = {} if self.early_birds else {"buzhang": sorted(continuation)}
             for target, (_, action) in sorted(continuation.items()):
                 self.targets[seat].setdefault(action, []).append(target)
             answers = await self.run_stage("kong_continue", {seat: list(self.targets[seat]) + ["pass"]}, lambda index: {"action_type": "pass"})
@@ -1325,8 +1475,13 @@ class ExchangeSixFlow:
                 if len(tiles) > 1:
                     state.clear_hu_pass_after_own_discard(seat)
                 self.blind_kong = False
+                if self.early_birds:
+                    self.early_continuations += 1
                 await self.declare_kong(seat, target, formal=data["action_type"] != "buzhang")
                 return
+        if self.early_birds:
+            self.fail_early_birds(seat)
+            return
         # 鸣牌阶段不再开启胡窗；按杠、碰、吃优先只执行一个副露。
         state.clear_hu_pass_after_own_discard(seat)
         await self.claims(tiles, allow_meld=True, suppress_hu=True)
@@ -1384,9 +1539,10 @@ class ExchangeSixFlow:
 
     async def settle(self):
         state = self.state
-        winners = list(self.wins)
+        results = self.early_failure or self.wins
+        winners = list(results)
         self.next_dealer = winners[0] if len(winners) == 1 else self.payer
-        birds = state._draw_changsha_birds(2)
+        birds = self.early_birds or state._draw_changsha_birds(2)
         if len(birds) == 1:
             birds *= 2
         elif not birds and self.sea_tile is not None:
@@ -1395,7 +1551,7 @@ class ExchangeSixFlow:
         origin = winners[0] if len(winners) == 1 else self.payer
         bird_seats = [state._changsha_bird_seat(tile, origin) for tile in birds]
         settlements = []
-        for winner, groups in self.wins.items():
+        for winner, groups in results.items():
             payers = [seat for seat in range(4) if seat != winner] if self.payer is None else [self.payer]
             details = []
             total = 0
@@ -1406,45 +1562,55 @@ class ExchangeSixFlow:
                 base = sum(bases)
                 hits = sum(position in (winner, payer) for position in bird_seats)
                 payment = base * 2 ** hits
+                if self.early_failure:
+                    payment = -payment
                 state.player_list[winner].score += payment
                 state.player_list[payer].score -= payment
                 details.append({"payer": payer, "group_bases": bases, "base": base, "hit_count": hits, "payment": payment})
                 total += payment
             fans = [" + ".join(group["fans"]) for group in groups]
-            counter = state.player_list[winner].record_counter
-            if self.payer is None:
-                counter.zimo_times += 1
-            else:
-                counter.dianhe_times += 1
-                state.player_list[self.payer].record_counter.fangchong_times += 1
-                state.player_list[self.payer].record_counter.fangchong_score += total
-            counter.recorded_fans.append(fans)
-            counter.win_score += total
-            counter.win_turn += state.xunmu
+            if not self.early_failure:
+                counter = state.player_list[winner].record_counter
+                if self.payer is None:
+                    counter.zimo_times += 1
+                else:
+                    counter.dianhe_times += 1
+                    state.player_list[self.payer].record_counter.fangchong_times += 1
+                    state.player_list[self.payer].record_counter.fangchong_score += total
+                counter.recorded_fans.append(fans)
+                counter.win_score += total
+                counter.win_turn += state.xunmu
             settlements.append({"winner": winner, "groups": groups, "payer_details": details, "payment": total,
                                 "combination_masks": [list(mask) for mask in state.player_list[winner].combination_mask]})
-        append_action_tick(state, ["changsha_exchange_six_win", settlements, birds, origin, self.next_dealer])
+        append_action_tick(state, ["changsha_early_failure" if self.early_failure else "changsha_exchange_six_win", settlements, birds, origin, self.next_dealer])
         winner = winners[0]
         fan_display = []
         for item in settlements:
+            if self.early_failure:
+                break
             for group_index, group in enumerate(item["groups"], start=1):
                 fan_display.append(f"玩家{item['winner'] + 1} 第{group_index}组: " + " + ".join(group["fans"]))
             for detail in item["payer_details"]:
                 bases = " + ".join(str(value) for value in detail["group_bases"])
                 fan_display.append(f"玩家{detail['payer'] + 1}付给玩家{item['winner'] + 1}: "
                     f"{bases} = {detail['base']}分，{detail['hit_count']}鸟乘{2 ** detail['hit_count']} = {detail['payment']}分")
-        await broadcast_result(state, hepai_player_index=winner,
+        if self.early_failure:
+            fan_display = [f"提前看鸟未开，赔付 {-settlements[0]['payment']} 分",
+                           " + ".join(results[winner][0]["fans"])]
+            for detail in settlements[0]["payer_details"]:
+                fan_display.append(f"玩家{winner + 1}赔给玩家{detail['payer'] + 1} {-detail['payment']}分")
+        await broadcast_result(state, hepai_player_index=None if self.early_failure else winner,
             player_to_score={p.player_index: p.score for p in state.player_list},
             hu_score=sum(item["payment"] for item in settlements),
             hu_fan=fan_display,
-            hu_class=state.hu_class, hepai_player_hand=self.wins[winner][0]["hand"],
+            hu_class=state.hu_class, hepai_player_hand=results[winner][0]["hand"],
             hepai_player_huapai=[], hepai_player_combination_mask=state.player_list[winner].combination_mask,
             score_changes=build_score_changes_dict(state.player_list, self.round_scores_before), bird_tiles=birds,
-            hepai_tile=self.wins[winner][0]["tiles"][0], multi_ron=len(winners) > 1,
+            hepai_tile=None if self.early_failure else results[winner][0]["tiles"][0], multi_ron=len(winners) > 1,
             simultaneous_hu_hands={index: groups[0]["hand"] for index, groups in self.wins.items()} if len(winners) > 1 else None,
             ron_discarder_index=self.payer,
             # 接炮已在战术申请阶段逐家报胡，结算不重复播放；自摸仍正常演出。
-            silent=self.payer is not None,
+            silent=self.payer is not None or bool(self.early_failure),
             next_status="match_end" if state.current_round >= state_total_hands(state) else "round_end_by_ready")
         self.phase = "settlement"
         self.settlements = settlements
@@ -1508,6 +1674,8 @@ class ExchangeSixFlow:
             return {"action_type": "cut", "TileId": discard}
         answers = await self.run_stage("hand", {seat: actions}, default)
         data = answers[seat]
+        if data["action_type"] != "buzhang":
+            await self.close_redeal()
         if data["action_type"] == "hu_self":
             self.wins = {seat: [{"patterns": list(result[1]), "fans": list(result[1]), "tiles": [player.hand_tiles[-1]], "hand": list(player.hand_tiles)}]}
             self.payer = None

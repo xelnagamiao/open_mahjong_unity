@@ -28,6 +28,7 @@ public class TileCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     public int tileId;   // 牌的ID（如"11"表示一万）
     public bool currentGetTile;   // 摸牌标记：仅用于服务端摸切/手切判定（拖入手牌排序后仍需保留）
     public bool isDrawSlotPinned;   // 固定标记：是否固定显示在独立摸牌区（手动理牌拖入主列后清除，不影响 currentGetTile）
+    internal int InitialHandIndex { get; set; } = -1;
     public int handSortIndex;   // 手牌排序位置，数值越大越靠右
     /// <summary>本地已发出切牌请求的实例标记；回包删牌优先认它，避免 sibling 收拢后误删。</summary>
     public bool pendingLocalCut;
@@ -442,6 +443,14 @@ public class TileCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         ApplyDisplayColor();
     }
 
+    private bool exchangeReceipt;
+
+    internal void SetExchangeReceipt(bool active) {
+        exchangeReceipt = active;
+        GetComponent<HoverEventTrigger>()?.SetReceiptLift(active ? .45f : 0f);
+        ApplyDisplayColor();
+    }
+
     private void ApplyDisplayColor() {
         if (tileImage == null) return;
         Color color = Color.white;
@@ -454,9 +463,10 @@ public class TileCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         else if (hasDangerOverlay) {
             color = DangerOverlayColor;
         }
-        tileImage.color = color;
+        Color background = exchangeReceipt ? new Color(1f, .86f, .42f, 1f) : color;
+        tileImage.color = faceBackground && faceBackground.enabled ? color : background;
         if (faceBackground != null && faceBackground.enabled) {
-            faceBackground.color = color;
+            faceBackground.color = background;
         }
         WashizuTile.ApplyHandVisual(transform, tileId, faceBackground, tileImage);
         RefreshRuleBack();

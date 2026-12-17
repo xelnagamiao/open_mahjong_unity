@@ -19,6 +19,16 @@ def live_state(bot_seats=()):
 
 
 class ExchangeChoiceTests(unittest.IsolatedAsyncioTestCase):
+    def test_repeat_receipt_restored_only_for_owner_until_decision(self):
+        flow = live_state().exchange_six
+        flow.phase = "exchange_repeat_choice"
+        flow.source_offset = 2
+        flow.submissions = {2: [11, 11, 12, 13, 14, 15]}
+        self.assertEqual(flow.restore_payload(0)["received_tiles"], flow.submissions[2])
+        self.assertNotIn("received_tiles", flow.restore_payload(0, private_notices=False))
+        flow.exchange_choice = {"seat": 3, "action": NO_EXCHANGE_ACTION}
+        self.assertNotIn("received_tiles", flow.restore_payload(0))
+
     async def test_incoming_tiles_are_private_in_the_committed_exchange_snapshot(self):
         for dice, offset in (([1, 2], 2), ([2, 2], 3), ([3, 3], 1)):
             state = live_state()

@@ -784,6 +784,9 @@ async def handle_vote_start(game_server, Connect_id, message, websocket):
             return
         from .public.vote_manager import get_or_create_vote_manager
         vm = get_or_create_vote_manager(game_state)
+        if message.get("vote_type") == "redeal" and message.get("deal_id") != getattr(game_state, "round_index", -1):
+            await _send_vote_tip(websocket, "gamestate/vote_start", False, "和掉申请已过期")
+            return
         ok, msg = await vm.initiate_vote(user_id, message.get("vote_type"))
         if not ok:
             await _send_vote_tip(websocket, "gamestate/vote_start", False, msg)
@@ -800,6 +803,10 @@ async def handle_vote_response(game_server, Connect_id, message, websocket):
         vm = getattr(game_state, "vote_manager", None)
         if vm is None:
             await _send_vote_tip(websocket, "gamestate/vote_response", False, "当前没有进行中的投票")
+            return
+        expected = vm.exchange_vote_id if vm.vote_type in ("redeal", "early_birds") else None
+        if message.get("exchange_vote_id") != expected:
+            await _send_vote_tip(websocket, "gamestate/vote_response", False, "投票已过期")
             return
         ok, msg = await vm.cast_vote(user_id, message.get("vote"))
         if not ok:

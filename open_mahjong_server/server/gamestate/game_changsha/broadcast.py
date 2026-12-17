@@ -490,6 +490,9 @@ def _build_do_action_payload(
     viewer_mask = combination_mask
     viewer_target = combination_target
     open_kong_batch = "deal_gang_tile" in action_list and getattr(self, "pending_gang_forced_discard", False)
+    # 换六张闷杠的私摸标量与公开补牌批次共用强制弃牌状态。
+    if getattr(self, "exchange_six", None) is not None and not deal_tiles:
+        open_kong_batch = False
     viewer_deal_tile = deal_tile if open_kong_batch else sanitize_deal_tile_for_viewer(deal_tile, action_player, viewer_index)
     viewer_deal_tiles = None
     if "deal_gang_tile" in action_list and not open_kong_batch:

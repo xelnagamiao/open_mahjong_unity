@@ -52,6 +52,8 @@ public class ChangshaGameState : TurnBasedGameState {
         var pub = view.public_state;
         var priv = view.private_state;
         view.restoring = true;
+        ExitButtonManager.Instance?.SetRedealAvailable((bool?)restore["can_redeal"] == true, (int?)restore["deal_id"] ?? 0);
+        pub.early_birds = restore["early_birds"]?.ToObject<int[]>();
         view.phase = (string)restore["phase"] ?? "playing";
         pub.rule_version = (int?)restore["rule_version"] ?? pub.rule_version;
         pub.deal_dice = restore["deal_dice"]?.ToObject<int[]>() ?? pub.deal_dice;
@@ -76,6 +78,7 @@ public class ChangshaGameState : TurnBasedGameState {
         pub.kong_dice = restore["kong_dice"]?.ToObject<int[]>() ?? new int[0];
         pub.kong_positions = restore["kong_positions"]?.ToObject<int[]>() ?? new int[0];
         pub.hidden_draw_pending = (bool?)restore["hidden_draw_pending"] ?? false;
+        priv.received_tiles = restore["received_tiles"]?.ToObject<int[]>();
         priv.selected_tiles = restore["selected_tiles"]?.ToObject<int[]>() ?? new int[0];
         priv.local_hint_context = restore["local_hint_context"] as Newtonsoft.Json.Linq.JObject;
         priv.open_hand_pass_hint = (bool?)restore["open_hand_pass_hint"] ?? false;
@@ -211,7 +214,24 @@ public class ChangshaGameState : TurnBasedGameState {
         var pub = view.public_state;
         var priv = view.private_state;
         switch (kind) {
+            case "redeal_window":
+                ExitButtonManager.Instance?.SetRedealAvailable(!GameSession.Current.IsRealtimeSpectator && (bool?)ev["available"] == true, (int?)ev["deal_id"] ?? 0);
+                break;
+            case "early_hands":
+                view.phase = "early_hands";
+                priv.action_list = new string[0];
+                pub.open_hands = ev["open_hands"].ToObject<Dictionary<int, int[]>>();
+                Game3DManager.Instance?.SyncChangshaExchangeHands(pub);
+                GameCanvas.Instance?.ShowExchangeSixState(view, false);
+                break;
+            case "early_birds":
+                view.phase = "early_birds";
+                pub.early_birds = ev["birds"].ToObject<int[]>();
+                GameCanvas.Instance?.ShowExchangeSixState(view, false);
+                break;
             case "deal_dice":
+                pub.early_birds = null;
+                ExitButtonManager.Instance?.SetRedealAvailable(false);
                 view.phase = "deal_dice";
                 pub.deal_dice = ev["deal_dice"]?.ToObject<int[]>() ?? new int[0];
                 pub.small_hu_forbidden_seat = (int?)ev["small_hu_forbidden_seat"];
@@ -277,6 +297,9 @@ public class ChangshaGameState : TurnBasedGameState {
                 break;
             }
             case "kong_public": {
+                priv.action_list = new string[0];
+                priv.targets?.Clear();
+                priv.local_hint_context = null;
                 string kPhase = (string)ev["phase"] ?? "open_kong_public";
                 view.phase = kPhase;
                 pub.current_player_index = (int?)ev["player_index"] ?? pub.current_player_index;
@@ -296,6 +319,8 @@ public class ChangshaGameState : TurnBasedGameState {
                 break;
             }
             case "kong_clear":
+                priv.action_list = new string[0];
+                priv.targets?.Clear();
                 pub.pending_kong = null;
                 pub.kong_tiles = new int[0];
                 if (ev["remaining_tiles"] != null) {
@@ -306,6 +331,8 @@ public class ChangshaGameState : TurnBasedGameState {
                 Game3DManager.Instance?.SyncChangshaExchangeClaims(view);
                 break;
             case "blind_kong_revealed": {
+                priv.action_list = new string[0];
+                priv.targets?.Clear();
                 view.phase = "blind_kong_revealed";
                 pub.hidden_draw_pending = false;
                 int seat = (int?)ev["seat"] ?? -1;
@@ -355,6 +382,9 @@ public class ChangshaGameState : TurnBasedGameState {
         return !locked;
     }
 
+    internal static string EarlyFailureCaption(IEnumerable<string> lines, int[] birds) =>
+        "<size=34>" + string.Join("\n", lines) + "\n" + GameCanvas.EarlyBirdNames(birds) + "</size>";
+
     protected override void PresentSettlement(SettlementEnvelope env) {
         if (env.HuClass != "initial_hu") {
             if (Session.SubRule == ExchangeSixSubRule) {
@@ -364,6 +394,16 @@ public class ChangshaGameState : TurnBasedGameState {
                 GameSceneMouseInputController.Instance?.SetActionInputPhase(GameSceneMouseInputController.InputPhaseNone);
                 GameCanvas.Instance?.StopTimeRunning();
                 GameCanvas.Instance?.HideExchangeSixState(keepDeclarations: true);
+            }
+            if (Session.SubRule == ExchangeSixSubRule && env.IsLiuju && env.BirdTiles?.Length == 3) {
+                Manager.BeginSettlement();
+                Presenter.BeginLifecycle(env);
+                Presenter.CloseTableForSettlement();
+                OnTableClosedForSettlement(env);
+                AppendScoreboard(env);
+                Presenter.ApplyScores(env.ScoresAfter);
+                Presenter.PresentLiuju(EarlyFailureCaption(env.FanLabels, env.BirdTiles));
+                return;
             }
             base.PresentSettlement(env);
             return;
