@@ -542,6 +542,13 @@ public class ChangshaGameState : TurnBasedGameState {
 
     protected override SettlementEnvelope BuildEnvelope(ShowResultInfo info) {
         SettlementEnvelope env = base.BuildEnvelope(info);
+        if (info.big_hu_points != null && Session.SubRule == ExchangeSixSubRule) {
+            if (BoardCanvas.Instance) BoardCanvas.Instance.BigHuPoints = info.big_hu_points;
+            for (int seat = 0; seat < info.big_hu_points.Length; seat++) {
+                if (Mirror.PlayerToInfo.TryGetValue(Mirror.SeatOf(seat), out var player))
+                    player.bigHuPoints = info.big_hu_points[seat];
+            }
+        }
         env.BirdTiles = ChangshaFanText.ResolveBirdTiles(info.bird_tiles);
         env.Extras = null;
         return env;

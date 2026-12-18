@@ -23,6 +23,7 @@ public class PlayerInfoClass
     public List<string> score_history;
     public List<int> round_number_history;
     public int original_player_index = -1;
+    public int? bigHuPoints;
     public string[] tag_list;
     public bool? post_hu_lock;
     public bool? has_won;
@@ -34,6 +35,7 @@ public class PlayerInfoClass
     /// <summary>清空空座位残留，避免上一局的手牌数/河牌画到无人座位。</summary>
     public void ClearSeatData() {
         username = null;
+        bigHuPoints = null;
         userId = 0;
         score = 0;
         hand_tiles_count = 0;

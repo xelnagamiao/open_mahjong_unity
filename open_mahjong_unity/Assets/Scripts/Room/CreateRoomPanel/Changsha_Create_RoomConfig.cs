@@ -13,6 +13,8 @@ public class Changsha_Create_RoomConfig {
     public int ExchangeSelectionSeconds { get; set; } = 30;
     public int FirstExchangeWaitSeconds { get; set; } = 2;
     public int? ExchangeRoundCount { get; set; }
+    public bool EarlyBirdsEnabled { get; set; }
+    public bool BigHuPointsEnabled { get; set; }
     public bool Tips { get; set; }
     public bool CountTips { get; set; }
     public string RandomSeed { get; set; }

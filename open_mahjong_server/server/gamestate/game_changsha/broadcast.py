@@ -741,6 +741,7 @@ async def broadcast_result(self,
                 show_result_info=Show_result_info(
                     hepai_player_index=hepai_player_index, # 和牌玩家索引
                     player_to_score=player_to_score, # 所有玩家分数
+                    big_hu_points=[p.big_hu_points for p in self.player_list] if getattr(self, "big_hu_points_enabled", False) else None,
                     hu_score=hu_score, # 和牌分数
                     hu_fan=hu_fan, # 和牌番种
                     hu_class=hu_class, # 和牌类别
@@ -797,6 +798,7 @@ async def broadcast_game_end(self):
     player_final_data = {}
     for player in self.player_list:
         player_final_data[str(player.player_index)] = Player_final_data(
+            big_hu_points=player.big_hu_points if self.big_hu_points_enabled else None,
             rank=player.record_counter.rank_result,
             score=player.score,
             pt=0,

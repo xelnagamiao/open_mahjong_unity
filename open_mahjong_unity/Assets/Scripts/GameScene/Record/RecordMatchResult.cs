@@ -33,6 +33,7 @@ public sealed class RecordMatchResult {
             };
             if (player.match_points.HasValue) row["match_points"] = player.match_points.Value;
             if (player.competition_points.HasValue) row["competition_points"] = player.competition_points.Value;
+            if (player.big_hu_points.HasValue) row["big_hu_points"] = player.big_hu_points.Value;
             if (player.team_id.HasValue) {
                 row["team_id"] = player.team_id.Value;
                 row["team_role"] = player.team_role;
@@ -76,6 +77,7 @@ public sealed class RecordMatchPlayerResult {
     public int user_id, original_player_index, rank;
     public string username, rating_system, rating_status, team_role, team_result_reason;
     public double score;
+    public int? big_hu_points;
     public double? rating_pt, elo_before, elo_after, elo_delta, match_points, competition_points;
     public int? team_id;
     public double? team_score, team_match_points, team_small_score, team_imp_score;

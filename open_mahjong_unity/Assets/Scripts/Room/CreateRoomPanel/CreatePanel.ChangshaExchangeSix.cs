@@ -8,6 +8,7 @@ public partial class CreatePanel {
     private GameObject exchangeSixSelectionTimePanel;
     private TMP_Dropdown firstExchangeWaitTime;
     private GameObject firstExchangeWaitTimePanel;
+    private Toggle earlyBirdsChoice, bigHuPointsChoice;
     private TMP_InputField exchangeSixRoundCountInput;
     private GameObject exchangeSixRoundCountPanel;
     private bool exchangeSixRoundCountBound;
@@ -20,6 +21,8 @@ public partial class CreatePanel {
     private void ResetExchangeSixTimes() {
         if (exchangeSixSelectionTime) exchangeSixSelectionTime.SetValueWithoutNotify(20);
         if (firstExchangeWaitTime) firstExchangeWaitTime.SetValueWithoutNotify(2);
+        if (earlyBirdsChoice) earlyBirdsChoice.SetIsOnWithoutNotify(false);
+        if (bigHuPointsChoice) bigHuPointsChoice.SetIsOnWithoutNotify(false);
         var group = ExchangeSixRoundToggleGroup;
         if (group) group.allowSwitchOff = false;
         if (exchangeSixRoundCountInput) {
@@ -130,8 +133,7 @@ public partial class CreatePanel {
             label.rectTransform.anchorMax = new Vector2(.5f, label.rectTransform.anchorMax.y);
             label.rectTransform.offsetMin = new Vector2(0, label.rectTransform.offsetMin.y);
             label.rectTransform.offsetMax = new Vector2(-8, label.rectTransform.offsetMax.y);
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 18;
+            RoomSingleLine(label, 28, 18);
         }
     }
 
@@ -187,7 +189,7 @@ public partial class CreatePanel {
                 label.rectTransform.anchorMax = new Vector2(.5f, label.rectTransform.anchorMax.y);
                 label.rectTransform.offsetMin = new Vector2(0, label.rectTransform.offsetMin.y);
                 label.rectTransform.offsetMax = new Vector2(-8, label.rectTransform.offsetMax.y);
-                label.enableAutoSizing = true; label.fontSizeMin = 18;
+                RoomSingleLine(label, 28, 18);
             }
         }
         if (exchangeSixSelectionTimePanel) exchangeSixSelectionTimePanel.SetActive(active);
@@ -198,16 +200,45 @@ public partial class CreatePanel {
             firstExchangeWaitTime = firstExchangeWaitTimePanel.GetComponentInChildren<TMP_Dropdown>(true);
             firstExchangeWaitTime.onValueChanged = new TMP_Dropdown.DropdownEvent();
             firstExchangeWaitTime.ClearOptions();
-            firstExchangeWaitTime.AddOptions(new System.Collections.Generic.List<string> {"0秒(直接换牌)", "1秒", "2秒"});
+            firstExchangeWaitTime.AddOptions(new System.Collections.Generic.List<string> {"直接换牌", "1秒", "2秒"});
             firstExchangeWaitTime.SetValueWithoutNotify(2);
             firstExchangeWaitTime.RefreshShownValue();
+            RoomSingleLine(firstExchangeWaitTime.captionText, 26, 16);
+            RoomSingleLine(firstExchangeWaitTime.itemText, 26, 16);
             foreach (var help in firstExchangeWaitTimePanel.GetComponentsInChildren<CreateRoomHelpTrigger>(true)) Destroy(help);
             foreach (var label in firstExchangeWaitTimePanel.GetComponentsInChildren<TMP_Text>(true)) {
                 if (label.GetComponentInParent<TMP_Dropdown>(true)) continue;
                 TableText.Set(label, "首轮不换等待");
+                RoomSingleLine(label, 28, 18);
             }
         }
         if (firstExchangeWaitTimePanel) firstExchangeWaitTimePanel.SetActive(active);
+        if (active && !earlyBirdsChoice) {
+            RoomSingleLine(GetToggleLabel(TouristLimitToggle), 38, 20);
+            earlyBirdsChoice = CreateExchangeSwitch("EarlyBirds", "提前看鸟",
+                "确认开杠后可申请提前看鸟，四家同意后亮三鸟。未开按约定牌型赔付。");
+            bigHuPointsChoice = CreateExchangeSwitch("BigHuPoints", "大胡积分模式",
+                "按每家实际大胡数给胡牌者额外积分，不扣分、不计鸟。四喜和提前看鸟未开不计积分。");
+        }
+        SetToggleVisible(earlyBirdsChoice, active);
+        SetToggleVisible(bigHuPointsChoice, active);
+
+        // 十个开关和五个参数在宽屏对齐，窄屏仍按各自的最小格宽换行。
+        var switches = tipsToggle.GetComponentInParent<CreateRoomAdaptiveGrid>(true);
+        var timers = roundTimer.GetComponentInParent<CreateRoomAdaptiveGrid>(true);
+        if (switches) switches.MaxColumns = active ? 5 : 4;
+        if (timers) timers.MaxColumns = active ? 5 : 4;
+    }
+
+    private Toggle CreateExchangeSwitch(string name, string title, string help) {
+        var toggle = EnsureClonedToggle(tipsToggle, null, name, title, false);
+        toggle.group = null;
+        toggle.onValueChanged = new Toggle.ToggleEvent();
+        var label = GetToggleLabel(toggle);
+        TableText.Set(label, title);
+        RoomSingleLine(label, 38, 20);
+        toggle.GetComponent<CreateRoomHelpTrigger>()?.Configure(this, help);
+        return toggle;
     }
 
     // 模式由大厅子规则统一选择，建房、显隐与说明始终读取同一个选项。

@@ -35,6 +35,8 @@ public partial class CreatePanel {
             OpenKongCount = GetChangshaOpenKongCount(), BirdCount = GetChangshaBirdCount(),
             ExchangeSelectionSeconds = exchangeSixSelectionTime ? exchangeSixSelectionTime.value + 10 : 30,
             FirstExchangeWaitSeconds = firstExchangeWaitTime ? firstExchangeWaitTime.value : 2,
+            EarlyBirdsEnabled = IsChangshaExchangeSix && ReadRoomToggle(earlyBirdsChoice),
+            BigHuPointsEnabled = IsChangshaExchangeSix && ReadRoomToggle(bigHuPointsChoice),
             ExchangeRoundCount = IsChangshaExchangeSix ? ReadExchangeSixRoundCount() : (int?)null,
             SmallHuScore = ReadChangshaScore(ChangshaSmallHuScoreInput, 2), BigHuScore = ReadChangshaScore(ChangshaBigHuScoreInput, 8),
             SmallHuSelfDrawOnly = ReadRoomToggle(ChangshaKamoToggle),

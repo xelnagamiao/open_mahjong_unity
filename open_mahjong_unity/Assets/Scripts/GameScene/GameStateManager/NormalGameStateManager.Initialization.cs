@@ -380,6 +380,7 @@ public partial class NormalGameStateManager {
             if (!indexToPosition.TryGetValue(player.player_index, out string position)) continue;
             if (!player_to_info.TryGetValue(position, out PlayerInfoClass info)) continue;
             info.post_hu_lock = player.post_hu_lock;
+            info.bigHuPoints = (int?)gameInfo.exchange_six_info?["big_hu_points"]?[player.player_index];
             info.has_won = player.has_won;
             info.win_count = player.win_count;
             info.xueliu_throw_tiles = player.xueliu_throw_tiles != null

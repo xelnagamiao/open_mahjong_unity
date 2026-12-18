@@ -366,6 +366,8 @@ async def handle_create_Changsha_room(game_server, Connect_id: str, message: dic
         score_cap_value=message.get("score_cap_value", 0),
         exchange_selection_seconds=message.get("exchange_selection_seconds", 30),
         first_exchange_wait_seconds=message.get("first_exchange_wait_seconds", 2),
+        early_birds_enabled=message.get("early_birds_enabled", False),
+        big_hu_points_enabled=message.get("big_hu_points_enabled", False),
         exchange_round_count=message.get("exchange_round_count"),
     )
     await websocket.send_json(response.model_dump(exclude_none=True))
