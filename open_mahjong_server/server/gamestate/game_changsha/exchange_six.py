@@ -254,6 +254,14 @@ class ExchangeSixFlow:
                     return False
             data = {"action_type": action, "target_tile": target_tile, "TileId": tile_id, "_action_tick": action_tick}
         data["_received_elapsed"] = get_ask_elapsed(state, seat)
+        if self.phase in ("claims", "claims_recheck"):
+            if self.phase == "claims" and data["_received_elapsed"] >= state.step_time + max(0, state.player_list[seat].remaining_time):
+                state.action_events[seat].set()
+                return False
+            # 先锁定本次选择，广播期间也不能接收迟到的低优先级申请。
+            state.action_dict[seat] = []
+            if action != "pass":
+                await self.announce_claim(seat, action, target_tile, action_tick)
         await state.action_queues[seat].put(data)
         state.action_events[seat].set()
         return True
@@ -553,9 +561,11 @@ class ExchangeSixFlow:
                     expired = elapsed >= budget
                     if phase == "claims_recheck":
                         expired = time.time() >= self.recheck_deadline
-                    if player.is_bot and not expired and elapsed < bot_delay(state):
+                    if player.is_bot and not expired and state.action_queues[seat].empty() and elapsed < bot_delay(state):
                         continue
                     queue = state.action_queues[seat]
+                    if phase in ("claims", "claims_recheck") and not state.action_dict[seat] and queue.empty():
+                        continue
                     if expired and phase not in ("exchange", "claims_recheck"):
                         # 同桌机器人在计算时，以真人动作到达时刻判定时限。
                         for _ in range(queue.qsize()):
@@ -576,7 +586,7 @@ class ExchangeSixFlow:
                         if expired and phase == "exchange":
                             # 晚到客户端请求被拒绝；服务器默认选牌仍走下方的牌归属校验。
                             await state.action_queues[seat].put({**data, "_action_tick": state.server_action_tick})
-                        elif phase == "claims_recheck" and expired:
+                        elif phase in ("claims", "claims_recheck") and expired:
                             await state.action_queues[seat].put({**data, "_action_tick": state.server_action_tick})
                         else:
                             await self.submit(seat, data["action_type"], action_tick=state.server_action_tick,
@@ -865,10 +875,34 @@ class ExchangeSixFlow:
                     else 2 if action in ("peng", "buzhang") else 1 if action.startswith("chi_") else 0)
         return priority, -((seat - opener) % 4)
 
+    async def announce_claim(self, seat, action, tile, tick):
+        state = self.state
+        opener = state.current_player_index
+        rank = self.claim_rank(action, seat, opener)
+        changed = []
+        for other in state.waiting_players_list:
+            choices = state.action_dict[other]
+            if not choices:
+                continue
+            higher = [word for word in choices if word.startswith("hu_")
+                      or self.claim_rank(word, other, opener) > rank]
+            if len(higher) == len(choices) - 1:
+                continue
+            state.action_dict[other] = higher + ["pass"] if higher else []
+            if not higher:
+                state.action_queues[other].put_nowait({"action_type": "pass", "_action_tick": tick,
+                                                       "_received_elapsed": 0})
+                state.action_events[other].set()
+            changed.append(other)
+        await state.broadcast_do_action(action_list=[action], action_player=seat,
+            cut_tile=tile or self.claim_tiles[0], cut_from_player=opener, is_claim=True)
+        for other in changed:
+            await self._send_response(state.player_list[other].user_id, self.stage_packet(other))
+            await state.send_to_realtime_spectators(other, self.stage_packet(other, private_notices=False))
+
     async def tactical_claims(self, actions, answers, opener):
         """只重开本张原本合法的高优先级选择；胡牌保留全部赢家，不恢复前张过胡资格。"""
         state = self.state
-        announced = set()
         while True:
             accepted = [(seat, data) for seat, data in answers.items() if data["action_type"] != "pass"]
             if not accepted:
@@ -876,12 +910,6 @@ class ExchangeSixFlow:
             current_seat, current = max(accepted, key=lambda item: self.claim_rank(item[1]["action_type"], item[0], opener))
             rank = self.claim_rank(current["action_type"], current_seat, opener)
             winners = {seat for seat, data in accepted if data["action_type"].startswith("hu_")}
-            for seat, data in accepted:
-                key = (seat, data["action_type"], data.get("target_tile"))
-                if key not in announced:
-                    announced.add(key)
-                    await state.broadcast_do_action(action_list=[data["action_type"]], action_player=seat,
-                        cut_tile=data.get("target_tile") or self.claim_tiles[0], cut_from_player=opener, is_claim=True)
             recheck = {}
             for seat, original in actions.items():
                 if seat in winners or seat == current_seat:

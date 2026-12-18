@@ -11,6 +11,46 @@ SMALL_WAIT = [12, 12, 12, 13, 14, 21, 22, 23, 24, 25, 26, 31, 32]
 
 
 class ExchangeSixTacticalCallTests(unittest.IsolatedAsyncioTestCase):
+    async def test_claims_narrow_immediately_and_keep_multiple_winners(self):
+        state = self.state()
+        flow = state.exchange_six
+        flow.claim_tiles = [23]
+        actions = {1: ["chi_left", "pass"], 2: ["peng", "hu_second", "pass"], 3: ["hu_third", "pass"]}
+        task = asyncio.create_task(flow.run_stage("claims", actions, lambda _: {"action_type": "pass"}))
+        await self.wait_phase(state, "claims")
+        await self.choose(state, 3, "hu_third", 23)
+        self.assertEqual(state.action_dict[1], [])
+        self.assertEqual(state.action_dict[2], ["hu_second", "pass"])
+        self.assertFalse(await flow.submit(2, "peng", action_tick=state.server_action_tick, target_tile=23))
+        await self.choose(state, 2, "hu_second", 23)
+        answers = await asyncio.wait_for(task, 1)
+        self.assertEqual(answers[1]["action_type"], "pass")
+        self.assertEqual(answers[2]["action_type"], "hu_second")
+        self.assertEqual(answers[3]["action_type"], "hu_third")
+
+    async def test_pong_broadcast_skips_pending_chow(self):
+        for bot in (False, True):
+            with self.subTest(bot=bot), patch("server.gamestate.game_changsha.exchange_six.bot_delay", return_value=5):
+                await self.pong_before_chow(bot)
+
+    async def pong_before_chow(self, bot):
+        state = make_state((1,) if bot else ())
+        state.exchange_six.actual_draw_counts = {seat: 2 for seat in range(4)}
+        state.player_list[0].discard_tiles = [23]
+        state.player_list[1].hand_tiles = [21, 22, 11, 14, 16, 18, 25, 27, 29, 31, 34, 36, 38]
+        state.player_list[2].hand_tiles = [23, 23, 11, 14, 16, 18, 25, 27, 29, 31, 34, 36, 38]
+        state.player_list[3].tag_list.append("peida")
+        task = asyncio.create_task(state.exchange_six.claims([23]))
+        await self.wait_phase(state, "claims")
+        self.assertIn("chi_left", state.action_dict[1])
+        with patch.object(state, "broadcast_do_action", wraps=state.broadcast_do_action) as send:
+            await self.choose(state, 2, "peng", 23)
+            self.assertTrue(send.await_args_list[0].kwargs["is_claim"])
+            self.assertFalse(state.action_dict[1])
+            await asyncio.wait_for(task, 1)
+            self.assertEqual(sum(call.kwargs.get("is_claim", False) for call in send.await_args_list), 1)
+        self.assertEqual(state.player_list[2].combination_tiles, ["k23"])
+
     async def wait_phase(self, state, phase):
         for _ in range(200):
             if state.exchange_six.phase == phase and state.waiting_players_list:
