@@ -225,6 +225,7 @@ async def create_changsha_room(
     small_hu_self_draw_only: bool = False, score_cap_type: str = "none",
     score_cap_value: int = 0, exchange_selection_seconds: int = 30,
     first_exchange_wait_seconds: int = 2, exchange_round_count: Optional[int] = None,
+    early_birds_enabled: bool = False, big_hu_points_enabled: bool = False,
 ) -> Response:
     try:
         player, profile, event_id, err = _prepare_host(manager, player_id, event_id=event_id)
@@ -246,6 +247,8 @@ async def create_changsha_room(
             "score_cap_type": score_cap_type, "score_cap_value": score_cap_value,
             "exchange_selection_seconds": exchange_selection_seconds,
             "first_exchange_wait_seconds": first_exchange_wait_seconds,
+            "early_birds_enabled": sub_rule == SUB_RULE and early_birds_enabled,
+            "big_hu_points_enabled": sub_rule == SUB_RULE and big_hu_points_enabled,
             "exchange_round_count": exchange_round_count if sub_rule == SUB_RULE else None,
         }
         room_config = normalize_config(room_config, sub_rule)

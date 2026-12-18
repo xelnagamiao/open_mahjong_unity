@@ -105,6 +105,7 @@ public partial class BoardCanvas : MonoBehaviour {
 
     public void InitializeBoardInfo(GameInfo gameInfo,Dictionary<int, string> indexToPosition){
         SetDealerSeat(gameInfo.dealer_index, indexToPosition, gameInfo.room_rule);
+        BigHuPoints = gameInfo.exchange_six_info?["big_hu_points"]?.ToObject<int[]>();
         // 换位/新局会关掉黄条但不清缓存；同座首行动会因 shownCurrentPlayer 早退导致指示不亮
         CoroutineManager.Instance?.StopNamed(CoroutineKeys.BoardCurrentFlash);
         shownCurrentPlayer = null;
@@ -115,19 +116,19 @@ public partial class BoardCanvas : MonoBehaviour {
             if (!indexToPosition.TryGetValue(player.player_index, out string position)) continue;
             string wind = SeatWindText(player.player_index);
             if (position == "self"){ // 通过player_index确定玩家位置
-                player_self_score.text = player.score.ToString(); // 设置玩家分数
+                player_self_score.text = FormatBoardScore(player.score, player.player_index); // 设置玩家分数
                 SetSeatWindLabel(player_self_index, wind);
                 player_self_current_image.gameObject.SetActive(false); // 设置玩家回合标记
             } else if (position == "left"){
-                player_left_score.text = player.score.ToString();
+                player_left_score.text = FormatBoardScore(player.score, player.player_index);
                 SetSeatWindLabel(player_left_index, wind);
                 player_left_current_image.gameObject.SetActive(false);
             } else if (position == "top"){
-                player_top_score.text = player.score.ToString();
+                player_top_score.text = FormatBoardScore(player.score, player.player_index);
                 SetSeatWindLabel(player_top_index, wind);
                 player_top_current_image.gameObject.SetActive(false);
             } else if (position == "right"){
-                player_right_score.text = player.score.ToString();
+                player_right_score.text = FormatBoardScore(player.score, player.player_index);
                 SetSeatWindLabel(player_right_index, wind);
                 player_right_current_image.gameObject.SetActive(false);
             }
@@ -156,6 +157,7 @@ public partial class BoardCanvas : MonoBehaviour {
         int? dealerIndex = null
     ) {
         SetDealerSeat(dealerIndex, indexToPosition, roomType);
+        BigHuPoints = null;
         CoroutineManager.Instance?.StopNamed(CoroutineKeys.BoardCurrentFlash);
         shownCurrentPlayer = null;
 
@@ -275,7 +277,22 @@ public partial class BoardCanvas : MonoBehaviour {
     }
 
     // 解析分数文本（处理可能的非数字字符）
+    public int[] BigHuPoints { get; set; }
+
+    private string FormatBoardScore(int score, int seat) {
+        if (BigHuPoints == null || seat < 0 || seat >= BigHuPoints.Length) return score.ToString();
+        string label = $"{score} 大{BigHuPoints[seat]}";
+        // 中心盘分数栏只有一行，长分数按可用宽度缩小。
+        float width = player_self_score.GetPreferredValues(label).x;
+        float available = player_self_score.rectTransform.rect.width;
+        if (available <= 0 || width <= available) return label;
+        int percent = Mathf.FloorToInt(98f * available / width);
+        return $"<size={percent}%>{label}</size>";
+    }
+
     private int ParseScore(string scoreText) {
+        int suffix = scoreText.IndexOf('大');
+        if (suffix >= 0) scoreText = Regex.Replace(scoreText.Substring(0, suffix), "<[^>]+>", "");
         // 移除所有非数字字符（除了负号）
         string cleanText = Regex.Replace(scoreText, @"[^\d-]", "");
         if (int.TryParse(cleanText, out int score)) {
@@ -331,9 +348,9 @@ public partial class BoardCanvas : MonoBehaviour {
 
                 // 更新分数文本
                 if (scoreText != null) {
-                    scoreText.text = newScore.ToString();
+                    scoreText.text = FormatBoardScore(newScore, playerIndex);
                     // 同时更新基准分数
-                    baselineScores[scoreText] = newScore.ToString();
+                    baselineScores[scoreText] = scoreText.text;
                 }
             }
         }

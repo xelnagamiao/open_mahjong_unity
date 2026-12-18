@@ -291,10 +291,10 @@ public partial class ScoreHistoryPanel : MonoBehaviour, IPointerClickHandler
                     break;
                 }
             }
-            if (maskPlayerNames) {
-                return StreamerModeHelper.FormatGamestatePlayerName(player.username, position, player.userId);
-            }
-            return player.username;
+            string name = maskPlayerNames
+                ? StreamerModeHelper.FormatGamestatePlayerName(player.username, position, player.userId)
+                : player.username;
+            return player.bigHuPoints.HasValue ? $"大胡积分 {player.bigHuPoints.Value}  {name}" : name;
         }
 
         InitializeScoreRecord(rule,

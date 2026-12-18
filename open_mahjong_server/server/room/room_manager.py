@@ -1441,6 +1441,8 @@ class RoomManager:
                     score_cap_value=room_config.get("score_cap_value", 0),
                     exchange_selection_seconds=room_config.get("exchange_selection_seconds", 30),
                     first_exchange_wait_seconds=room_config.get("first_exchange_wait_seconds", 2),
+                    early_birds_enabled=room_config.get("early_birds_enabled", False),
+                    big_hu_points_enabled=room_config.get("big_hu_points_enabled", False),
                     exchange_round_count=room_config.get("exchange_round_count") if sub_rule == SUB_RULE else None,
                 )
                 hepai_limit = 1

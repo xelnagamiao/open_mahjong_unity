@@ -69,6 +69,8 @@ def build_match_result(record, participants, *, missing_rating_system=None):
         if points is not None:
             item['match_points'] = number(points, 'match_points')
         detail = special.get(str(seat), special.get(seat, {}))
+        if rule == 'changsha' and 'big_hu_points' in detail:
+            item['big_hu_points'] = detail['big_hu_points']
         if 'competition_points' in detail:
             item['competition_points'] = number(detail['competition_points'], 'competition_points')
         if 'points' in detail:

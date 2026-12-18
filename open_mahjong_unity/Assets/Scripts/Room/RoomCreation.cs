@@ -29,6 +29,8 @@ public sealed class RoomCreationInput {
     public int ExchangeSelectionSeconds = 30;
     public int FirstExchangeWaitSeconds = 2;
     public int? ExchangeRoundCount;
+    public bool EarlyBirdsEnabled;
+    public bool BigHuPointsEnabled;
     public bool SmallHuSelfDrawOnly;
     public string ScoreCapType = "none";
     public int ScoreCapValue;

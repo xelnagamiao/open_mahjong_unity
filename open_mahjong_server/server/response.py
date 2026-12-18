@@ -307,6 +307,7 @@ class Do_action_info(BaseModel):
     ready_qualification: Optional[str] = None
 
 class Show_result_info(BaseModel):
+    big_hu_points: Optional[List[int]] = None
     nanchang_end_hands: Optional[Dict[int, List[int]]] = None
     wuhan_info: Optional[dict] = None
     malaysia_info: Optional[dict] = None
@@ -423,6 +424,7 @@ class Show_shuhewei_info(BaseModel):
     next_status: Optional[str] = None  # "round_continue" | "round_end_by_ready" | "match_end"
 
 class Player_final_data(BaseModel):
+    big_hu_points: Optional[int] = None
     team_role: Optional[str] = None
     competition_points: Optional[float] = None
     team_id: Optional[int] = None

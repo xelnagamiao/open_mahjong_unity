@@ -89,6 +89,7 @@ class ChangshaPlayer:
 
         self.waiting_tiles = set[int]()               # 听牌
         self.record_counter = RecordCounter()          # 创建独立的记录计数器实例
+        self.big_hu_points = 0
         self.score_history = []                        # 分数历史变化列表，每局记录 +？、-？ 或 0
 
         self.title_used = 0 # 使用的称号ID
@@ -128,6 +129,8 @@ class ChangshaGameState:
         room_data = normalize_config(room_data, room_data.get("sub_rule"))
         self.exchange_selection_seconds = room_data.get("exchange_selection_seconds", 30)
         self.first_exchange_wait_seconds = room_data.get("first_exchange_wait_seconds", 2)
+        self.early_birds_enabled = room_data.get("sub_rule") == SUB_RULE and room_data.get("early_birds_enabled", False)
+        self.big_hu_points_enabled = room_data.get("sub_rule") == SUB_RULE and room_data.get("big_hu_points_enabled", False)
         raw_exchange_rounds = room_data.get("exchange_round_count") if room_data.get("sub_rule") == SUB_RULE else None
         self.exchange_round_count = (
             raw_exchange_rounds
@@ -1632,6 +1635,8 @@ class ChangshaGameState:
             self.game_record["game_title"]["changsha_exchange_six_rule_version"] = RULE_VERSION
             self.game_record["game_title"]["exchange_selection_seconds"] = self.exchange_selection_seconds
             self.game_record["game_title"]["first_exchange_wait_seconds"] = self.first_exchange_wait_seconds
+            self.game_record["game_title"]["early_birds_enabled"] = self.early_birds_enabled
+            self.game_record["game_title"]["big_hu_points_enabled"] = self.big_hu_points_enabled
             if self.exchange_round_count is not None:
                 self.game_record["game_title"]["exchange_round_count"] = self.exchange_round_count
         self.game_record["game_title"]["hepai_limit"] = self.hepai_limit
@@ -1996,6 +2001,10 @@ class ChangshaGameState:
 
         # 终局排名：同分按开局原始风位（东0→南1→西2→北3）拆分
         assign_strict_final_ranks(self.player_list)
+        if self.big_hu_points_enabled:
+            self.game_record["game_title"]["changsha_final_result"] = {
+                str(p.original_player_index): {"big_hu_points": p.big_hu_points} for p in self.player_list
+            }
 
         # 存储游戏牌谱（先于 game_end，以便附带完整牌谱）
         from .exchange_six_config import match_type_for_changsha

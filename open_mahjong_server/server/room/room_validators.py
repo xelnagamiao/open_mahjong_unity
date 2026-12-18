@@ -332,6 +332,8 @@ class SichuanRoomValidator(BaseModel):
 class ChangshaRoomValidator(BaseModel):
     exchange_selection_seconds: int = 30
     first_exchange_wait_seconds: int = 2
+    early_birds_enabled: StrictBool = False
+    big_hu_points_enabled: StrictBool = False
     exchange_round_count: Optional[int] = None
 
     @field_validator('exchange_round_count', mode="before")

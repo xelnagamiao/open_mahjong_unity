@@ -102,6 +102,8 @@ public partial class EndGamePanel : MonoBehaviour {
             display.username.text = StreamerModeHelper.FormatGamestatePlayerName(username, null, userId);
             display.score.text = FinalScoreText(playerData["score"]);
             display.rank.text = playerData["rank"].ToString();
+            if (playerData.TryGetValue("big_hu_points", out object bigHuPoints) && bigHuPoints != null)
+                display.score.text += $"  大胡积分 {bigHuPoints}";
             display.pt.text = RatingPointMarkup(FinalRatingText(playerData));
             if (display.currency) {
                 bool saved = playerData.TryGetValue("currency_delta_minor", out object amount) && amount != null;

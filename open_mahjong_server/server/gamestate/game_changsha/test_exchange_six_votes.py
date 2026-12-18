@@ -9,6 +9,44 @@ from ..public.vote_manager import get_or_create_vote_manager
 
 
 class VoteTests(unittest.IsolatedAsyncioTestCase):
+    async def test_options_default_off(self):
+        state = make_state()
+        flow = state.exchange_six
+        del flow.offer_early_birds
+        flow.blind_kong = True
+        self.assertFalse(state.early_birds_enabled)
+        await asyncio.wait_for(flow.offer_early_birds(0), .5)
+        self.assertNotIn("big_hu_points", flow.restore_payload(0))
+
+    async def test_points_ignore_birds_and_count_each_payer(self):
+        for fans, payer, expected in [(["小胡"], None, 2), (["清一色"], None, 5),
+                                      (["清一色"], 1, 1), (["清一色"], 3, 3),
+                                      (["清一色", "碰碰胡"], None, 8)]:
+            with self.subTest(fans=fans, payer=payer):
+                state = make_state()
+                state.big_hu_points_enabled = True
+                flow = state.exchange_six
+                flow.open_hands.add(3)
+                flow.reported_ready.add(3)
+                flow.early_birds = [11, 11, 11]
+                flow.payer = payer
+                state.hu_class = "hu_self" if payer is None else "hu_first"
+                flow.wins = {0: [{"fans": fans, "tiles": [11], "hand": [11]}]}
+                await flow.settle()
+                self.assertEqual(flow.restore_payload(0)["big_hu_points"], [expected, 0, 0, 0])
+                self.assertEqual(flow.settlements[0]["big_hu_gain"], expected)
+                messages = state.game_server.user_id_to_connection[100].websocket.messages
+                info = next(m["show_result_info"] for m in messages if "show_result_info" in m)
+                self.assertEqual(info["big_hu_points"], [expected, 0, 0, 0])
+                self.assertIn(f"玩家1 大胡积分 +{expected}", info["hu_fan"])
+                flow.reset()
+                self.assertEqual(state.player_list[0].big_hu_points, expected)
+                state._make_player_next_dealer(1)
+                state.room_id = 123
+                await state.player_reconnect(100)
+                restored = next(m["game_info"] for m in messages if m.get("game_info"))
+                self.assertEqual(restored["exchange_six_info"]["big_hu_points"], [0, 0, 0, expected])
+
     async def wait_until(self, predicate):
         for _ in range(200):
             if predicate():
@@ -54,6 +92,7 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
             state = make_state()
             flow = state.exchange_six
             state.player_list[0].hand_tiles = [11,12,13,14,15,16,21,22,23,31,32,33,25]
+            state.early_birds_enabled = True
             del flow.offer_early_birds
             manager = get_or_create_vote_manager(state)
             state.tiles_list = [11, 12]
@@ -114,6 +153,7 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
         from .test_exchange_six_locked_discard_kong import LowDice
         state = make_state()
         flow = state.exchange_six
+        state.early_birds_enabled = True
         del flow.offer_early_birds
         player = state.player_list[0]
         player.combination_tiles = [f"k{tile}" for tile in pungs]
@@ -173,8 +213,10 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_blind_failure_keeps_declarations_and_individual_bird_payments(self):
         state, flow = await self.blind_vote([12,15,18,22], [], 15, open_seats=(1,), ready_seats=(2,))
+        state.big_hu_points_enabled = True
         await flow.settle()
         self.assertEqual([p.score for p in state.player_list], [-640,256,256,128])
+        self.assertEqual([p.big_hu_points for p in state.player_list], [0]*4)
         loss = next(tick for tick in state.game_record["game_round"]["round_index_1"]["action_ticks"]
                     if tick[0] == "changsha_early_failure")
         self.assertEqual(loss[1][0]["payment"], -640)
@@ -201,6 +243,7 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_last_round_redeal_after_real_four_joy(self):
         state = make_state((1,2,3), dealt=False)
+        state.big_hu_points_enabled = True
         state.exchange_round_count = 3
         state.game_server.gamestate_manager = SimpleNamespace(cleanup_game_state_complete=AsyncMock())
         state.db_manager = SimpleNamespace(store_changsha_game_record=lambda *args: "local")
@@ -216,6 +259,7 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
             seat = next(p.player_index for p in state.player_list if p.is_bot)
             state.player_list[seat].hand_tiles = [11]*4 + list(range(21,30))
             await flow.four_joy(seat, [11])
+            self.assertEqual([p.big_hu_points for p in state.player_list], [0]*4)
             self.assertGreater(state.player_list[seat].record_counter.win_score, 0)
             vote = get_or_create_vote_manager(state)
             stage = asyncio.create_task(flow.run_stage("declarations", {
@@ -248,6 +292,7 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
         for choice in ("pass", "timeout", "angang"):
             state = make_state()
             flow = state.exchange_six
+            state.early_birds_enabled = True
             del flow.offer_early_birds
             flow.actual_draw_counts = {i: 2 for i in range(4)}
             state.player_list[0].hand_tiles = [11]*4 + [12]*3 + [14]*3 + [15]*2 + [16]*2
@@ -344,6 +389,7 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
     async def test_blind_kong_conceals_draw_through_ballot_and_bird_reveal(self):
         state = make_state()
         flow = state.exchange_six
+        state.early_birds_enabled = True
         del flow.offer_early_birds
         for other in state.player_list[1:]:
             other.tag_list.append("peida")
@@ -396,6 +442,7 @@ class VoteTests(unittest.IsolatedAsyncioTestCase):
             for other in state.player_list[1:]:
                 other.tag_list.append("peida")
             if vote:
+                state.early_birds_enabled = True
                 del flow.offer_early_birds
             task = asyncio.create_task(flow.draw_after_kong())
             if vote:

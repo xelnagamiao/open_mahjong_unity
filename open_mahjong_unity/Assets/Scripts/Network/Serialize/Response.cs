@@ -274,6 +274,7 @@ public class GameEndInfo {
 }
 
 public class ShowResultInfo {
+    public int[] big_hu_points;
     public bool sichuan_grouped_endgame;
     public SichuanBoardSettlementInfo sichuan_settlement;
     public SingaporeInfo singapore_info;

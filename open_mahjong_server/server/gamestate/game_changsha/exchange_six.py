@@ -295,6 +295,7 @@ class ExchangeSixFlow:
             cut_tiles = self.legal_cut_tiles(seat)
         return {
             "deal_id": self.state.round_index,
+            **({"big_hu_points": [p.big_hu_points for p in state.player_list]} if state.big_hu_points_enabled else {}),
             "can_redeal": bool(private_notices and self.can_redeal()),
             "rule_version": RULE_VERSION,
             "phase": self.phase,
@@ -1289,7 +1290,7 @@ class ExchangeSixFlow:
     async def offer_early_birds(self, seat):
         state = self.state
         player = state.player_list[seat]
-        if (self.early_birds is not None or len(state.tiles_list) < 3 or player.is_bot
+        if (not state.early_birds_enabled or self.early_birds is not None or len(state.tiles_list) < 3 or player.is_bot
                 or state.room_type != "custom" or "offline" in player.tag_list or seat in self.disqualified
                 or "peida" in player.tag_list or not (self.blind_kong or self.waits(seat))):
             return
@@ -1580,13 +1581,17 @@ class ExchangeSixFlow:
         bird_seats = [state._changsha_bird_seat(tile, origin) for tile in birds]
         settlements = []
         for winner, groups in results.items():
+            points = 0
             payers = [seat for seat in range(4) if seat != winner] if self.payer is None else [self.payer]
             details = []
             total = 0
             for payer in payers:
                 # 付款者自己的报听、明牌只增加这一笔，不能让另外两家也一起升番。
                 payer_weight = int(payer in self.reported_ready) + int(payer in self.open_hands)
-                bases = [base_score(big_weight(group["fans"]) + payer_weight) for group in groups]
+                weights = [big_weight(group["fans"]) + payer_weight for group in groups]
+                bases = [base_score(weight) for weight in weights]
+                if state.big_hu_points_enabled and not self.early_failure:
+                    points += sum(weights)
                 base = sum(bases)
                 hits = sum(position in (winner, payer) for position in bird_seats)
                 payment = base * 2 ** hits
@@ -1610,10 +1615,15 @@ class ExchangeSixFlow:
                 counter.win_turn += state.xunmu
             settlements.append({"winner": winner, "groups": groups, "payer_details": details, "payment": total,
                                 "combination_masks": [list(mask) for mask in state.player_list[winner].combination_mask]})
+            if state.big_hu_points_enabled:
+                state.player_list[winner].big_hu_points += points
+                settlements[-1]["big_hu_gain"] = points
         append_action_tick(state, ["changsha_early_failure" if self.early_failure else "changsha_exchange_six_win", settlements, birds, origin, self.next_dealer])
         winner = winners[0]
         fan_display = []
         for item in settlements:
+            if state.big_hu_points_enabled and not self.early_failure:
+                fan_display.append(f"玩家{item['winner'] + 1} 大胡积分 +{item['big_hu_gain']}")
             if self.early_failure:
                 break
             for group_index, group in enumerate(item["groups"], start=1):

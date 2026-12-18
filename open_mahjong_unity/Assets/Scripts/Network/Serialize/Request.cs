@@ -115,6 +115,8 @@ public class CreateSichuanRoomRequest { // 创建四川麻将（血战到底）�
 public class CreateChangshaRoomRequest { // 创建长沙麻将房间请求
     public int exchange_selection_seconds = 30;
     public int first_exchange_wait_seconds = 2;
+    public bool early_birds_enabled;
+    public bool big_hu_points_enabled;
     public int? exchange_round_count;
     public bool claim_protection = true;
     public string type;

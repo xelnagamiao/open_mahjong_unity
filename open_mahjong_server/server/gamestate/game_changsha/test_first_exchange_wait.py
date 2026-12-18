@@ -105,12 +105,15 @@ class FirstExchangeWaitTests(unittest.IsolatedAsyncioTestCase):
             manager = RoomManager(server)
             manager._broadcast_room_info = AsyncMock()
             result = await manager.create_Changsha_room("conn", "首轮不换", 1, "", 20, 5, False,
-                sub_rule=SUB_RULE, first_exchange_wait_seconds=seconds)
+                sub_rule=SUB_RULE, first_exchange_wait_seconds=seconds,
+                early_birds_enabled=seconds == 1, big_hu_points_enabled=seconds == 2)
             self.assertTrue(result.success, result.message)
             self.assertEqual(result.room_info["first_exchange_wait_seconds"], seconds)
             room = {**result.room_info, "player_list": [100, 101, 102, 103]}
             state = ChangshaGameState(server, room, None, None, "wait-room")
             self.assertEqual(state.first_exchange_wait_seconds, seconds)
+            self.assertEqual(state.early_birds_enabled, seconds == 1)
+            self.assertEqual(state.big_hu_points_enabled, seconds == 2)
 
     async def test_admin_room_keeps_zero_and_rejects_out_of_range(self):
         for seconds in (0, 1, 2, 3):
@@ -131,6 +134,10 @@ class FirstExchangeWaitTests(unittest.IsolatedAsyncioTestCase):
             message = dict(roomname="首轮不换", gameround=1, password="", roundTimerValue=20, stepTimerValue=5, tips=False)
             if value is not None:
                 message["first_exchange_wait_seconds"] = value
+                message["early_birds_enabled"] = value == 1
+                message["big_hu_points_enabled"] = value == 2
             await handle_create_Changsha_room(server, "conn", message, socket)
+            self.assertEqual(server.create_Changsha_room.call_args.kwargs["early_birds_enabled"], value == 1)
+            self.assertEqual(server.create_Changsha_room.call_args.kwargs["big_hu_points_enabled"], value == 2)
             self.assertEqual(server.create_Changsha_room.call_args.kwargs["first_exchange_wait_seconds"],
                              2 if value is None else value)

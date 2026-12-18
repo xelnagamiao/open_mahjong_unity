@@ -15,6 +15,8 @@ internal static class ChangshaRoomBuilder {
             ExchangeSelectionSeconds = input.ExchangeSelectionSeconds,
             FirstExchangeWaitSeconds = input.FirstExchangeWaitSeconds,
             ExchangeRoundCount = input.ExchangeRoundCount,
+            EarlyBirdsEnabled = input.EarlyBirdsEnabled,
+            BigHuPointsEnabled = input.BigHuPointsEnabled,
             RoundTimer = input.RoundTimer,
             StepTimer = input.StepTimer,
             Tips = input.Tips,
