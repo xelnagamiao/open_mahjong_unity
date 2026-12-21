@@ -20,6 +20,8 @@ public partial class GameRecordManager {
         return IsDuplicateReplay || SichuanRoundScoreState.Supports(subRule) || WashizuDoubles.IsEnabled(subRule);
     }
 
+    private bool AtReplayRoundStart => !IsSpectating && !IsSpectatorSession && currentNode == FirstSichuanOpeningNode;
+
     public bool CanUseRecordStepInput(bool forward) {
         if (ReplayFrameLoader.Busy || !isActiveAndEnabled || (forward && IsRecordMatchResultVisible) || IsAwaitingRecordResult
             || gameRecord?.gameRound?.rounds == null
@@ -29,8 +31,11 @@ public partial class GameRecordManager {
             && !BuffersRecordStepInput()) return false;
         string window = GameHost.Current.CurrentWindow;
         if (window != "game" && window != "recordscene") return false;
-        if (!forward) return currentNode > FirstSichuanOpeningNode;
+        if (!forward) return currentNode > FirstSichuanOpeningNode
+            || (AtReplayRoundStart && PreviousRecordRoundIndex() > 0);
         return currentNode < round.actionTicks.Count
+            || (!IsSpectating && !IsSpectatorSession && currentNode == round.actionTicks.Count
+                && gameRecord.gameRound.rounds.ContainsKey(currentRoundIndex + 1))
             || (AtMatchEnd && gameRecord.matchResult != null && BuffersRecordStepInput() && !IsSpectatorSession);
     }
 
@@ -56,6 +61,12 @@ public partial class GameRecordManager {
         }
         if (AtMatchEnd) {
             NextStep();
+            return;
+        }
+        // Some imported hands end on a discard without an "end" tick. Undo the cross-hand rewind.
+        if (!IsSpectating && !IsSpectatorSession &&
+            currentNode == gameRecord.gameRound.rounds[currentRoundIndex].actionTicks.Count) {
+            if (CanAdvanceRecordStepNow(false)) StepToNextRoundFromInput();
             return;
         }
         if (!TryGetNextRecordStep(out Round round, out int node, out int actor)) {
