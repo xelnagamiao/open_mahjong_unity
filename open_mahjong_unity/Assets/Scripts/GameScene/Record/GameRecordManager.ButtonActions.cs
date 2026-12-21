@@ -16,6 +16,23 @@ public partial class GameRecordManager {
 
     public bool IsRecordAutoPlaying { get; private set; }
 
+    private Button backRoundButton, nextRoundButton;
+
+    private void InitializeRecordRoundButtons() {
+        backRoundButton = CreateRoundButton(backXunmuButton, "PreviousRound", "上一局", StepToPreviousRoundFromInput);
+        nextRoundButton = CreateRoundButton(nextXunmuButton, "NextRound", "下一局", StepToNextRoundFromInput);
+    }
+
+    private static Button CreateRoundButton(Button template, string name, string text, UnityEngine.Events.UnityAction onClick) {
+        var button = Instantiate(template, template.transform.parent, false);
+        button.name = name;
+        button.gameObject.SetActive(false);
+        button.onClick = new Button.ButtonClickedEvent();
+        button.onClick.AddListener(onClick);
+        TableText.Set(button.GetComponentInChildren<TMP_Text>(true), text);
+        return button;
+    }
+
     private void InitializeRecordAutoPlayButton() {
         if (!recordAutoPlayButton) return;
         recordAutoPlayButton.onClick.RemoveListener(ToggleRecordAutoPlay);
@@ -190,12 +207,13 @@ public partial class GameRecordManager {
     }
 
     private void UpdateRecordAutoPlayButtonVisibility() {
-        if (recordAutoPlayButton == null) return;
         bool visible = CurrentMode == RecordManagerMode.Record && !IsSpectating;
+        backRoundButton.gameObject.SetActive(visible);
+        nextRoundButton.gameObject.SetActive(visible);
         if (!visible && IsRecordAutoPlaying) {
             StopRecordAutoPlay();
         }
-        recordAutoPlayButton.gameObject.SetActive(visible);
+        if (recordAutoPlayButton) recordAutoPlayButton.gameObject.SetActive(visible);
         LayoutRecordControlButtons(visible);
     }
 
@@ -212,12 +230,12 @@ public partial class GameRecordManager {
         GotoSelectRound(currentRoundIndex + 1);
     }
 
-    private int PreviousRecordRoundIndex() {
+    private int PreviousRecordRoundIndex(bool allowWrap = true) {
         var rounds = gameRecord?.gameRound?.rounds;
         if (rounds == null || rounds.Count == 0) return 0;
         int previous = rounds.Keys.Where(index => index < currentRoundIndex).DefaultIfEmpty(0).Max();
         // Offline replay may wrap. Live spectators must never jump to a future deal.
-        return previous > 0 || IsSpectatorSession ? previous : rounds.Keys.Max();
+        return previous > 0 || !allowWrap || IsSpectatorSession ? previous : rounds.Keys.Max();
     }
 
     public void StepToPreviousRoundFromInput() {
@@ -342,11 +360,33 @@ public partial class GameRecordManager {
         HideRecordMatchResult();
         StopRecordAutoPlay();
         if (IsAwaitingRecordResult || (_recordHuPresentationActive && !BuffersRecordStepInput())) return;
+        if (AtReplayRoundStart) {
+            int previous = PreviousRecordRoundIndex(allowWrap: false);
+            if (previous <= 0) return;
+            var ticks = gameRecord.gameRound.rounds[previous]?.actionTicks;
+            if (ticks == null) return;
+            int node = LastPlayableRoundNode(ticks);
+            currentRoundIndex = previous;
+            ReplayFrameLoader.Finish(PrepareRound(previous, node));
+            return;
+        }
         if (IsSpectatorSession && CurrentMode == RecordManagerMode.Spectator) {
             SwitchToRecordMode();
         }
         GotoAction(FindPreviousUserStepNode(currentNode));
         if (IsSpectatorSession) RefreshSpectatorModeByNodePosition();
+    }
+
+    // 回到前局最后一次操作后的牌面，结算及切局留给下一步播放。
+    private int LastPlayableRoundNode(List<List<string>> ticks) {
+        int node = ticks.Count;
+        while (node > 0) {
+            string action = GetTickAction(ticks, node - 1);
+            if (action != "end" && action != "shuhewei" && !IsSpectatorSettlementTick(action)
+                && !IsRecordSilentTick(ticks[node - 1])) break;
+            node--;
+        }
+        return node;
     }
 
     private void ShowGameRoundContent() {

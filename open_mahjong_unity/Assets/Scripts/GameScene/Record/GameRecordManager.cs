@@ -289,6 +289,7 @@ public partial class GameRecordManager : MonoBehaviour, IRecordReplayContext {
         showGameInfoButton.onClick.AddListener(ShowGameInfo);
         showRoundInfoButton.onClick.AddListener(ShowRoundInfo);
 
+        InitializeRecordRoundButtons();
         InitializeRecordAutoPlayButton();
         InitializeRecordShareButtons();
         InitializeRecordStepButtons();
