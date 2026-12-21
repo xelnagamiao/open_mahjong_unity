@@ -32,7 +32,7 @@ public partial class GameRecordManager {
         string window = GameHost.Current.CurrentWindow;
         if (window != "game" && window != "recordscene") return false;
         if (!forward) return currentNode > FirstSichuanOpeningNode
-            || (AtReplayRoundStart && PreviousRecordRoundIndex(allowWrap: false) > 0);
+            || (AtReplayRoundStart && PreviousRecordRoundIndex() > 0);
         return currentNode < round.actionTicks.Count
             || (!IsSpectating && !IsSpectatorSession && currentNode == round.actionTicks.Count
                 && gameRecord.gameRound.rounds.ContainsKey(currentRoundIndex + 1))

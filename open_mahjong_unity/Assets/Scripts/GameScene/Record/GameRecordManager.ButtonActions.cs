@@ -230,12 +230,12 @@ public partial class GameRecordManager {
         GotoSelectRound(currentRoundIndex + 1);
     }
 
-    private int PreviousRecordRoundIndex(bool allowWrap = true) {
+    private int PreviousRecordRoundIndex() {
         var rounds = gameRecord?.gameRound?.rounds;
         if (rounds == null || rounds.Count == 0) return 0;
         int previous = rounds.Keys.Where(index => index < currentRoundIndex).DefaultIfEmpty(0).Max();
         // Offline replay may wrap. Live spectators must never jump to a future deal.
-        return previous > 0 || !allowWrap || IsSpectatorSession ? previous : rounds.Keys.Max();
+        return previous > 0 || IsSpectatorSession ? previous : rounds.Keys.Max();
     }
 
     public void StepToPreviousRoundFromInput() {
@@ -361,7 +361,7 @@ public partial class GameRecordManager {
         StopRecordAutoPlay();
         if (IsAwaitingRecordResult || (_recordHuPresentationActive && !BuffersRecordStepInput())) return;
         if (AtReplayRoundStart) {
-            int previous = PreviousRecordRoundIndex(allowWrap: false);
+            int previous = PreviousRecordRoundIndex();
             if (previous <= 0) return;
             var ticks = gameRecord.gameRound.rounds[previous]?.actionTicks;
             if (ticks == null) return;
@@ -377,7 +377,7 @@ public partial class GameRecordManager {
         if (IsSpectatorSession) RefreshSpectatorModeByNodePosition();
     }
 
-    // 回到前局最后一次操作后的牌面，结算及切局留给下一步播放。
+    // Stop before settlement so stepping back does not immediately advance to the next hand.
     private int LastPlayableRoundNode(List<List<string>> ticks) {
         int node = ticks.Count;
         while (node > 0) {
