@@ -19,34 +19,6 @@ function shouldUseTimerFallback(): boolean {
     && (document.visibilityState === 'hidden' || !document.hasFocus())
 }
 
-function queueAnimationTick(tick: () => void): void {
-  if (shouldUseTimerFallback()) {
-    window.setTimeout(tick, 16)
-    return
-  }
-  requestAnimationFrame(() => tick())
-}
-
-function runTimedAnimation(tile: Tile, durationMs: number, apply: (t: number) => void): Promise<void> {
-  let elapsedMs = 0
-  let lastTickMs = performance.now()
-  return new Promise(resolve => {
-    const tick = () => {
-      // A server snapshot or the next hand may replace tiles between frames.
-      if (tile.destroyed) { resolve(); return }
-      const nowMs = performance.now()
-      elapsedMs += Math.min(Math.max(0, nowMs - lastTickMs), 34)
-      lastTickMs = nowMs
-      const t = durationMs <= 0 ? 1 : Math.min(elapsedMs / durationMs, 1)
-      apply(t)
-      if (t < 1) queueAnimationTick(tick)
-      else resolve()
-    }
-    if (durationMs <= 0) tick()
-    else queueAnimationTick(tick)
-  })
-}
-
 /** A single mahjong tile — can be face-up or face-down. */
 export class Tile extends Container {
   tid: number
@@ -78,6 +50,8 @@ export class Tile extends Container {
   private concealedFaceDown = false
   private concealedPeekEnabled = false
   private concealedPeekActive = false
+  /** Settle callbacks for every move/fade currently running on this tile. */
+  private readonly animationSettles = new Set<() => void>()
 
   constructor(tid: number, shown = true) {
     super()
@@ -345,6 +319,63 @@ export class Tile extends Container {
 
   // ── Animation ─────────────────────────────────────────────────────
 
+  /** Immediately snap every in-flight move/fade on this tile to its end state. */
+  finishActiveAnimation(): void {
+    for (const settle of [...this.animationSettles]) settle()
+  }
+
+  private runTimedAnimation(durationMs: number, apply: (t: number) => void): Promise<void> {
+    return new Promise(resolve => {
+      let settled = false
+      let queuedFrame: number | null = null
+      let queuedTimer: ReturnType<typeof setTimeout> | null = null
+      let elapsedMs = 0
+      let lastTickMs = performance.now()
+
+      const cancelQueued = (): void => {
+        if (queuedFrame !== null) {
+          if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(queuedFrame)
+          queuedFrame = null
+        }
+        if (queuedTimer !== null) {
+          clearTimeout(queuedTimer)
+          queuedTimer = null
+        }
+      }
+      const finish = (snapToEnd: boolean): void => {
+        if (settled) return
+        settled = true
+        cancelQueued()
+        this.animationSettles.delete(settle)
+        if (snapToEnd && !this.destroyed) apply(1)
+        resolve()
+      }
+      const settle = (): void => finish(true)
+      const queueNext = (): void => {
+        if (shouldUseTimerFallback()) {
+          queuedTimer = setTimeout(tick, 16)
+        } else {
+          queuedFrame = requestAnimationFrame(tick)
+        }
+      }
+      const tick = (): void => {
+        if (settled) return
+        // A server snapshot or the next hand may replace tiles between frames.
+        if (this.destroyed) { finish(false); return }
+        const nowMs = performance.now()
+        elapsedMs += Math.min(Math.max(0, nowMs - lastTickMs), 34)
+        lastTickMs = nowMs
+        const t = durationMs <= 0 ? 1 : Math.min(elapsedMs / durationMs, 1)
+        apply(t)
+        if (t < 1) queueNext()
+        else finish(false)
+      }
+      this.animationSettles.add(settle)
+      if (durationMs <= 0) tick()
+      else queueNext()
+    })
+  }
+
   /** Animate to (x, y, rotation) over `time` ms. Returns a promise. */
   async moveTo(x: number, y: number, rotation: number, time = ANIMATION_TIME): Promise<void> {
     if (this.destroyed) return
@@ -355,7 +386,7 @@ export class Tile extends Container {
       return
     }
     this.setHoverEnabled(false)
-    await runTimedAnimation(this, time, t => {
+    await this.runTimedAnimation(time, t => {
       this.x = sx + dx * t
       this.y = sy + dy * t
       this.rotation = sr + dr * t
@@ -397,7 +428,7 @@ export class Tile extends Container {
     }
     this.alpha = this.alpha <= 0.1 || this.alpha >= 0.9 ? 0 : this.alpha
     this.visible = true
-    await runTimedAnimation(this, time, t => { this.alpha = t })
+    await this.runTimedAnimation(time, t => { this.alpha = t })
   }
 
   // ── Static ────────────────────────────────────────────────────────

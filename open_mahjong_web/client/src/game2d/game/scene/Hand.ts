@@ -59,6 +59,8 @@ export class Hand extends Container {
   private readonly replayStyle: boolean
   private readonly matchHighlight: RiverMatchHighlight | null
   private jokerTiles: number[] = []
+  private readonly pendingLayoutTimers = new Set<ReturnType<typeof setTimeout>>()
+  private pendingDrawSettle: { timer: ReturnType<typeof setTimeout>; tile: Tile } | null = null
 
   setJokerTiles(tiles: number[]): void {
     this.jokerTiles = [...tiles]
@@ -445,12 +447,85 @@ export class Hand extends Container {
     this.revealHand(concealedTiles, winningTile)
   }
 
+  private clearPendingLayoutTimers(): void {
+    for (const timer of this.pendingLayoutTimers) clearTimeout(timer)
+    this.pendingLayoutTimers.clear()
+  }
+
+  private clearPendingDrawSettle(): void {
+    if (!this.pendingDrawSettle) return
+    clearTimeout(this.pendingDrawSettle.timer)
+    this.pendingDrawSettle = null
+  }
+
+  private scheduleLayoutUpdate(delay: number, run: () => void): void {
+    const timer = setTimeout(() => {
+      this.pendingLayoutTimers.delete(timer)
+      if (!this.destroyed) run()
+    }, delay)
+    this.pendingLayoutTimers.add(timer)
+  }
+
+  private snapLayoutTargets(): void {
+    const yRight = -TILE_HEIGHT * 0.5 * (this.handScale - 1.0)
+    for (const tile of this.leftList) {
+      tile.finishActiveAnimation()
+      tile.scale.set(1.0)
+      tile.x = this.getXLeft(tile.pos)
+      tile.y = tile.posy
+      tile.rotation = tile.meldStackRotation ?? (tile.posy === 0 ? 0 : -Math.PI / 2)
+    }
+    for (let i = 0; i < this.rightList.length; i += 1) {
+      const tile = this.rightList[i]
+      tile.finishActiveAnimation()
+      tile.scale.set(this.handScale)
+      tile.x = this.getXRight(i)
+      tile.y = yRight
+      tile.rotation = 0
+      tile.pos = -i
+    }
+    if (this.drawnTile) {
+      const tile = this.drawnTile
+      tile.finishActiveAnimation()
+      tile.scale.set(this.handScale)
+      tile.x = this.getXRight(0) + (TILE_WIDTH + TILE_SEP) * this.handScale
+      tile.y = yRight
+      tile.rotation = 0
+      tile.pos = -1000
+    }
+  }
+
+  /**
+   * Replay fast-step: finish delayed gap-closing and draw-settle updates so the
+   * next step never overlaps animations scheduled by the previous one.
+   */
+  settlePendingUpdates(): void {
+    const pendingDraw = this.pendingDrawSettle
+    this.clearPendingDrawSettle()
+    if (pendingDraw && this.drawnTile === pendingDraw.tile) {
+      this.settleDrawnTile(true)
+      return
+    }
+    if (this.pendingLayoutTimers.size > 0) {
+      this.clearPendingLayoutTimers()
+      this.snapLayoutTargets()
+    }
+  }
+
+  override destroy(options?: any): void {
+    this.clearPendingLayoutTimers()
+    this.clearPendingDrawSettle()
+    super.destroy(options)
+  }
+
   // ── Display update ───────────────────────────────────────────────
 
   updateDisplay(
     mergeDraw = false, setVisible = false,
     gradualAppear = false, flush = false, sort = true, delayRight = false, delayLeft = false
   ): void {
+    this.clearPendingLayoutTimers()
+    this.clearPendingDrawSettle()
     const yRight = -TILE_HEIGHT * 0.5 * (this.handScale - 1.0)
     const movementTime = gradualAppear || flush ? 0 : ANIMATION_TIME
     const rightListDelay = delayRight ? movementTime * 4 : 0
@@ -474,7 +549,7 @@ export class Hand extends Container {
           .then(() => { if (gradualAppear) t.gradualAppear(ANIMATION_TIME, flush) })
           .catch(() => {})
       }
-    } else setTimeout(() => {
+    } else this.scheduleLayoutUpdate(leftListDelay, () => {
       for (const t of this.leftList) {
         t.scale.set(1.0)
         t.generalMove(this, this.getXLeft(t.pos), t.posy,
@@ -483,7 +558,7 @@ export class Hand extends Container {
           .then(() => { if (gradualAppear) t.gradualAppear(ANIMATION_TIME, flush) })
           .catch(() => {})
       }
-    }, leftListDelay)
+    })
 
     if (rightListDelay === 0) {
       for (let i = 0; i < this.rightList.length; i += 1) {
@@ -494,7 +569,7 @@ export class Hand extends Container {
           .catch(() => {})
         t.pos = -i
       }
-    } else setTimeout(() => {
+    } else this.scheduleLayoutUpdate(rightListDelay, () => {
       for (let i = 0; i < this.rightList.length; i += 1) {
         const t = this.rightList[i]; t.scale.set(this.handScale)
         t.generalMove(this, this.getXRight(i), yRight, 0,
@@ -503,7 +578,7 @@ export class Hand extends Container {
           .catch(() => {})
         t.pos = -i
       }
-    }, rightListDelay)
+    })
 
     if (drawnTileDelay === 0) {
       if (this.drawnTile) {
@@ -515,7 +590,7 @@ export class Hand extends Container {
           .catch(() => {})
         this.drawnTile.pos = -1000
       }
-    } else setTimeout(() => {
+    } else this.scheduleLayoutUpdate(drawnTileDelay, () => {
       if (this.drawnTile) {
         this.drawnTile.scale.set(this.handScale)
         this.drawnTile.generalMove(this,
@@ -525,7 +600,7 @@ export class Hand extends Container {
           .catch(() => {})
         this.drawnTile.pos = -1000
       }
-    }, drawnTileDelay)
+    })
   }
 
   // ── Discard interaction ──────────────────────────────────────────
@@ -1053,16 +1128,19 @@ export class Hand extends Container {
     if (settleAfterDraw) {
       // Let the draw-slot movement finish first. Starting both movements in the
       // same frame lets the earlier animation win and leaves a permanent gap.
-      setTimeout(() => {
+      const timer = setTimeout(() => {
+        if (this.pendingDrawSettle?.timer === timer) this.pendingDrawSettle = null
         if (this.drawnTile === tile) this.settleDrawnTile()
       }, ANIMATION_TIME)
+      this.pendingDrawSettle = { timer, tile }
     }
   }
 
   /** Merge the current draw-slot tile into the concealed hand. */
-  settleDrawnTile(): void {
+  settleDrawnTile(flush = false): void {
     if (!this.drawnTile) return
-    this.updateDisplay(true, false, false, false, true)
+    this.clearPendingDrawSettle()
+    this.updateDisplay(true, false, false, flush, true)
   }
 
   discardTile(tid: number, useDrawnTile: boolean): void {

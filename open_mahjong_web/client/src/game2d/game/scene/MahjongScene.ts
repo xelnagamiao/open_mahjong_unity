@@ -1621,6 +1621,21 @@ export class MahjongScene {
   //  Public API — called by React page
   // ══════════════════════════════════════════════════════════════════
 
+  /**
+   * Replay fast-step: finish every tile/hand animation already in flight so the
+   * next record step never overlaps the previous step's animation.
+   */
+  settleTileAnimations(): void {
+    const visit = (container: Container): void => {
+      for (const child of container.children) {
+        if (child instanceof Tile) child.finishActiveAnimation()
+        else if (child instanceof Container) visit(child)
+      }
+    }
+    visit(this.center)
+    for (const hand of this.hands ?? []) hand.settlePendingUpdates()
+  }
+
   /** Full reset from an active snapshot (reconnect or initial state). */
   flushFromSnapshot(snapshot: ActiveSessionSnapshot): void {
     if (!this.mounted) {
@@ -1629,6 +1644,7 @@ export class MahjongScene {
       return
     }
 
+    this.settleTileAnimations()
     const { viewer, seats, state } = snapshot
     const revealAllHands = Boolean(snapshot.reveal_all_hands)
     this.openingReplacementTile = null
@@ -1880,6 +1896,7 @@ export class MahjongScene {
     const revealAllHands = Boolean(payload.reveal_all_hands)
 
     if (this.presentationMode === 'replay') {
+      this.settleTileAnimations()
       this.clearReplayClaimLabel()
     }
 
