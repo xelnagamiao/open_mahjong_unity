@@ -383,7 +383,7 @@
               :key="index"
               type="button"
               :disabled="terminalLocked"
-              :class="[{ 'is-active': roundIndex === index }, roundOutcomeClass(index)]"
+              :class="[{ 'is-active': roundIndex === index }, roundOutcomeClasses[index]]"
               @mouseenter="moveRoundTooltip(index, $event)"
               @mousemove="moveRoundTooltip(index, $event)"
               @mouseleave="hoveredRoundIndex = null"
@@ -1510,24 +1510,28 @@ function terminalTick(round: RecordRound): RecordTick | null {
   }) || null
 }
 
-function roundOutcomeClass(index: number) {
-  const round = replay.value?.rounds[index]
-  const terminal = round ? terminalTick(round) : null
-  if (!round || !terminal) return ''
-  const action = String(terminal[0] ?? '')
-  if (action === 'liuju' || action === 'ryuukyoku') return 'is-draw'
-  if (!action.startsWith('hu_')) return ''
-  const seat = round.seats?.[viewerOriginal.value] ?? viewerOriginal.value
-  const winnerSeat = Number(terminal[1])
-  if (seat === winnerSeat) return 'is-win'
-  const change = scoreValuesFromTick(terminal)?.[seat] ?? 0
-  if (change >= 0) return ''
-  if (action === 'hu_self') return 'is-tsumo-loss'
-  const terminalIndex = (round.action_ticks || []).indexOf(terminal)
-  const beforeWin = replay.value?.build(index, Math.max(0, terminalIndex), viewerOriginal.value)
-  const discarderSeat = Number(beforeWin?.snapshot.state.last_actor)
-  return seat === discarderSeat ? 'is-ron-loss' : ''
-}
+/** 小局结果只随牌谱与视角变化；不要在每次步进重渲染时重建快照。 */
+const roundOutcomeClasses = computed(() => {
+  if (!replay.value) return [] as string[]
+  const viewer = viewerOriginal.value
+  return replay.value.rounds.map((round, index) => {
+    const terminal = terminalTick(round)
+    if (!terminal) return ''
+    const action = String(terminal[0] ?? '')
+    if (action === 'liuju' || action === 'ryuukyoku') return 'is-draw'
+    if (!action.startsWith('hu_')) return ''
+    const seat = round.seats?.[viewer] ?? viewer
+    const winnerSeat = Number(terminal[1])
+    if (seat === winnerSeat) return 'is-win'
+    const change = scoreValuesFromTick(terminal)?.[seat] ?? 0
+    if (change >= 0) return ''
+    if (action === 'hu_self') return 'is-tsumo-loss'
+    const terminalIndex = (round.action_ticks || []).indexOf(terminal)
+    const beforeWin = replay.value?.build(index, Math.max(0, terminalIndex), viewer)
+    const discarderSeat = Number(beforeWin?.snapshot.state.last_actor)
+    return seat === discarderSeat ? 'is-ron-loss' : ''
+  })
+})
 
 function roundScoreChangeRows(index: number) {
   if (!replay.value) return []
