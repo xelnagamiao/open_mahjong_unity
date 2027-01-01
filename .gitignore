@@ -84,6 +84,7 @@ venv/
 .ruff_cache/
 .vite/
 .vscode/
+.vs/
 .cursor/
 .idea/
 .om_workspace/
@@ -106,6 +107,29 @@ xcuserdata.meta
 *.lnk
 *.blend[0-9]*
 *~
+~$*
+
+# 数据库备份不入库，保留项目维护的 SQL 脚本。
+*.sql.gz
+*.sql.bak
+*.sql.zip
+*.sql.bz2
+*.sql.xz
+*.sql.zst
+*.pgdump
+*.dump
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
 
 # 环境私有配置与运行时密钥；Web .env 是共享的本地测试占位配置。
 .env
@@ -117,6 +141,19 @@ xcuserdata.meta
 !/open_mahjong_chatServer/.env.example
 *.pem
 *.key
+*.ppk
+*.p12
+*.pfx
+*.pkcs12
+*.jks
+*.keystore
+*.kdbx
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+id_ecdsa_sk
+id_ed25519_sk
 secret_key.txt
 # Windows 聊天 exe 是本地测试配套文件，需要提交以支持 Python 自动启动。
 # 其他平台的本机构建结果继续忽略。
@@ -134,6 +171,8 @@ secret_key.txt
 !/open_mahjong_web/client/public/android-game/*.md
 /open_mahjong_web/client/public/ios-game/*
 !/open_mahjong_web/client/public/ios-game/*.md
+/open_mahjong_web/client/public/minecraft-mod/*.jar
+/open_mahjong_web/client/public/minecraft-mod/*.mrpack
 /open_mahjong_web/client/public/activity-assets/
 
 # 用户上传与运行数据；保留必要的空目录占位。
